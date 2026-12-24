@@ -229,6 +229,15 @@ Date.now = realNow; console.log(JSON.stringify(out));
         self.assertIn("if(c&&c.pick&&m&&m.resv===t){", src)
         self.assertIn("&&c.who!=='boss'&&!c.pick&&", src)
 
+    def test_round8_pairs_reserved_in_source(self):
+        """(비평 라운드 7) 8일째 두 무리 짝 몫을 장 시작부터 맡아 두고, 짝 손님은 고를 때까지 기다려 준다"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        self.assertIn("function nextPair()", src)
+        self.assertIn(" nextPair();\n", src)
+        self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest]))c.pat-=dt;", src)
+        self.assertIn("[pid]=1;nextPair();", src)
+        self.assertIn("또 내 모자 위야?", src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -462,7 +462,7 @@ function plotAct(i){const p=S.plots[i],c=PLOT(i),cx2=L.ox+c.x*16+8,cy2=L.oy+c.y*
  if(p.s===0){if(S.en<=0){tired();return}S.en--;p.h++;pl.act=.36;pl.actK='hoe';const done2=p.h>=2;if(done2){p.s=1;p.h=0;if(S.tut===1){S.tut=2;S.tutI=i}}save();
   // 치켜드는 한 박자(약 0.1초) 뒤 내려찍기: 멈칫 + 쿵 + 흙 부스러지는 소리 + 화면이 그쪽으로 살짝
   setTimeout(()=>{pl.sq=.6;SND.sfx('thunk');SND.sfx('hoe');SND.sfx('crumble');shake=.18;impact(cx2,cy2,.06);puff(cx2,cy2,9,[P.soilL,P.soil,P.snowS],22,10);for(let k=0;k<12;k++)FX.push({x:cx2-4+Math.random()*8,y:cy2,vx:(Math.random()-.5)*70,vy:-38-Math.random()*30,life:.6,max:.6,c:k%3?P.soilD:P.soil,s:3,g:170});FX.push({k:'flash',x:L.ox+c.x*16,y:L.oy+c.y*16,life:.05,max:.05});FX.push({k:'dark',x:L.ox+c.x*16,y:L.oy+c.y*16,life:.3,max:.3});
-   if(done2){pop(cx2,cy2-8,'부슬부슬!',P.straw,6);puff(cx2,cy2,14,[P.soilL,P.soilD],26,8)}else pop(cx2,cy2-24,'톡',P.white,12)},botOn?0:100);return}
+   if(done2){pop(cx2,cy2-8,'부슬부슬!',P.straw,6);puff(cx2,cy2,14,[P.soilL,P.soilD],26,8)}else pop(cx2+10,cy2-24,'톡',P.white,12)},botOn?0:100);return}
  if(p.s===1){const t=S.sel&&S.seeds[S.sel]>0?S.sel:SEEDS.find(k=>S.seeds[k]>0);if(!t){pop(cx2,cy2-8,'씨앗이 없어요',P.white,5);if(!S.ev.noseed){S.ev.noseed=1;say('me',['씨앗을 다 심었다. 장날에 장터 가게에서 더 살 수 있겠다.'])}return}
   S.seeds[t]--;Object.assign(p,{s:2,c:t,g:0,w:0,q:3,fr:0,th:0,tq:0,cv:0});pl.act=.3;pl.actK='plant';SND.sfx('plant');puff(cx2,cy2+2,6,[P.soilL,P.leafL],12,6);pop(cx2,cy2-8,JO(CR[t].n,'을','를')+' 심었다',P.leafL,5);if(S.tut===2){S.tut=3;S.tutI=i}save();return}
  if(p.s===2){const fe=FROST(S.day)&&S.ev.vin&&S.ev[S.day+'f']&&!mature(p)&&p.c!=='gamja';
@@ -538,9 +538,10 @@ function goMarket(){if(S.day===3){const tot=SELL.reduce((a,t)=>a+inv(t),0);for(l
  S.scene='market';const m=S.mk={ph:'prep',front:[],t:0,inv0:JSON.stringify(S.inv),c0:S.coins,dum0:JSON.stringify(S.dum||{}),pk0:S.ev['pick'+S.day]||'',served:0,earned:0,q:[]};
  const have=SELL.filter(t=>inv(t)>0).sort((a,b)=>inv(b)-inv(a));m.front=have.slice(0,2);cust.length=0;bgKey='';if(plyr){plyr.x=L.ox+64;plyr.y=L.oy+62;plyr.dir=0;plyr.tx=null}seedWalkers();save();SND.bgm(!SND.muted,'market');
  if(!S.ev['mk'+S.day]){S.ev['mk'+S.day]=1;say('note',['앞줄 두 바구니는 손님이 바로 집어 가요. 많이 팔 것을 앞에 놓아요.','바구니를 눌러 앞줄을 바꾸고, 준비되면 [장 열기]!'])}}
-function openMarket(){const m=S.mk;m.ph='sell';m.t=0;m.len=S.day===8?90:50;m.resv=null;m.magDone=S.day!==3&&S.day!==8;m.q=plan();m.groups={};m.pend=[];m.faces=[];m.dumW=[];m.clapW=[];m.st={sim:0,maxWait:0,served:0,left:0,dum:0,clap:0,groups:0,pick:'',ch:0,empty:0,mag:0,hint:0,so:0};m.cres=null;m.prevN=0;
+function openMarket(){const m=S.mk;m.ph='sell';m.t=0;m.len=S.day===8?90:50;m.resv=null;m.magDone=S.day!==3&&S.day!==8;m.q=plan();m.groups={};m.pend=[];m.faces=[];m.dumW=[];m.clapW=[];m.st={sim:0,maxWait:0,served:0,left:0,dum:0,clap:0,groups:0,pick:'',ch:0,empty:0,mag:0,hint:0,so:0};m.cres=null;m.cdone={};m.prevN=0;
  // '누구 줄까' 몫 한 단은 장이 열릴 때부터 맡아 둔다(덤·실수로 먼저 다 나가도 누구 줄까는 꼭 온다). 사장님 냉이 이야기를 지키려고 냉이 말고 다른 것부터
  if(m.q.some(o=>o.pick)){const h=SELL.filter(t=>inv(t)>0&&t!=='naengi');m.resv=h.length?h.reduce((a,b)=>inv(b)<inv(a)?b:a):scarcest()}
+ nextPair();
  SND.sfx('happy');save()}
 // ── 장날 무리(12/25 장날 다시 기획): 한 명씩이 아니라 2~3명 무리가 한꺼번에 온다. 채소가 모자라게(찾는 양 = 재고 × 1.3)
 const GRP3=[{id:'couple',who:['h1','h2'],gift:'hat',line:'산에 가기 전에 들렀어요!'},{id:'sisters',who:['s1','s2','s3'],gift:'cloth',line:'우리 셋이 장 보러 왔지~'},{id:'brothers',who:['b1','b2'],gift:'sign',line:'학원 가는 길이에요!'},{id:'grandpas',who:['g1','g2','g3'],gift:'fan',line:'경로당 점심거리 사러 왔네'}];
@@ -550,10 +551,13 @@ function scarcest(){const h=SELL.filter(t=>inv(t)>0);if(!h.length)return null;re
 // '누구 줄까' 몫으로 맡아 둔 한 단(m.resv)은 그 두 손님 말고는 못 산다
 function avail(t,c){const m=S.mk;const cr=m&&m.cres;
  // 두 무리 마지막 한 단: 짝이 같이 줄 앞에 설 때까지는 아무도 못 받는다(둘이 함께 기다리는 순간을 꼭 만들기)
+ if(c&&c.contest&&!(m.cdone||{})[c.contest]&&(!cr||cr.pid!==c.contest))return 0;/* 앞 짝이 고르는 중이면 차례를 기다림 */
  if(c&&c.contest&&cr&&cr.pid===c.contest&&cr.t===t){const pr=cust.find(x=>x!==c&&x.contest===c.contest&&x.st!=='leave'&&x.st!=='paid');if(pr?pr.st!=='ask'||pr.moving:m.q.some(o=>o.contest===c.contest))return 0}
  // 누구 줄까: 두 손님이 다 줄 앞에 설 때까지는 한 사람에게 먼저 못 준다(고르는 순간을 꼭 만들기)
  if(c&&c.pick&&m&&m.resv===t){const pr=cust.find(x=>x!==c&&x.pick&&x.gid===c.gid&&x.st!=='leave'&&x.st!=='paid');if(pr?pr.st!=='ask'||pr.moving:m.q.some(o=>o.pick&&o.gid===c.gid))return 0}
  return Math.max(0,inv(t)-(m&&m.resv===t&&!(c&&c.pick)?1:0)-(cr&&cr.t===t&&!(c&&c.contest===cr.pid)?1:0))}
+// 8일째 두 무리 짝: 다음 짝 몫 한 단을 미리 맡아 둔다(가장 넉넉한 채소, 사장님 냉이 말고 먼저)
+function nextPair(){const m=S.mk;if(!m||S.day!==8){if(m)m.cres=null;return}m.cdone=m.cdone||{};const pid=['c1','c2'].find(p=>!m.cdone[p]);if(!pid){m.cres=null;return}m.cres=null;const h=SELL.filter(t=>avail(t)>=1);if(!h.length){m.cdone[pid]=1;return}const mem=cust.find(x=>x.contest===pid&&x.st!=='leave'&&x.st!=='paid'&&inv(x.want)>0);if(mem){m.cres={pid,t:mem.want};cust.forEach(x=>{if(x.contest===pid&&x.st!=='paid')x.want=mem.want});return}const nn=h.filter(t=>t!=='naengi'),hh=nn.length?nn:h;m.cres={pid,t:hh.reduce((a,b)=>avail(b)>avail(a)?b:a)}}
 function scarcestA(){const h=SELL.filter(t=>avail(t)>0);if(!h.length)return null;return h.reduce((a,b)=>avail(b)<avail(a)?b:a)}
 const totA=()=>SELL.reduce((a,t)=>a+avail(t),0);
 const pickPending=()=>{const m=S.mk;return !!m&&!m.st.pick&&(m.q.some(o=>o.pick)||cust.some(x=>x.pick&&x.st!=='leave'))};
@@ -583,7 +587,7 @@ function custSpawn(c){const m=S.mk;
  if(c.ev==='doyun'){const k={who:'kid',x:L.ox+MK.counter.x+34,y:L.oy+MK.counter.y-4,dir:0,st:'stay',moving:false,pose:'up',pat:99,want:'sangchu',box:1,tleft:9};cust.push(k);say('kid',['여기 할머니 맛 채소 있어요오! 우리 반 일등 상추!']);return}
  if(c.lead||c.pick==='s'){const want=c.pick?(m.resv&&inv(m.resv)>0?m.resv:scarcest()):null;if(c.lead){const sc=scarcestA();if(sc)c.want=sc}if(c.pick){if(!want)return;m.resv=want;m.q.forEach(o=>{if(o.gid===c.gid)o.want=want});c.want=want}}
  if(c.pick==='n'){const s=cust.find(o=>o.gid===c.gid);c.want=s?s.want:scarcest();if(!c.want)return}
- if(c.contest){m.cdone=m.cdone||{};if(m.cdone[c.contest])c.contest='';else if(m.cres&&m.cres.pid===c.contest){if(inv(m.cres.t)>0)c.want=m.cres.t;else c.contest=''}else{const t=scarcestA();if(t){m.cres={pid:c.contest,t};c.want=t}else c.contest=''}}
+ if(c.contest){m.cdone=m.cdone||{};if(m.cdone[c.contest])c.contest='';else if(m.cres&&m.cres.pid===c.contest){if(inv(m.cres.t)<=0){const h=SELL.filter(t=>inv(t)>0);if(h.length){const sib=cust.find(x=>x.contest===c.contest&&x!==c&&x.st!=='leave');m.cres.t=sib&&inv(sib.want)>0?sib.want:h.reduce((a,b)=>inv(b)>inv(a)?b:a)}}if(inv(m.cres.t)>0)c.want=m.cres.t;else c.contest=''}else if(!m.cres){const t=scarcestA();if(t){m.cres={pid:c.contest,t};c.want=t}else c.contest=''}else{const sib=cust.find(x=>x.contest===c.contest&&x!==c&&x.st!=='leave');const h=SELL.filter(t=>avail(t)>=1);if(sib&&inv(sib.want)>0)c.want=sib.want;else if(h.length)c.want=h.reduce((a,b)=>avail(b)>avail(a)?b:a);else c.contest=''}}/* 앞 짝이 아직 고르는 중이면 같은 채소를 바라고 기다림(nextPair 가 그 채소를 맡음) */
  if(c.gid&&!m.groups[c.gid]){m.groups[c.gid]={n:c.gn||1,served:0,gone:0,dum:0,name:c.gname||''};if(!c.preview&&!c.pick)m.st.groups++}
  const P0=c.sp?(c.sp==='sunja3'?99:14):c.pick?14:c.preview?99:c.regular?12:c.doyun?6:7;
  cust.push(Object.assign({x:L.ox-12-cust.length*3,y:L.oy+MK.counter.y,dir:2,moving:true,st:'walk',pat:P0,pat0:P0,flip:false},c));
@@ -608,9 +612,9 @@ function updMarket(dt){const m=S.mk;if(!m||m.ph!=='sell'||DLG.length||modal)retu
      if(c.sp==='sunja8'&&!S.ev.dum8){S.ev.dum8=1;m.st.hint=1;const ok=avail(c.want,c)>=2;if(ok)m.dumHint=1;say('sunja',ok?['나 또 왔다~ 오늘도 꾹 눌러서 한 줌 얹어 줄 거지?']:['나 또 왔다~ 한 단만 주면 돼.'])}if(c.sp==='sunja3'&&!S.ev.dumTut){S.ev.dumTut=1;m.dumHint=1;say('sunja',['시금치 한 단 줄래?','네 할머니는 늘 한 줌 더 얹었어. 바구니를 꾹 누르고 있다가 건네 봐.'])}}
    if(c.st==='ask'){c.askT+=dt;
     if(c.preview){if(c.askT>1.2&&!c.said){c.said=1;c.hop=.5;pop(c.x,c.y-34,'쪽파는 다음 장에 있어요?',P.white,5);setTimeout(()=>{c.st='leave'},1400)}continue}
-    c.pat-=dt;if(c.pat<=0&&c.saidNo){c.st='leave';c.hop=.3;m.st.so=(m.st.so||0)+1;const g=m.groups[c.gid];if(g)g.gone++;continue}// 다 팔려서 가는 건 웃으며 간다(놓친 손님 아님)
-    if(c.pat<=0){c.st='leave';c.shrug=.6;pop(c.x,c.y-30,'…',P.white,6);m.st.left++;if(c.pick&&!cust.some(x=>x!==c&&x.pick&&x.st==='ask'))m.resv=null;if(c.contest&&m.cres&&m.cres.pid===c.contest){m.cres=null;(m.cdone=m.cdone||{})[c.contest]=1}const g=m.groups[c.gid];if(g)g.gone++}// 오래 기다리면 어깨 한번 으쓱하고 간다(벌 글자 없음)
-    if(c.pat>0&&c.want&&avail(c.want,c)===0&&!c.saidNo&&c.who!=='boss'&&!c.pick&&!(c.contest&&m.cres&&m.cres.pid===c.contest)){c.saidNo=1;c.pat=Math.min(c.pat,2.2);pop(c.x,c.y-34,JO(CR[c.want].n,'은','는')+' 다음 장에 살게요',P.white,5)}}}}}
+    if(!(c.contest&&!(m.cdone||{})[c.contest]))c.pat-=dt;/* 두 무리 짝 손님은 고를 때까지 기다려 준다 */if(c.pat<=0&&c.saidNo){c.st='leave';c.hop=.3;m.st.so=(m.st.so||0)+1;const g=m.groups[c.gid];if(g)g.gone++;continue}// 다 팔려서 가는 건 웃으며 간다(놓친 손님 아님)
+    if(c.pat<=0){c.st='leave';c.shrug=.6;pop(c.x,c.y-30,'…',P.white,6);m.st.left++;if(c.pick&&!cust.some(x=>x!==c&&x.pick&&x.st==='ask'))m.resv=null;if(c.contest&&m.cres&&m.cres.pid===c.contest){(m.cdone=m.cdone||{})[c.contest]=1;nextPair()}const g=m.groups[c.gid];if(g)g.gone++}// 오래 기다리면 어깨 한번 으쓱하고 간다(벌 글자 없음)
+    if(c.pat>0&&c.want&&avail(c.want,c)===0&&!c.saidNo&&c.who!=='boss'&&!c.pick&&!(c.contest&&!(m.cdone||{})[c.contest])){c.saidNo=1;c.pat=Math.min(c.pat,2.2);pop(c.x,c.y-34,JO(CR[c.want].n,'은','는')+' 다음 장에 살게요',P.white,5)}}}}}
  for(let i=cust.length-1;i>=0;i--)if(cust[i].x>L.ox+170)cust.splice(i,1);
  // 까치: 첫 무리를 다 맞은 뒤(또는 22초) 맡아 둔 것 말고 두 단 이상 남았을 때 꼭 한 번
  if(!m.magDone&&!DLG.length&&(Object.values(m.groups).some(g=>g.n>=2&&g.served+g.gone>=g.n)||m.t>22)&&totA()>=2){m.magDone=1;m.pend.push({t:1,fn:magpieMarket})}
@@ -628,7 +632,7 @@ const asking=()=>cust.filter(c=>c.st==='ask'&&!c.moving&&!c.preview);
 // 덤 단골 선물(정해진 꾸미기 1개): 부부 → 밀짚모자, 세 자매 → 꽃무늬 보자기, 형제 → 손글씨 간판, 할아버지들 → 부채
 const GIFTN={hat:'밀짚모자',cloth:'꽃무늬 보자기',sign:'손글씨 간판',fan:'부채'};
 function giftFrom(c,g){if(!g||(S.gift&&S.gift[g.gift]))return;S.gift=S.gift||{};S.gift[g.gift]=1;if(g.gift==='cloth'){S.own.cflower=1;S.eq.cloth='cflower'}bgKey='';
- c.hop=.6;pop(c.x,c.y-40,'지난번 덤 고마워요! 이거 받아요',P.coin,5);puff(c.x,c.y-24,12,[P.red,P.coin,P.white],18,12);setTimeout(()=>pop(L.ox+64,L.oy+52,GIFTN[g.gift]+' 선물!',P.coin,6),700);SND.sfx('happy');save()}
+ c.hop=.6;say(c.who,['지난번 덤 고마워요! 이거 받아요.']);puff(c.x,c.y-24,12,[P.red,P.coin,P.white],18,12);setTimeout(()=>pop(L.ox+64,L.oy+52,GIFTN[g.gift]+' 선물!',P.coin,6),700);SND.sfx('happy');save()}
 // 장터 까치(3일 약 30초): 냉이 한 단을 물고 감 → 누르면 지나가던 할아버지 모자 위에 '척'
 function magpieMarket(){const m=S.mk;const t=avail('naengi')>0?'naengi':scarcestA();if(!t)return;m.st.mag=1;const b=MK.front[m.front.indexOf(t)]||MK.back;m.mag={st:'in',x:L.ox+150,y:L.oy+20,tx:L.ox+b.x+8,ty:L.oy+b.y-4,t:0,want:t};SND.sfx('magpie')}
 function updMag(dt){const m=S.mk,g=m&&m.mag;if(!g)return;g.t+=dt;
@@ -638,7 +642,7 @@ function updMag(dt){const m=S.mk,g=m&&m.mag;if(!g)return;g.t+=dt;
  else if(g.st==='drop'){g.t2-=dt;if(g.t2<=0){g.st='out';g.t=0}}
  else if(g.st==='out'){g.x+=90*dt;g.y-=40*dt;if(g.t>2)m.mag=null}}
 function dropMag(){const m=S.mk,g=m.mag;if(!g||g.st!=='hold')return;g.st='drop';g.t2=.6;const gp=cust.find(c=>c.walker);SND.sfx('shake');
- if(gp){fly(BUNDLE[g.want],g.x,g.y,gp.x,gp.y-20,()=>{gp.hatB=g.want;gp.hop=.5;SND.sfx('happy');gp.moving=false;say('g3',['하늘에서 냉이가 오네… 이거 내가 사지!'],()=>{const val=CR[g.want].pr;for(let i=0;i<val;i++)setTimeout(()=>fly(ICON.coin,gp.x,gp.y-14,L.ox+MK.coin.x,L.oy+MK.coin.y,()=>{S.coins++;m.earned++;SND.sfx('coin');coinBump=.18;save()}),200+i*120);m.faces.push('g3');gp.st='leave';gp.walker=0;save()})})}}
+ if(gp){fly(BUNDLE[g.want],g.x,g.y,gp.x,gp.y-20,()=>{gp.hatB=g.want;gp.hop=.5;SND.sfx('happy');gp.moving=false;say('g3',S.day===8?['또 내 모자 위야? 허허, 그 까치 단골이네.','이번 '+CR[g.want].n+'도 내가 사지!']:['하늘에서 '+JO(CR[g.want].n,'이','가')+' 오네… 이거 내가 사지!'],()=>{const val=CR[g.want].pr;for(let i=0;i<val;i++)setTimeout(()=>fly(ICON.coin,gp.x,gp.y-14,L.ox+MK.coin.x,L.oy+MK.coin.y,()=>{S.coins++;m.earned++;SND.sfx('coin');coinBump=.18;save()}),200+i*120);m.faces.push('g3');gp.st='leave';gp.walker=0;save()})})}}
 function tapMarket(wx,wy,down){const m=S.mk;if(!m)return;
  const hitF=k=>{const f=MK.front[k];return wx>=f.x-3&&wx<f.x+18&&wy>=f.y-10&&wy<f.y+14},hitB=wx>=MK.back.x-3&&wx<MK.back.x+19&&wy>=MK.back.y-8&&wy<MK.back.y+16;
  if(m.ph==='prep'){for(let k=0;k<2;k++)if(hitF(k)){modal={k:'pick',slot:k};SND.sfx('ui');return}return}
@@ -661,7 +665,7 @@ function give(t,from,o){o=o||{};const m=S.mk,as=asking();if(!t||inv(t)===0){SND.
  const fx=L.ox+(from?from.x+7:64),fy=L.oy+(from?from.y:70);fly(BUNDLE[t],fx,fy,c.x,c.y-12,()=>{SND.sfx('happy')});if(dum)setTimeout(()=>fly(BUNDLE[t],fx,fy,c.x+2,c.y-14,()=>SND.sfx('happy')),140);
  c.st='paid';m.served++;m.st.served++;
  // 두 무리 마지막 한 단: 준 쪽 무리는 박수, 다른 쪽은 다른 채소로 바꿔 산다(실패 아님)
- if(c.contest&&m.cres&&m.cres.pid===c.contest&&m.cres.t===t){const pid=c.contest,o2=cust.find(x=>x!==c&&x.contest===pid&&x.st!=='leave'&&x.st!=='paid');m.cres=null;(m.cdone=m.cdone||{})[pid]=1;
+ if(c.contest&&m.cres&&m.cres.pid===c.contest&&m.cres.t===t){const pid=c.contest,o2=cust.find(x=>x!==c&&x.contest===pid&&x.st!=='leave'&&x.st!=='paid');(m.cdone=m.cdone||{})[pid]=1;nextPair();
   if(o2){if(o2.st==='ask')m.st.ch++;o2.contest='';const g2=m.groups[o2.gid];if(g2)g2.sw=1;const alt=SELL.filter(v=>v!==t&&avail(v,o2)>0).sort((a,b)=>avail(b,o2)-avail(a,o2))[0];
    if(alt){o2.want=alt;o2.switched=1;o2.pat=Math.max(o2.pat,6);o2.hop=.5;setTimeout(()=>pop(o2.x,o2.y-40,'그럼 '+JO(CR[alt].n,'으로','로')+' 할게요~',P.white,5),300)}else{o2.saidNo=1;o2.pat=Math.min(o2.pat,2);setTimeout(()=>pop(o2.x,o2.y-40,'다음 장에 또 올게요~',P.white,5),300)}}}
  // 마지막 한 단이 남으면 그때 '누구 줄까' 두 손님이 온다(정한 시각보다 먼저)
@@ -804,8 +808,8 @@ function hudUI(){const sc=S.scene;if(sc==='title')return;const B=L.bar,st=L.stat
   // 오른쪽: 씨앗·비닐 판 + 공책 다음 장(내일)
   const R2=L.right;panel(R2.x,R2.y+16,R2.w,R2.h-16,'paper');nextPage(R2.x+2,R2.y+86,R2.w-4);
   // 씨앗 판 아래 빈칸: 오늘 하늘 한 줄(그림 + 짧은 말, 숫자 없음)
-  if(S.scene==='field'){const n=SEEDS.filter(k=>S.seeds[k]>0||k===S.sel).length+(S.vinyl>0?1:0),y0=R2.y+19+23*n+3;if(R2.y+84-y0>=14){const v=sp(),cx3=R2.x+R2.w/2;
-   lx.fillStyle=P.snowS;lx.fillRect(R2.x+4,y0,R2.w-8,1);const sy=y0+5,sx=R2.x+6,bob=Math.round(Math.sin(clock*2));
+  if(S.scene==='field'){const n=SEEDS.filter(k=>S.seeds[k]>0||k===S.sel).length+(S.vinyl>0?1:0),y0=R2.y+19+22*n+1;if(R2.y+84-y0>=14){const v=sp(),cx3=R2.x+R2.w/2;
+   lx.fillStyle=P.snowS;lx.fillRect(R2.x+4,y0,R2.w-8,1);const sy=y0+3,sx=R2.x+6,bob=Math.round(Math.sin(clock*2));
    if(v<.4){lx.fillStyle=P.white;for(const [a,b] of [[0,0],[6,3],[2,7],[9,8]])lx.fillRect(sx+a,sy+b+((Math.floor(clock*2)+a)%2),2,2)}else{img(ICON.sun,sx,sy+bob-2)}
    tx(v<.4?'눈이 남았어요':v<.7?'눈이 녹아요':'봄바람 솔솔',sx+13,sy+1,4.6,P.soil);if(R2.y+84-y0>=24){const t=CR[(S.plots.find(p=>p.s===2)||{}).c];tx(t?t.n+' 쑥쑥':'밭을 일궈요',sx+13,sy+10,4.6,P.leafD)}}}}
  seedBar();
@@ -851,10 +855,10 @@ function statusMarket(){const st=L.stat,P2=L.mode==='P';if(P2){panel(st.x,st.y,s
   const piles=Math.min(Math.floor(Math.min(st.w-30,60)/7),Math.ceil(S.coins/5)),fx=st.x+26+piles*7+6,fw=st.x+st.w-3-fx,f=((S.mk||{}).faces||[]).filter((w,i,a)=>a.indexOf(w)===i),k=Math.max(0,Math.floor(fw/11));f.slice(-k).forEach((w,i)=>{const im=PEOPLE[w]&&PEOPLE[w]['00'];if(im)lx.drawImage(im,0,0,14,11,fx+i*11,st.y+2,11,9)});return}
  if(S.mk&&S.mk.ph==='photo')return;// 장 사진 동안 왼쪽 판은 숨긴다
  // PC: 내용 높이만큼만(빈 크림 칸 없이) — 바구니 그림 옆에 남은 채소 묶음, 그 아래 동전
- panel(st.x,st.y,st.w,52,'paper');tx('바구니',st.x+4,st.y+3,5,P.redD);basketArt(st.x+4,st.y+30);
+ panel(st.x,st.y,st.w,44,'paper');tx('바구니',st.x+4,st.y+3,5,P.redD);basketArt(st.x+4,st.y+26);
  const ks=SELL.filter(t=>inv(t)>0),per=Math.max(1,Math.floor((st.w-30)/15));
- if(!ks.length)tx('다 건넸어요',st.x+24,st.y+22,4,P.soilL);ks.slice(0,per).forEach((t,i)=>{const X=st.x+26+i*15,Y=st.y+19;lx.drawImage(BUNDLE[t],X,Y,12,12);for(let d=0;d<Math.min(5,inv(t));d++){lx.fillStyle=P.leafD;lx.fillRect(X+1+d*2,Y+13,1,2)}});
- coinPile(st.x+26,st.y+44,st.w-30,S.coins)}// 동전은 바구니 옆·묶음 바로 아래(따로 칸 없이)
+ if(!ks.length)tx('다 건넸어요',st.x+24,st.y+14,4,P.soilL);ks.slice(0,per).forEach((t,i)=>{const X=st.x+26+i*15,Y=st.y+11;lx.drawImage(BUNDLE[t],X,Y,12,12);for(let d=0;d<Math.min(5,inv(t));d++){lx.fillStyle=P.leafD;lx.fillRect(X+1+d*2,Y+13,1,2)}});
+ coinPile(st.x+26,st.y+35,st.w-30,S.coins)}// 동전은 바구니 옆·묶음 바로 아래(따로 칸 없이)
 function signText(){tx('국밥',L.ox+108,L.oy+3.6,5.2,P.white,'center',{ol:P.ink})}
 function marketWorldUI(){const m=S.mk,X=L.ox,Y=L.oy;const c=counterCust();
  // 줄 선 손님 머리 위 말풍선: 찾는 채소 그림(값·숫자 없음). 테두리 색 = 기다린 정도(초록→노랑→주황). 같은 무리는 말풍선 아래 같은 색 끈
@@ -879,10 +883,10 @@ function ring(cx2,cy2,r,f,col){for(let a=0;a<48*f;a++){const t=-Math.PI/2+a/48*M
 function gukbap(){// 냉이된장국 한 그릇: 둥근 뚝배기(갈색 테) · 된장 국물 · 초록 냉이 · 두부 · 김 두 줄이 흔들리며 올라감(두 배 크기, 검은 상자 없음)
  const X=Math.round(L.W/2),Y=Math.round(L.H/2-6);panel(X-46,Y-40,92,72,'paper');tx('냉이된장국',X,Y-37,5.5,P.redD,'center');
  const ell=(cx,cy,rx,ry,col)=>{lx.fillStyle=col;for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(Math.max(0,1-(j*j)/(ry*ry))));if(w>0)lx.fillRect(cx-w,cy+j,w*2+1,1)}};
- ell(X,Y+24,30,3,P.snowS);                                   // 그림자
- ell(X,Y+10,30,14,P.ink);ell(X,Y+9,28,13,P.jar);ell(X-10,Y+12,5,5,P.wood);   // 몸통 + 반사
- lx.fillStyle=P.ink;lx.fillRect(X-34,Y+3,5,4);lx.fillRect(X+30,Y+3,5,4);lx.fillStyle=P.jar;lx.fillRect(X-33,Y+4,3,2);lx.fillRect(X+31,Y+4,3,2);   // 손잡이
- ell(X,Y,30,8,P.ink);ell(X,Y,28,7,P.soilD);ell(X,Y,25,6,P.strawD);ell(X+3,Y-1,15,3,P.straw);   // 테 · 국물
+ ell(X,Y+17,28,3,P.snowS);                                   // 그림자
+ ell(X,Y+7,28,9,P.ink);ell(X,Y+6,26,8,P.jar);ell(X-10,Y+8,4,3,P.wood);   // 낮은 몸통(뚝배기 비율) + 반사
+ lx.fillStyle=P.ink;lx.fillRect(X-35,Y+1,6,4);lx.fillRect(X+30,Y+1,6,4);lx.fillStyle=P.jar;lx.fillRect(X-34,Y+2,4,2);lx.fillRect(X+31,Y+2,4,2);   // 손잡이
+ ell(X,Y,31,9,P.ink);ell(X,Y,29,8,P.jar);ell(X,Y,26,6,P.ink);ell(X,Y,25,6,P.strawD);ell(X+3,Y-1,15,3,P.straw);lx.fillStyle=P.wood;lx.fillRect(X-20,Y-7,12,1);/* 두꺼운 테 */   // 테 · 국물
  lx.fillStyle=P.leaf;for(const [a,b] of [[-16,-1],[-9,2],[-2,-3],[6,1],[13,-2],[18,1],[-13,3]])lx.fillRect(X+a,Y+b,3,1);lx.fillStyle=P.leafD;for(const [a,b] of [[-15,0],[-1,-2],[14,-1],[7,2]])lx.fillRect(X+a,Y+b,2,1);
  lx.fillStyle=P.white;for(const [a,b] of [[-6,-1],[3,2],[10,-3]])lx.fillRect(X+a,Y+b,3,3);lx.fillStyle=P.snowS;for(const [a,b] of [[-6,1],[3,4],[10,-1]])lx.fillRect(X+a,Y+b,3,1);
  for(const k of [0,1])for(let i=0;i<10;i++){const sx=X-7+k*14+Math.round(Math.sin(clock*4+i*.7+k*2)*2),sy=Y-8-i*2-Math.round((clock*6)%2);lx.globalAlpha=Math.max(0,.85-i*.08);lx.fillStyle=P.white;lx.fillRect(sx,sy,2,2);lx.globalAlpha=1}}
