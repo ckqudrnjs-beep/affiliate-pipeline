@@ -75,7 +75,7 @@ const ngReady=k=>S.ng[k]<=S.day;
 // ───────── 화면
 let botDum=false,botMiss=0;let ov=null,cv,cx,lo,lx,L=null,S=null,running=false,raf=0,last=0,acc=0,bgC=null,bgKey='',hits=[],texts=[],fontOK=false,dpr=1,speed=1,shake=0,opts={};
 const ptr={down:false,x:0,y:0,id:null,hold:null,dx:0,dy:0,moved:false};
-const FX=[],POP=[],DLG=[];let modal=null,hint='',mg=null,ball=null,cust=[],keys={},plyr=null,botOn=false,botT=0,noCap=false,lastStep=0,clock=0,dc=0,arrowT=0;
+const FX=[],POP=[],DLG=[];let modal=null,hint='',mg=null,ball=null,cust=[],keys={},plyr=null,botOn=false,botT=0,noCap=false,lastStep=0,clock=0,dc=0,arrowT=0,endC0=null;
 
 function layout(){const w=innerWidth,h=innerHeight;dpr=Math.min(2,devicePixelRatio||1);const Wd=Math.round(w*dpr),Hd=Math.round(h*dpr);
  let best=null;for(let s=14;s>=1;s--){const W=Math.floor(Wd/s),H=Math.floor(Hd/s);const pOK=W>=128&&H>=128+104,lOK=W>=128+2*46&&H>=128;
@@ -85,7 +85,7 @@ function layout(){const w=innerWidth,h=innerHeight;dpr=Math.min(2,devicePixelRat
  if(b.mode==='P'){// 세로: 위 상태줄 · 텃밭 128x128 · 그 아래 들·개울·동네 길(그림) · 맨 아래 상태·씨앗 · 대사는 맨 아래 위로
   b.ox=Math.floor((b.W-128)/2);b.oy=24;const by=b.H-38;b.bar={x:1,y:1,w:b.W-2,h:22};b.stat={x:2,y:by,w:b.W-4,h:14};b.seeds={x:2,y:by+16,w:b.W-4,h:20,dir:'h'};b.hint={x:b.W/2,y:by-10,w:b.W-6};b.mid={y:b.oy+132};b.dlg={x:2,y:b.H-66,w:b.W-4,h:64}}
  else{b.ox=Math.floor((b.W-128)/2);b.oy=Math.floor((b.H-128)/2);const lw=b.ox-4,rx=b.ox+131,rw=b.W-rx-3;b.left={x:2,y:b.oy,w:lw,h:128};b.right={x:rx,y:b.oy,w:rw,h:128};
-  b.bar={x:2,y:b.oy,w:lw,h:40};b.stat={x:2,y:b.oy+44,w:lw,h:60};b.seeds={x:rx+2,y:b.oy+19,w:rw-4,h:64,dir:'v'};b.hint={x:b.W/2,y:b.oy+128-8,w:150,over:1};b.dlg={x:b.ox-Math.min(24,b.ox-4),y:b.oy+128-40,w:128+2*Math.min(24,b.ox-4),h:39}}
+  b.bar={x:2,y:b.oy,w:lw,h:40};b.stat={x:2,y:b.oy+44,w:lw,h:60};b.seeds={x:rx+2,y:b.oy+19,w:rw-4,h:64,dir:'v'};b.hint={x:b.W/2,y:b.oy+128-8,w:150,over:1};b.dlg={x:b.ox-Math.min(4,b.ox-4),y:b.oy+128-47,w:128+2*Math.min(4,b.ox-4),h:46}/* 왼쪽 '오늘 할 일'을 가리지 않게 텃밭 폭 안에서, 대신 4줄 높이 */}
  L=b;cv.width=Wd;cv.height=Hd;cv.style.width=w+'px';cv.style.height=h+'px';lo.width=b.W;lo.height=b.H;lx.imageSmoothingEnabled=false;cx.imageSmoothingEnabled=false;bgKey=''}
 
 // ── 글자: 픽셀 화면 위에 실제 해상도로 쓴다(한글이 깨지지 않게)
@@ -938,7 +938,7 @@ function endButtons(){const bx=L.W-16,by=2;btn(bx,by,14,13,'',close,{icon:ICON.x
 function endUI(){if(DLG.length)return;
  if(S.ev.endShown){const W2=Math.min(L.W-8,120),x=(L.W-W2)/2,y=L.mode==='P'?L.mid.y:L.oy+2;panel(x,y,W2,16,'paper');tx('첫째 이야기 끝 · 다음 이야기는 곧 열려요',x+W2/2,y+4.5,5,P.redD,'center');return}
  // 1장 끝 한 장면(화면 전체): 해 질 녘 마루에 앉은 나 + 할머니 전화 + 도장이 하나씩 찍히는 공책 + 씨감자 싹
- S.ev.endT=(S.ev.endT||0)+1/60;const r=endArt(true);
+ if(endC0==null||clock<endC0)endC0=clock-(S.ev.endT||0);S.ev.endT=clock-endC0;/* 화면 그리는 빠르기와 상관없이 같은 시각에(PC·폰 같이) */const r=endArt(true);
  const n8=Math.max(0,Math.min(8,Math.floor((S.ev.endT-.5)/.15)));if(n8>(S.ev.endN||0)){S.ev.endN=n8;SND.sfx(n8===8?'happy':'plant');shake=.06}
  const cw=Math.min(16,Math.floor((L.W-16)/8)),sx0=Math.round((L.W-cw*8)/2),ny=r.y+r.h+4;
  for(let d=1;d<=8;d++){const X=sx0+(d-1)*cw;lx.fillStyle=P.ink;lx.fillRect(X,ny,cw-2,cw-2);lx.fillStyle=P.wall;lx.fillRect(X+1,ny+1,cw-4,cw-4);if(d>n8)continue;
@@ -952,8 +952,8 @@ function endUI(){if(DLG.length)return;
 // 해 질 녘 마루 그림(전화 받는 동안·1장 끝): 화면 전체를 노을빛으로 덮고 정수 배율로 크게
 let ecv=null;
 function endArt(title){texts.length=0;// 노을 하늘(앞서 쌓인 HUD 글자는 지운다): 위는 밤빛·별, 가운데 노을, 아래는 어스름 땅. 색 띠 사이는 2px 바둑 무늬로 섞는다
- const bands=[P.ink,P.navy,P.purple,P.redD,P.red,P.orange,P.coin];const sky=Math.floor(L.H*.62),bh=sky/bands.length;for(let i=0;i<bands.length;i++){lx.fillStyle=bands[i];lx.fillRect(0,Math.floor(bh*i),L.W,Math.ceil(bh)+1)}
- for(let i=1;i<bands.length;i++){const yb=Math.floor(bh*i);for(let x=0;x<L.W;x+=2){const c=(x/2)%2;lx.fillStyle=bands[i];if(c===0)lx.fillRect(x,yb-2,2,2);if(x%8===0)lx.fillRect(x,yb-4,2,2);lx.fillStyle=bands[i-1];if(c===1)lx.fillRect(x,yb,2,2);if(x%8===4)lx.fillRect(x,yb+2,2,2)}}
+ const bands=[P.ink,P.navy,P.navy,P.purple,P.redD,P.orange,P.straw];/* 불길처럼 보이지 않게: 빨강·노랑 줄이고 부드러운 노을 */const sky=Math.floor(L.H*.62),bh=sky/bands.length;for(let i=0;i<bands.length;i++){lx.fillStyle=bands[i];lx.fillRect(0,Math.floor(bh*i),L.W,Math.ceil(bh)+1)}
+ for(let i=1;i<bands.length;i++){const yb=Math.floor(bh*i);for(let x=0;x<L.W;x+=2){const c=(x/2)%2;lx.fillStyle=bands[i];if(c===0)lx.fillRect(x,yb-2,2,2);lx.fillStyle=bands[i-1];if(c===1)lx.fillRect(x,yb,2,2)}}
  lx.fillStyle=P.soil;lx.fillRect(0,sky,L.W,L.H-sky);lx.fillStyle=P.ink;lx.globalAlpha=.35;lx.fillRect(0,sky,L.W,L.H-sky);lx.globalAlpha=1;lx.fillStyle=P.soilL;for(let i=0;i<L.W;i+=7)lx.fillRect(i+(i*13)%5,sky+3+(i*7)%(Math.max(4,L.H-sky-4)),2,1);
  for(let i=0;i<18;i++){const sx=(i*53)%L.W,sy=(i*29)%Math.max(8,Math.floor(sky*.3));if((Math.floor(clock*1.5)+i)%5)lx.fillStyle=P.white,lx.fillRect(sx,sy,1,1)}
  // 장면 크기: 높이에 맞춘 정수 배율, 폭은 화면의 약 70%까지 마당을 더 넓게 잘라 보여 준다
@@ -979,7 +979,7 @@ function modalUI(){const m=modal;
   lines.forEach((t,i)=>wrap(t,5,W2-14).forEach((ln,j)=>{}));let yy=y+16;for(const t of lines){for(const ln of wrap(t,5,W2-14)){tx(ln,x+8,yy,5,P.ink);yy+=7}yy+=1}
   if(S.ev.button){img(ICON.coin,x+W2-16,y+5)}btn(x+(W2-50)/2,y+H2-18,50,14,'닫기',()=>{modal=null},{st:'wood',id:'close'});return}
  if(m.k==='who'){const pk=PICK[S.day]||{sn:'',nn:''},W2=Math.min(L.W-8,150),H2=L.mode==='P'?72:62,ph2=L.mode==='P',bh=ph2?38:30,fs=ph2?6:4.6,x=Math.round((L.W-W2)/2),y=L.mode==='P'?L.mid.y-10:L.oy+30;panel(x,y,W2,H2,'paper');tx(S.day===8?'두 분 중 누구 줄까?':(inv(m.t)<=1?'마지막 한 단, 누구 줄까?':'이 한 단, 누구 줄까?'),x+W2/2,y+4,ph2?7:6,P.redD,'center');lx.drawImage(BUNDLE[m.t],x+W2/2-6,y+14,12,12);
-  [[m.a,pk.sn],[m.b,pk.nn]].forEach(([cu,nm],i)=>{const X=x+6+i*(W2/2),w=W2/2-12;panel(X,y+28,w,bh,'wood');const im=PEOPLE[cu.who]&&PEOPLE[cu.who]['00'];if(im)lx.drawImage(im,0,0,14,12,X+3,y+31+(ph2?4:0),14,12);tx(nm,X+19,y+32,fs,P.white,'left',{ol:P.ink});tx('주기',X+19,y+32+(ph2?17:11),fs,P.coin,'left',{ol:P.ink});hits.push({x:X,y:y+28,w,h:bh,fn:()=>{const mm=modal;if(!mm||mm.k!=='who')return;modal=null;give(mm.t,mm.from,{dum:mm.dum,to:cu})},id:'who'+i})});return}
+  [[m.a,pk.sn],[m.b,pk.nn]].forEach(([cu,nm],i)=>{const X=x+6+i*(W2/2),w=W2/2-12;panel(X,y+28,w,bh,'wood');const im=PEOPLE[cu.who]&&PEOPLE[cu.who]['00'];if(im)lx.drawImage(im,0,0,14,12,X+3,y+31+(ph2?4:0),14,12);{const two=nm.length>5&&nm.includes(' '),sp=nm.indexOf(' '),lh=ph2?7:5.5;/* 긴 이름은 두 줄로 */if(two){tx(nm.slice(0,sp),X+19,y+31,fs,P.white,'left',{ol:P.ink});tx(nm.slice(sp+1),X+19,y+31+lh,fs,P.white,'left',{ol:P.ink})}else tx(nm,X+19,y+32,fs,P.white,'left',{ol:P.ink});tx('주기',X+19,y+32+(two?(ph2?20:13):(ph2?17:11)),fs,P.coin,'left',{ol:P.ink})}hits.push({x:X,y:y+28,w,h:bh,fn:()=>{const mm=modal;if(!mm||mm.k!=='who')return;modal=null;give(mm.t,mm.from,{dum:mm.dum,to:cu})},id:'who'+i})});return}
  if(m.k==='pick'||m.k==='back'){const have=SELL.filter(t=>inv(t)>0&&(m.k==='pick'||!S.mk.front.includes(t)));const W2=Math.max(80,have.length*22+12),x=(L.W-W2)/2,y=L.oy+20;panel(x,y,W2,46,'paper');tx(m.k==='pick'?'앞줄에 놓을 것':'뒤 바구니에서 꺼내기',x+W2/2,y+4,5,P.ink,'center');
   if(!have.length)tx('남은 게 없어요',x+W2/2,y+18,5,P.soil,'center');
   have.forEach((t,i)=>{const X=x+6+i*22,Y=y+14;panel(X,Y,20,18,'wood');img(BUNDLE[t],X+3,Y+2);for(let d=0;d<Math.min(6,inv(t));d++){lx.fillStyle=P.white;lx.fillRect(X+3+d*2,Y+15,1,1)}hits.push({x:X,y:Y,w:20,h:18,fn:()=>{if(m.k==='pick'){const o=S.mk.front;const j=o.indexOf(t);if(j>=0&&j!==m.slot)o[j]=o[m.slot];o[m.slot]=t;modal=null;SND.sfx('ui');save()}else{modal=null;give(t,{x:MK.back.x,y:MK.back.y})}},id:'pick-'+t})});
@@ -996,10 +996,10 @@ function shopIcon(it,x,y){if(it.k==='seed'){img(ICON.seed,x,y);lx.drawImage(BUND
  else if(it.k==='fence'){const post=it.id==='fpaint'?P.blue:P.strawD;for(let i=0;i<4;i++){lx.fillStyle=P.ink;lx.fillRect(x+i*4,y+3,3,12);lx.fillStyle=post;lx.fillRect(x+1+i*4,y+4,1,10)}lx.fillStyle=it.id==='fpaint'?P.white:P.straw;lx.fillRect(x,y+7,16,1);if(it.id==='fflower'){lx.fillStyle=P.red;lx.fillRect(x+2,y+6,1,1);lx.fillRect(x+9,y+6,1,1);lx.fillStyle=P.leaf;lx.fillRect(x+3,y+7,2,1)}}}
 function titleUI(){const W2=Math.min(L.W-8,170),x=(L.W-W2)/2,y=L.mode==='P'?L.oy+28:L.oy+14;
  tx('할머니 텃밭',L.W/2,y,L.mode==='P'?16:18,P.coin,'center',{ol:P.ink,olw:1.8});tx('봄 장날까지만 밭 좀 봐 다오',L.W/2,y+(L.mode==='P'?20:22),6,P.white,'center',{ol:P.ink});
- const has=!!(S&&S._has);const by=L.mode==='P'?L.mid.y+4:L.oy+104;btn(L.W/2-42,by,84,18,has?'이어 하기':'시작하기',startGame,{st:'red',size:7,id:'start'});
+ const has=!!(S&&S._has);const by=L.mode==='P'?L.mid.y+4:L.oy+90;btn(L.W/2-42,by,84,18,has?'이어 하기':'시작하기',startGame,{st:'red',size:7,id:'start'});
  if(has)tx(DAYN[S.day]+' · 기록이 이 기기'+(opts.restored==='profile'?'(프로필에서 되살림)':'')+'에 있어요',L.W/2,by+22,5,P.white,'center',{ol:P.ink});
  else tx('첫째 이야기 · 겨울 끝 텃밭',L.W/2,by+22,5,P.white,'center',{ol:P.ink});
- tx('PC: 마우스 · 방향키+스페이스  |  휴대폰: 누르기',L.W/2,L.H-10,4.6,P.snowS,'center',{ol:P.ink});
+ tx('PC: 마우스 · 방향키+스페이스  |  휴대폰: 누르기',L.W/2,L.mode==='P'?L.H-10:Math.min(L.H-8,by+33),4.6,P.snowS,'center',{ol:P.ink});
  btn(L.W-16,2,14,13,'',close,{icon:ICON.x,st:'red',id:'x'});btn(L.W-31,2,14,13,'',toggleMute,{icon:SND.muted?ICON.spkX:ICON.spk,st:'wood',id:'mute'})}
 
 // ───────── 시작·닫기
