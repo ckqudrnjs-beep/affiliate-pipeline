@@ -133,7 +133,7 @@
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
     const inv = (QS.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // 초대 링크(?room=코드)로 왔으면 준비되는 대로 그 방으로
-    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; if (/^[A-Z0-9]{4,6}$/.test(inv)) connect(inv, false); } }, 300);
+    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); if (bs.textContent !== "새로 고침") bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; if (/^[A-Z0-9]{4,6}$/.test(inv)) connect(inv, false); } }, 300);
     document.getElementById("net-make").onclick = quickAny;   // 12/16 BK '꼭 코드를 만들어야 하나?': 누르면 바로 빠른 입장(서버도 알아서)
     document.getElementById("net-join").onclick = serverList;   // 서버 1~5 → 방 목록 → 코드로 들어가기(12/15)
     // 결과 화면 '다시 하기' → 같은 방에서 한 판 더

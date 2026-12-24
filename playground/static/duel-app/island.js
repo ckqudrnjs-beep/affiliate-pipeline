@@ -425,8 +425,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look7"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look7"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look8"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look8"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -474,12 +474,13 @@ ${orig}
       const track = p => Promise.resolve(p).finally(() => { doneN++; setStartProg(32 + Math.round((doneN / 3) * 62)); });
       Promise.race([
         Promise.all([track(A.preloadGunModels()), track(A.preloadSoldierModel()), track(preloadSoldier())]),
-        new Promise(r => setTimeout(r, 12000)),
+        new Promise(r => setTimeout(() => { if (SOLDIER) r(); else setTimeout(r, 33000); }, 12000)),   // 12/24: 느린 인터넷은 병사를 45초까지 기다림(12초에 시작하면 병사가 알약으로 나옴)
       ]).then(() => {
         assetsReady = true;
         { const r = $("rot-load"); if (r) { r.textContent = "다 불러왔어요. 돌리면 바로 시작할 수 있어요"; r.className = "ok"; } }   // 12/24: 세로로 들어온 사람도 불러오는 중인지 알 수 있게
         setStartProg(100);
         const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
+        if (loadFail) { b.textContent = "새로 고침"; $("mode-desc").textContent = "게임 파일을 다 받지 못했어요. 새로 고침해 주세요."; return; }
         if (window.ISLE_DAILY) window.ISLE_DAILY.paint();
         if (QS.get("autostart") === "1") { startPlay(); return; }
         if (LEAN) return;   // 12/22 약한 기기: 첫 화면은 정지 그림뿐이니 시작을 누를 때까지 3D 를 만들지 않음
@@ -1198,6 +1199,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     }
   }
   function startPlay() {
+    if (loadFail) { location.reload(); return; }
     if (!assetsReady || startingMatch || inMatch) return;
     const netOn = !!(window.ISLE_NET && window.ISLE_NET.active);
     const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode);
@@ -1346,6 +1348,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       const dx = p.x - player.x, dz = p.z - player.z;
       if (dx * dx + dz * dz <= pR0 * pR0) addPickupVis(p);
     }
+    if (st.duel && window.ISLE_VEH) window.ISLE_VEH.clear(scene);   // 12/24 시험: 섬 다음 결투장 하늘에 섬의 지프가 떠 있던 것
     if (!st.duel && window.ISLE_VEH && window.ISLE_VEH.ready) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(결투장 제외, 준비됐을 때만)
     if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
     st.events.length = 0;
@@ -1520,7 +1523,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   const GUN_WOODY = { rifle: 1, shotgun: 1, revolver: 1 };   // 12/21 나무 부품을 쓰는 총(파도: 총열 덮개·개머리, 바위깨기: 펌프·개머리, 소라: 손잡이 판)
   const TONE = { dark: "#2a2d2f", mid: "#3f4347", top: "#585d61", pin: "#9a9fa3", hole: "#0b0c0d", olive: "#4f5440", olive2: "#41452f", sand: "#6e6650", sand2: "#5a5342", poly: "#2b2d2f", poly2: "#222426", glass: "#1f4448", steel: "#74787b", blued: "#34373b", worn: "#8e9295", woodT: "#c9c5c0", woodF: "#4d382c" };
   let GM = null;
-  function patTex(draw, rep, size = 64) {
+  function wearTex(draw, rep, size = 64) {
     const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"); draw(g, size);
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
@@ -1822,8 +1825,8 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
   function gunMats() {
     if (GM) return GM;
     // 흠집·닳음(512 한 장): 밝은 바탕 + 옅은 얼룩 + 가는 긁힘
-    const wear = patTex((g, n) => {
-      g.fillStyle = "#dedede"; g.fillRect(0, 0, n, n);
+    const wear = wearTex((g, n) => {   // 12/24: 이름이 같은 함수가 뒤에 또 있어 흠집이 통째로 안 나오던 것. 바탕 밝기는 그동안 보이던 값(#666) 그대로
+      g.fillStyle = "#666"; g.fillRect(0, 0, n, n);
       for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(0,0,0,${0.008 + Math.random() * 0.018})`; const r = 6 + Math.random() * 30; g.beginPath(); g.arc(Math.random() * n, Math.random() * n, r, 0, 7); g.fill(); }
       g.lineCap = "round";
       for (let i = 0; i < 160; i++) { g.strokeStyle = `rgba(255,255,255,${0.06 + Math.random() * 0.12})`; g.lineWidth = 0.6 + Math.random(); const x = Math.random() * n, y = Math.random() * n, a = Math.random() * 6.3, l = 4 + Math.random() * 22; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
@@ -2778,14 +2781,17 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
     });
   }
+  let loadFail = false;   // 병사 모델을 끝내 못 받음 → 시작 대신 새로 고침(전엔 말없이 주황 알약 병사로 시작)
   function preloadSoldier() {
     return new Promise(res => {
       try {
         if (QS.get("char") === "mannequin" || !window.THREE_EXT || !window.THREE_EXT.GLTFLoader) return res(null);
         const L = new window.THREE_EXT.GLTFLoader();
-        const old = () => L.load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
+        const old = () => L.load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => { loadFail = true; res(null); });
+        let tries = 0;
         if (QS.get("char") === "old") return old();
-        L.load("models/island/soldier-m.glb?v=20261223_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
+        const main = () => L.load("models/island/soldier-m.glb?v=20261223_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, () => { if (tries++ < 2) setTimeout(main, 1200 * tries); else old(); });   // 12/24: 인터넷이 잠깐 끊겨도 두 번 더 받음
+        main();
       } catch (e) { res(null); }
     });
   }
@@ -6683,12 +6689,13 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (code === "Digit4") fragAimStart(null, "smoke");   // 12/16 BK: 4번 = 연막탄(같은 방식)
       if (code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
       if (code === "KeyM") setMapBig(!mapBig);
-      if (code === "Escape" && mapBig) setMapBig(false);
+      if (code === "Escape") { const pn = $("sens-panel"), open = pn && !pn.classList.contains("hidden"); if (mapBig) setMapBig(false); else if (open) sensPanel(false); else if (inMatch && !resultShown && !document.pointerLockElement) sensPanel(true); }   // 마우스를 푸는 첫 Esc 는 브라우저가 가져감 → 한 번 더 누르면 설정
       if (mapBig && (code === "Equal" || code === "NumpadAdd")) { mapZoom = Math.min(4, +(mapZoom * 1.25).toFixed(2)); mapT = 0; }
       if (mapBig && (code === "Minus" || code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
       if (code === "KeyC" || code === "ControlLeft") crouchToggle = !crouchToggle;
     });
     addEventListener("blur", clearKeys);
+    if (MOBILE) matchMedia("(orientation: portrait)").addEventListener?.("change", e => { if (e.matches) { touch.fire = touch.gas = touch.brake = false; touch.mx = touch.mz = 0; touch.moveId = touch.lookId = null; if (fragAim) fragAimEnd(false); } });   // 12/24: 세로로 돌리면 누르던 쏘기·이동을 놓음
     // 12/19 BK: 둘째 판에 마우스 잠금이 풀린 채 쏘다 부모 ✕를 눌러 나가짐 → 경기 중 잠금이 풀리면 바로 알림, 잠금 실패는 콘솔에 남김
     document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) clearKeys(); if (!MOBILE && inMatch && !document.pointerLockElement && !document.body.classList.contains("result")) showNotice("마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요", 2.6); });
     document.addEventListener("pointerlockerror", () => { console.warn("[Eightsome] pointer lock request failed"); if (!MOBILE && inMatch) showNotice("화면을 한 번 더 클릭해 주세요 (마우스 잠금)", 2.2); });
@@ -7235,7 +7242,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         case "kill": {
           if (e.att !== ME && e.tgt !== ME && xpLastHit[e.tgt] != null && st.time - xpLastHit[e.tgt] <= 15 && !(st.teamMode && st.fighters[e.tgt] && st.fighters[e.tgt].team === player.team)) xpAssists++;
           const fv = fighterVis[e.tgt];
-          if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
+          if (fv && fv.rig) { fv.deadT = 0; fv.fallV = 0; const ok = fv.rig.playDeath(), jp = fv.rig.actions && fv.rig.actions._jp; if (jp) { jp.fadeOut(0.12); fv._jpOn = false; } fv.dieAnim = ok; const g = fv.rig.group; if (!g.visible && fv.f !== player && Math.hypot(fv.f.x - camera.position.x, fv.f.z - camera.position.z) < 80) { g.visible = g.matrixWorldAutoUpdate = true; g.position.set(fv.f.x, fv.f.y, fv.f.z); } }   // _jp: 점프 자세가 쓰러지는 동작과 섞여 공중에 선 채 남던 것(12/24 시험)
           if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
           else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
           else if (st.duel) feed(`<b>${nameOf(e.att)}</b><span class="w">→</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
@@ -8144,11 +8151,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (!f.alive) {
         if (fv.deadT >= 0) {
           fv.deadT += dt;
+          { const p = rig.group.position, gy = S.groundAt(st.world, f.x, f.z, p.y + 0.3); fv.dieY = gy; if (fv.deadT <= BODY_T && p.y > gy + 0.01) { fv.fallV = (fv.fallV || 0) + 14 * dt; p.y = Math.max(gy, p.y - fv.fallV * dt); } }   // 뛰다가·차 위에서 쓰러지면 땅까지 떨어짐
           // 12/24 쓰러진 몸은 빛 조각으로 터지지 않고(장난감처럼 보임) 흙먼지와 함께 눕고, 잠시 남았다가 땅으로 가라앉음(피 없음)
           if (fv.deadT > 0.85 && !fv.burst) { fv.burst = true; if (Math.abs(f.y - S.heightAt(st.world, f.x, f.z)) < 1.2 && f.y > 0.3) puff(f.x, f.y + 0.12, f.z, "#a3937a", MOBILE ? 3 : 5, 1.3, 0.35); }
           if (fv.deadT > BODY_T) {
             const k = (fv.deadT - BODY_T) / 1.6;
-            rig.group.position.y = f.y - k * k * 0.55;
+            rig.group.position.y = fv.dieY - k * k * 0.55;
             if (k >= 1) rig.group.visible = false;
           }
           if (rig.mixer) rig.mixer.update(dt * 1.45);   // 맞고 나서 바로 무너지게(느리게 주저앉아 살아 있는 줄 알던 것)
@@ -9310,6 +9318,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       }
       if (selfRig && !player.alive) {
         selfRig.mixer && selfRig.mixer.update(realDt);
+        { const p = selfRig.group.position, gy = S.groundAt(st.world, player.x, player.z, p.y + 0.3); if (p.y > gy + 0.01) { selfRig._fv = (selfRig._fv || 0) + 14 * realDt; p.y = Math.max(gy, p.y - selfRig._fv * realDt); } }   // 뛰다가 쓰러지면 땅까지
         if (deathT > 0.95 && !selfBurst) { selfBurst = true; if (player.y > 0.3) puff(player.x, player.y + 0.12, player.z, "#a3937a", MOBILE ? 3 : 5, 1.3, 0.35); }   // 몸은 남아 있음(빛 조각으로 흩어지지 않음)
       }
       if (st.over && !resultShown && (player.alive || st.duel)) { resultTimer += realDt; if (resultTimer > (st.duel ? 0.6 : 1.2)) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showResult(); } }
