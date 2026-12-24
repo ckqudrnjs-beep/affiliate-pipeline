@@ -80,7 +80,10 @@ export function clean(d) {
     gi: Object.fromEntries(Object.entries(d.gi && typeof d.gi === "object" ? d.gi : {}).filter(([k, v]) => /^[a-z0-9]{1,12}:[a-z_]{1,6}$/.test(k) && /^[a-z]{1,12}$/.test(String(v))).slice(0, 40)),
     shield: Math.max(0, Math.min(2, Math.floor(+d.shield || 0))) || undefined,
     mis: d.mis && typeof d.mis === "object" && /^\d{4}-\d{2}-\d{2}$/.test(d.mis.d || "") ? {
-      d: d.mis.d, p: flags(d.mis.p, /^[a-z0-9]{1,12}$/), v: d.mis.v ? 1 : 0, r: d.mis.r ? 1 : 0, got: flags(d.mis.got, /^(p|v|r|all)$/),
+      d: d.mis.d, p: flags(d.mis.p, /^[a-z0-9]{1,12}$/), v: d.mis.v ? 1 : 0, r: d.mis.r ? 1 : 0,
+      // 12/24 매일 바뀌는 미션: 판 수(c), 에잇섬 3등 안(t), 받은 미션 id(i1~i3·p·q·v·r·g<게임>). 이 규칙에서 빠지면 서버에서 불러올 때 같은 미션 코인을 또 받는다
+      c: Object.fromEntries(Object.entries(d.mis.c && typeof d.mis.c === "object" ? d.mis.c : {}).filter(([k]) => /^[a-z0-9]{1,12}$/.test(k)).slice(0, 40).map(([k, v]) => [k, Math.max(0, Math.min(99, Math.floor(+v || 0)))])),
+      t: flags(d.mis.t, /^[a-z0-9]{1,12}$/, 10), got: flags(d.mis.got, /^(p|q|v|r|all|i[1-3]|g[a-z0-9]{1,11})$/),
     } : undefined,
     isle: cleanIsle(d.isle),
     q: Array.isArray(d.q) ? d.q.filter((x) => SID.test(x)).slice(-30) : undefined,   // 받아 적은 저장들의 이름(put 의 sid). 기기가 보낸 값은 put 에서 버리고 서버 것만 쓴다
