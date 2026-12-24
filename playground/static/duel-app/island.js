@@ -426,8 +426,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look12"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look12"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look13"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look13"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -534,7 +534,11 @@ ${orig}
   const PF = { h: null, n: 0, sum: 0, sent: false, skip: true };   // 12/22 기기별 속도 기록(아래 '기기별 속도 기록' 참고). 판 시작 때 pfReset 이 먼저 불리므로 여기서 만든다
   (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; if (m === "ultra" && MOBILE) m = "auto"; /* 폰은 최상을 못 씀 → 기본(자동) */ Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (m === "ultra") { Q.mode = "high"; Q.ultra = true; Q.ultraSh = true; Q.ultraPref = true; } /* 12/17 PC 최상: 보이는 것만 더함(안개·시야·계산은 높음과 같음). 폰은 높음 */ if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 2; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
     // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
-    if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8; if (c || dm <= 2) { Q.lv = 4; Q.cap = 30; } else if (w || dm <= 4) Q.lv = 3; }
+    if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8;
+      // 12/24 키즈폰(보급형 갤럭시): 메모리가 넉넉해 보여도 그래픽 칩이 약하면 가볍게 준비(LEAN)하고 3단계에서 시작
+      let g = ""; try { const x = document.createElement("canvas").getContext("webgl"), e = x && x.getExtension("WEBGL_debug_renderer_info"); g = Q.gpu = x ? String(x.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : x.RENDERER)) : ""; const lose = x && x.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); } catch (e) {}
+      const chip = /mali-(t|g31|g5[127]|g7[12]\b)|adreno \(tm\) ([345]\d\d|61\d)|powervr/i.test(g);
+      if (c || dm <= 2) { Q.lv = 4; Q.cap = 30; } else if (w || dm <= 4 || chip) Q.lv = 3; }
     Q.qStart = Q.lv; })();
   // 12/14 BK '다른 PC에서 렉이 엄청 심함': 약한 PC 는 폰처럼 가벼운 섬(풀·덤불 수, 그림자, 안티에일리어싱 끔)으로 그림.
   // 가벼움 = 폰 · 화질 '낮음' · 지난 판에 자동 화질이 3단계 아래로 내려간 PC(isleWeak) · 내장/소프트웨어 그래픽(Intel·SwiftShader 등).
@@ -561,7 +565,7 @@ ${orig}
   addEventListener("pagehide", () => bootMark(false));
   const SOFT_GPU = !navigator.webdriver && /swiftshader|llvmpipe|software|basic render/i.test(Q.gpu || "");   // 브라우저의 '그래픽 가속'이 꺼져 CPU 로 그리는 중
   if (SOFT_GPU && Q.mode !== "high" && !MOBILE) { Q.lv = 4; Q.cap = 30; Q.oldGpu = 1; Q.qStart = 4; }
-  if (BOOT.crashed) { Q.mode = "auto"; if (MOBILE) { Q.lv = Math.max(3, Q.lv); Q.ultra = false; } else { Q.lv = 4; Q.cap = 30; Q.oldGpu = 1; Q.ultra = false; } Q.qStart = Q.lv; try { localStorage.setItem("isleLean", "1"); } catch (e) {} }
+  if (BOOT.crashed) { Q.mode = "auto"; if (MOBILE) { Q.lv = 4; Q.cap = 30; Q.ultra = false; } else { Q.lv = 4; Q.cap = 30; Q.oldGpu = 1; Q.ultra = false; } Q.qStart = Q.lv; try { localStorage.setItem("isleLean", "1"); } catch (e) {} }
   const LEAN = (() => {
     const q = /[?&]lean=([01])/.exec(location.search); if (q) return q[1] === "1";
     if (BOOT.crashed || SOFT_GPU) return true;
@@ -644,11 +648,15 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (sun) {
       sun.shadow.normalBias = Q.ultraSh ? 0.03 : 0.04;
-      sun.castShadow = Q.lv < 4;
-      const SR = (MOBILE ? [40, 40, 34, 28, 28] : [60, 60, 50, 40, 40])[Q.lv];   // 그림자 그리는 범위(반경 m): 낮은 단계는 좁게(맵 한 칸이 덜 커지게)
+      // 12/24 BK 키즈폰 '시작하면 멈추고 한참 응답이 없다': 판 시작 몇 초 뒤 자동 화질이 4단계로 내려가며 그림자를 끄면, 재질 40여 벌이 한꺼번에 새로 번역돼 굳었음.
+      // → 약한 기기(LEAN)는 폰이면 그림자 없이 시작하고, PC 는 시작할 때의 켬/끔을 판 내내 지킴(4단계에선 그림자 칸만 비워 그리는 일을 없앰)
+      const want = Q.lv < 4 && !(LEAN && MOBILE), lk = LEAN ? sun.userData.shLock : undefined, ghost = lk === true && !want;
+      sun.castShadow = lk === undefined ? want : lk;
+      if (LEAN) { if (sun.shadow.autoUpdate === ghost) { sun.shadow.autoUpdate = !ghost; sun.shadow.needsUpdate = true; } }
+      const SR = (MOBILE ? [40, 40, 34, 28, 28] : [60, 60, 50, 40, 40])[Q.lv] * (ghost ? 0.001 : 1);   // 그림자 그리는 범위(반경 m): 낮은 단계는 좁게(맵 한 칸이 덜 커지게)
       const c = sun.shadow.camera; if (c.right !== SR) { Object.assign(c, { left: -SR, right: SR, top: SR, bottom: -SR }); c.updateProjectionMatrix(); }
     }
-    Q.noPost = MOBILE ? Q.lv >= 2 || AA_PHONE : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔 · MSAA 폰은 늘 끔(켜면 계단이 되살아남)
+    Q.noPost = LEAN && sun && sun.userData.ppLock !== undefined ? sun.userData.ppLock : MOBILE ? Q.lv >= 2 || AA_PHONE : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔 · MSAA 폰은 늘 끔(켜면 계단이 되살아남)
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
     const low4 = (MOBILE || Q.oldGpu) && Q.lv >= 4;   // 12/19 옛 내장그래픽 PC·아주 낮음도 폰 가장 낮음처럼   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
     // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 풀·덤불은 가까이만, 해상도는 그대로 0.8(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
@@ -1135,7 +1143,10 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     scene.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
       const k = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.instanceColor ? "c" : "") + (o.isSkinnedMesh ? "s" : "") + (o.receiveShadow ? "r" : ""); if (seen.has(k)) continue; seen.add(k); jobs.push([o, m]); } });
     const pp = !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null, pr = renderer.info.programs, t0 = performance.now(), sent = new Set(pr);
-    let n = 0;
+    if (sun) { sun.userData.shLock = !!sun.castShadow; sun.userData.ppLock = !!Q.noPost; }   // 이 판에서 그림자·후처리 켬/끔을 바꾸지 않음(바꾸면 전부 새로 번역 = 판 도중 멈춤, applyQuality)
+    // 폰은 그래픽 드라이버가 여러 벌을 나란히 번역할 수 있으면 네 벌까지 겹쳐 보냄(기다리는 시간 줄임). 옛 PC 는 하던 대로 한 벌씩
+    let n = 0; const fly = [], par = MOBILE && renderer.extensions.has("KHR_parallel_shader_compile") ? 4 : 0;
+    const settle = async max => { for (let w = 0; fly.length > max;) { let i = fly.findIndex(q => q.isReady()); if (i < 0) { if (++w < 1500) { await nap(16); continue; } i = 0; } const q = fly.splice(i, 1)[0]; try { q.getUniforms(); q.getAttributes(); } catch (e) {} } };
     for (const [o, m] of jobs) {
       n++; if (scene !== my) return;
       const one = { traverse: f => f({ isMesh: o.isMesh, isInstancedMesh: o.isInstancedMesh, instanceMatrix: o.instanceMatrix, instanceColor: o.instanceColor, isSkinnedMesh: o.isSkinnedMesh, isSprite: o.isSprite, isPoints: o.isPoints, isLine: o.isLine, skeleton: o.skeleton, geometry: o.geometry, receiveShadow: o.receiveShadow, layers: o.layers, material: m, morphTargetInfluences: o.morphTargetInfluences }), traverseVisible() {} };
@@ -1143,12 +1154,12 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       try { renderer.compile(one, camera, scene); } catch (e) {}
       if (pp) renderer.setRenderTarget(null);
       const nw = pr.filter(q => !sent.has(q)); if (!nw.length) continue;
-      for (const q of nw) sent.add(q);
+      for (const q of nw) { sent.add(q); fly.push(q); }
       if (say) say(n / jobs.length);
-      for (const q of nw) for (let i = 0; i < 1500 && !q.isReady(); i++) await nap(16);
-      for (const q of nw) { try { q.getUniforms(); q.getAttributes(); } catch (e) {} }
+      await settle(par);
       await nap(0);
     }
+    await settle(0);
     warmShaders.ms = Math.round(performance.now() - t0); warmShaders.n = sent.size;
     if (warmShaders.ms > 12000) { try { localStorage.setItem("isleLean", "1"); } catch (e) {} }
   }
@@ -3970,6 +3981,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
         const h = T[sd + "Hand"]; W(_y, sx * 0.12, -0.25, 1); W(_t, -sx, 0, 0.1); handBasis(_y, _t, _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq));
       }
     };
+    const roll = (b, a) => { if (b) { upQ(b.parent, G, _q); _fq.copy(_q).invert(); b.quaternion.premultiply(_q).premultiply(_hq.setFromAxisAngle(_z1, a)).premultiply(_fq); } }, _z1 = new THREE.Vector3(0, 0, 1);
+    rig.gaitOn = true;
     const alignHead = (dt, w) => {
       const dn = !!(f && f.downed), e = Math.min(1, dt * 12); hyS += ((dn ? 0.62 : f && f.crouch ? 1.02 : 1.62) - hyS) * e; dnS += ((dn ? 1 : 0) - dnS) * e;
       const cs = Math.cos(0.5 * dnS), sn = Math.sin(0.5 * dnS), ty = hyS * cs + 0.04 * sn, tz = 0.04 * cs - hyS * sn;   // 쓰러지면 몸 전체가 0.5 라디안 숙여져 있음(updateFighters)
@@ -3978,8 +3991,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       headAt(_c); upP(T.Spine, G, _an); const dy = _c.y - _an.y, dz = _c.z - _an.z, R = Math.hypot(dy, dz);
       const a = clp(Math.asin(clp((tz - _an.z) / R, -0.95, 0.95)) - Math.atan2(dz, dy), -0.9, 0.5) * w;
       if (Math.abs(a) > 0.01) { bend(T.Spine, a / 3); bend(T.Spine1, a / 3); bend(T.Spine2, a / 3); bend(T.Neck, -a * 0.9); headAt(_c); }
+      const tx = dn || !f ? 0 : -(f.lean || 0) * 0.30 * w;   // 기울여 보기: 발은 그 자리, 허리에서 옆으로 굽히고 엉덩이가 조금 따라감(머리 = 판정 공 자리)
+      if (Math.abs(tx) > 0.01) { const r = -Math.asin(clp(tx * 0.72 / R, -0.6, 0.6)); roll(T.Spine, r / 3); roll(T.Spine1, r / 3); roll(T.Spine2, r / 3); roll(T.Neck, -r * 0.55); headAt(_c); }
       for (const g of LG) { upP(g.f, G, g.a); upQ(g.f, G, g.q); upP(g.l, G, g.p).sub(upP(g.u, G, _an)); }
-      _hp.x += clp(-_c.x, -0.05, 0.05) * w; _hp.y += clp(ty - _c.y, -0.14, 0.12) * w; _hp.z += clp(tz - _c.z, -0.08, 0.08) * w; setHip();
+      const mx = 0.05 + Math.abs(tx) * 0.6; _hp.x += clp(tx - _c.x, -mx, mx) * w; _hp.y += clp(ty - _c.y, -0.14, 0.12) * w; _hp.z += clp(tz - _c.z, -0.08, 0.08) * w; setHip();
       for (const g of LG) { armReach(G, g.u, g.l, G1, G2, g.a, g.p.x, g.p.y, g.p.z + 0.03); g.f.quaternion.copy(upQ(g.l, G, _q).invert().multiply(g.q)); }
     };
     // 총 쥐기: 가슴을 조금 틀어 왼 어깨를 앞으로 → 총을 어깨에 대고 → 두 손을 손잡이·앞손잡이(장전 중 왼손은 탄창)로
@@ -4006,6 +4021,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     };
     rig.postAnimate = (dt, gunVisible, kick) => {
       post(dt, gunVisible, kick); sync();
+      { const a = rig.gait && !rig.sit && !(f && f.downed) ? rig.gait.leg : 0; if (Math.abs(a) > 0.01) { twist(hipT, a); twist(T.Spine, -a * 0.34); twist(T.Spine1, -a * 0.33); twist(T.Spine2, -a * 0.33); } }   // 다리는 가는 쪽, 가슴은 겨누는 쪽
       if (rig.sit) {   // 12/15 앉은 자세(쪼그려 앉기처럼 보이던 것): 웅크린 동작이 내린 엉덩이를 쉬는 높이(= 방석 위)로 되돌리고, 몰 때는 허리를 세움
         hipT.position.copy(_hp.copy(hipT0).sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
         if (rig.sit !== "seat") { const lean = rig.sit === "moto" ? 0.42 : 0.1; pointBone(T.Spine, G, 0, 1, lean + 0.06); pointBone(T.Spine1, G, 0, 1, lean); pointBone(T.Spine2, G, 0, 1, lean - 0.04); pointBone(T.Neck, G, 0, 1, 0.12); pointBone(T.Head, G, 0, 1, rig.sit === "moto" ? -0.1 : 0.02); }
@@ -4387,6 +4403,35 @@ vec3 sbForm(vec3 c, vec3 c0) {
     return a._jp;
   }
   const JUMP_F0 = Math.min(0.9, Math.max(0, +(QS.get("jf0") || 0.05)));   // 걸음 중 어느 자세를 쓸지(시험용 ?jf0=)
+  // 12/24 BK '옆·대각선으로 뉘어서 움직이는 게 부자연스러워': 앞으로 뛰는 동작 하나로 옆·뒤로 미끄러지고, 기울여 보기가 몸 전체를 널빤지처럼 눕혔음.
+  // 이제 골반·다리는 가는 쪽을 보고(뒤로는 뒷걸음) 가슴·총은 겨누는 쪽을 봄. 발 구르는 빠르기는 실제 이동 속도에 맞춤. 서서 돌 때는 발이 버티다가 따라 돎. 판정·속도는 그대로(그림만)
+  const GAIT_V = { walk: 1.03, run: 5.6, crouchWalk: 0.75 }, GAIT_MAX = { walk: 2.2, run: 1.5, crouchWalk: 2.3 };   // 동작 원래 속도(m/s): 발끝이 땅에 닿은 동안 뒤로 미는 빠르기를 잰 값
+  const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+  function gait(rig, f, dt, anim) {
+    const g = rig.gait || (rig.gait = { foot: f.yaw, leg: 0, back: false, turn: false, x: f.x, z: f.z, vx: 0, vz: 0 });
+    if (dt > 1e-4) { const vx = (f.x - g.x) / dt, vz = (f.z - g.z) / dt, k = 1 - Math.exp(-dt * 12); if (vx * vx + vz * vz < 900) { g.vx += (vx - g.vx) * k; g.vz += (vz - g.vz) * k; } }
+    g.x = f.x; g.z = f.z;
+    const v = Math.hypot(g.vx, g.vz), sy = Math.sin(f.yaw), cy = Math.cos(f.yaw), step = anim === "walk" || anim === "run" || anim === "crouchWalk";
+    if (f.downed || f.veh >= 0) { g.leg = 0; g.foot = f.yaw; }
+    else if (step && v > 0.4) {
+      const a = Math.atan2(g.vz * sy - g.vx * cy, -(g.vx * sy + g.vz * cy));   // 겨누는 쪽에서 왼쪽으로 잰 가는 방향
+      if (g.back ? Math.abs(a) < 1.35 : Math.abs(a) > 1.95) g.back = !g.back;
+      const lim = anim === "crouchWalk" ? 0.9 : 1.15, want = Math.max(-lim, Math.min(lim, g.back ? wrapA(a + Math.PI) : a));
+      g.leg += (want - g.leg) * (1 - Math.exp(-dt * 9)); g.foot = wrapA(f.yaw + g.leg); g.turn = false;
+    } else if (anim === "jump") { g.leg *= Math.exp(-dt * 3); g.foot = wrapA(f.yaw + g.leg); }
+    else {
+      let d = wrapA(g.foot - f.yaw); if (Math.abs(d) > 0.7) g.turn = true;
+      if (g.turn) { d *= Math.exp(-dt * 7); if (Math.abs(d) < 0.06) g.turn = false; }
+      d = Math.max(-0.95, Math.min(0.95, d)); g.leg += (d - g.leg) * (1 - Math.exp(-dt * 14)); g.foot = wrapA(f.yaw + d);
+    }
+    // 보폭: 조준·조용히 걷기(3~3.6m/s)는 달리기 동작에 선 자세를 섞어 보폭을 줄임. 느린 화면처럼 떠다니거나 발이 미끄러지지 않게
+    const A = rig.actions; if (!A || !A.idle || !A.idle.setEffectiveWeight) return;
+    if (anim === "idle") { A.idle.weight = 1; g.mix = 1; return; }
+    const lack = anim === "run" ? Math.max(0, Math.min(1, (5.2 - v) / 2.2)) : 0, mw = lack * 0.45;
+    g.mix = (g.mix === undefined ? 1 : g.mix) + (mw - (g.mix === undefined ? 1 : g.mix)) * (1 - Math.exp(-dt * 14)); if (g.mix < 0.01 && !mw) g.mix = 0;
+    A.idle.enabled = g.mix > 0; A.idle.stopFading(); A.idle.setEffectiveWeight(g.mix);
+    const act = step && A[anim]; if (act && act.setEffectiveTimeScale) act.setEffectiveTimeScale((g.back ? -1 : 1) * Math.max(0.55, Math.min(GAIT_MAX[anim], v / (GAIT_V[anim] / (1 + mw)))));
+  }
   function playAnim(fv, name) {
     const a = fv.rig.actions; if (!a || fv.anim === name || !a[name]) return;
     if (name === "jump") { const j = jumpAct(fv.rig); if (j) { const prev = a[fv.anim]; j.reset().fadeIn(0.12).play(); if (prev && prev !== j) prev.fadeOut(0.12); fv.anim = name; fv._jpOn = true; return; } }
@@ -4968,12 +5013,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 12/22 BK '총열에 손이 왜 완벽하게 안 붙지?': 손가락 각도 하나를 여섯 총이 같이 쓰니 손끝만 닿고 손바닥이 떴음 → 총마다 표면을 재서 맞춘 값.
   // p = 쥐는 자리, al = 손가락 방향, pa = 손바닥이 보는 쪽, f = 손가락 넷의 마디 굽힘, tr = 엄지 세 마디. 총 모양이 바뀌면 tools/isle_grip_fit.mjs 로 다시 잼
   const LEFT_GRIP = {
-    rifle: { p: [0.009, 0.0053, -0.2612], al: [0.51, -0.279, -0.813], pa: [0.479, 0.878, 0], f: [[0.29, 0.12, 0.28], [0.51, 0.12, 1.1], [0.85, 0.12, 1.1], [1.29, 0.12, 1.1]], tr: [[0.9, -0.1, 0], [0.3, -0.1, 0], [0.2, -0.05, 0]] },
-    smg: { p: [0.0002, 0.0304, -0.184], al: [0.405, -0.417, -0.813], pa: [0.717, 0.697, 0], f: [[0.27, 0.12, 1.1], [0.09, 0.82, 1.08], [0.33, 0.12, 1.1], [0.69, 0.12, 0.84]], tr: [[0.8, 0.5, 0], [0.7, -0.6, 0], [0.2, -0.3, 0]] },
-    battle: { p: [0.0097, 0.0237, -0.2481], al: [0.555, -0.422, -0.717], pa: [0.605, 0.796, 0], f: [[0.07, 0.12, 1.1], [0.35, 0.78, 1.04], [0.69, 0.92, 0.84], [1.19, 0.12, 1.1]], tr: [[0.6, -0.2, 0], [0.3, 0, 0], [0.2, 0, 0]] },
-    carbine: { p: [0.0009, 0.0201, -0.2212], al: [0.405, -0.417, -0.813], pa: [0.717, 0.697, 0], f: [[0.13, 0.12, 0.08], [0.25, 0.12, 0.8], [0.51, 0.18, 1.1], [0.87, 0.12, 1.1]], tr: [[0.7, 0.2, 0], [0.1, -0.5, 0], [0, -0.25, 0]] },
-    shotgun: { p: [0.0175, -0.015, -0.3251], al: [0.611, -0.334, -0.717], pa: [0.479, 0.878, 0], f: [[0.43, 0.12, 1.1], [0.73, 0.6, 1.1], [1.19, 0.12, 1.1], [1.45, 0.26, 0.4]], tr: [[0, 0.6, 0], [-0.1, -0.6, 0], [0.3, -0.3, 0]] },
-    sniper: { p: [0.0146, -0.0214, -0.3581], al: [0.611, -0.334, -0.717], pa: [0.479, 0.878, 0], f: [[0.27, 0.24, 1.1], [0.55, 0.12, 1.1], [0.81, 1.14, 0.32], [1.41, 0.12, 0.98]], tr: [[0.9, -0.2, 0], [-0.1, -0.2, 0], [0, -0.1, 0]] },
+    rifle: { p: [0.0396, 0.0066, -0.2921], al: [0.726, -0.088, -0.682], pa: [0.12, 0.993, 0], f: [[0.99, 0.58, 0.4], [1.45, 0.4, 0.08], [1.45, 0.7, 0.08], [1.45, 1.2, 0.08]], tr: [[0, 0, 0], [0.1, -0.5, 0], [0.1, -0.25, 0]] },
+    smg: { p: [0.0374, 0.0263, -0.2096], al: [0.825, 0, -0.565], pa: [0, 1, 0], f: [[0.91, 0.92, 0.08], [1.45, 0.28, 0.52], [1.45, 0.62, 0.08], [1.45, 0.76, 0.08]], tr: [[0, -0.6, 0], [0.6, 0, 0], [0.1, 0, 0]] },
+    battle: { p: [0.0392, 0.0212, -0.279], al: [0.726, -0.088, -0.682], pa: [0.12, 0.993, 0], f: [[1.01, 0.12, 1.1], [1.45, 0.32, 1.1], [1.45, 0.84, 0.08], [1.45, 1.1, 0.08]], tr: [[0.4, -0.7, 0], [-0.1, -0.2, 0], [0.1, -0.1, 0]] },
+    carbine: { p: [0.0388, 0.0145, -0.2521], al: [0.726, -0.088, -0.682], pa: [0.12, 0.993, 0], f: [[0.89, 0.7, 0.76], [1.45, 0.36, 0.84], [1.45, 0.78, 0.08], [1.45, 1.1, 0.08]], tr: [[0, -0.5, 0], [0, -0.1, 0], [0, -0.05, 0]] },
+    shotgun: { p: [0.0499, -0.0069, -0.3507], al: [0.825, 0, -0.565], pa: [0, 1, 0], f: [[1.37, 0.12, 1.1], [1.45, 0.78, 0.08], [1.45, 0.94, 0.08], [1.45, 1.2, 0.08]], tr: [[0, -0.8, 0], [0.3, 0.1, 0], [0, 0.05, 0]] },
+    sniper: { p: [0.0402, -0.0152, -0.389], al: [0.726, -0.088, -0.682], pa: [0.12, 0.993, 0], f: [[0.57, 1.38, 0.08], [1.45, 0.54, 0.54], [1.45, 0.94, 0.08], [1.45, 1.2, 0.08]], tr: [[0.2, -0.8, 0], [0, 0, 0], [0.1, 0, 0]] },
   };
   for (const id of Object.keys(LEFT_GRIP)) HAND_POSE["fore_" + id] = { f: LEFT_GRIP[id].f, tr: LEFT_GRIP[id].tr, sp: HAND_POSE.fore.sp };
   // 기존 모델의 팔(남색)은 떼고, 손이 있던 자리에 우리 팔을 붙임. 총구 끝은 실제 총 끝 꼭짓점으로 계산
@@ -6698,7 +6743,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     addEventListener("blur", clearKeys);
     if (MOBILE) matchMedia("(orientation: portrait)").addEventListener?.("change", e => { if (e.matches) { touch.fire = touch.gas = touch.brake = false; touch.mx = touch.mz = 0; touch.moveId = touch.lookId = null; if (fragAim) fragAimEnd(false); } });   // 12/24: 세로로 돌리면 누르던 쏘기·이동을 놓음
     // 12/19 BK: 둘째 판에 마우스 잠금이 풀린 채 쏘다 부모 ✕를 눌러 나가짐 → 경기 중 잠금이 풀리면 바로 알림, 잠금 실패는 콘솔에 남김
-    document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) clearKeys(); if (!MOBILE && inMatch && !document.pointerLockElement && !document.body.classList.contains("result")) showNotice("마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요", 2.6); });
+    document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) clearKeys(); else wasLocked = true; if (!MOBILE && inMatch && !document.pointerLockElement && !document.body.classList.contains("result") && !canPause()) showNotice("마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요", 2.6); });
     document.addEventListener("pointerlockerror", () => { console.warn("[Eightsome] pointer lock request failed"); if (!MOBILE && inMatch) showNotice("화면을 한 번 더 클릭해 주세요 (마우스 잠금)", 2.2); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) { clearKeys(); if (inMatch && !resultShown) pfSend("q"); } });
     addEventListener("keyup", e => { const code = kc(e.code); if (!code) return; keys[code] = false; if ((code === "Digit3" || code === "KeyG" || code === "Digit4") && fragAim && fragAim.key === code) fragAimEnd(true); });
@@ -8175,7 +8220,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       }
       rig.group.visible = true; rig.group.matrixWorldAutoUpdate = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
-      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = f.downed ? 0 : -(f.lean || 0) * 0.24;   // 쓰러짐: 앞으로 숙여 웅크림 · 기울여 보기: 좌우 상체 기울임
+      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = f.downed || rig.gaitOn ? 0 : (f.lean || 0) * 0.19;   // 12/24: 기울임이 판정 머리와 반대쪽이던 것 바로잡음 · 쓰러짐: 앞으로 숙여 웅크림 · 기울여 보기: 좌우 상체 기울임
       if (f.veh >= 0) seatPose(rig.group, f, rig); else rig.sit = false;
       const W = S.curWeapon(f);
       setBotGun(fv, f.slots[f.cur] && !f.downed ? f.slots[f.cur].w : null);
@@ -8194,9 +8239,9 @@ vec3 sbForm(vec3 c, vec3 c0) {
       else if (f.fallT > 0) anim = "jump";
       else if (f.veh >= 0) anim = f.crouch && !rig.canSit ? "crouch" : "idle";   // 차에 앉음: 앉은 자세는 sitBones(지프 뒤는 서 있음)
       else if (f.crouch) anim = spd > 0.5 ? "crouchWalk" : "crouch";
-      else if (spd > 5.8) anim = "run";
+      else if (spd > (fv.anim === "run" ? 2.45 : 2.8)) anim = "run";
       else if (spd > 0.5) anim = "walk";
-      playAnim(fv, anim);
+      playAnim(fv, anim); gait(rig, f, dt, anim);
       const dist = Math.hypot(f.x - camPos.x, f.z - camPos.z);
       // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
@@ -8490,7 +8535,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const g = new THREE.Group(); g.visible = false; g.name = "pickWarm";
       const kinds = [{ kind: "vest" }, { kind: "bandage" }, { kind: "frag" }, { kind: "smoke" }, { kind: "ammo", ammo: "light" }, { kind: "ammo", ammo: "heavy" }, { kind: "ammo", ammo: "shell" }].concat(Object.keys(PICK_LEN).filter(w => S.WEAPONS[w]).map(w => ({ kind: "weapon", w, tier: 0 })));
       let i = 0; for (const k of kinds) { const p = Object.assign({ id: -1 - i, x: i, y: -50, z: 0, room: 0 }, k); const m = vis.pickupMesh(p); restylePickup(m, p); g.add(m); if (!i) pedInst(m.userData); i++; }
-      farBeamMesh();
+      farBeamMesh(); pickIcons();   // 12/24 물건 이름 그림(시작 뒤 처음 보일 때 번역되던 것)
       for (const k of ["ped", "ring"]) if (pedI) { pedI[k].count = Math.max(pedI[k].count, 1); }
       scene.add(g); pickWarmG = g;
     } catch (e) { console.warn(e); }
@@ -9269,6 +9314,28 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (d2 <= rBuild * rBuild && built < 2) { addPickupVis(p); built++; }
     }
   }
+  // 12/24 BK '중간에 멈췄다가 풀리면 죽어 있어': 혼자 하는 판은 내가 볼 수도 움직일 수도 없는 동안 봇도 멈춤.
+  // (1) 마우스가 풀림(Esc·설정 창·다른 창) (2) 폰을 세로로 돌림 (3) 그림을 못 그리는 동안(재질 준비·그래픽 복구) (4) 화면이 한참 굳었다 풀린 첫 장들
+  // 같이 하기(island-net)는 다른 사람이 있어 멈추지 않음
+  let wasLocked = false, holdOn = false, stallN = 0;
+  const canPause = () => !!(started && inMatch && !resultShown && !frozen && player && player.alive && !(st && st.over) && !(window.ISLE_NET && window.ISLE_NET.active));
+  function pauseBox(txt) {
+    let el = $("solo-pause");
+    if (!txt) { if (el) el.classList.add("hidden"); return; }
+    if (!el) { el = document.createElement("div"); el.id = "solo-pause"; el.innerHTML = "<b>잠깐 멈춤</b><span></span>"; document.body.appendChild(el); }
+    el.lastChild.textContent = txt; el.classList.remove("hidden");
+  }
+  function soloHold(realDt, noDraw) {   // true = 이번 장은 판 계산을 하지 않음
+    const ok = canPause(), un = ok && !MOBILE && wasLocked && !document.pointerLockElement, turned = ok && MOBILE && innerHeight > innerWidth && QS.get("autostart") !== "1", stop = un || turned || (ok && noDraw);
+    if (stop !== holdOn) {
+      holdOn = stop; clearKeys(); simAcc = 0; soloHold.t = 0; pauseBox("");
+      if (!stop && ok) st.calmT = st.time + (soloHold.blind && !st._daily ? 0.8 : 0);
+    }
+    if (stop) { soloHold.blind = !!noDraw; if (un && soloHold.t < 0.3 && (soloHold.t += realDt) >= 0.3) pauseBox("화면을 클릭하면 이어서 해요"); return true; }
+    if (ok && realDt > 0.25 && stallN < 6) { stallN++; simAcc = 0; if (!st._daily) st.calmT = st.time + 0.8; return true; }   // 아주 느린 기기는 6장 뒤부터 원래대로(판이 영영 안 멈추게)
+    if (realDt < 0.12) stallN = 0;
+    return false;
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     if (!st || !vis || soft) return;
@@ -9295,7 +9362,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (frozen) { if (started) { if (camera.near !== 0.05) { camera.near = 0.05; camera.updateProjectionMatrix(); } if (vis.setMenu) vis.setMenu(false); updateHud(0); drawMinimap(1); } render(); return; }
     fpsAcc += realDt; fpsN++; if (fpsAcc > 1) { fpsNow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
     _tmpV = _tmpV || new THREE.Vector3();
-    if (started && !st.paused) {
+    const held = soloHold(realDt, hold || ctxLost);
+    if (started && !st.paused && !held) {
       if (player.alive && inMatch) { buildPlayerInput(rawDt); aimAssist(Math.min(0.1, realDt)); }   // 조준 보정 세기는 실제 시간 기준(느린 기기에서 약해지지 않게)
       else { const i = player.input; i.fire = false; i.mx = i.mz = 0; i.jump = false; }
       if (!player.alive) deathT += realDt;
@@ -9356,7 +9424,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
     if (killFlash > 0) killFlash = Math.max(0, killFlash - rawDt * 4.5);
-    if (started && !st.paused) riApply(); else riCount = 0;
+    if (started && !st.paused && !held) riApply(); else riCount = 0;
     if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, LIGHT);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
     if (started && vis && vis.setMenu) vis.setMenu(false);
     if (started && camera.near !== 0.05) { camera.near = 0.05; camera.updateProjectionMatrix(); }   // 게임 중엔 원래 near(총·팔이 가깝다)

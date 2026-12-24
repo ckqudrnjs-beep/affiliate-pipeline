@@ -1229,3 +1229,7 @@ body.fragaim.smokeaim #tb-frag { background: rgba(7, 14, 18, .42); border-color:
 #tb-fragx { background: rgba(74, 22, 18, .68); border-color: rgba(255, 150, 130, .85); }
 /* 12/24 시험: 폰에서 막 주운 총 이름과 줍기 안내가 같은 자리에 겹침 → 안내가 떠 있는 동안은 총 이름을 숨김(안내에 총 이름이 있음) */
 body.mob #prompt:not(.hidden):not(.drv) ~ * #wname { opacity: 0 !important; transition: none; }
+/* 12/24 혼자 하기 잠깐 멈춤 */
+#solo-pause { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 45; padding: 16px 26px 17px; border-left: 3px solid var(--hot); background: rgba(9, 14, 17, .86); color: #f4f1e8; text-align: left; pointer-events: none; }
+#solo-pause b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; } #solo-pause span { display: block; margin-top: 4px; font-size: 15px; font-weight: 500; opacity: .86; }
+#solo-pause.hidden { display: none; }

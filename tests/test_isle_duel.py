@@ -61,6 +61,29 @@ const rnd1 = playBots(7, "duel1", "rnd");
 console.log(JSON.stringify({ d1, d1b, d2, roof1, roof2, bath1, bath2, rnd1 }));
 """
 
+LOS_TEST_JS = SIM_TEST_JS.split("function playBots")[0] + r"""
+// 시작 자리(와 3m 안 걸음 자리)에서 상대 시작 자리가 보이는지: 서기·앉기 눈높이 x 무릎~머리 높이
+const near = (c, x, z) => { const dx = x - c.x, dz = z - c.z; return c.t === "cyl" ? Math.hypot(dx, dz) < c.r + 0.38 : Math.abs(dx * c.cos - dz * c.sin) < c.hw + 0.38 && Math.abs(dx * c.sin + dz * c.cos) < c.hd + 0.38; };
+const out = [];
+for (const map of S.DUEL_MAP_IDS) for (const mode of ["duel1", "duel2"]) {
+  const st = S.createMatch(3, { mode, dmap: map }), dm = S.duelMapOf(st), sp = mode === "duel2" ? dm.sp2 : dm.sp1, g = dm.g;
+  const blocked = (x, z) => st.world.colliders.some(c => !c.nm && !c.vo && c.y1 > g + 0.55 && c.y0 < g + 1.8 && near(c, x, z));
+  const sees = (a, b) => [1.62, 1.15].some(eh => [0.6, 1.1, 1.62, 1.8].some(h => [-0.3, 0, 0.3].some(w => {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), px = -(b[1] - a[1]) / L, pz = (b[0] - a[0]) / L;
+    const dx = b[0] + px * w - a[0], dy = h - eh, dz = b[1] + pz * w - a[1], d = Math.hypot(dx, dy, dz);
+    return !S.castRay(st, a[0], g + eh, a[1], dx / d, dy / d, dz / d, d - 0.05, -1, false).hit;
+  })));
+  const walk = (p, R) => { const s = 0.5, seen = new Set(["0,0"]), q = [[0, 0, 0]], res = []; while (q.length) { const [i, j, d] = q.shift(); res.push([p[0] + i * s, p[1] + j * s]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const k = (i + a) + "," + (j + b), nd = d + s * Math.hypot(a, b); if (nd > R || seen.has(k) || blocked(p[0] + (i + a) * s, p[1] + (j + b) * s)) continue; seen.add(k); q.push([i + a, j + b, nd]); } } return res; };
+  let start = 0, step3 = 0, bad = 0;
+  for (const side of [0, 1]) for (const a of sp[side]) {
+    if (blocked(a[0], a[1])) bad++;
+    for (const b of sp[1 - side]) { if (sees(a, b)) start++; for (const p of walk(a, 3)) if (sees(p, b)) step3++; }
+  }
+  out.push({ map, mode, start, step3, bad });
+}
+console.log(JSON.stringify(out));
+"""
+
 PROG_TEST_JS = r"""
 const fs = require("fs");
 const store = {};
@@ -127,6 +150,17 @@ class IsleDuelTest(unittest.TestCase):
             self.assertEqual(m["winTeam"], 0 if m["score"][0] == 4 else 1)
         self.assertTrue(out["rnd1"]["over"])
         self.assertIn(out["rnd1"]["mapId"], ("square", "roof", "bath"))
+
+    def test_starts_do_not_see_each_other(self):
+        # 12/24 BK '시작과 동시에 저격이 조준하고 있다가': 세 맵·1대1·2대2 모두 시작 자리끼리, 3m 걸어 나간 자리에서도 안 보임
+        r = subprocess.run(
+            ["node", "-e", LOS_TEST_JS, str(DUEL_DIR / "island-sim.js")],
+            capture_output=True, text=True, check=True,
+        )
+        rows = json.loads(r.stdout)
+        self.assertEqual(len(rows), 6)
+        for m in rows:
+            self.assertEqual((m["start"], m["step3"], m["bad"]), (0, 0, 0), m)
 
     def test_duel_xp_and_history_cap_50(self):
         r = subprocess.run(
