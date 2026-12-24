@@ -28,7 +28,8 @@ W, H, FPS, SR = rs.W, rs.H, rs.FPS, rs.SR
 HOUR = 20
 GAMES = pathlib.Path("playground/games")
 # 2026-11-14 이전부터 있던 게임: 소개 쇼츠 없이 목요일 로테이션에만 들어감.
-OLD_GAMES = {"chosung", "dodge", "majority", "reaction", "spot", "starlight", "stop", "tongtong"}
+OLD_GAMES = {"chosung", "dodge", "eightsome", "majority", "reaction", "spot", "starlight", "stop", "tongtong"}
+# eightsome(에잇섬)은 개발일지·출시 쇼츠를 따로 만들어 BK 가 공개하므로 자동 소개 쇼츠를 안 만든다(12/24 공개 준비).
 # 새 게임 소개 쇼츠 잠시 멈춤 (BK 2026-11-14: 주말에 그래픽·캐릭터 전면 정리 → 끝나면 새 화면으로).
 # 파일에 {"hold_new": true} 이면 소개 쇼츠·목 로테이션 모두 쉰다. 정리 끝나면 false 로.
 HOLD = pathlib.Path("config/raksil_games.json")
