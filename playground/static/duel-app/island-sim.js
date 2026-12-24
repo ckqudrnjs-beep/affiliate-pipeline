@@ -88,8 +88,9 @@ window.ISLE_SIM = (() => {
     SHRINK_AT: 30, SHRINK_DUR: 20, MAX_T: 60,
     WIN_SCORE: 4, MAX_ROUNDS: 11,
     DPS: 24, ARMOR: 50,
-    SP1: [[[-30, -15]], [[30, -15]]],
-    SP2: [[[-30, -18], [-30, -12]], [[30, -12], [30, -18]]],
+    // 12/24 시작 자리: 마당 대각선 두 모퉁이(가운데 180도 대칭) — 준비 3초·첫 3m 걸음까지 서로 안 보임
+    SP1: [[[-20, -35]], [[20, 5]]],
+    SP2: [[[-20, -36], [-20, -34]], [[20, 6], [20, 4]]],
     // 마당 안 전술 이동·각 잡기 거점(모두 r<=32m, 막힘 없음)
     WAY: [
       [-24, -22], [-24, -8], [-18, -32], [-18, 2],
@@ -104,8 +105,8 @@ window.ISLE_SIM = (() => {
     square: { id: "square", name: "느티나무 마당", desc: "소금장터 마당 · 밸런스", cx: DUEL.CX, cz: DUEL.CZ, r0: DUEL.R0, r1: DUEL.R1, g: 2.0, sp1: DUEL.SP1, sp2: DUEL.SP2, way: DUEL.WAY },
     roof: {
       id: "roof", name: "학교 옥상", desc: "물결중학교 4층 옥상 · 중거리 엄폐전", cx: 0, cz: 0, r0: 36, r1: 6, g: 14.0,
-      sp1: [[[-25.5, 0]], [[25.5, 0]]],
-      sp2: [[[-25.5, -4], [-25.5, 4]], [[25.5, 4], [25.5, -4]]],
+      sp1: [[[-27, 0]], [[27, 0]]],   // 12/24 시작 자리 앞 환기탑 벽 뒤(준비 3초 동안 서로 안 보임)
+      sp2: [[[-27, -2], [-27, 2]], [[27, 2], [27, -2]]],
       way: [
         [-21, -11], [-21, 11], [-18.5, 0],
         [-11, -18], [-11, -7.5], [-11, 7.5], [-11, 18],
@@ -117,16 +118,15 @@ window.ISLE_SIM = (() => {
     },
     bath: {
       id: "bath", name: "목욕탕", desc: "바닷바람탕 1층 · 근거리 + 30m 복도", cx: 0, cz: 0, r0: 32, r1: 5.5, g: 2.0,
-      sp1: [[[-22.5, 0]], [[22.5, 0]]],
-      sp2: [[[-22.5, -3.5], [-22.5, 3.5]], [[22.5, 3.5], [22.5, -3.5]]],
+      // 12/24 시작 자리 = 좌우 탈의실 안(앞은 칸막이 벽 + 사물함): 준비 3초 동안 서로 안 보임
+      sp1: [[[-23, 0]], [[23, 0]]],
+      sp2: [[[-23, -2.2], [-23, 2.2]], [[23, 2.2], [23, -2.2]]],
       way: [
-        [-21, -15.5], [-13, -15.5], [-5, -15.5], [5, -15.5], [13, -15.5], [21, -15.5],
-        [-16.2, -8.8], [-16.2, -0.6], [-16.2, 8.8],
-        [-12.5, -6.5], [-12.5, 1.5], [-14, 10.5], [-14, 15.2], [-9.2, 15.5],
-        [-4.5, -6.5], [-3.5, 13.5], [0, -7.5], [0, 14.0],
-        [4.5, -6.5], [3.5, 13.5],
-        [12.5, -6.5], [12.5, 1.5], [14, 10.5], [14, 15.2], [9.2, 15.5],
-        [16.2, -8.8], [16.2, -0.6], [16.2, 8.8],
+        [-20.5, -15.6], [-12.4, -15.8], [-5, -15.8], [5, -15.8], [12.4, -15.8], [20.5, -15.6],
+        [-16.4, -8.8], [-16.2, -4.6], [-16.2, 6.4], [-7.3, -8.6], [-7.3, -3.6], [-2.6, -8.6], [-2.2, -1.9],
+        [-1.4, 4.2], [-14, 10.6], [-9.2, 11.4], [-3.4, 11.4], [-14.6, 15.2], [-8.2, 14.6], [-2.6, 14.8], [-19.4, 14.4],
+        [16.4, -8.8], [16.2, -4.6], [16.2, 6.4], [7.3, -8.6], [7.3, -3.6], [2.6, -8.6], [2.2, -1.9],
+        [1.4, 4.2], [14, 10.6], [9.2, 11.4], [3.4, 11.4], [14.6, 15.2], [8.2, 14.6], [2.6, 14.8], [19.4, 14.4],
       ],
     },
   };
@@ -1700,6 +1700,8 @@ window.ISLE_SIM = (() => {
     for (const [px, pz, pw, pd] of [[-11.5, 0, 0.85, 2.5], [11.5, 0, 0.85, 2.5], [-20, -6.5, 0.75, 2.1], [-20, 6.5, 0.75, 2.1], [20, -6.5, 0.75, 2.1], [20, 6.5, 0.75, 2.1]]) {
       box(px, pz, pw, pd, 1.05, "stone", "planter");
     }
+    // 12/24 BK '시작과 동시에 저격': 시작 자리 앞 환기탑(높이 2.7m, 좌우 대칭)
+    for (const sx of [-1, 1]) box(sx * 23.4, 0, 0.5, 4.6, 2.7, "wall", "ventshaft");
     // 대칭 빨랫줄 기둥 2쌍 (시각적 빨랫줄 + 얇은 기둥)
     for (const [lx, lz] of [[-18, 18.5], [18, -18.5]]) {
       for (const dx of [-3.2, 3.2]) {
@@ -1737,49 +1739,87 @@ window.ISLE_SIM = (() => {
     box(0, hd, hw + wt, wt, wh, "wall", "outerwall");
     box(-hw, 0, wt, hd + wt, wh, "wall", "outerwall");
     box(hw, 0, wt, hd + wt, wh, "wall", "outerwall");
-    // 북쪽 30m 긴 복도 분리 벽(z=-11.8, 양옆·중앙 통로 트임) + 중앙 카운터(허리 엄폐)
+    // 12/24 BK '너무 단순해 · 시작하자마자 저격': 동네 목욕탕 살림으로 길 셋(북쪽 복도 / 가운데 씻는 자리·탕 / 남쪽 사우나·세신). 전부 좌우 대칭
+    const low = (x, z, w, d, h, tag, k, extra) => { const c = box(x, z, w, d, h, tag, k, 0, extra); c.nb = 1; return c; };   // 한 걸음에 올라서는 낮은 것(봇 길 살피기에서 뺌)
+    // 북쪽 복도 분리 벽(z=-11.8, 양옆·중앙 통로 트임) + 중앙 카운터(허리 엄폐) + 가운데 신발장
     box(-10.2, -11.8, 4.6, 0.32, 3.6, "wall", "tilewall");
     box(10.2, -11.8, 4.6, 0.32, 3.6, "wall", "tilewall");
     box(0, -11.8, 3.0, 0.62, 1.08, "wood", "counter");
-    // 긴 복도 안 낮은 대기 벤치(소총 교전용 반엄폐)
-    for (const bx of [-10, 10]) box(bx, -17.6, 2.0, 0.45, 0.65, "wood", "bench");
-    // 탈의실 사물함 줄(좌우 대칭: x=±18.5)
-    for (const sx of [-1, 1]) {
-      box(sx * 18.5, -5.5, 0.55, 2.6, 2.1, "metal", "locker");
-      box(sx * 18.5, 4.2, 0.55, 2.6, 2.1, "metal", "locker");
-    }
+    box(0, -17.35, 0.36, 0.95, 1.9, "wood", "shoebox");
+    // 탕 사이 모자이크 가림벽(가운데 2.6m 트임) + 남쪽 가운데 씻는 자리
+    box(0, 1.3, 0.18, 1.6, 2.5, "stone", "mosaic");
+    box(0, 7.0, 0.18, 1.5, 2.5, "stone", "mosaic");
+    const wash = (x, z, d) => {   // 앉아서 씻는 줄: 낮은 거울 벽(앉으면 가림) + 양쪽 선반
+      box(x, z, 0.40, d, 0.44, "stone");
+      box(x, z, 0.12, d, 1.3, "stone", "wash");
+    };
+    wash(0, 14.9, 1.9);
     // 타일 기둥 6개(좌우 대칭)
     for (const [px, pz] of [[-12, -3.5], [0, -3.5], [12, -3.5], [-12, 10.8], [0, 10.8], [12, 10.8]]) {
       box(px, pz, 0.62, 0.62, wh, "stone", "pillar");
     }
-    // 큰 탕 2개 사이의 나무 평상(중앙 근접 엄폐)
-    box(0, 4.5, 1.65, 3.1, 0.92, "wood", "platform");
-    // 큰 탕 시각 항목 (바닥 얕은 물, 충돌 없음 — 이동 감속만)
-    items.push({ k: "pool", x: -7.5, z: 4.5, hw: 5.0, hd: 4.0, hot: 1 });
-    items.push({ k: "pool", x: 7.5, z: 4.5, hw: 5.0, hd: 4.0, hot: 0 });
-    // 사우나방 2개(남서·남동 대칭: x=±14, z=15.5, 문 2개 트임 — 북문·안쪽문)
+    for (const sx of [-1, 1]) {
+      // 탈의실: 칸막이 벽(남·북 두 곳으로 나감) + 사물함 줄 + 벽 세면대 + 평상
+      box(sx * 18.4, 0, 0.2, 4.0, 3.0, "wall", "tilewall");
+      box(sx * 19.15, 0, 0.55, 4.0, 2.1, "metal", "locker");
+      box(sx * 25.33, 2.5, 0.27, 6.5, 0.66, "stone", "vanity", 0, { side: sx });
+      low(sx * 24.4, -7.3, 1.2, 1.5, 0.46, "wood", "platform");
+      // 복도: 신발장 둘(엇갈려 서서 긴 줄 하나만 남김) · 음료 냉장고 · 대기 벤치 · 체중계
+      box(sx * 16.2, -15.8, 0.36, 1.3, 1.9, "wood", "shoebox");
+      box(sx * 9, -14.4, 0.36, 0.95, 1.9, "wood", "shoebox");
+      box(sx * 8.2, -19.15, 0.5, 0.42, 1.92, "metal", "fridge");
+      box(sx * 5, -19.12, 2.0, 0.45, 0.65, "wood", "bench");
+      low(sx * 14.1, -12.72, 0.24, 0.3, 0.1, "metal", "scale");
+      box(sx * 14.1, -12.36, 0.15, 0.08, 1.36, "metal");
+      // 가운데: 씻는 줄 둘 + 대야 선반
+      wash(sx * 5.2, -7.3, 1.9);
+      wash(sx * 9.4, -6.6, 1.9);
+      box(sx * 15, -1.2, 0.3, 1.0, 1.75, "wood", "rack", 0, { side: sx });
+      // 탕 남쪽 돌벽(온탕 물구멍 · 냉탕 폭포)
+      box(sx * 7.5, 9.12, 1.35, 0.44, 2.05, "stone", "spout", 0, { hot: sx < 0 ? 1 : 0 });
+      // 남쪽: 세신 칸(가림벽 + 침대) + 의자·대야 더미 + 구석 사물함
+      box(sx * 4.6, 17.86, 0.16, 1.74, 1.9, "stone", "tilewall");
+      box(sx * 6.5, 18.3, 0.42, 0.95, 0.74, "stone", "scrub");
+      box(sx * 21.9, 14.6, 0.55, 2.0, 2.1, "metal", "locker");
+      for (const [kx, kz] of [[12.81, 11.2], [25.2, 11.0], [9.4, 19.35]]) box(sx * kx, kz, 0.19, 0.17, 0.98, "wood", "stoolstack");
+      for (const [kx, kz] of [[5.2, -9.5], [8.8, 19.3], [25.2, 11.6]]) {
+        const c = addCyl(world, sx * kx, kz, 0.21, G - 0.5, G + 0.72, "wood"); c.sh = [{ t: "cyl", x: sx * kx, z: kz, r: 0.21, y0: G, y1: G + 0.72 }];
+        items.push({ k: "basinstack", x: sx * kx, z: kz, r: 0.21, h: 0.72 });
+      }
+      // 앉은뱅이 목욕 의자(낮아서 밟고 지나감)
+      for (const [kx, kz] of [[4.42, -8.2], [6.0, -6.4], [8.62, -7.5], [10.2, -5.7], [0.78, 14.0], [24.6, 1.6], [24.6, 5.2]]) low(sx * kx, kz, 0.17, 0.14, 0.26, "wood", "stool");
+    }
+    // 큰 탕 시각 항목 (바닥 얕은 물 — 이동 감속) + 둘레 턱(밟고 넘음)
+    for (const sx of [-1, 1]) {
+      items.push({ k: "pool", x: sx * 7.5, z: 4.5, hw: 5.0, hd: 4.0, hot: sx < 0 ? 1 : 0 });
+      for (const sz of [-1, 1]) low(sx * 7.5, 4.5 + sz * 4, 5.08, 0.15, 0.18, "stone");
+      for (const s2 of [-1, 1]) low(sx * 7.5 + s2 * 5, 4.5, 0.15, 4.08, 0.18, "stone");
+    }
+    // 사우나방 2개(남서·남동 대칭: x=±14, z=15.5): 문 셋(북 · 바깥 · 안쪽). 바깥문과 안쪽문은 어긋나 한 줄로 안 뚫림
     for (const sx of [-1, 1]) {
       const cx = sx * 14, cz = 15.5, sw = 3.6, sd = 3.1, stt = 0.24, sh = 3.0, dw = 1.05, dh = 2.25;
-      // 남벽·바깥벽 막힘
       box(cx, cz + sd, sw, stt, sh, "wood", "saunawall");
-      box(cx + sx * sw, cz, stt, sd, sh, "wood", "saunawall");
       // 북벽: 중앙 문(폭 2.1m) 열림
       const nh = (sw - dw) / 2;
       box(cx - (dw + nh), cz - sd, nh, stt, sh, "wood", "saunawall");
       box(cx + (dw + nh), cz - sd, nh, stt, sh, "wood", "saunawall");
       const ln1 = box(cx, cz - sd, dw, stt, sh - dh, "wood", "saunawall", dh); ln1.nm = 1; ln1.nb = 1;
-      // 안쪽벽(중앙 쪽): 문(폭 2.1m) 열림
-      const ih = (sd - dw) / 2;
-      box(cx - sx * sw, cz - (dw + ih), stt, ih, sh, "wood", "saunawall");
-      box(cx - sx * sw, cz + (dw + ih), stt, ih, sh, "wood", "saunawall");
-      const ln2 = box(cx - sx * sw, cz, stt, dw, sh - dh, "wood", "saunawall", dh); ln2.nm = 1; ln2.nb = 1;
+      // 바깥벽(문 북쪽 치우침)·안쪽벽(문 남쪽 치우침): 문 폭 2m
+      for (const [wx, k] of [[cx + sx * sw, -1], [cx - sx * sw, 1]]) {
+        box(wx, cz + k * 2.9, stt, 0.2, sh, "wood", "saunawall");
+        box(wx, cz - k * 1.2, stt, 1.9, sh, "wood", "saunawall");
+        const ln = box(wx, cz + k * 1.7, stt, 1.0, sh - dh, "wood", "saunawall", dh); ln.nm = 1; ln.nb = 1;
+      }
+      // 화산석 난로 + 나무 앉은 자리
+      box(cx + sx * 2.75, cz + 2.3, 0.44, 0.44, 0.92, "metal", "stove");
+      low(cx + sx * 0.4, cz + 2.44, 1.7, 0.4, 0.45, "wood", "sbench");
       // 사우나 지붕
       const sr = box(cx, cz, sw + 0.15, sd + 0.15, 0.24, "wood", "saunaroof", sh);
       sr.rf = 1; sr.nm = 1; sr.nb = 1;
       items.push({ k: "sauna", x: cx, z: cz, hw: sw, hd: sd, h: sh, side: sx });
     }
     // 바닥 배수구 6개(밀물 차오름 연출용)
-    for (const [dx, dz] of [[-7.5, -5.5], [0, -5.5], [7.5, -5.5], [-7.5, 11.2], [0, 11.2], [7.5, 11.2]]) {
+    for (const [dx, dz] of [[-7.4, -5.5], [0, -5.9], [7.4, -5.5], [-7.5, 11.2], [0, 12.4], [7.5, 11.2]]) {
       items.push({ k: "drain", x: dx, z: dz });
     }
     buildGrid(world);
@@ -2052,6 +2092,7 @@ window.ISLE_SIM = (() => {
     if (st.duel && st.duel.stage !== "fight") return 0;
     if (st.teamMode && att && att !== tgt && att.team === tgt.team) return 0;   // 같은 편은 안 다침(자기 수류탄은 다침)
     if (tgt.downed) return hurtDowned(st, att, tgt, dmg, opt);
+    if (att && att.isBot && !tgt.isBot && st.time < (st.calmT || 0)) return 0;   // 혼자 하기에서 화면이 굳었다 풀린 직후(island.js soloHold)
     if (att && att.isBot && !tgt.isBot) dmg *= st.easy ? 0.45 : 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
     else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.duel ? 0.36 : (st.time < 260 * TS ? 0.2 : 0.25);   // 결투장: 봇끼리 엄폐 교전 20~40초 페이스 · 배틀로얄: 기존 배율 유지
     let toHp = dmg;
@@ -3115,7 +3156,7 @@ window.ISLE_SIM = (() => {
       // 12/18 봇 모서리 기울여 보기: 엄폐 중이면 내미는 쪽으로, 벽 옆이면 열린 쪽으로 기울임
       if (!ai.novice && f.onGround && d > 7 && d < 65) {
         if (ai.peek && ai.peek.side) inp.lean = ai.peek.side;
-        else if (visible) {
+        else if (visible && f.moveSpd < 2.2) {   // 12/24: 옆걸음 중에는 기울이지 않음(누운 채 미끄러져 보임)
           const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
           const blkL = blockedAt(w, f.x - rx * 0.9, f.z - rz * 0.9, 0.3);
           const blkR = blockedAt(w, f.x + rx * 0.9, f.z + rz * 0.9, 0.3);
@@ -3488,7 +3529,7 @@ window.ISLE_SIM = (() => {
       if (tgt.hp < 40 && f.hp > 50 && d > pref * 0.7) fwd = 1;
       gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 5; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 5;
       wantRun = d > pref * 1.5;
-      if (f.onGround && d > 6) {
+      if (f.onGround && d > 6 && f.moveSpd < 2.2) {
         const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
         const blkL = blockedAt(w, f.x - rx * 0.9, f.z - rz * 0.9, 0.3);
         const blkR = blockedAt(w, f.x + rx * 0.9, f.z + rz * 0.9, 0.3);
