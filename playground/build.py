@@ -847,10 +847,10 @@ def mission_pool(skip=frozenset()) -> dict:
     return {"isle": MIS_ISLE, "site": MIS_SITE, "game": games}
 
 
-def game_names() -> dict:
+def game_names(skip=frozenset()) -> dict:
     """스킨·테마가 있는 게임 이름(다음 목표 문구용)"""
     out = {}
-    for g in {d["g"] for d in DESIGNS + THEMES}:
+    for g in {d["g"] for d in DESIGNS + THEMES} - set(skip):
         f = HERE / "games" / g / "meta.json"
         if f.exists():
             out[g] = json.loads(f.read_text(encoding="utf-8"))["name"]
@@ -1017,7 +1017,7 @@ def bonus_data(skip=frozenset()) -> str:
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
         f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
-        f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
+        f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
         f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
 
