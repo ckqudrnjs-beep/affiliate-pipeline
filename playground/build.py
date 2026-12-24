@@ -820,9 +820,41 @@ DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "ton
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
 ACH["sc8"] = ["별사탕 합치기 무지개별 만들기", 3]  # 2026-11-14 별사탕 합치기
+ACH["prof"] = ["별명(프로필) 만들어 코인·기록 지키기", 3]  # 2026-12-24 기록 지키기(BK '기록을 최우선으로 보호')
 # 코인 쓰임 1단계(BK 2026-11-14 "코인을 모아야 하는 이유"): 오늘의 미션·첫 플레이 보너스·아바타 30종·칭호·출석 보호권·통통 이어하기
 # 하루에 버는 양 ≈ 출석 1 + 미션 3 + 다 깨면 1 = 🪙5. 쓰는 곳은 모두 꾸미기·편의(점수·능력 영향 없음).
-MISSIONS = {"p": "게임 2가지 해 보기", "v": "밸런스 질문 1개 투표하기", "r": "순위 게임에서 오늘 기록 남기기"}
+MISSIONS = {"p": "게임 2가지 해 보기", "v": "밸런스 질문 1개 투표하기", "r": "순위 게임에서 오늘 기록 남기기"}  # 옛 고정 미션(12/24 전). 아래 칸 나누기로 바뀜
+# 매일 바뀌는 오늘의 미션(BK 2026-12-24 '출석→미션→코인 순환', '사람들이 들어와서 재밌게 즐길 수 있는 사이트'):
+# 날짜로 자동으로 3개를 고른다(사람 손 0). 1칸 = 에잇섬(주력 게임), 2칸 = 사이트 활동, 3칸 = 게임 하나. 보상은 그대로 하나에 🪙1 + 셋 다 🪙1.
+# [id, 글, 종류, 대상, 횟수] 종류: g=그 게임 n판, k=서로 다른 게임 n가지, t=에잇섬 n등 안(결투 제외), v=투표, r=순위 기록. id 는 서버 profile.js 의 got 규칙과 맞춘다.
+MIS_ISLE = [["i1", "에잇섬 한 판 하기", "g", "eightsome", 1], ["i2", "에잇섬 두 판 하기", "g", "eightsome", 2]]
+# ["i3", "에잇섬에서 3등 안에 들기 (결투 빼고)", "t", "eightsome", 3] 은 에잇섬 game.js 가 판 끝에 Bonus.played('eightsome', {duel, place}) 를 넘기게 된 뒤에 넣는다(지금은 결과 없이 불러 절대 못 깸, 감독관 12/24).
+MIS_SITE = [["p", "게임 2가지 해 보기", "k", "", 2], ["q", "게임 3가지 해 보기", "k", "", 3], ["v", "밸런스 질문 1개 투표하기", "v", "", 1], ["r", "순위 게임에서 오늘 기록 남기기", "r", "", 1]]
+# 주의: 탑쌓기는 한 판에 played 가 두 번(game.js + submitScore) 불려 판 수가 2씩 오른다 → 게임 칸에 "n판" 미션을 넣기 전에 고칠 것
+MIS_GAMES = ["tower", "starcandy", "tongtong", "starlight", "dodge", "stop", "numpuzzle", "chosung", "spot", "lasso", "reaction", "majority"]  # 판 끝에 Bonus.played/submitScore 를 부르는 게임만
+
+
+def mission_pool(skip=frozenset()) -> dict:
+    games = []
+    for g in MIS_GAMES:
+        f = HERE / "games" / g / "meta.json"
+        if g in skip or not f.exists():
+            continue
+        m = json.loads(f.read_text(encoding="utf-8"))
+        if m.get("down") or m.get("hidden"):
+            continue
+        games.append(["g" + g, f"{m['name']} 한 판 하기", "g", g, 1])
+    return {"isle": MIS_ISLE, "site": MIS_SITE, "game": games}
+
+
+def game_names() -> dict:
+    """스킨·테마가 있는 게임 이름(다음 목표 문구용)"""
+    out = {}
+    for g in {d["g"] for d in DESIGNS + THEMES}:
+        f = HERE / "games" / g / "meta.json"
+        if f.exists():
+            out[g] = json.loads(f.read_text(encoding="utf-8"))["name"]
+    return out
 AV_SHOP = json.loads(re.sub(r",\s*]", "]", re.search(r"AV_SHOP = (\[.*?\n\]);", (HERE / "lib" / "nick.js").read_text(encoding="utf-8"), re.S).group(1)))
 AV_TIER = [[3, "일반"], [8, "희귀"], [20, "전설"]]
 TITLES = [  # 칭호: 프로필·최근 7일 순위에 이름 옆으로 보여요. p=코인, days=누적 출석 조건(무료)
@@ -985,7 +1017,7 @@ def bonus_data(skip=frozenset()) -> str:
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
         f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
-        f"MIS={json.dumps(MISSIONS, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
+        f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},GNM={json.dumps(game_names(), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
         f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
 
@@ -1009,16 +1041,21 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();B.render();return true},
  design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
  setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();B.render();return true},
- mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},v:0,r:0,got:{}};s.mis.p=s.mis.p||{};s.mis.got=s.mis.got||{};return s.mis},
- // 오늘의 미션: p=게임 2가지, v=투표, r=순위 기록. 하나에 🪙1, 셋 다 하면 🪙1 더
- mission(k){ld();const m=B.mis();if(k==='v')m.v=1;if(k==='r')m.r=1;const ok={p:Object.keys(m.p).length>=2,v:!!m.v,r:!!m.r};let g=0,t=[];
-  for(const q of Object.keys(MIS))if(ok[q]&&!m.got[q]){m.got[q]=1;g+=add(1);t.push(MIS[q])}
-  if(t.length&&ok.p&&ok.v&&ok.r&&!m.got.all){m.got.all=1;g+=add(1);t.push('오늘의 미션 모두 완료 보너스')}
+ mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},c:{},t:{},v:0,r:0,got:{}};const m=s.mis;m.p=m.p||{};m.c=m.c||{};m.t=m.t||{};m.got=m.got||{};return m},
+ // 오늘의 미션 3개(12/24): 날짜로 자동 선택(1칸 에잇섬·2칸 사이트·3칸 게임). 같은 날이면 어느 기기든 같은 3개
+ // 날짜 번호로 돌림: 에잇섬 3일, 사이트 4일, 게임 칸은 7칸씩 건너뛰며 모든 게임을 고르게(이틀 연속 같은 게임 없음)
+ mlist(d){const n=Math.floor(Date.parse((d||day())+'T00:00:00Z')/864e5),P=MISP,at=(L,i)=>L[((i%L.length)+L.length)%L.length];
+  return [at(P.isle,n),at(P.site,n),P.game.length?at(P.game,n*7):null].filter(Boolean)},
+ mprog(it,m){const [,,k,a,n]=it,v=k==='g'?(m.c[a]||0):k==='k'?Object.keys(m.p).length:k==='t'?(m.t[a]?1:0):k==='v'?(m.v?1:0):(m.r?1:0),mx=k==='t'?1:n;return [Math.min(v,mx),mx]},
+ // 하나에 🪙1, 셋 다 하면 🪙1 더. k='v' 투표, 'r' 순위 기록(옛 호출 그대로)
+ mission(k){ld();const m=B.mis();if(k==='v')m.v=1;if(k==='r')m.r=1;const L=B.mlist();let g=0,t=[],all=true;
+  for(const it of L){const [c,n]=B.mprog(it,m);if(c<n){all=false;continue}if(!m.got[it[0]]){m.got[it[0]]=1;g+=add(1);t.push(it[1])}}
+  if(t.length&&all&&!m.got.all){m.got.all=1;g+=add(1);t.push('오늘의 미션 모두 완료 보너스')}
   sv();if(t.length){B.toast('🎯 미션 완료! '+t.join(' · ')+(g?' 🪙 +'+g:' (코인이 가득 찼어요)'));B.render()}},
- // 게임 한 판이 끝날 때 부른다: 게임마다 첫 판 🪙1(한 번만) + 미션 '게임 2가지'
- played(g){g=String(g||location.pathname.split('/').pop()).replace(/[^a-z0-9]/g,'').slice(0,11);if(!g)return;ld();try{window.nrPlay&&nrPlay(g)}catch(e){}
-  if(!s.ach['f'+g]){s.ach['f'+g]=1;const n=add(1);sv();B.toast('이 게임 첫 플레이 보너스! 🪙 +'+n)}
-  B.mis().p[g]=1;sv();B.mission('p');B.cheer(g)},
+ // 게임 한 판이 끝날 때 부른다: 게임마다 첫 판 🪙1(한 번만) + 오늘의 미션 판 수. e = 에잇섬이 넘기는 판 결과 {duel, place, ...}
+ played(g,e){g=String(g||location.pathname.split('/').pop()).replace(/[^a-z0-9]/g,'').slice(0,11);if(!g)return;ld();try{window.nrPlay&&nrPlay(g)}catch(x){}
+  if(!s.ach['f'+g]){s.ach['f'+g]=1;const n=add(1);sv();B.toast('이 게임 첫 플레이 보너스! 🪙 +'+n);B.render()}
+  const m=B.mis();m.p[g]=1;m.c[g]=Math.min(99,(m.c[g]||0)+1);if(e&&!e.duel&&+e.place>=1&&+e.place<=3)m.t[g]=1;sv();B.mission('p');B.cheer(g)},
  buyShield(){ld();if(s.shield>=SHIELD[1]){B.toast('보호권은 '+SHIELD[1]+'개까지 가질 수 있어요');return false}if(s.coins<SHIELD[0]){B.toast('🪙 코인이 '+(SHIELD[0]-s.coins)+'개 모자라요');return false}
   s.coins-=SHIELD[0];s.shield++;sv();B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
  buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요'+(ACH[a[3]]?': '+ACH[a[3]][0]:''));return false}
@@ -1060,15 +1097,28 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');let ok;
    if(key==='d')ok=B.setDesign(g,id);else if(key==='h')ok=B.setTheme(g,id);else if(key==='r')ok=B.pick(TRAILS,'r:','trail',id);else if(key==='s')ok=B.pick(SOUNDS,'s:','snd',id);else if(key==='c')ok=B.setSkin(id);else ok=B.setGitem(g,key.slice(2),id);
    if(ok)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},
+ // 다음 목표(12/24): 아직 없는 꾸미기 중 가장 싼 것. [이름, 값] 또는 null
+ goal(){ld();const L=[],nk=window.Profile&&Profile.nick&&Profile.nick();if(!nk){DESIGNS.forEach(d=>{if(!s.own['d:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'스킨 '+d.name,d.p])});THEMES.forEach(d=>{if(!s.own['h:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'배경 '+d.name,d.p])})}
+  if(nk)AVSHOP.forEach(a=>{if(!s.own['a:'+a[1]]&&!(a[3]&&!s.ach[a[3]]))L.push(['아바타 '+a[0],a[2]])});if(nk)TITLES.forEach(t=>{if(t.p>0&&!t.by&&!s.own['t:'+t.id])L.push(['칭호 「'+t.name+'」',t.p])});
+  TRAILS.forEach(t=>{if(!s.own['r:'+t.id])L.push(['꼬리 효과 '+t.icon+' '+t.name,t.p])});if(nk)NCOLORS.forEach(t=>{if(!s.own['n:'+t.id])L.push(['별명 색 '+t.name,t.p])});
+  if(!L.length)return null;L.sort((a,b)=>a[1]-b[1]);const ok=L.filter(x=>x[1]<=s.coins);return ok.length?[ok[ok.length-1][0],ok[ok.length-1][1],1]:[L[0][0],L[0][1],0]},
+ goalHtml(){const g=B.goal();return g?(g[2]?`🎯 지금 바로 살 수 있어요: <b>${g[0]}</b> (🪙 ${g[1]})`:`🎯 🪙 <b>${g[1]-s.coins}</b>개만 더 모으면 <b>${g[0]}</b>`):''},
+ // 기록 지키기(12/24, BK '기록을 최우선으로 보호해야 돼'): 프로필 없이 코인 5개 넘게 모았거나 산 꾸미기가 있으면, 게임 밖 화면에서 한 번 안내(닫으면 7일 뒤 한 번 더, 최대 2번)
+ guard(){if(B._gd)return;const P=window.Profile;if(!P||!P.code)return;if(document.querySelector('.btoast')){clearTimeout(B._gt);B._gt=setTimeout(()=>B.guard(),3000);return}if(P.code()){B._gd=1;if(!s.ach.prof)B.ach('prof');return}
+  const no=Object.keys(s.own).length;if(s.coins<5&&!no){B._gd=1;return}/* 페이지를 처음 열 때만 본다: 이 화면에서 미션을 깨 5개를 넘는 순간 토스트와 겹치지 않게 */if(/^\/(games|profile|admin|en)(\/|$)/.test(location.pathname))return;
+  const pp=s.pp||{};if((pp.n||0)>=2||(pp.d&&Date.parse(day())-Date.parse(pp.d)<7*864e5))return;B._gd=1;
+  const d=document.createElement('div');d.className='bguard';d.setAttribute('role','dialog');
+  d.innerHTML=`<b>🛡️ 모은 코인 🪙 ${s.coins}개${no?'와 꾸미기 '+no+'개':''}가 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
+  d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};document.body.appendChild(d);document.body.classList.add('has-bguard')},
  buyLim(id){ld();const a=AVLIM.find(x=>x[1]===id);if(!a)return false;if(!s.own['a:'+id]&&a[3]!==B.month()){B.toast('이 한정 아바타는 '+a[3].slice(5).replace(/^0/,'')+'월에만 살 수 있어요');return false}const ok=B.buy('a:'+id,a[2],'한정 아바타 '+a[0]);if(ok)B.render();return ok},
  render(){ld();const done=s.last===day(),sk=B.skin();
   document.querySelectorAll('.att').forEach(a=>{a.classList.toggle('new',!done);a.querySelector('b').textContent=s.coins});
   document.querySelectorAll('.bonus-mini').forEach(el=>{const g=el.dataset.g,dd=g&&DESIGNS.find(x=>x.g===g&&x.id===B.design(g)),sw=el.dataset.skin?` · 스킨 ${dd?dd.icon+' '+dd.name:(DGAMES[g]?DGAMES[g][2]+' 기본':'')} <span class="sw" style="--c:${sk.c[1]}"></span> ${sk.name}`:'';
-   el.innerHTML=done?`✅ 오늘 출석 완료 · 🪙 <b>${s.coins}</b>개${sw} <a href="/bonus">미션·코인 상점 →</a>`
+   el.innerHTML=done?`✅ 오늘 출석 완료 · 🪙 <b>${s.coins}</b>개${sw} <a href="/bonus">미션·코인 상점 →</a>${el.dataset.skin?'':'<br><small>'+B.goalHtml()+'</small>'}`
    :`오늘 출석하면 🪙 코인 +1 <small>(${el.dataset.use||'이어하기·스킨 사기에 써요'})</small> <button type="button" class="ck">출석하기</button>`;
    const b=el.querySelector('.ck');if(b)b.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료! (연속 ${s.streak}일)`:'코인이 가득 찼어요(최대 '+BONUS_MAX+'개). 출석 일수는 올라가요!')}});
   document.querySelectorAll('.gshop').forEach(el=>B.gshop(el));
-  const pg=document.getElementById('bonuspage');if(pg)B.page(pg)},
+  const pg=document.getElementById('bonuspage');if(pg)B.page(pg);B.guard()},
  toast(t){if([...document.querySelectorAll('.btoast')].some(e=>e.textContent===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
   // 게임 전체 화면에서는 알림을 쌓지 않고 하나씩 차례로(게임 끝 제목·버튼 가림 방지, 탑쌓기 비평 라운드 3)
   const gm=document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden';
@@ -1080,7 +1130,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
   let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' d7':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
-  pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b>`;
+  pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b><br><small>${B.goalHtml()}</small>`;
   const ck=pg.querySelector('.bigck');ck.disabled=done;ck.textContent=done?'오늘 출석 완료! 내일 또 와요':'오늘 출석하기';
   ck.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료!`:'코인이 가득 찼어요. 출석 일수는 올라가요!')};
   const tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;
@@ -1091,9 +1141,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di">${d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
-  const m=B.mis(),np=Object.keys(m.p).length,prog={p:Math.min(2,np)+'/2',v:m.v?'1/1':'0/1',r:m.r?'1/1':'0/1'},nd=Object.keys(MIS).filter(k=>m.got[k]).length;
-  pg.querySelector('.miss').innerHTML=Object.keys(MIS).map(k=>`<li class="${m.got[k]?'ok':''}"><i class="cb${m.got[k]?' on':''}"></i> ${MIS[k]} <small>${prog[k]}</small> <b>🪙 +1</b></li>`).join('')
-   +`<li class="${m.got.all?'ok':''}">셋 다 하면 보너스 <small>${nd}/3</small> <b>🪙 +1</b></li>`;
+  const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/#vs':it[2]==='r'?'/rank':'/games';
+  pg.querySelector('.miss').innerHTML=ML.map(it=>{const [c,n]=B.mprog(it,m),ok=!!m.got[it[0]];return `<li class="${ok?'ok':''}"><i class="cb${ok?' on':''}"></i> ${ok?it[1]:`<a href="${mh(it)}">${it[1]}</a>`} <small>${c}/${n}</small> <b>🪙 +1</b></li>`}).join('')
+   +`<li class="${m.got.all?'ok':''}">셋 다 하면 보너스 <small>${nd}/${ML.length}</small> <b>🪙 +1</b></li>`;
   const FP=window.FPG||{};const fp=pg.querySelector('.fps');if(fp)fp.innerHTML=Object.keys(FP).map(g=>`<a href="/games/${g}" class="${s.ach['f'+g]?'ok':''}">${FP[g][0]}</a>`).join('');
   const myAv=(window.Profile&&Profile.nick()||'').split(' ')[0],na=AVSHOP.filter(a=>s.own['a:'+a[1]]).length;
   pg.querySelector('.avn').textContent=na+' / '+AVSHOP.length;
@@ -1138,6 +1188,8 @@ nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;min-height:44px;border-radius:10px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px}
 .btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+body.has-bguard .btoast{bottom:170px!important}
+.bguard{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#1c2131;color:#fff;border:1px solid #ffd23f88;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;word-break:keep-all}.bguard span{color:#d8d2f0;font-size:13px}.bguard .bg-b{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}.bguard a{background:var(--y);color:#1a0f00;font-weight:800;border-radius:9px;padding:7px 14px;text-decoration:none}.bguard button{font:inherit;background:none;border:1px solid #ffffff44;color:#ccc;border-radius:9px;padding:6px 12px;cursor:pointer}
 #bonuspage .stamps{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
 #bonuspage .stamps li small{font-size:12px;color:var(--muted)}#bonuspage .stamps li.on{border-color:var(--y);background:#ffd23f1a;color:var(--y)}#bonuspage .stamps li.d7{border-color:#ff4d6d88;color:var(--y)}
@@ -1167,7 +1219,7 @@ nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex
 
 BONUS_BODY = f"""<h1>출석체크 · 코인 상점</h1><p class="lead">출석하고 오늘의 미션을 깨면 🪙 코인이 모여요(하루 최대 🪙 5개쯤). 코인으로 <b>아바타·칭호·스킨</b>을 모으고 이어하기·출석 보호권에 써요. <b>모든 게임은 코인 없이도 처음부터 끝까지 무료</b>예요.</p>
 <p><a href="/profile">내 프로필·복구 코드 (다른 기기에서 이어 하기) →</a></p><div class="card" id="bonuspage"><p class="bst"></p><ol class="stamps"></ol><button type="button" class="bigck">📅 오늘 출석하기</button>
-<h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새로 시작해요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
+<h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새 미션 3개로 바뀌어요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
 <h2>첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
 <h2>🧑 아바타 수집 <small class="avn"></small></h2><p class="muted">순위·게시판에서 별명 앞에 보이는 아바타예요. 사면 계속 내 것이고, 누르면 바로 바꿔 써요(프로필 별명이 있어야 해요). 🪐⚡ 는 업적을 먼저 달성해야 살 수 있어요.</p><div class="avshop"></div>
 <h2>🗓️ 이달의 한정 아바타</h2><p class="muted">그 달에만 살 수 있어요. 한 번 사면 달이 바뀌어도 계속 내 것이에요.</p><div class="avg avlim"></div><p class="coll"></p>
@@ -1258,7 +1310,7 @@ const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileN
  // 서버 rev 가 이 기기가 받은 것보다 낮으면 서버가 옛 백업으로 되돌려졌거나 다시 세워진 것: 맞춘 기준을 버리고 합집합·큰 쪽으로 합친다(덮지 않음. 그새 다른 기기가 산 것도 남게)
  adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,
  // 새로 만들기. 이 브라우저의 쿠키에 살아 있는 프로필이 있으면 서버가 그것을 돌려준다(have) → 새로 만들지 않고 이어 쓴다(back:true)
- create(){if(!P.nick())return Promise.resolve({error:'nick'});clearTimeout(t);t=0;return job(async()=>{if(P.code()){P.sync(0);return {code:P.code(),nick:P.nick()}}if(LS('nr_bye')||LS('nr_pown')){await bye();if(LS('nr_bye'))return Object.assign({},NET)}const n=P.nick(),raw=LS('nr_bonus')||'',j=await api({a:'new',v:2,nick:n,data:data()});if(j.code){drop();LS('nr_pown',null);LS('nr_pcode',j.code);if(!j.have){LS('nr_prev',String(j.rev));sent(n+'|'+raw)}if(j.data)P.adopt(j);if(j.have)j.back=true}P.render();dispatchEvent(new Event('profile-saved'));return j})},
+ create(){if(!P.nick())return Promise.resolve({error:'nick'});clearTimeout(t);t=0;return job(async()=>{if(P.code()){P.sync(0);return {code:P.code(),nick:P.nick()}}if(LS('nr_bye')||LS('nr_pown')){await bye();if(LS('nr_bye'))return Object.assign({},NET)}const n=P.nick(),raw=LS('nr_bonus')||'',j=await api({a:'new',v:2,nick:n,data:data()});if(j.code){drop();LS('nr_pown',null);LS('nr_pcode',j.code);if(window.Bonus)setTimeout(()=>Bonus.ach('prof'),0);if(!j.have){LS('nr_prev',String(j.rev));sent(n+'|'+raw)}if(j.data)P.adopt(j);if(j.have)j.back=true}P.render();dispatchEvent(new Event('profile-saved'));return j})},
  // 다른 코드로 바꾸기: 지금 기록을 서버에 올린 것을 확인한 뒤에만. error 'gone' 이면 이 기기의 기록이 마지막 한 벌이니 사람에게 묻고 force 로 다시 부른다
  load(code,force){return swap('get',code,force)},
  undel(code,force){return swap('undel',code,force)},
