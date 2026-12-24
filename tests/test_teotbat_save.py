@@ -157,6 +157,16 @@ Date.now = realNow; console.log(JSON.stringify(out));
         self.assertIn("S.mk.earned=0;S.mk.served=0;", src)
         self.assertIn("dum0:JSON.stringify(S.dum||{})", src)
 
+    def test_day8_contest_in_source(self):
+        """(기획 장날 2차 결정) 8일째 '두 무리 마지막 한 단' — 두 번, 한 단만 맡아 두고, 진 쪽은 기쁘게 바꾸며 실패 문구가 없다"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        self.assertIn("contest:last?pid:''", src)
+        self.assertIn("m.cres={pid:c.contest,t}", src)
+        self.assertIn("' 할게요~'", src)
+        self.assertIn("&&!g.sw", src)
+        self.assertIn("ats=d===8?[3,9,13,26,30,60,67]", src)
+        self.assertIn("if(S.day===3){", src)
+
 
 if __name__ == "__main__":
     unittest.main()
