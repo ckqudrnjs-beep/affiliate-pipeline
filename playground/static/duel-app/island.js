@@ -426,8 +426,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look13"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look13"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look14"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look14"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -639,10 +639,13 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
   const basePR = () => MOBILE && Q.lv <= 2 ? Math.max(Q_PR[Q.lv], RES[Q.rs]) : Q_PR[Math.min(Q.lv, 4)];
   function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : basePR()) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ /* 12/20 BK '노트북을 HDMI 로 큰 모니터에 연결하니 많이 느림': 그릴 점 수에 상한(노트북 화면 1080p 정도). 큰·고해상도 화면에서만 걸리고, 글자·단추(HTML)는 그대로 또렷 */ { const css = Math.max(1, innerWidth * innerHeight), mp = (Q.ultra ? 4.2 : [2.4, 2.2, 2.0, 1.7, 1.4][Math.min(Q.lv, 4)]) * 1e6 * Math.max(0.6, Q.drs * Q.drs); pr = Math.max(0.45, Math.min(pr, Math.sqrt(mp / css))); } if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
+  // 12/24 BK '내 컴퓨터도 중간에 한두 번 멈춘다': PC 는 잠깐 느려져 화질이 3·4단계로 내려가면 후처리·그림자가 꺼지며 재질 100여 벌이 판 도중 새로 번역돼 굳었음
+  // → PC 와 약한 기기는 판을 시작할 때 정한 그림자·후처리 켬/끔을 그 판이 끝날 때까지 지킴(해상도·거리만 내림). 보통 폰은 두 벌을 미리 번역해 두므로 그대로
+  //   보통 폰도 그림자는 지킴(4단계는 그림자 칸을 비움) → 그림자 켬·끔 두 벌을 다 준비하지 않아 시작이 빨라짐. 후처리는 센 폰이 판 도중 켤 수 있어 지금처럼 미리 준비
+  const lockQ = () => { if (sun) { sun.userData.shLock = !!sun.castShadow; sun.userData.ppLock = LEAN || !MOBILE ? !!Q.noPost : undefined; } };
   function applyQuality() {
     if (!renderer) return;
     applyPR();
-    if (!MOBILE && !LIGHT && !LEAN && Q.mode === "auto" && Q.lv === 3 && started && sun && sun.castShadow && warmOther.on !== st) warmOther();
     CL_ON.value = isLowDev() ? 0 : 1;   // 12/22 가장 낮은 단계는 병사 옷감 무늬를 읽지 않음
     const sm = Q.lv >= 3 ? 512 : (LIGHT ? 1024 : Q.ultraSh ? 4096 : 2048);
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -650,13 +653,13 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       sun.shadow.normalBias = Q.ultraSh ? 0.03 : 0.04;
       // 12/24 BK 키즈폰 '시작하면 멈추고 한참 응답이 없다': 판 시작 몇 초 뒤 자동 화질이 4단계로 내려가며 그림자를 끄면, 재질 40여 벌이 한꺼번에 새로 번역돼 굳었음.
       // → 약한 기기(LEAN)는 폰이면 그림자 없이 시작하고, PC 는 시작할 때의 켬/끔을 판 내내 지킴(4단계에선 그림자 칸만 비워 그리는 일을 없앰)
-      const want = Q.lv < 4 && !(LEAN && MOBILE), lk = LEAN ? sun.userData.shLock : undefined, ghost = lk === true && !want;
+      const want = Q.lv < 4 && !(LEAN && MOBILE), lk = sun.userData.shLock, ghost = lk === true && !want;
       sun.castShadow = lk === undefined ? want : lk;
-      if (LEAN) { if (sun.shadow.autoUpdate === ghost) { sun.shadow.autoUpdate = !ghost; sun.shadow.needsUpdate = true; } }
+      if (sun.shadow.autoUpdate === ghost) { sun.shadow.autoUpdate = !ghost; sun.shadow.needsUpdate = true; }
       const SR = (MOBILE ? [40, 40, 34, 28, 28] : [60, 60, 50, 40, 40])[Q.lv] * (ghost ? 0.001 : 1);   // 그림자 그리는 범위(반경 m): 낮은 단계는 좁게(맵 한 칸이 덜 커지게)
       const c = sun.shadow.camera; if (c.right !== SR) { Object.assign(c, { left: -SR, right: SR, top: SR, bottom: -SR }); c.updateProjectionMatrix(); }
     }
-    Q.noPost = LEAN && sun && sun.userData.ppLock !== undefined ? sun.userData.ppLock : MOBILE ? Q.lv >= 2 || AA_PHONE : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔 · MSAA 폰은 늘 끔(켜면 계단이 되살아남)
+    Q.noPost = sun && sun.userData.ppLock !== undefined ? sun.userData.ppLock : MOBILE ? Q.lv >= 2 || AA_PHONE : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔 · MSAA 폰은 늘 끔(켜면 계단이 되살아남)
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
     const low4 = (MOBILE || Q.oldGpu) && Q.lv >= 4;   // 12/19 옛 내장그래픽 PC·아주 낮음도 폰 가장 낮음처럼   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
     // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 풀·덤불은 가까이만, 해상도는 그대로 0.8(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
@@ -1143,7 +1146,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     scene.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
       const k = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.instanceColor ? "c" : "") + (o.isSkinnedMesh ? "s" : "") + (o.receiveShadow ? "r" : ""); if (seen.has(k)) continue; seen.add(k); jobs.push([o, m]); } });
     const pp = !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null, pr = renderer.info.programs, t0 = performance.now(), sent = new Set(pr);
-    if (sun) { sun.userData.shLock = !!sun.castShadow; sun.userData.ppLock = !!Q.noPost; }   // 이 판에서 그림자·후처리 켬/끔을 바꾸지 않음(바꾸면 전부 새로 번역 = 판 도중 멈춤, applyQuality)
+    lockQ();   // 이 판에서 그림자·후처리 켬/끔을 바꾸지 않음(바꾸면 전부 새로 번역 = 판 도중 멈춤, applyQuality)
     // 폰은 그래픽 드라이버가 여러 벌을 나란히 번역할 수 있으면 네 벌까지 겹쳐 보냄(기다리는 시간 줄임). 옛 PC 는 하던 대로 한 벌씩
     let n = 0; const fly = [], par = MOBILE && renderer.extensions.has("KHR_parallel_shader_compile") ? 4 : 0;
     const settle = async max => { for (let w = 0; fly.length > max;) { let i = fly.findIndex(q => q.isReady()); if (i < 0) { if (++w < 1500) { await nap(16); continue; } i = 0; } const q = fly.splice(i, 1)[0]; try { q.getUniforms(); q.getAttributes(); } catch (e) {} } };
@@ -1176,39 +1179,35 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     pickWarm();
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
     if (Q.ultra && !MOBILE) applyUltraRelief();
+    lockQ();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
     const restore = () => { for (const o of hid) o.visible = false; };
     let p = warmCompile(false, true);
     // 12/20 BK 'S25 결투·소금장터 특정 순간 렉': 폰 자동 화질은 2단계(후처리 끔)로 시작해 빠른 폰이면 몇 초 뒤 1단계로 올라가며 후처리를 켬 → 그때 모든 물체 셰이더를
     // 후처리 대상용으로 한꺼번에 새로 번역해 화면이 굳었음(시험: 셰이더 +117개, 한 번에 멈춤). 시작 전에 후처리용도 미리 번역해 둠(빠른 폰만 해당, 30fps 고정 폰은 안 올라가니 생략)
-    if (MOBILE && Q.mode === "auto" && !Q.cap && Q.noPost && renderer.capabilities.isWebGL2) {
+    if (MOBILE && Q.mode === "auto" && !Q.cap && Q.noPost && !AA_PHONE && renderer.capabilities.isWebGL2) {
       const postWarm = () => { const np = Q.noPost; Q.noPost = false; let p2 = null; try { p2 = warmCompile(false, true); } finally { Q.noPost = np; renderer.setRenderTarget(null); } return p2; };   // 번역 요청은 바로 끝나므로 화면 대상은 곧장 되돌림(기다리는 동안 화면이 후처리 판에 그려지지 않게)
       p = p ? p.then(postWarm, postWarm) : postWarm();
     }
-    if (p) { warmHold = performance.now() + 40000; const mine = p.then(restore, restore).then(() => { if (warmP === mine) { warmHold = 0; runMapShot(); } setTimeout(() => bootMark(false), 4000); }); warmP = mine; bootMark(true); }
+    if (p) { warmHold = performance.now() + 40000; const mine = p.then(restore, restore).then(primeDraw).then(() => { if (warmP === mine) { warmHold = 0; runMapShot(); } setTimeout(() => bootMark(false), 4000); }); warmP = mine; bootMark(true); }
     else { restore(); warmP = null; runMapShot(); }
-    // 12/19 9차: 약한 PC(LIGHT)에서 그림자가 이미 꺼진 단계면 한 벌만 번역(두 벌 미리 번역 생략)
-    // 12/22: 센 PC(0단계)는 그림자를 끌 일이 거의 없는데도 두 벌을 다 번역하던 것(재질 200여 벌)을 멈춤 → 자동 화질이 3단계까지 내려가면 그때 준비(applyQuality, 그림자는 4단계에서 꺼짐)
-    if (Q.mode === "auto" && sun && !(LIGHT && !sun.castShadow) && (MOBILE || LIGHT || Q.lv >= 2)) warmOther();
     return warmP;
   }
-  function warmOther() {
-    warmOther.on = st;
-    {
-      clearTimeout(warmShaders.t);
-      warmShaders.t = setTimeout(() => {
-        if (!scene || !sun) return;
-        const hid2 = []; scene.traverse(o => { if (o.visible === false) { hid2.push(o); o.visible = true; } });
-        const cs = sun.castShadow; sun.castShadow = !cs;
-        const done2 = () => {
-          if (!Q.noPost) { warmCompile(true, false); sun.castShadow = cs; warmCompile(true, false); }
-          sun.castShadow = cs;
-          for (const o of hid2) o.visible = false;
-        };
-        const p2 = warmCompile(false, true);
-        if (p2) p2.then(done2, done2); else done2();
-      }, 1400);
-    }
+  // 12/24 번역이 끝나도 윈도우 그래픽은 처음 그리는 순간 한 번 더 준비하고, 숨은 물체의 그림·모양도 그때 올라감(첫 조준·첫 폭발에서 멈칫)
+  // → PC 는 '섬으로 가는 중' 화면 뒤에서 숨은 것까지 한 장을 아주 작게 그려 둠
+  function primeDraw() {
+    if (MOBILE || ctxLost || !scene || !camera || !renderer) return;
+    const vs = [], fc = [], lm = camera.layers.mask, rt = !Q.noPost && ensurePost() ? post.rt : null, t0 = performance.now();
+    try {
+      scene.traverse(o => { if (o.visible === false) { vs.push(o); o.visible = true; } if (o.frustumCulled && (o.isMesh || o.isSprite || o.isPoints || o.isLine)) { fc.push(o); o.frustumCulled = false; } });
+      camera.layers.enableAll();
+      if (rt) { rt.viewport.set(0, 0, 8, 8); rt.scissor.set(0, 0, 8, 8); rt.scissorTest = true; renderer.setRenderTarget(rt); }
+      renderer.render(scene, camera);
+    } catch (e) { console.warn(e); }
+    camera.layers.mask = lm;
+    if (rt) { rt.viewport.set(0, 0, rt.width, rt.height); rt.scissor.set(0, 0, rt.width, rt.height); rt.scissorTest = false; renderer.setRenderTarget(null); }
+    for (const o of vs) o.visible = false; for (const o of fc) o.frustumCulled = true;
+    primeDraw.ms = Math.round(performance.now() - t0);
   }
   function startPlay() {
     if (loadFail) { location.reload(); return; }
@@ -1342,6 +1341,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     yield "섬 만드는 중…";
     const dmObj = st.duel ? S.duelMapOf(st) : null;
     vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.oldGpu || Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: dz ? pickVar(dz.v) : net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    if (sun) sun.userData.shLock = sun.userData.ppLock = undefined;
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
@@ -1898,7 +1898,10 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       try { handBind(); } catch (e) {}   // 12/22 장갑 손 모양도 미리 구워 둠
     }
     const mats = [M.metalF, M.polyF, M.woodF, M.metal, M.poly, M.wood], it = cosOf[ME] && cosOf[ME].gun;
-    if (it) { const F = finMats(it, true); mats.push(F.polyF, F.metalF); }
+    { const F = finMats(it || { id: "_warm", col: "#666666" }, true); mats.push(F.polyF, F.metalF, F.poly, F.metal); }   // 스킨이 없어도, 상대가 든 스킨 총(3인칭)도 준비(판 도중 처음 보일 때 번역되던 것)
+    if (!gunWarmG.userData.soft) { const t = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255]), 1, 1, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; gunWarmG.userData.soft = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, metalness: 0 }); }
+    gunWarmG.userData.soft.envMap = M.metalF.envMap;
+    mats.push(gunWarmG.userData.soft);   // 눈앞 뒤 가늠자(softSight)와 같은 재질: 첫 조준에서 번역되던 것
     for (const m of mats) { const o = new THREE.Mesh(gunWarmG.userData.geo, m); o.frustumCulled = false; o.castShadow = false; o.receiveShadow = false; o.raycast = () => {}; gunWarmG.add(o); }
     camera.add(gunWarmG);
   }
