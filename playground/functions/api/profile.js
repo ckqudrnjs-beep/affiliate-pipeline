@@ -49,7 +49,10 @@ export function mergeIsle(a, b) {
 // 게임이 nr_bonus.tb 에 넣으면 복구 코드로 다른 기기에서 이어 한다. 합칠 때는 진행도 큰 쪽(같으면 나중 것) — 옛 기기가 덮어써도 뒤로 가지 않음.
 export function cleanTb(x) {
   if (!x || typeof x !== "object" || Array.isArray(x) || typeof x.s !== "string" || !x.s || x.s.length > 6000) return undefined;
-  return { v: int(x.v, 1, 99), p: int(x.p, 0, 1e7), t: int(x.t, 0, Date.now() + 864e5), s: x.s };
+  // 깨진 사본이 좋은 사본을 이기지 않게(2026-12-25 시험관): s 가 JSON 객체이고 날짜(day 1~9)가 있어야 받고, p 는 s 의 날짜로 올릴 수 있는 만큼만
+  let o; try { o = JSON.parse(x.s); } catch { return undefined; }
+  if (!o || typeof o !== "object" || Array.isArray(o) || !Number.isInteger(o.day) || o.day < 1 || o.day > 9) return undefined;
+  return { v: int(x.v, 1, 99), p: Math.min(int(x.p, 0, 1e7), o.day * 1000 + 1499), t: int(x.t, 0, Date.now() + 864e5), s: x.s };
 }
 export function mergeTb(a, b) {
   a = cleanTb(a); b = cleanTb(b);

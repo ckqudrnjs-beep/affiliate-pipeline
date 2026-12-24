@@ -25,7 +25,12 @@ const own = {}; for (let i = 0; i < 500; i++) own["d:game" + i + ":skinname" + i
 const big = m.clean({ coins: 5, own, tb: { v: 1, p: 1, t: 1, s: "y".repeat(5990) } });
 out.bigOk = !!big && big.coins === 5 && big.tb === undefined;
 out.merge = m.mergeTb({ v: 1, p: 5012, t: 1, s: s5 }, { v: 1, p: 2003, t: 99, s: s2 }).p;
-out.mergeTie = m.mergeTb({ v: 1, p: 10, t: 1, s: "a" }, { v: 1, p: 10, t: 2, s: "b" }).s;
+const sA = JSON.stringify({ v: 1, day: 1, n: 1 }), sB = JSON.stringify({ v: 1, day: 1, n: 2 });
+out.mergeTie = m.mergeTb({ v: 1, p: 10, t: 1, s: sA }, { v: 1, p: 10, t: 2, s: sB }).s === sB;
+// (새) 깨진 사본이 p 만 크다고 좋은 사본을 이기면 안 됨
+out.mergeBroken = m.mergeTb({ v: 1, p: 3005, t: 1, s: JSON.stringify({ v: 1, day: 3 }) }, { v: 1, p: 9000000, t: 9, s: "{broken" }).p;
+out.cleanBroken = m.cleanTb({ v: 1, p: 1, t: 1, s: "{broken" }) === undefined && m.cleanTb({ v: 1, p: 1, t: 1, s: "[1]" }) === undefined;
+out.pCapped = m.cleanTb({ v: 1, p: 9000000, t: 1, s: s2 }).p;
 const rows = { h: { nick: "🐱 테스터", data: JSON.stringify({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }), rev: 3, updated: "2026-12-01" } };
 const DB = { prepare(sql) { return { bind(...a) { return {
   first: async () => { if (/FROM profiles WHERE h/.test(sql)) return rows.h; return null; },
@@ -44,7 +49,7 @@ const fs = require("fs");
 const store = {};
 global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.window = global; global.addEventListener = () => {}; global.document = { addEventListener() {} }; global.location = { hash: "" };
-global.matchMedia = () => ({ matches: false });
+global.matchMedia = () => ({ matches: false }); global.dispatchEvent = () => {}; global.Event = function () {};
 window.TBArt = { P: {}, PEOPLE: {}, MAG: {}, CROP: {}, BUNDLE: {}, ICON: {}, TILE: {}, SND: {}, hash: () => 0 };
 eval(fs.readFileSync(process.argv[1], "utf8"));
 const T = window.TeotbatGame._test, out = {};
@@ -61,6 +66,16 @@ delete store.tb_save_v1; delete store.tb_bak_v1; store.nr_bonus = JSON.stringify
 const r3 = T.loadSave(); out.prof = [r3.s.day, r3.why];
 // 4) 이 기기가 더 앞서 있으면 이 기기 것
 const c = T.fresh(); c.day = 6; store.tb_save_v1 = JSON.stringify(c); out.localAhead = T.loadSave().s.day;
+// (새) 탭 두 개: 옛 탭(B, 둘째 날)이 새 탭(A, 다섯째 날)이 쓴 기록을 덮지 못함
+for (const k of Object.keys(store)) delete store[k];
+const A = T.fresh(); A.day = 5; A.n = 30; A.t = 111; store.tb_save_v1 = JSON.stringify(A);
+store.nr_bonus = JSON.stringify({ tb: { v: 1, p: T.prog(A), t: 111, s: JSON.stringify(A) } });
+const B = T.fresh(); B.day = 2; B.n = 5; B.t = 50; T.set(B); T.lastT(50);
+T.save(); T.mirror();
+out.tabs = [JSON.parse(store.tb_save_v1).day, T.stale(), JSON.parse(JSON.parse(store.nr_bonus).tb.s).day];
+// (새) 깊은 검사: plots 칸 null, ev null, coins 글자, 모르는 장면, 장터인데 mk 없음 → 모두 깨진 저장
+const bad = [o => { o.plots = o.plots.map(() => null); }, o => { o.ev = null; }, o => { o.coins = "abc"; }, o => { o.scene = "zzz"; }, o => { o.scene = "market"; o.mk = null; }];
+out.deep = bad.map(f => { const o = T.fresh(); f(o); return T.valid(o); });
 console.log(JSON.stringify(out));
 """
 
@@ -74,7 +89,10 @@ class T(unittest.TestCase):
         self.assertTrue(o["badStr"] and o["tooLong"] and o["arr"])
         self.assertTrue(o["bigOk"], "사본 때문에 프로필 저장이 거절되면 안 됨")
         self.assertEqual(o["merge"], 5012)
-        self.assertEqual(o["mergeTie"], "b")
+        self.assertTrue(o["mergeTie"])
+        self.assertEqual(o["mergeBroken"], 3005, "깨진 사본이 좋은 사본을 이기면 안 됨")
+        self.assertTrue(o["cleanBroken"])
+        self.assertEqual(o["pCapped"], 3499, "p 는 s 의 날짜로 올릴 수 있는 만큼만")
         self.assertEqual(o["afterStale"], 5012, "옛 기기의 2일째 사본이 5일째 기록을 덮으면 안 됨")
         self.assertEqual(o["afterNone"], 5012, "사본 없는 저장이 와도 서버 사본은 남아야 함")
 
@@ -87,6 +105,27 @@ class T(unittest.TestCase):
         self.assertTrue(o["brokenKept"], "깨진 원본도 지우지 않고 따로 남김")
         self.assertEqual(o["prof"], [4, "profile"])
         self.assertEqual(o["localAhead"], 6)
+        self.assertEqual(o["tabs"][0], 5, "옛 탭이 새 진행을 덮으면 안 됨")
+        self.assertTrue(o["tabs"][1], "옛 탭은 저장을 멈춰야 함")
+        self.assertEqual(o["tabs"][2], 5, "프로필 사본도 줄면 안 됨")
+        self.assertEqual(o["deep"], [False] * 5)
+
+    def test_day_cap_survives_clock_change(self):
+        """(새) 기기 날짜를 하루 앞/뒤로 돌려도 하루 3일 제한이 다시 풀리지 않는다"""
+        js = CLIENT_JS.split("const T = window.TeotbatGame._test, out = {};")[0] + r"""
+const T = window.TeotbatGame._test, out = {}; const realNow = Date.now;
+const at = d => { Date.now = () => Date.parse(d + "T03:00:00Z"); };
+at("2026-12-25"); const s = T.fresh(); s.rc = 3; T.set(s);
+out.capToday = T.capped();
+at("2026-12-24"); T.markReal(); out.capBack = T.capped();       // 하루 전으로
+at("2026-12-25"); T.markReal(); out.capReturn = T.capped();     // 원래 날로
+at("2026-12-26"); out.newDay = T.markReal(); out.capNext = T.capped();   // 진짜 다음 날
+Date.now = realNow; console.log(JSON.stringify(out));
+"""
+        r = subprocess.run(["node", "-e", js, str(PG / "static/js/teotbat.js")], capture_output=True, text=True, check=True)
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(o["capToday"] and o["capBack"] and o["capReturn"], o)
+        self.assertTrue(o["newDay"] and not o["capNext"], o)
 
 
 if __name__ == "__main__":
