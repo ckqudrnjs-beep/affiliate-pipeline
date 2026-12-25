@@ -1334,19 +1334,14 @@ ${SEA_GLSL}
     return join([core, LG]);
   }
   // 바위: 잡음으로 울퉁불퉁 + 깎인 면, 위쪽·북쪽에 이끼, 밑동은 어둡게
-  function rockGeo(seed, far) {   // far = 먼 칸용(면 80개)
-    let g = new THREE.IcosahedronGeometry(1, far ? 1 : LOW ? 2 : 3);
+  function rockGeo(seed, far) {   // far = 먼 칸용(면 80개). 가까운 바위는 낮은 화질도 면 320개: 총알 계산(rockForm 표)이 이 모양이라 덜 잘게 그리면 허공에 자국이 뜸
+    let g = new THREE.IcosahedronGeometry(1, far ? 1 : 3);
     g.deleteAttribute("normal"); g.deleteAttribute("uv");
     g = window.THREE_EXT.BufferGeometryUtils.mergeVertices(g, 1e-4);
-    const nz = ISLE_SIM.makeNoise(seed * 7 + 1), p = g.attributes.position, v = new THREE.Vector3();
-    const planes = [], R = ISLE_SIM.rng(seed + 3);
-    for (let i = 0; i < 7; i++) planes.push([new THREE.Vector3(R() - 0.5, R() * 0.9 - 0.2, R() - 0.5).normalize(), 0.62 + R() * 0.25]);
+    const nz = ISLE_SIM.makeNoise(seed * 7 + 1), p = g.attributes.position, v = new THREE.Vector3(), form = ISLE_SIM.rockForm(seed - 31).f;   // 모양은 총알 계산(island-sim.js rayRock)과 같은 함수
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
-      let r = 1 + nz.fbm(v.x * 1.2 + v.y * 0.8 + 5, v.z * 1.2 - v.y * 0.6, 3) * 0.28;
-      for (const [n, d] of planes) { const k = v.dot(n); if (k * r > d) r = d / k; }      // 평평하게 깎인 면
-      r += nz.n2(v.x * 5 + v.y * 3, v.z * 5 - v.y * 2) * 0.03;
-      v.multiplyScalar(r); if (v.y < -0.3) v.y = -0.3 + (v.y + 0.3) * 0.3;
+      v.multiplyScalar(form(v.x, v.y, v.z)); if (v.y < -0.3) v.y = -0.3 + (v.y + 0.3) * 0.3;
       p.setXYZ(i, v.x, v.y + 0.35, v.z);
     }
     g.computeVertexNormals();
@@ -2196,15 +2191,11 @@ ${SEA_GLSL}
     const g = new THREE.Group();
     const fx = Math.cos(p.rot), fz = -Math.sin(p.rot);
     for (const s of [-1, 1]) {
-      const r = rockMesh(40 + s, 1, 0); r.scale.set(2.2, 3.6, 2.2); r.position.set(fx * s * 3.4, 0.2, fz * s * 3.4); g.add(r);
+      const r = rockMesh(40 + s, 1, 0); r.scale.set(2.2, 4.5, 2.2); r.position.set(fx * s * 3.4, -0.7, fz * s * 3.4); g.add(r);
     }
     const top = rockMesh(45, 1, 0); top.scale.set(5.8, 1.8, 3.2); top.rotation.y = -p.rot; top.position.set(0, 5.2, 0); g.add(top);
     const top2 = rockMesh(47, 1, 0); top2.scale.set(4, 2.4, 3.5); top2.rotation.y = -p.rot + 0.5; top2.position.set(-fz * 3, 4.2, fx * 3); g.add(top2);
-    // 굴 안쪽 어둠
-    const holeMat = new THREE.MeshBasicMaterial({ color: "#0b0a09" });
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(2.6, 16), holeMat);
-    hole.scale.y = 1.4; hole.position.set(-fz * 4.2, 2.2, fx * 4.2); hole.rotation.y = -p.rot + Math.PI / 2 + Math.PI; g.add(hole);
-    const back = rockMesh(49, 1, 0); back.scale.set(4.5, 4.5, 3); back.position.set(-fz * 6.5, 1.5, fx * 6.5); g.add(back);
+    const back = rockMesh(49, 1, 0); back.scale.set(4.5, 5.8, 3); back.position.set(-fz * 6.5, -0.2, fx * 6.5); back.rotation.y = p.rot; g.add(back);
     g.position.set(p.x, p.y, p.z);
     return shadowAll(g);
   }
@@ -2549,7 +2540,7 @@ ${SEA_GLSL}
     const ell = (lx, ly, lz, rh, ry) => { const p = L(lx, lz); return { t: "ell", x: p[0], y: y + ly, z: p[1], rx: rh, ry, rz: rh }; };
     const box = (lx, lz, hw, hd, y0, y1) => { const p = L(lx, lz); return S.shapeBox(p[0], p[1], hw, hd, rot, y + y0, y + y1); };
     const cyl = (r, y0, y1) => ({ t: "cyl", x, z, r, y0: y + y0, y1: y + y1 });
-    if (type === "rock") { c.sh = S.rockShape(x, y, z, s, it.sq); c.y1 = y + s * (1.5 * it.sq - 0.3); }
+    if (type === "rock") { c.sh = S.rockShape(x, y, z, s, it.sq, rot); c.y1 = y + s * (1.5 * it.sq - 0.3); }
     else if (type === "barrel") c.y1 = y + 1.07;
     else if (type === "crate") c.sh = S.crateShape(c, y, s);
     else if (type === "boat") c.sh = [{ t: "ell", x, y: y - 0.12, z, rx: 2.15, ry: 0.86, rz: 0.8, c: cr, s: sr }];   // 엎어 둔 배: 반 원통(반지름 0.8)이 양 끝으로 좁아짐
@@ -3029,9 +3020,9 @@ ${SEA_GLSL}
     const rockMat = rockMaterial(); yield;
     const rocks = by("rock").concat(D.rock);
     if (QL0) {
-      chunked(root, rockGeo(31), rockMat, rocks, (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 120, shadow: false, sd: 0, cat: "rock", farGeo: rockGeo(31, true), lod: LODD + 30, max: 145 });
+      [0, 1].forEach(v => chunked(root, rockGeo(31 + v), rockMat, rocks.filter(p => ISLE_SIM.rockVar(p.x, p.z) === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 120, shadow: false, sd: 0, cat: "rock", farGeo: rockGeo(31 + v, true), lod: LODD + 30, max: 145 }));   // 12/26 낮은 화질도 두 모양(총알이 막히는 모양과 같아야 함)
     } else {
-      [0, 1].forEach(v => chunked(root, rockGeo(31 + v), rockMat, rocks.filter((_, i) => i % 2 === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 64, shadow: true, sd: SD, cat: "rock", farGeo: rockGeo(31 + v, true), lod: LODD + 30 }));
+      [0, 1].forEach(v => chunked(root, rockGeo(31 + v), rockMat, rocks.filter(p => ISLE_SIM.rockVar(p.x, p.z) === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 64, shadow: true, sd: SD, cat: "rock", farGeo: rockGeo(31 + v, true), lod: LODD + 30 }));
     }
     for (const p of by("rock")) if (p.y > 0.2) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     yield;

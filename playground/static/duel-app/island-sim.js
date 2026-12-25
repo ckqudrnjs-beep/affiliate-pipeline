@@ -496,12 +496,17 @@ window.ISLE_SIM = (() => {
         addRoom(world, P, { k: "hut", x: sx, y: sy, z: sz, rot: 0.3, w: 3.6, d: 2.8, h: 2.9, wall: "#b9c1c4", roof: "#4f5a60" }, lm);
       } else if (lm.id === "cave") {
         // 바위 문(아치) 두 기둥 + 위 덮개(덮개 아래로 지나감)
-        const fx = Math.cos(face), fz = -Math.sin(face);
+        const fx = Math.cos(face), fz = -Math.sin(face), cy = heightAt(world, lm.x, lm.z);
         for (const s of [-1, 1]) {
           const px = lm.x + fx * s * 3.4, pz = lm.z + fz * s * 3.4, py = heightAt(world, px, pz);
-          addCyl(world, px, pz, 1.8, py - 2, py + 5.5, "rock");
+          const c = addCyl(world, px, pz, 1.8, py - 2, py + 5.5, "rock"); c.sh = [caveRock(lm, cy, 8 + s + 1, fx * s * 3.4, -0.7, fz * s * 3.4, 2.2, 4.5, 2.2, 0)]; c.gr = 2.8;
         }
-        P.push({ k: "cave", x: lm.x, y: heightAt(world, lm.x, lm.z), z: lm.z, rot: face });
+        // 12/26 감독관: 기둥 위 허공에서 총알이 막히고(원기둥), 덮개·뒤 바위는 총알이 지나가던 것 → 다섯 덩이 모두 그림(island-world.js cave)과 같은 모양
+        const lid = (v, dx, dy, dz, sx, sy, sz, rot) => { const c = addCyl(world, lm.x + dx, lm.z + dz, sx * 0.9, cy + dy - sy, cy + dy + sy * 1.4, "rock"); c.sh = [caveRock(lm, cy, v, dx, dy, dz, sx, sy, sz, rot)]; c.gr = sx * 1.25; c.nm = 1; c.nb = 1; };
+        lid(14, 0, 5.2, 0, 5.8, 1.8, 3.2, -face); lid(16, -fz * 3, 4.2, fx * 3, 4, 2.4, 3.5, -face + 0.5);
+// 뒤 바위: 걸어 들어가 숨을 수 있었음 → 눈높이 바위 둘레를 원기둥 다섯으로 덮음(총알은 첫 원기둥이 들고 있는 바위 모양만 봄)
+        for (const [ox, r] of [[0, 3.1], [-1.5, 2.8], [1.5, 2.8], [-2.8, 1.9], [2.8, 1.9]]) { const c = addCyl(world, lm.x - fz * 6.5 + fx * ox, lm.z + fx * 6.5 + fz * ox, r, cy - 4, cy + 7, "rock"); c.sh = ox ? [] : [caveRock(lm, cy, 18, -fz * 6.5, -0.2, fx * 6.5, 4.5, 5.8, 3, face)]; if (!ox) c.gr = 5.6; }
+        P.push({ k: "cave", x: lm.x, y: cy, z: lm.z, rot: face });
       } else if (lm.id === "farm") {
         // 귤밭 농가: 붉은 지붕 헛간 + 살림집 + 귤나무 줄(낮고 둥근 나무) + 짚단
         const fx = Math.cos(face), fz = -Math.sin(face);   // 섬 가운데 쪽(오른쪽 축)
@@ -584,7 +589,7 @@ window.ISLE_SIM = (() => {
       const sc = 0.7 + R() * (s > 0.4 ? 2.4 : 1.6);
       const c = addCyl(world, x, z, sc * 0.95, h - 1, h + sc * 1.3, "rock");
       const pr = { k: "rock", x, y: h, z, s: sc, rot: R() * 6.28, sq: 0.55 + R() * 0.35 };
-      P.push(pr); c.sh = rockShape(x, h, z, sc, pr.sq); c.y1 = h + sc * (1.5 * pr.sq - 0.3);   // 올라서는 높이도 그린 바위 꼭대기 쯤
+      P.push(pr); c.sh = rockShape(x, h, z, sc, pr.sq, pr.rot); c.y1 = h + sc * (1.5 * pr.sq - 0.3);   // 올라서는 높이도 그린 바위 꼭대기 쯤
     });
     // 덤불(총알은 지나가지만 몸을 가림)
     tryPlace(1200, (x, z, h, s) => h > 1.2 && s < 0.6 && !nearLandmark(world, x, z, 0) && offRoad(x, z, 0.5), (x, z, h) => {
@@ -749,15 +754,72 @@ window.ISLE_SIM = (() => {
     if (!c.sh) return rayCollider(c, ox, oy, oz, dx, dy, dz, maxT);
     let best = -1;
     for (const s of c.sh) {
-      const t = s.t === "ell" ? rayEll(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "seg" ? raySeg(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "hcy" ? rayHcy(s, ox, oy, oz, dx, dy, dz, maxT) : rayCollider(s, ox, oy, oz, dx, dy, dz, maxT);
+      const t = s.t === "rock" ? rayRock(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "ell" ? rayEll(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "seg" ? raySeg(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "hcy" ? rayHcy(s, ox, oy, oz, dx, dy, dz, maxT) : rayCollider(s, ox, oy, oz, dx, dy, dz, maxT);
       if (t >= 0 && (best < 0 || t < best)) { best = t; maxT = t; }
     }
     return best;
   }
   // 그려진 모양 만들기(섬 그림 island-world.js 와 같은 수치)
-  function rockShape(x, y, z, s, sq) {   // 바위: 그림 = 둥근 돌(가로 ±0.95s, 세로 s·sq·1.2 배), 바닥은 땅에 묻힘
-    const sy = s * sq * 1.2;
-    return [{ t: "ell", x, y: y - 0.35 * s + 0.42 * sy, z, rx: 0.86 * s, ry: 0.86 * sy, rz: 0.86 * s }];
+  // 12/26 BK 사진 '바위 위 허공에 검은 점': 총알이 막히는 자리(타원체)가 깎인 바위 그림보다 커서 허공에 총알 자국이 남고 총알도 막혔음 → 바위 그림(island-world.js rockGeo)과 같은 식을 그대로 씀
+  const ROCK = [];
+  function rockForm(v) {   // 바위 모양 v(0·1): 방향(x, y, z) → 반지름. 그림의 꼭짓점도 이 함수로 만듦
+    if (ROCK[v]) return ROCK[v];
+    const seed = 31 + v, nz = makeNoise(seed * 7 + 1), R = rng(seed + 3), planes = [];
+    for (let i = 0; i < 7; i++) { const a = R() - 0.5, b = R() * 0.9 - 0.2, c = R() - 0.5, l = Math.sqrt(a * a + b * b + c * c) || 1; planes.push([a / l, b / l, c / l, 0.62 + R() * 0.25]); }
+    const f = (x, y, z) => {
+      let r = 1 + nz.fbm(x * 1.2 + y * 0.8 + 5, z * 1.2 - y * 0.6, 3) * 0.28;
+      for (const n of planes) { const k = x * n[0] + y * n[1] + z * n[2]; if (k * r > n[3]) r = n[3] / k; }   // 평평하게 깎인 면
+      return r + nz.n2(x * 5 + y * 3, z * 5 - y * 2) * 0.03;
+    };
+    // 광선용 표: 정육면체 여섯 면 × 33×33(봇 시야까지 쓰므로 매번 계산하지 않음)
+    // 그린 바위는 삼각형 320개(정이십면체 × 16)라 꼭짓점 사이가 평평함 → 표에도 그 평평한 면까지의 거리를 담음
+    const g5 = (1 + Math.sqrt(5)) / 2, V = [[-1, g5, 0], [1, g5, 0], [-1, -g5, 0], [1, -g5, 0], [0, -1, g5], [0, 1, g5], [0, -1, -g5], [0, 1, -g5], [g5, 0, -1], [g5, 0, 1], [-g5, 0, -1], [-g5, 0, 1]];
+    const FC = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+    const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const FS = FC.map(q => { const [A, B, C] = q.map(i => V[i]), k = dt(A, crs(B, C)); return { A, B, C, a: crs(B, C).map(t => t / k), b: crs(C, A).map(t => t / k), c: crs(A, B).map(t => t / k), m: new Map() }; });
+    const pt = (F, i, j, k) => { const key = i * 25 + j * 5 + k; let P = F.m.get(key); if (!P) { const x = F.A[0] * i + F.B[0] * j + F.C[0] * k, y = F.A[1] * i + F.B[1] * j + F.C[1] * k, z = F.A[2] * i + F.B[2] * j + F.C[2] * k, l = 1 / Math.sqrt(x * x + y * y + z * z), r = f(x * l, y * l, z * l) * l; F.m.set(key, P = [x * r, y * r, z * r]); } return P; };
+    const flat = (x, y, z) => {
+      const d = [x, y, z]; let F = FS[0], best = -9; for (const q of FS) { const t = Math.min(dt(d, q.a), dt(d, q.b), dt(d, q.c)); if (t > best) { best = t; F = q; } }
+      let u = Math.max(0, dt(d, F.a)), v2 = Math.max(0, dt(d, F.b)), w = Math.max(0, dt(d, F.c)); const sm = 4 / (u + v2 + w); u *= sm; v2 *= sm; w *= sm;
+      const i = Math.min(3, Math.floor(u)), j = Math.min(3, Math.floor(v2)), k = Math.min(3, Math.floor(w)), up = i + j + k === 3; if (!up && i + j + k !== 2) return f(x, y, z);
+      const P = up ? [pt(F, i + 1, j, k), pt(F, i, j + 1, k), pt(F, i, j, k + 1)] : [pt(F, i, j + 1, k + 1), pt(F, i + 1, j, k + 1), pt(F, i + 1, j + 1, k)];
+      const nn = crs([P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]]), h = dt(nn, d); return Math.abs(h) < 1e-9 ? f(x, y, z) : dt(nn, P[0]) / h;
+    };
+    const N = 32, T = new Float32Array(6 * (N + 1) * (N + 1));
+    for (let q = 0; q < 6; q++) for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const a = i / N * 2 - 1, b = j / N * 2 - 1, g = q & 1 ? -1 : 1, l = 1 / Math.sqrt(1 + a * a + b * b), p = q < 2 ? [g, a, b] : q < 4 ? [a, g, b] : [a, b, g];
+      T[(q * (N + 1) + j) * (N + 1) + i] = flat(p[0] * l, p[1] * l, p[2] * l);
+    }
+    let mx = 0; for (const t of T) if (t > mx) mx = t;
+    const at = (x, y, z) => {
+      const X = Math.abs(x), Y = Math.abs(y), Z = Math.abs(z); let q, a, b, m;
+      if (X >= Y && X >= Z) { q = x < 0 ? 1 : 0; m = X; a = y; b = z; } else if (Y >= Z) { q = y < 0 ? 3 : 2; m = Y; a = x; b = z; } else { q = z < 0 ? 5 : 4; m = Z; a = x; b = y; }
+      if (!(m > 1e-9)) return 1;
+      a = (a / m + 1) * N / 2; b = (b / m + 1) * N / 2; const i = Math.min(N - 1, a | 0), j = Math.min(N - 1, b | 0), o = (q * (N + 1) + j) * (N + 1) + i; a -= i; b -= j;
+      return (T[o] * (1 - a) + T[o + 1] * a) * (1 - b) + (T[o + N + 1] * (1 - a) + T[o + N + 2] * a) * b;
+    };
+    return (ROCK[v] = { f, at, mx });
+  }
+  function caveRock(lm, cy, v, dx, dy, dz, sx, sy, sz, rot) { return { t: "rock", v, x: lm.x + dx, y: cy + dy, z: lm.z + dz, s: sx, sy, sz, c: Math.cos(rot), n: Math.sin(rot) }; }   // 바위 굴 덩이: 그림 rockMesh(31 + v) 의 크기·자리·돌림 그대로
+  const rockVar = (x, z) => (Math.floor(x * 8) + Math.floor(z * 8)) & 1;   // 두 모양 중 어느 바위인지(자리로 정함: 그림과 총알 계산이 같은 답)
+  function rockShape(x, y, z, s, sq, rot = 0) {   // 바위: 그림 = rockGeo 를 (s, s·sq·1.2, s) 로 늘리고 rot 만큼 돌려 y - 0.35s 에 놓음
+    return [{ t: "rock", v: rockVar(x, z), x, y: y - 0.35 * s, z, s, sy: s * sq * 1.2, c: Math.cos(rot), n: Math.sin(rot) }];
+  }
+  function rayRock(e, ox, oy, oz, dx, dy, dz, maxT) {
+    const F = rockForm(e.v), i = 1 / e.s, k = 1 / (e.sz || e.s), lx = ox - e.x, lz = oz - e.z;
+    // 바위 안 좌표(광선 매개변수 t 는 그대로): 가운데 = 그림의 (0, 0.35, 0)
+    const px = (lx * e.c - lz * e.n) * i, pz = (lx * e.n + lz * e.c) * k, py = (oy - e.y) / e.sy - 0.35, qx = (dx * e.c - dz * e.n) * i, qz = (dx * e.n + dz * e.c) * k, qy = dy / e.sy;
+    const m = F.mx + 0.01, a = qx * qx + qy * qy + qz * qz, b = px * qx + py * qy + pz * qz, h = b * b - a * (px * px + py * py + pz * pz - m * m); if (h <= 0) return -1;
+    const sh = Math.sqrt(h), t0 = Math.max(0, (-b - sh) / a), t1 = Math.min(maxT, (-b + sh) / a); if (t1 <= t0) return -1;
+    const g = t => { const x = px + qx * t, z = pz + qz * t; let y = py + qy * t; if (y < -0.3) y = -0.3 + (y + 0.3) / 0.3; const r = Math.sqrt(x * x + y * y + z * z); return r < 1e-6 ? -1 : r - F.at(x, y, z); };   // 아래쪽은 그림에서 납작하게 눌림
+    const n = Math.max(2, Math.ceil((t1 - t0) * Math.sqrt(a) / 0.07)); let ta = t0;
+    if (g(t0) < 0) return t0;
+    for (let k = 1; k <= n; k++) {
+      const t = t0 + (t1 - t0) * k / n;
+      if (g(t) < 0) { let u = ta, w = t; for (let j = 0; j < 9; j++) { const c = (u + w) / 2; if (g(c) < 0) w = c; else u = c; } return w; }
+      ta = t;
+    }
+    return -1;
   }
   function crateShape(c, y, s) { return [shapeBox(c.x, c.z, s * 0.96, s * 0.96, c.rot, y - 0.5, y + s * 2 - 0.1)]; }   // 상자: 그림은 땅 기울기만큼 눕고 6cm 묻힘
   function palmShape(x, y, z, sc, rot, lean) {   // 야자: 줄기가 x 쪽으로 휘어 올라감(palmGeo: x = lean·7·t², y = 7t)
@@ -3998,7 +4060,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, LEG_MUL, legTop, THROW, fragDmg, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
+    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rayShot, rockShape, rockForm, rockVar, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
     VEH, leanOf, turnRate, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,
