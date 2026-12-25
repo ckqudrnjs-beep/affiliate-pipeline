@@ -69,10 +69,11 @@ const SEQ = {
 function hero(act, veg) { const k = 'h' + act + (veg || ''); return cache[k] || (cache[k] = SEQ[act](veg)); }
 /* 동작이 발에서 얼마나 앞을 건드리나(칸을 맞출 때): 괭이 27, 물 22, 뽑기 14, 씨 22 */
 const REACH = { hoe: 27, water: 22, pull: 14, sow: 22, joy: 0 };
-/* ───────── 3. 네 방향 걷기: 0 아래 1 오른쪽 2 위 (왼쪽은 1을 뒤집는다). 초당 7.5장, 20px ───────── */
+/* ───────── 3. 네 방향 걷기: 0 아래 1 오른쪽 2 위 (왼쪽은 1을 뒤집는다). 초당 7.5장, 20px ─────────
+   xi: 머리 모양·옷 빛이 extra 에 들어 있는 사람(하품하는 청년·목도리 아이)은 서 있을 때도 extra 를 그린다: 큰 얼굴과 같은 사람으로 보이게 */
 const WALK = { fps: 7.5, speed: 20 };
 function walk4(name) { const k = 'w4' + name; if (cache[k]) return cache[k]; const o = CAST[name], pk = s => pack(s, 0, PF);
-  const mkd = q => ({ idle: [0, 1].map(b => pk(person({ ...o, ...q, armL: null, armR: null, extra: null }, { bob: b }))), walk: [0, 1, 2, 3, 4, 5].map(i => pk(person({ ...o, ...q, armL: null, armR: null, mood: 0 }, { w: i, bob: i % 3 === 1 ? -1 : 0, sway: [0, 1, 1, 0, -1, -1][i] }))) });
+  const mkd = q => ({ idle: [0, 1].map(b => pk(person({ ...o, ...q, armL: null, armR: null, extra: o.xi ? o.extra : null }, { bob: b }))), walk: [0, 1, 2, 3, 4, 5].map(i => pk(person({ ...o, ...q, armL: null, armR: null, mood: 0 }, { w: i, bob: i % 3 === 1 ? -1 : 0, sway: [0, 1, 1, 0, -1, -1][i] }))) });
   return cache[k] = [mkd({ turn: 0, back: 0 }), mkd({ turn: 1, back: 0 }), mkd({ turn: 0, back: 1 })]; }
 /* ───────── 4. 모두의 몸짓: reach 손 뻗기 2장, joy 기쁨 3장, sad 아쉬움 2장. turn으로 보는 쪽을 정한다 ───────── */
 function gest(name, act, turn = 1, veg) { const k = 'g' + name + act + turn + (veg || ''); if (cache[k]) return cache[k]; const o = { ...CAST[name], turn, armL: null, armR: null, extra: null, tray: null }, T = turn || 1, near = T > 0 ? 'armR' : 'armL', far = T > 0 ? 'armL' : 'armR', pk = (f, dy) => pack(person(o, f), dy, PF), hy = (o.tor || 14) < 12 ? -1 : 0;

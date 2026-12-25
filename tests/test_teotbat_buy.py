@@ -22,6 +22,15 @@ o.valid=[undefined,{},S.buy,{hold:'lamp'}].map(B.valid);o.bad=[null,[],1,{bench:
 o.lines=Object.values(B.LINES).flat();console.log(JSON.stringify(o));
 """
 
+GOAL = r"""
+const B=require(process.argv[1]),o={},g=S=>{const q=B.goal(S);return q?[q.id,q.f]:null};
+o.early=g({day:7,coins:9});const S={day:9,coins:7,buy:{}};o.auto=g(S);o.held=g({day:9,coins:7,buy:{hold:'seat'}});o.full=g({day:9,coins:99,buy:{}});o.keys=Object.keys(S).sort();
+o.done=g({day:10,coins:5,buy:{bench:8,seat:9}});
+o.tomMissing=[];for(let d=1;d<=23;d++)if(!B.tom(d))o.tomMissing.push(d);o.findMissing=[];for(let d=10;d<=22;d++)if(!B.find(d))o.findMissing.push(d);
+o.texts=[];for(let d=1;d<=24;d++){if(B.tom(d))o.texts.push(B.tom(d));if(B.find(d))o.texts.push(B.find(d).t)}o.texts.push(...Object.values(B.WHY));for(const f of [0,.4,.7,1])o.texts.push(B.goalSay({n:'긴 의자',f}));
+console.log(JSON.stringify(o));
+"""
+
 GAME = r"""
 const fs=require('fs'),store={};let block=false;
 global.localStorage={getItem:k=>(k in store?store[k]:null),setItem:(k,v)=>{if(block)throw new Error('QuotaExceededError');store[k]=String(v)},removeItem:k=>{delete store[k]}};
@@ -65,6 +74,16 @@ class Buy(unittest.TestCase):
         assert o["foodDays"] == [0, 3, 3, 0] and o["tofu"] == [True, 0, ["oil", "tteok"]]
         assert o["valid"] == [True] * 4 and o["bad"] == [False] * 9
 
+
+    def test_goal_from_saved_fields_and_daily_lines(self):
+        """모으는 목표(공책 주머니)는 저장된 칸(day·coins·buy)에서만 셈하고, 밤 공책 '내일 볼 것'·밭의 작은 발견이 날마다 있고 숫자·재촉이 없다."""
+        o = node(GOAL, JS / "teotbat-buy.js")
+        assert o["early"] is None, "가게에 큰 것이 걸리기 전에는 목표가 없음"
+        assert o["auto"] == ["bench", 0.5] and o["held"][0] == "seat", "맡아 둔 것이 먼저, 없으면 가장 가까운 것"
+        assert o["full"] == ["bench", 1] and o["done"] is None and o["keys"] == ["buy", "coins", "day"], "저장 칸을 새로 만들지 않음"
+        assert o["tomMissing"] == [] and o["findMissing"] == [], (o["tomMissing"], o["findMissing"])
+        for t in o["texts"]:
+            assert not re.search(r"\d|동전|서둘|빨리|놓치|늦으면|못 사", t), t
 
     def test_no_price_or_numbers_outside_shop(self):
         for t in node(BUY, JS / "teotbat-buy.js")["lines"]:
