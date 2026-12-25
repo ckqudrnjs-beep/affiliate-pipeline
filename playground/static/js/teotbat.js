@@ -1074,7 +1074,7 @@ let PW=null;   // 일꾼이 없는 기기: 사람을 한 장에 하나씩 굽는
 function photoOk(q){const A=WA(),o=q?Object.assign({day:S.day},q):phO(S.day);if(!A||!o)return true;const B=window.TBBake;if(B&&B.on&&B.win){const j=B.win('photo',o,L.W,L.H);if(j.ok)return true;if(q||performance.now()-j.t0<3500)return false}const k=JSON.stringify(o)+L.W;if(!PW||PW.k!==k)PW={k,step:A.photoWarm(o,L.W,L.H),ok:0};if(!PW.ok&&PW.step())PW.ok=1;return !!PW.ok}
 // 끝판·공책에서 하루를 떼어 크게: 그날 이름, 장 사진이나 손그림, 그날 적어 둔 한 줄
 const dimText=(w,h,a)=>{occlude((L.W-w)/2,(L.H-h)/2,w,h);for(const t of texts)t.o={...t.o,a:(t.o&&t.o.a!=null?t.o.a:1)*a}};   // 종이 뒤로 물러난 글자는 가리거나 어둡게
-function dayCard(d,close){const A=WA(),Q=ST(),Z=Object.assign({},S,{day:d}),q=Q&&(!ASKOFF.includes(d)&&Q.ask(Z)||Q.rest(Z)),ph=phO(d);dimText(304,ph?280:260,.5);if(!A||!winOk('dayCard',{day:d,photo:ph||undefined},4))return;
+function dayCard(d,close){const A=WA(),Q=ST(),Z=Object.assign({},S,{day:d}),q=Q&&(!ASKOFF.includes(d)&&Q.ask(Z)||Q.rest(Z)),ph=phO(d);if(!A||!winOk('dayCard',{day:d,photo:ph||undefined},2))return;dimText(304,ph?280:260,.5);
  A.Win.dayCard(lx,clock,L.W,L.H,{day:d,title:A.DAYNAME[d]+(Q?' · '+Q.day(Z).title:''),line:q?q.t:'',photo:ph||undefined,ui:WUI({})});hits.push({x:0,y:0,w:L.W,h:L.H,fn:()=>{SND.sfx('ui');close()},id:'daycard'})}
 // 날마다 고른 물건: 손그림이 그 물건으로 바뀐다(고를 것마다 물건이 다른 날만)
 function altPics(){const Q=ST(),o={};if(!Q)return o;const A=WA();for(const e of Q._.SC)if(e.pick&&e.pick.to==='pick.'+e.d&&e.d<=S.day){const it=e.pick.opts.map(q=>q.item),v=it[(S.pick[e.d]|0)-1];if(v&&new Set(it).size>1&&(A.Props[v]||A.Items[v]))o[e.d]=v}return o}
