@@ -404,13 +404,11 @@ let fsK='',fsT=0,fsD=0;function foresee(){const n=performance.now();if(n-fsT<700
 const ATX={d14_fish:{fish:1},d2_bonggu:{truck:1},d5_pop:{truck:1},d12_night:{truck:1},d12_table:{meal:1},d12_busy:{meal:1},d12_bowl:{meal:1},d16_plate:{meal:1},d3_dawn:{tod:'night',torch:1},d3_hoe:{tod:'night',torch:1},d23_dawn:{tod:'night',torch:1},d7_junho:{at:'road',tod:'day',vinyl:0},d12_own:{at:'road',tod:'day'},d12_back:{at:'road',tod:'day'}};
 function todOf(sc){const A=window.FarmArt3,e=(ST()._.BY||{})[sc.id]||{},s=e.s==='day'?'':e.s||'';return A&&A.todAt?A.todAt(s,s!=='night'&&ST().day(S).sky==='rain'?'rain':'',e.f||0):{}}
 function atPlace(sc){const x=Object.assign({},ATX[sc.id]),at=x.at||sc.at;delete x.at;if(!/^(gate|porch|road)$/.test(at)||!ART.hasPlace||!ART.hasPlace(at))return null;return {id:at,o:Object.assign({day:S.day},todOf(sc),x)}}
-// 곧 올 장면의 자리를 미리 굽는다: 낮엔 조금 앞, 저녁엔 밤 장면, 방에서는 내일 아침
-let lkT=0;function lookPlace(dt){if((lkT-=dt)>0)return;lkT=1.2;const Q=ST();if(!Q||!S||!(window.TBBake&&TBBake.on)||!ART.placeReady()||!/^(field|dawn|night)$/.test(S.scene))return;const d=S.day,ev=S.ev,l=[];let q=S,day=d;if(RUN&&RUN.sc){q=Q.finish(S,RUN.sc.id).S;if(q===S)return}
- const add=c=>{const s=Q.next(q,c);if(s)l.push(s);return s};if(S.scene==='night'){if(ev.ni!==d)add({slot:'night'});else if(d<Q.LAST&&!RUN&&rmD===d){q=Q.nextDay(S).S;day=d+1;q.scene='field';add({slot:'morning'})}}else if(ev.mo!==d)add({slot:'morning'})||add({slot:'day',f:.2});else if(ev.eve===d||S.f>=1)add({slot:'eve'})||add({slot:'night'});else{add({slot:'day',f:Math.min(1,S.f+.18)});add({slot:'day',f:Math.min(1,S.f+.18),at:'kitchen'});if(!l.length&&S.f>.75)add({slot:'eve'})||add({slot:'night'})}
- const S0=S;try{if(day!==d)S=q;for(const s of l){const p=placeOf(s);if(p&&/^(gate|porch|road|kitchen|room)$/.test(p.id))ART.placePrep(p.id,p.o,L.mode==='P')}}finally{S=S0}}
+// 방에 들어온 뒤에는 내일 아침 첫 자리도(오늘 것은 foresee 가 한다)
+let lkD=0;function lookDawn(){const Q=ST();if(lkD===S.day||!Q||S.scene!=='night'||rmD!==S.day||RUN||S.day>=LAST()||!ART.placeSoon||!ART.placeReady())return;lkD=S.day;const S0=S;try{S=Q.nextDay(S).S;S.scene='field';const s=Q.next(S,{slot:'morning'}),p=s&&placeOf(s);if(p)ART.placeSoon([[p.id,p.o]],L.mode==='P')}finally{S=S0}}
 // 아침 장면이 같은 자리에서 이어지면 사이에 밭으로 돌아가지 않는다
 let HOLDP=null;const samePl=(a,b)=>!!a&&!!b&&a.id===b.id&&JSON.stringify(a.o)===JSON.stringify(b.o);
-function holdPlace(R){HOLDP=null;if(!R.place||!R.sc||!/^(gate|porch|road)$/.test(R.place.id)||S.ev.mo===S.day||S.scene==='night'||S.scene==='market')return;const s=ST().next(S,{slot:'morning'});if(s&&atPlace(s))HOLDP={p:R.place,t:clock+1.5}}
+function holdPlace(R){HOLDP=null;if(!R.place||!R.sc||!/^(gate|porch|road)$/.test(R.place.id)||S.ev.mo===S.day||S.scene==='night'||S.scene==='market')return;const s=nx({slot:'morning'},k=>k!=='K');if(s&&atPlace(s))HOLDP={p:R.place,t:clock+1.5}}
 const niSc=sc=>{const e=(ST()._.BY||{})[sc.id];return e?e.s==='night':S.scene==='night'};
 function placeOf(sc){const np=NEWPL[sc.id];if(np&&ART.hasPlace&&ART.hasPlace(np[0]))return {id:np[0],o:np[1]};const at=sc.at,ph=L.mode==='P',w=whoAll(sc).filter(k=>k!=='guest'&&k!=='halmae');if(at==='bus')return {id:'bus',o:{snow:S.day<9?1:0}};if(at==='kitchen')return {id:'kitchen',o:Object.assign({who:w.map(k=>({manseok:'boss'}[k]||k)),day:S.day},todOf(sc))};if(at==='room'&&S.day<23)return roomAt(niSc(sc)?'sit':'empty',niSc(sc)?null:todOf(sc));
  if(at==='window')return {id:'mywindow',o:{cold:1,sn:/_s$|c$/.test(sc.id)?6:2,key:sc.id}};if(at==='jihouse')return {id:'mywindow',o:{cold:1,sn:0,key:'j'}};
@@ -1090,7 +1088,7 @@ function update(dt){if(TBW)TBW();clock+=dt;/* 사이트 알림(첫 플레이 보
  if(plyr)updPlayer(dt,paused);
  updDlg(dt);updRun(dt);updNpc(dt);bigNow(dt);updMagpie(dt);updWalkers(dt);
  sunV+=(S.f-sunV)*Math.min(1,dt*2.2);
- pump(dt);lookPlace(dt);
+ pump(dt);lookDawn();
  if(S.scene==='field'&&S.day===1&&S.tut>=4&&!S.ev.tipDone&&!paused)S.ev.tipT=(S.ev.tipT||0)+dt;
  if(S.scene==='market'){if(S.mk&&S.mk.ph==='photo'&&!DLG.length&&photoOk()){S.mk.pt-=dt;if(S.mk.pt<=0){S.mk.ph='after';S.mk.a2=1;pumpT=.2;save()}}updMarket(dt);const m=S.mk;if(m&&m.ph==='sell'){const c=counterCust();if(c&&c.who==='boss'&&c.want==='naengi'&&avail('naengi',c)===0&&!S.ev['bm'+S.day]){c.st='leave';bossMiss()}}}
  if(ptr.hold){const h=ptr.hold;h.t+=dt;if(!h.arr)h.walk=1;else if(h.walk&&h.t>=HOLD){ptr.hold=null;if(h.k==='plot')doPull(h.i);else doDig(h.i)}else{if(h.t<HOLDP&&Math.floor(h.t*12)!==Math.floor((h.t-dt)*12))SND.sfx('root',Math.min(1,h.t/HOLD));if(h.t>=HOLDP&&!h.ready){h.ready=true;SND.sfx('ready');pop(plyr.x,HEAD(plyr,18),'놓아요!',P.coin,5)}}}
