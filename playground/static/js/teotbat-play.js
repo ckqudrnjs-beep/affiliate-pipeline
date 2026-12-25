@@ -5,8 +5,8 @@
    TBPlay.open(id,cook,tip,L,{snow,calm}) → {upd(dt),draw(U),down(x,y),move(x,y),up(x,y),auto(),done} · U={g,L,tx,ART,clock,panel,calm} · TBPlay.prep(id,cook,L,env) 그림 미리 굽기 */
 (function(){'use strict';
 const COOK={namul:['rub','namul'],dallae:['rub','bibim'],geotjeori:['rub','geot',1],soup:['gauge','soup',2],pajeon:['gauge','pajeon',1],beomuri:['gauge','ssuk',2]};
-const PLAY={sprout:'spots',eyes:'spots',plant:'spots',ditch:'spots',fog:'fog',ball:'feel',popcorn:'feel',tteok:'feel',vinyl:'vinyl',table:'rub',bury:'feel',root:'feel',dry:'feel'};
-const BACK={sprout:'mat',eyes:'mat',plant:'soil',ditch:'soil',fog:'fog',ball:'yard',tteok:'mat',popcorn:'yard',vinyl:'wind',table:'yard',bury:'field',root:'field',dry:'mat'};
+const PLAY={sprout:'spots',eyes:'spots',plant:'spots',ditch:'spots',fog:'fog',ball:'feel',popcorn:'feel',tteok:'feel',vinyl:'vinyl',table:'rub',bury:'feel',root:'feel',dry:'feel',pack:'feel'};
+const BACK={sprout:'mat',eyes:'mat',plant:'soil',ditch:'soil',fog:'fog',ball:'yard',tteok:'mat',popcorn:'yard',vinyl:'wind',table:'yard',bury:'field',root:'field',dry:'mat',pack:'field'};
 const lerp=(a,b,q)=>a+(b-a)*q,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ART=()=>window.TBDraw||{},snd=(n,q)=>{const S=window.TBArt&&window.TBArt.SND;if(S)S.sfx(n,q)};
 
 // ───────── 그림: 요리 2판(teotbat-fa-cook.js)과 작은 놀이의 바탕을 FarmArt3 에 붙인다
