@@ -755,7 +755,7 @@ function* marketG(kind, opt = {}) {
   yield;
   const deck = D.goods === 'dish' ? ['namul', 'soup', 'pajeon'].map(k => Jang.dish(k)) : D.goods === 'bundle' ? null : [Jang.heap('spinach', 3), Jang.heap('naengi', 5), Jang.heap('radish', 3)];
   yield;
-  if (!deck) [['purple', 'leaf', -84], ['coral', 'lime', -52], ['sky', 'leaf', 10], ['must', 'green', 46], ['pink', 'lime', 82]].forEach(([r, v, dx], i) => { const c = Jang.bundle(r, v).cv(); add(ty + 25, g => { if (S.gone > i) return; g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14, ty + 19, 32, 3); g.drawImage(c, mx + dx - 19, ty - 22 + (i % 2) * 2); }); });
+  if (!deck) [['purple', 'leaf', -84], ['coral', 'lime', -52], ['sky', 'leaf', 10], ['must', 'green', 46], ['pink', 'lime', 82]].forEach(([r, v, dx], i) => { const c = Jang.bundle(r, v).cv(); add(ty + 25, g => { if (S.gone && S.gone[i]) return; g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14, ty + 19, 32, 3); if (S.bag) S.bag(g, i, c, mx + dx - 19, ty - 22 + (i % 2) * 2); else g.drawImage(c, mx + dx - 19, ty - 22 + (i % 2) * 2); }); });
   else if (opt.game && D.goods === 'basket') add(ty + 25, g => { for (let i = 0; i < 3; i++) if (S.deck) S.deck(g, i, bx[i], ty); });
   else deck.map(s => s.cv()).forEach((c, i) => add(ty + 25, g => { g.fillStyle = '#7f4b38'; g.fillRect(bx[i] - 24, ty + 19, 50, 3); const p = S.pick; g.drawImage(p !== undefined && p !== i ? dim(c) : c, bx[i] - 31, ty - 24 - (p === i ? 3 : 0)); }));
   yield;

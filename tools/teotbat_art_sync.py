@@ -75,7 +75,9 @@ def mkGame(q):
      ("g => g.drawImage(actorP(n, me.pose).idle[0].sh,","g => me.off || g.drawImage(actorP(n, me.pose).idle[0].sh,"),
      ("  return Object.assign(S, { W, H, kind, ents,","  Object.assign(S, { clerk, people, geo: { mx, my, mw, ty, bx, gy, lane: L.lane, back: L.back, phone } });\n  return Object.assign(S, { W, H, kind, ents,"),
     )
-    h=opt(h,"add(ty + 25, g => { g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14","add(ty + 25, g => { if (S.gone > i) return; g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14")
+    # 18일 보따리: 누구 것이 남았는지·꼬리표·솟기는 게임이 정한다(S.bag)
+    h=opt(h,"g.drawImage(c, mx + dx - 19, ty - 22 + (i % 2) * 2);","if (S.bag) S.bag(g, i, c, mx + dx - 19, ty - 22 + (i % 2) * 2); else g.drawImage(c, mx + dx - 19, ty - 22 + (i % 2) * 2);")
+    h=opt(h,"add(ty + 25, g => { g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14","add(ty + 25, g => { if (S.gone && S.gone[i]) return; g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14")
     h=opt(h,"if (n === 'grandpa') {","if (n === 'grandpa' || n === 'dogman') {")
     h=opt(h,"cloth: 'green', tarp: 'sky', back","cloth: 'green', tarp: opt.tarp || 'sky', back")
     # 한 장 비용: 뒤쪽(그림자·먼 사람·빛 섞기)과 앞쪽 띠는 세 장에 나눠 뒤집어 그린다. 손님 이름난 그림(f)은 늘 매 장 새로
@@ -116,7 +118,7 @@ for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('
 q=''
 def pt(s,a,b,n=1):
     assert s.count(a)==n,('못 찾음',s.count(a),a[:70]); return s.replace(a,b)
-for n in ('figures','places','cook','moments'):
+for n in ('figures','places','moments'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
