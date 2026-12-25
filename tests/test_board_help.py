@@ -135,7 +135,7 @@ class BoardHelp(unittest.TestCase):
         self.assertNotIn("code", self.o["issue"]["j"])
         self.assertTrue(self.o["newCode"])
         self.assertEqual(self.o["newWorks"], "🐶 냥이왕")
-        self.assertEqual(self.o["oldDead"], 404)
+        self.assertEqual(self.o["oldDead"], 410)   # 12/25: 옛 코드는 "새 코드가 나왔어요"로 답한다(되살아나 복제본이 되지 않게)
         self.assertEqual(self.o["openAfter"], self.o["open"] - 1)
         # 관리자 작업 기록에 새 코드 원문이 없다
         self.assertTrue(any(r["act"] == "helpissue" for r in self.o["log"]))
