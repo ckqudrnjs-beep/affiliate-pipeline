@@ -228,7 +228,7 @@ let hudN = 0, tmS = -1; function hud() { const k = R.karts[0], c = Math.floor((k
 
 // ---------- 돌리기 ----------
 let ringR = 0, sndN = 0, ringT = 9, rdOn = false, ring = null; function tick(dt) { // 게임 시간 한 걸음
-  time += dt; if (state === 'count') { count -= dt; const b = Math.ceil(count / .8 - .001); if (b !== lastBeep && b > 0) { lastBeep = b; Snd.count(false); msg(String(Math.min(3, b))); } if (count <= 0) { state = 'race'; R.go = true; Snd.count(true); msg('출발!', 'yel st'); } }
+  time += dt; if (state === 'count') { count -= dt; const b = Math.ceil(count / .8 - .001); if (b !== lastBeep && b > 0) { lastBeep = b; Snd.count(false); msg(String(Math.min(3, b)), 'cnt'); } if (count <= 0) { state = 'race'; R.go = true; Snd.count(true); msg('출발!', 'yel st'); } }
   if (state === 'race' || state === 'count' || state === 'end') { for (const d of R.deb) { d.px = d.x; d.py = d.y; d.pz = d.z; d.pa = d.a; d.pb = d.b; } read(); step(R, inp, dt, bot); if (PH) PH.step(R); events(); }
   R.karts.forEach((q, i) => pose1(q, V[i], dt)); camTick(dt);
   const k = R.karts[0];

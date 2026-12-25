@@ -65,13 +65,13 @@ export function makeRoom(A) {
 
   // ---------- 들어가기 ----------
   const probe = async () => { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000), r = await fetch('/api/coop?r=JBTEST', { cache: 'no-store', signal: c.signal }); clearTimeout(t); return !!(await r.json()).on; } catch (e) { return false; } };
-  const why = async w => w === 'off' ? OFF : w === 'other' ? '이 방에는 들어갈 수 없어요. 새로고침하고 다시 해 보세요.' : await probe() ? '방이 꽉 찼거나 이미 출발했어요. 친구에게 새 방을 만들어 달라고 해 주세요.' : OFF;
+  const why = async w => w === 'off' ? OFF : w === 'other' ? '이 방에는 들어갈 수 없어요. 새로고침하고 다시 해 보세요.' : w === 'slow' ? '연결이 늦어요. 다시 눌러 주세요.' : await probe() ? '방이 꽉 찼거나 이미 출발했어요. 친구에게 새 방을 만들어 달라고 해 주세요.' : OFF;
   async function join(code, fresh) { const my = ++trying; wait('방에 들어가는 중…'); N.pub = PUBLIC.includes(code); qSeen = now(); qAt = -1; note = ''; N.leave(); N.pick(N.pub ? 1 : A.course()); const r = await N.connect(URLB, code, nick); if (my !== trying) return; if (!r.ok) { const t = await why(r.why); if (my === trying) menu(t); return; } if (fresh && !N.isHost()) { make(); } else if (!fresh && !N.pub && N.isHost() && !N.peers.size && !N.on) { note = '이 방에는 아직 아무도 없어요. 코드가 맞는지 봐 주세요.'; lobby(); } }
   const make = () => join(newCode(), true);
   // 빠른 입장: 정해 둔 공개 방을 앞에서부터 두드린다. 꽉 찼거나 달리는 중이면 다음 방
   async function quick(from) {
     const my = ++trying; wait('같이 달릴 사람을 찾는 중…'); note = ''; let slow = 0;
-    for (let i = from; i < PUBLIC.length; i++) { N.pub = true; qSeen = now(); qAt = i; N.leave(); N.pick(1); const r = await N.connect(URLB, PUBLIC[i], nick); if (my !== trying) return; if (r.ok) return; if (r.why === 'time') slow = 1; if (r.why === 'off' || (i === from && !(await probe()))) { if (my === trying) menu(OFF); return; } if (my !== trying) return; }
+    for (let i = from; i < PUBLIC.length; i++) { N.pub = true; qSeen = now(); qAt = i; N.leave(); N.pick(1); const r = await N.connect(URLB, PUBLIC[i], nick); if (my !== trying) return; if (r.ok) return; if (r.why === 'slow' && ++slow > 1) break; if (r.why === 'off' || (i === from && !(await probe()))) { if (my === trying) menu(OFF); return; } if (my !== trying) return; }
     menu(slow ? '연결이 늦어요. 다시 눌러 주세요.' : '지금은 방이 다 찼어요. 잠시 뒤에 다시 눌러 주세요.');
   }
   function room(what) {
