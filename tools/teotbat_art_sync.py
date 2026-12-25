@@ -116,7 +116,7 @@ for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('
 q=''
 def pt(s,a,b,n=1):
     assert s.count(a)==n,('못 찾음',s.count(a),a[:70]); return s.replace(a,b)
-for n in ('figures','places','cook','moments'):
+for n in ('figures','places','moments'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
