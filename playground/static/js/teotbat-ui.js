@@ -42,7 +42,7 @@ ART.emptyPage=function(g,kind,cx,y,w){if(kind==='town'){const L=['sunja','kid','
 // 농사·설정 쪽: 아래 귀퉁이에 밑그림 몇 점과 공책 줄
 ART.pageArt=function(g,tab,x,y,w,bot){if(tab==='book'||tab==='town'||tab==='log')return;g.fillStyle='#ecd9b4';for(let Y=Math.round(y+17);Y<bot-6;Y+=18)if(tab!=='set'||Y>y+130)g.fillRect(Math.round(x),Y,Math.round(w),1);if(tab==='log')return;const L=tab==='farm'?['homi','spinach','radish','sack']:['note','bojagi'];let X=x+w-6;for(const k of L){const s=draw(k);if(!s)continue;X-=s.width+8;if(X<x+w*.25)break;g.drawImage(s,Math.round(X),Math.round(bot-s.height-10))}};
 // ───────── 큰 인물 대화: 허리까지 그린 사람이 글 상자 뒤에 선다(FarmArt.Win.talk 와 같은 자리). 큰 그림이 없는 사람은 null → 옛 창
-const MD=['normal','smile','sad'],bs={k:'',at:0};let prepK='';
+const MD=['normal','smile','sad','laugh','wow','teary','hold','gruff','wait','near','glad','shy'],bs={k:'',at:0};let prepK='';
 ART.talk={
  has:w=>{const Q=window.Portraits;try{return !!(Q&&Q.bustAt&&Q.bust(w,'normal'))}catch(e){return false}},
  // 곧 말할 사람을 조금씩 미리 구워 둔다(한 장면에 한 바퀴)
