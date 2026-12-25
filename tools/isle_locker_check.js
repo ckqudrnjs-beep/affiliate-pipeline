@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 8991;
   // 첫 화면 3D 준비 중에는 그리기가 화면을 잠깐 붙잡아 좌표 누르기가 시간 초과될 수 있어 단추를 바로 누른다
   await p.evaluate(() => document.getElementById("prog-badge").click());
   let r = null;
-  try { await p.waitForFunction(() => document.querySelectorAll("#equip canvas.th.ok").length >= 7, null, { timeout: 120000 }); } catch (e) {}
+  try { await p.waitForFunction(() => document.querySelectorAll("#equip canvas.th.ok").length >= 7 && !document.getElementById("equip").classList.contains("flat"), null, { timeout: 120000 }); } catch (e) {}
   r = await p.evaluate(() => ({ ok: document.querySelectorAll("#equip canvas.th.ok").length, th: document.querySelectorAll("#equip canvas.th").length, dots: document.querySelectorAll("#equip i.sw").length, flat: document.getElementById("equip").classList.contains("flat") }));
   r.errs = errs; console.log(JSON.stringify(r));
   await b.close();
