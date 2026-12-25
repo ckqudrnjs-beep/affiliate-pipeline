@@ -5,37 +5,52 @@
 'use strict';
 const F=window.FarmArt,ART=window.TBDraw,MAP=window.TBMap,A=window.TBArt;if(!F||!ART||!MAP)return;
 const {CAST,P:FP,Px,Goods,LAYF}=F,{ell,rect,rr,cap,PF}=F._,memo={},once=(k,f)=>memo[k]||(memo[k]=f());
-F.GAME=1;                                                         // 허수아비·까치는 게임이 직접 그린다
-// ───────── 셋째 고랑(12칸 뒤에 붙는 6칸) 자리. 열리면 냉이는 ng2 로 옮겨 난다
-Object.assign(LAYF.pc,{bed2:{x:150,y:218,cols:2},ng2:[[534,264],[546,352],[534,384]]});
-Object.assign(LAYF.phone,{bed2:{x:100,y:496,cols:3},ng2:[[300,520],[318,560],[60,540]]});
-// ───────── 지도: 누르는 자리·서는 자리·못 지나가는 곳
-function farm(name,kind,p){const L=LAYF[kind],[CW,CH]=F.CELL,[bx,by,bl,hz]=L.bridge,onBridge=(x,y)=>hz?x>=bx-6&&x<=bx+bl+6&&y>=by+3&&y<=by+34:x>=bx+5&&x<=bx+36&&y>=by-6&&y<=by+bl+8;
- return Object.assign({name,kind,W:L.W,H:L.H,L,focus:{x:L.W/2,y:L.H/2},beds:[{x:L.field[0],y:L.field[1],cols:4,n:12},{x:L.bed2.x,y:L.bed2.y,cols:L.bed2.cols,n:6}],cell:{w:CW,h:CH},
-  naengi:L.ng.map(([x,y])=>({x,y:y-6})),naengi2:L.ng2.map(([x,y])=>({x,y:y-6})),obj:[],
+F.GAME=1;F.NOUI=1;                                                // 허수아비·까치는 게임이 직접 그리고, 그림 속 단추도 게임 것을 쓴다
+// ───────── 지도: 누르는 자리·서는 자리·못 지나가는 곳. 셋째 고랑(12칸 뒤 6칸)은 LAYF.ext
+function farm(name,kind,p){const L=LAYF[kind],[CW,CH]=F.CELLS[kind],[bx,by,bl,hz]=L.bridge,onBridge=(x,y)=>hz?x>=bx-6&&x<=bx+bl+6&&y>=by+3&&y<=by+34:x>=bx+5&&x<=bx+36&&y>=by-6&&y<=by+bl+8,ng=L.ng.map(([x,y])=>({x,y:y-6})),ph=kind==='phone';
+ return Object.assign({name,kind,W:L.W,H:L.H,L,focus:{x:L.W/2,y:(L.base||L.H)/2},beds:[{x:L.field[0],y:L.field[1],cols:4,n:12},{x:L.ext[0],y:L.ext[1],cols:L.ext[2],n:6}],cell:{w:CW,h:CH},
+  naengi:ng,naengi2:ng,obj:[],
   block(x,y){if(x<10||y<p.top||x>L.W-10||y>L.H-8)return true;if(onBridge(x,y))return false;if(L.stream(x,y)>-4)return true;return p.solid.some(([a,b,c,d])=>x>a&&x<c&&y>b&&y<d)||L.pines.some(([a,b])=>Math.abs(x-a)<8&&y>b-7&&y<b+3)||[L.plum,L.persim].some(([a,b])=>Math.abs(x-a)<9&&y>b-8&&y<b+3)||L.rocks.some(([a,b,w])=>Math.abs(x-a)<w/2&&y>b-7&&y<b+3)||(Math.abs(x-L.scare[0])<6&&Math.abs(y-L.scare[1]+1)<5)}},p.o)}
-MAP.farmPc=farm('farm','pc',{top:130,solid:[[238,60,464,176],[200,120,226,168],[440,140,540,184],[184,176,238,199],[242,176,286,192],[640,90,782,180],[510,220,536,244],[512,246,544,266]],o:{house:{x:338,y:172,w:210,stack:[212,112]},lanes:[205],fence:[[286,392,196]],
- spot:{maru:{x:352,y:188},seat:{x:344,y:171},pump:{x:206,y:210},home:{x:392,y:204},sunja:{x:546,y:206},scare:{x:534,y:318},kid:{x:466,y:207},gift:{x:420,y:208},persimmon:{x:668,y:326},ball:{x:420,y:376},doorway:{x:344,y:160}},zone:{maru:[242,100,448,182],pump:[178,148,254,204],scare:[506,254,562,322],sunja:[518,140,574,212]}}});
-MAP.farmPhone=farm('farmP','phone',{top:236,solid:[[116,170,342,284],[80,230,106,282],[330,250,424,300],[40,292,106,318],[126,284,172,300],[52,670,186,748],[330,354,356,372],[360,352,398,374]],o:{house:{x:216,y:280,w:210,stack:[92,226]},lanes:[790],fence:[[118,582,196]],
- spot:{maru:{x:230,y:298},seat:{x:222,y:279},pump:{x:62,y:330},home:{x:216,y:314},sunja:{x:300,y:318},scare:{x:380,y:452},kid:{x:250,y:322},gift:{x:250,y:322},persimmon:{x:258,y:756},ball:{x:236,y:508},doorway:{x:222,y:268}},zone:{maru:[116,210,328,290],pump:[34,266,110,324],scare:[352,388,410,456],sunja:[272,252,328,324]}}});
-// ───────── 밭 장면 한 장: 바탕·개울·작물·냉이 + 게임이 넘긴 것(ents)을 발 높이 차례로
-const SC={};const scene=k=>SC[k]||(SC[k]=F.field(k,null));
-ART.farm={ready:(M,sp)=>scene(M.kind).has(sp),prep:(M,sp)=>scene(M.kind).prep(sp),
- draw(g,M,o){const w=o.w,h=o.h,m=g.getTransform();scene(M.kind).draw(g,o.t,w,h,Object.assign({noUI:1,people:[],cam:[m.e,m.f],me:null,sel:null},o));g.setTransform(m)}};
+MAP.farmPc=farm('farm','pc',{top:130,solid:[[238,60,464,176],[200,120,226,168],[440,140,540,184],[184,176,238,199],[242,176,286,192],[640,90,782,180],[534,150,586,172]],o:{house:{x:338,y:172,w:210,stack:[212,112]},lanes:[205],fence:[[262,392,196]],
+ spot:{maru:{x:352,y:188},seat:{x:344,y:171},pump:{x:206,y:210},home:{x:392,y:204},sunja:{x:546,y:206},scare:{x:704,y:216},kid:{x:466,y:207},gift:{x:420,y:208},persimmon:{x:706,y:326},ball:{x:420,y:376},doorway:{x:344,y:160}},zone:{maru:[242,100,448,182],pump:[178,148,254,204],scare:[676,152,732,222],sunja:[518,140,574,212]}}});
+MAP.farmPhone=farm('farmP','phone',{top:236,solid:[[128,170,354,284],[92,230,118,282],[336,250,430,300],[40,292,106,318],[138,284,184,300],[8,386,48,440]],o:{house:{x:228,y:280,w:210,stack:[104,226]},lanes:[322],fence:[[74,672,184]],
+ spot:{maru:{x:242,y:298},seat:{x:234,y:279},pump:{x:62,y:332},home:{x:228,y:314},sunja:{x:312,y:318},scare:{x:350,y:640},kid:{x:262,y:322},gift:{x:262,y:322},persimmon:{x:414,y:718},ball:{x:338,y:580},doorway:{x:234,y:268}},zone:{maru:[128,210,340,290],pump:[34,266,110,326],scare:[322,576,380,646],sunja:[284,252,340,324]}}});
+// ───────── 밭 장면 한 장. 해(o.f 0~1)와 장면 이름으로 빛을 고른다: 새벽·아침 → 낮 → 노을 → 밤, 비 오는 날은 비. 세상 전체를 한 장에 그려 두고 보이는 곳만 옮긴다
+const SC={},scene=k=>SC[k]||(SC[k]=F.field(k,null));let wc=null,wg=null,old=null,og=null,lk='',mixT=-9,sun=[.95,.36],sa=.34;
+const wx=d=>{const s=window.SEASON.at(d).weather;return s==='rain'?'rain':null},timeAt=(sc,f)=>sc==='night'?'night':sc==='end'?'dusk':sc==='dawn'?'morning':f<.13?'morning':f<.7?'day':'dusk';
+const plan=d=>d===19?[['day','fog'],['day',null],['dusk',null],['night',null]]:wx(d)?[['day',wx(d)],['night',null]]:[['morning',null],['day',null],['dusk',null],['night',null]];let jobs=[],jt=0;
+const work=()=>{jt=0;const j=jobs.shift();if(!j)return;scene(j[0]).prep(j[1],j[2],j[3]);if(jobs.length)jt=setTimeout(work,220)};
+ART.farm={lit:1,ready:()=>true,
+ prep(M,sp,day){day=day||1;const k=M.kind;scene(k);if(!wc)scene(k).prep(day,...plan(day)[0]);jobs=plan(day).map(([t,w])=>[k,day,t,w]);if(!jt)jt=setTimeout(work,400)},
+ draw(g,M,o){const m=g.getTransform(),W=M.W,H=M.H;if(o.scene==='title'){titleArt(g,o,M.kind);g.setTransform(m);return}
+  const day=o.day||1,time=timeAt(o.scene,o.f||0),w=time==='night'?null:wx(day)||(day===19&&o.scene==='field'&&(o.f||0)<.36?'fog':null),mood=w||time;if(!wc||wc.width!==W||wc.height!==H){wc=F._.mk(W,H);wg=wc.getContext('2d',{willReadFrequently:true});old=F._.mk(W,H);og=old.getContext('2d');lk=''}
+  const key=M.kind+day+mood;if(key!==lk){if(lk.startsWith(M.kind+day)){og.globalCompositeOperation='copy';og.drawImage(wc,0,0);mixT=o.t}else mixT=-9;lk=key;scene(M.kind).keep([day,day+1])}
+  sun=F.SUN[mood]||F.SUN.day;sa=mood==='day'||mood==='morning'?.34:.22;const sw=o.swap,ents=o.ents.map(e=>({y:e.y,draw:q=>{const a=sw(q);try{e.draw()}finally{sw(a)}}}));
+  scene(M.kind).draw(wg,o.t,W,H,{day,time,weather:w,plots:o.plots,ng:o.ng,ngm:o.ngm,ents,noUI:1,cam:[0,0],view:[-m.e,-m.f,o.w,o.h],lamp:time==='night'&&o.lamp||null});
+  const X=Math.max(0,-m.e),Y=Math.max(0,-m.f),w2=Math.min(W-X,o.w+4),h2=Math.min(H-Y,o.h+4);g.drawImage(wc,X,Y,w2,h2,X,Y,w2,h2);const q=(o.t-mixT)/1.6;if(q>=0&&q<1){g.globalAlpha=1-q;g.drawImage(old,X,Y,w2,h2,X,Y,w2,h2);g.globalAlpha=1}}};
+// ───────── 첫 화면 그림(초당 12장이면 넉넉하다)
+let tc=null,tk='';function titleArt(g,o,kind){const s=once('title'+kind,()=>F.SCREENS.title(kind,{})),q=Math.max(1,o.w/s.W,o.h/s.H),W=Math.ceil(o.w/q),H=Math.ceil(o.h/q),k=kind+W+'x'+H+Math.floor(o.t*12);if(!tc)tc=document.createElement('canvas');
+ if(k!==tk){tk=k;if(tc.width!==W||tc.height!==H){tc.width=W;tc.height=H}s.draw(tc.getContext('2d'),o.t,W,H)}g.setTransform(1,0,0,1,0,0);g.drawImage(tc,0,0,W,H,0,0,o.w,o.h)}
+ART.titleLogo=function(g,w,h,phone){const L=phone?['할머니','텃밭']:['할머니 텃밭'];L.forEach((l,i)=>{const c=once('lg'+l,()=>F.logo(l).cv());g.drawImage(c,Math.round(phone?w/2-c.width/2+(i?34:-20):w*.6-c.width/2),(phone?Math.round(h*.07):10)+i*70)});return phone?Math.round(h*.07)+150:88};
 // ───────── 사람: 옛 이름 → 새 인물
 // 이야기 인물은 장터 그림(FarmArt2)의 옷차림을 쓴다: 얼굴 그림(Portraits)과 같은 사람으로 보이게
 if(window.FarmArt2)for(const k of ['halmae','manseok','mikyung','bonggu','jiyoung','junho','jeongho','uncle','jg1','jg2','sweet'])if(window.FarmArt2.CAST[k])CAST[k]=window.FarmArt2.CAST[k];
 const NAME=Object.assign({kid:'doyun'},CAST.manseok?{boss:'manseok',mom:'jiyoung',hatgp:'g1',fish:'mikyung'}:null),who=k=>NAME[k]||(CAST[k]?k:'v1'),now=()=>performance.now()/1000;
 ART.PH=50;ART.PW=40;
-const blitF=(g,c,sh,x,y,ax,ay,fl,dy,sq)=>{x=Math.round(x);y=Math.round(y);if(sh){const a=g.globalAlpha;g.globalAlpha=a*.32;if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(sh,-ax,y);g.restore()}else g.drawImage(sh,x-ax,y);g.globalAlpha=a}
+const lay=(g,c,x,y,ax,ay,fl)=>{const a=g.globalAlpha,d=F.dark(g.g);g.globalAlpha=a*sa;if(fl){d.save();d.translate(x,0);d.scale(-1,1);F.lay(d,c,-ax,y,ay,[-sun[0],sun[1]]);d.restore()}else F.lay(d,c,x-ax,y,ay,sun);g.globalAlpha=a};
+// 그늘에 선 사람 얼굴이 퍼렇게 묻히지 않게: 가슴께 빛을 재서 모자란 만큼만 밝힌다(밤은 그대로)
+const up=(g,x,y,n)=>{if(!g.M)return;const b=g.M.mood==='night'?0:n||0;g.up=g.M.mood==='night'?0:Math.max(b,Math.min(4,Math.ceil(5.4-Math.min(g.lv(x,y-10),g.lv(x,y-26),g.lv(x,y-40)))))};
+const blitF=(g,c,sh,x,y,ax,ay,fl,dy,sq)=>{x=Math.round(x);y=Math.round(y);if(sh&&g.M)lay(g,c,x,y,ax,ay,fl);else if(sh){const a=g.globalAlpha;g.globalAlpha=a*.32;if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(sh,-ax,y);g.restore()}else g.drawImage(sh,x-ax,y);g.globalAlpha=a}
  if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(c,-ax,y-ay-(dy||0));g.restore()}else if(sq){const k=Math.round(sq*4);g.drawImage(c,0,0,c.width,c.height,x-ax-k/2,y-ay+k,c.width+k,c.height-k)}else g.drawImage(c,x-ax,y-ay-(dy||0))};
 ART.who=function(g,k,x,y,dir,fr,pose,o){o=o||{};const n=who(k),t=now(),ph=(n.charCodeAt(0)*7+(n.charCodeAt(1)||0)*3)%11;let f;
- if(pose==='up'){const a=F.gest(n,'joy',1);f=a[Math.floor(t*6+ph)%a.length];blitF(g,f.c,o.noShadow?null:f.sh,x,y,24,PF,o.flip,f.dy);return}
- const w=F.walk4(n)[[0,2,1,1][dir||0]];f=fr>0?w.walk[Math.floor(t*11+ph)%6]:w.idle[(t+ph*.3)%2.4>1.25?1:0];blitF(g,f.c,o.noShadow?null:f.sh,x,y,24,PF,dir===3||o.flip,0,o.sq>0?o.sq*.5:0)};
+ if(pose==='up'){const a=F.gest(n,'joy',1);f=a[Math.floor(t*6+ph)%a.length];up(g,x,y);blitF(g,f.c,o.noShadow?null:f.sh,x,y,24,PF,o.flip,f.dy);if(g.M)g.up=0;return}
+ const w=F.walk4(n)[[0,2,1,1][dir||0]];f=fr>0?w.walk[Math.floor(t*11+ph)%6]:w.idle[(t+ph*.3)%2.4>1.25?1:0];const me=n==='me'&&g.M;up(g,x,y);if(me)foot(g,x,y);blitF(g,me?F.rim(f.c):f.c,o.noShadow?null:f.sh,x,y,24,PF,dir===3||o.flip,0,o.sq>0?o.sq*.5:0);if(g.M)g.up=0};
+// 주인공 발밑 짙은 그늘 + 한 단계 밝게(밭의 빛 안에서만)
+function foot(g,x,y){const a=g.globalAlpha;g.globalAlpha=a*.6;g.g.drawImage(F.foot(),Math.round(x)-13,Math.round(y)-5);g.globalAlpha=a;up(g,x,y,1)}
 // 주인공 일하는 동작: act = hoe·water·pull·sow, q = 0~1 진행, veg = 뽑는 것
 Goods.yeolmu=Goods.yeolmu||Goods.radish;for(const c of ['sangchu','jjokpa','gamja'])if(!Goods[c])Goods[c]=()=>{const p=F.plant(c,3),s=new Px(30,30);for(let y=0;y<30;y++)for(let x=0;x<30;x++){const q=p.get(x+1,y+3+(c==='jjokpa'?1:0));if(q)s.set(x,y,q)}if(c!=='gamja'){s.part(rr(11,22,9,3,1),FP.straw,{r:1,base:.7});s.outline()}return s};
 const veg=t=>Goods[t]?t:'spinach';
-ART.meAct=function(g,x,y,act,q,left,t){const fr=F.hero(act,act==='pull'?veg(t):undefined),f=fr[Math.max(0,Math.min(fr.length-1,Math.floor(q*fr.length)))];blitF(g,f.c,f.sh,x,y,44,91,left,f.dy)};
+ART.meAct=function(g,x,y,act,q,left,t){const fr=F.hero(act,act==='pull'?veg(t):undefined),f=fr[Math.max(0,Math.min(fr.length-1,Math.floor(q*fr.length)))];if(g.M)foot(g,x,y);blitF(g,g.M?F.rim(f.c):f.c,f.sh,x,y,44,91,left,f.dy);if(g.M)g.up=0};
 ART.REACH=F.REACH;
 ART.sitMe=function(g,x,y){const f=once('sit',()=>{const o=Object.assign({},CAST.me,{armL:[-8,8,-4,12],armR:[8,8,4,12],leg:4});return F.person(o,{crouch:2}).cv()});g.drawImage(f,Math.round(x)-24,Math.round(y)-PF)};
 // 얼굴: 정면 머리만 잘라 네모에
@@ -58,6 +73,6 @@ ART.cornerIcon=(g,n,x,y,off)=>{x=Math.round(x);y=Math.round(y);g.drawImage(face(
 const ICN={can:'can',hoe:'hoe',seed:'seed',vinyl:'film'},tool=n=>once('ti'+n,()=>{const s=new Px(28,28);F.ICON[ICN[n]](s);return s.outline().cv()});
 ART.icon=function(g,n,x,y,k){if(k===2&&ICN[n]){const [w,h]=S0(n,2);g.drawImage(tool(n),Math.round(x+(w-27)/2),Math.round(y+(h-27)/2));return}I0(g,n,x,y,k)};
 ART.magpie=function(g,x,y,st,fl){const i=st==='fly0'?1:st==='fly1'?2:st==='sit1'?1:0,c=once('mag'+i,()=>Goods.magpie(i).cv()),wing=st==='fly0'||st==='fly1'?once('w'+i,()=>{const s=new Px(20,16);s.part(st==='fly0'?cap(15,14,5,2,3.4,1.2):cap(15,3,5,13,3.4,1.2),FP.navy,{r:2});return s.outline().cv()}):null;blitF(g,c,null,x,y+2,17,20,fl);if(wing)blitF(g,wing,null,x-2,y-(st==='fly0'?14:2),12,0,fl)};
-ART.scare=function(g,x,y,o){const f=o.wob?(Math.sin(o.t*25)>0?1:0):Math.sin(o.t*1.7)>.2?1:0,c=once('sc'+f+o.hat,()=>{const s=F.scarecrow(f,o.hat);return {c:s.cv(),sh:F._.castShadow(s,60)}});blitF(g,c.c,c.sh,x,y,28,60,false)};
+ART.scare=function(g,x,y,o){const f=o.wob?(Math.sin(o.t*25)>0?1:0):Math.sin(o.t*1.7)>.2?1:0,c=once('sc'+f+o.hat,()=>{const s=F.scarecrow(f,o.hat);return {c:s.cv(),sh:F._.castShadow(s,60)}});up(g,x,y);blitF(g,c.c,c.sh,x,y,28,60,false);if(g.M)g.up=0};
 ART.fence=function(g,x,y,len,k){const c=once('fn'+len+k,()=>{const s=new Px(len+4,26),B={fpaint:[FP.sky,FP.white],fflower:[FP.wood,FP.straw]}[k]||[FP.wood,FP.straw];s.part(rect(0,11,len,3),B[0],{r:1,base:.55});s.part(rect(0,18,len,3),B[0],{r:1,base:.4});for(let i=0;i<len-6;i+=12)s.part((X,Y)=>X>=i+1&&X<i+8&&Y>=5+Math.abs(X-i-4)*.8&&Y<25,B[(i/12)%2&&k==='fpaint'?1:0],{r:1,k:1.6,base:.62});if(k==='fflower')for(let i=0;i<len/9;i++){const X=4+i*9,Y=7+(i*7)%9;s.part(ell(X,Y+2,4,2.6),FP.leaf,{r:1});s.part(ell(X+1,Y,2,2),i%2?FP.pink:FP.must,{r:1,base:.7})}return s.outline().cv()});g.globalAlpha*=.3;g.fillStyle='#2f2c66';g.fillRect(x+4,y,len,4);g.globalAlpha/=.3;g.drawImage(c,x,y-24)};
 })();
