@@ -46,27 +46,33 @@ export function mergeIsle(a, b) {
   return { ...hi, xp: Math.max(a.xp, b.xp), lv: Math.max(a.lv, b.lv), w: Math.max(a.w, b.w), m: Math.max(a.m, b.m), eq: { ...nw.eq }, t: Math.max(a.t, b.t), v: Math.max(a.v, b.v), ...(a.ft || b.ft ? { ft: 1 } : {}) };
 }
 // 할머니 텃밭 저장 사본(2026-12-25, BK 12/24 '기록이 사라지면 다시는 안 찾아와'): {v, p 진행도(게임 안 날*1000+저장 횟수), t 마지막 저장 ms, s 게임 저장 JSON 문자열 6000자 이하}.
+// v2(24일판, 12/25): 날 1~24·밭 12칸이나 18칸. 8일판(v1) 사본은 지우지 않고 o 칸({p,t,s})에 따로 남긴다(v2 가 늘 이긴다 — 새 이야기는 1일부터라 p 로 견주면 옛것이 이김).
 // 게임이 nr_bonus.tb 에 넣으면 복구 코드로 다른 기기에서 이어 한다. 합칠 때는 진행도 큰 쪽(같으면 나중 것) — 옛 기기가 덮어써도 뒤로 가지 않음.
 // 게임(teotbat.js)의 SCENES·MK_PH 와 같아야 한다 — tests/test_teotbat_save.py 가 둘을 맞춰 본다
-const TB_SCENES = ["field", "dawn", "market", "night", "rest", "end", "title"];
+const TB_SCENES = ["field", "dawn", "market", "night", "end", "title"];
 const TB_MK_PH = ["prep", "sell", "after", "photo", "shop"];
 export function cleanTb(x) {
   if (!x || typeof x !== "object" || Array.isArray(x) || typeof x.s !== "string" || !x.s || x.s.length > 6000) return undefined;
-  // 깨진 사본이 좋은 사본을 이기지 않게(2026-12-25 시험관): s 가 JSON 객체이고 날짜(day 1~9)가 있어야 받고, p 는 s 의 날짜로 올릴 수 있는 만큼만
+  // 깨진 사본이 좋은 사본을 이기지 않게(2026-12-25 시험관): s 가 JSON 객체이고 날짜(v1 은 1~9, v2 는 1~24)가 있어야 받고, p 는 s 의 날짜로 올릴 수 있는 만큼만
   let o; try { o = JSON.parse(x.s); } catch { return undefined; }
-  if (!o || typeof o !== "object" || Array.isArray(o) || !Number.isInteger(o.day) || o.day < 1 || o.day > 9) return undefined;
+  if (!o || typeof o !== "object" || Array.isArray(o) || !Number.isInteger(o.day) || o.day < 1 || o.day > (o.v === 2 ? 24 : 9)) return undefined;
   // 모양만 맞는 빈 사본('{"day":9}')이 진짜 저장을 이기지 않게: 게임이 꼭 쓰는 칸(밭·바구니·동전·장면)이 있어야 받는다
   if (!Array.isArray(o.plots) || !o.plots.length || !o.inv || typeof o.inv !== "object" || Array.isArray(o.inv) || !Number.isFinite(o.coins) || typeof o.scene !== "string") return undefined;
   // 손으로 만든 사본(plots:[1], scene:'x')이 진짜 저장을 이기지 않게(2026-12-25 시험관 3차): 밭 12칸이 모두 칸 모양, 장면·장터 단계는 게임이 쓰는 이름만
-  if (o.plots.length !== 12 || !o.plots.every((q) => q && typeof q === "object" && !Array.isArray(q) && Number.isFinite(q.s) && typeof q.c === "string")) return undefined;
-  if (!TB_SCENES.includes(o.scene) || o.coins < 0) return undefined;
+  if (!(o.plots.length === 12 || (o.v === 2 && o.plots.length === 18)) || !o.plots.every((q) => q && typeof q === "object" && !Array.isArray(q) && Number.isFinite(q.s) && typeof q.c === "string")) return undefined;
+  if (o.v === 2 && !(["pick", "rel", "cook", "seat"].every((k) => o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) && Array.isArray(o.memo) && Array.isArray(o.due))) return undefined;
+  if (!(TB_SCENES.includes(o.scene) || (o.v !== 2 && o.scene === "rest")) || o.coins < 0) return undefined;
   if (o.scene === "market" && !(o.mk && typeof o.mk === "object" && TB_MK_PH.includes(o.mk.ph))) return undefined;
-  return { v: int(x.v, 1, 99), p: Math.min(int(x.p, 0, 1e7), o.day * 1000 + 1499), t: int(x.t, 0, Date.now() + 864e5), s: x.s };
+  const v = o.v === 2 ? 2 : 1, k1 = v === 2 && x.o && typeof x.o === "object" ? cleanTb({ v: 1, p: x.o.p, t: x.o.t, s: x.o.s }) : undefined;
+  return { v, p: Math.min(int(x.p, 0, 1e7), o.day * 1000 + 1499), t: int(x.t, 0, Date.now() + 864e5), s: x.s, ...(k1 && k1.v === 1 ? { o: { p: k1.p, t: k1.t, s: k1.s } } : {}) };
 }
 export function mergeTb(a, b) {
   a = cleanTb(a); b = cleanTb(b);
   if (!a) return b; if (!b) return a;
-  return b.p > a.p || (b.p === a.p && b.t >= a.t) ? b : a;
+  const newer = (x, y) => (!x ? y : !y ? x : y.p > x.p || (y.p === x.p && y.t >= x.t) ? y : x);
+  if (a.v === 1 && b.v === 1) return newer(a, b);
+  const old = (x) => (x.v === 1 ? { p: x.p, t: x.t, s: x.s } : x.o), o = newer(old(a), old(b)), m = a.v !== b.v ? (a.v === 2 ? a : b) : newer(a, b);
+  return { v: 2, p: m.p, t: m.t, s: m.s, ...(o ? { o } : {}) };
 }
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
@@ -99,6 +105,7 @@ export function clean(d) {
   const avs = Object.keys(out.own).filter((k) => k.startsWith("a:")).length;
   if (out.title && !out.own["t:" + out.title] && !(out.title === "regular" && out.days >= 30) && !(out.title === "collector" && avs >= 30)) out.title = undefined;
   if (out.nc && !out.own["n:" + out.nc]) out.nc = undefined; // 별명 색은 산 것만(순위에 보이니까)
+  if (out.tb && out.tb.o && JSON.stringify(out).length > 16000) delete out.tb.o;   // 자리가 모자라면 8일판 사본부터 뺀다
   if (out.tb && JSON.stringify(out).length > 16000) delete out.tb;   // 텃밭 사본 때문에 프로필 전체 저장이 거절되지 않게(텃밭 사본만 뺌)
   return JSON.stringify(out).length <= 16000 ? out : null;
 }

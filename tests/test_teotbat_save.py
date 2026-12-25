@@ -38,6 +38,14 @@ out.pCapped = m.cleanTb({ v: 1, p: 9000000, t: 1, s: s2 }).p;
 out.handmade = [JSON.stringify({ day: 9, plots: [1], inv: {}, coins: 0, scene: "x" }), full({ day: 9, scene: "x" }), full({ day: 9, plots: [1] }), full({ day: 9, scene: "market", mk: { ph: "zz" } })].map(s => m.cleanTb({ v: 1, p: 9499, t: 9, s }) === undefined);
 out.mergeHandmade = m.mergeTb({ v: 1, p: 3005, t: 1, s: full({ day: 3 }) }, { v: 1, p: 9499, t: 9, s: JSON.stringify({ day: 9, plots: [1], inv: {}, coins: 0, scene: "x" }) }).p;
 out.photoOk = !!m.cleanTb({ v: 1, p: 8010, t: 1, s: full({ day: 8, scene: "market", mk: { ph: "photo", front: [] } }) });
+// (v2) 24일판
+const f2 = o => full({ v: 2, pick: {}, rel: {}, cook: {}, seat: {}, memo: [], due: [], sign: 0, ...o }), p18 = Array.from({ length: 18 }, () => ({ s: 0, g: 0, c: "" }));
+out.v2 = [f2({ day: 10 }), f2({ day: 24, plots: p18 }), f2({ day: 25 }), full({ day: 10 }), full({ day: 2, plots: p18 }), full({ v: 2, day: 2 }), full({ day: 8, scene: "rest" }), f2({ day: 8, scene: "rest" })].map(s => !!m.cleanTb({ v: 2, p: 1, t: 1, s }));
+const v1c = { v: 1, p: 8010, t: 1, s: full({ day: 8 }) }, v2c = { v: 2, p: 1003, t: 9, s: f2({ day: 1 }) }, mm = [m.mergeTb(v1c, v2c), m.mergeTb(v2c, v1c), m.mergeTb(m.mergeTb(v1c, v2c), { v: 2, p: 10005, t: 9, s: f2({ day: 10 }) })];
+out.v2merge = mm.map(x => [x.v, x.p, x.o && x.o.p]);
+const near = {}; for (let i = 0; i < 330; i++) near["d:game" + i + ":skinname" + i] = 1; const pad = o => f2({ ...o, zz: "x".repeat(4000) });
+const nz = m.clean({ coins: 5, own: near, tb: { v: 2, p: 1003, t: 9, s: pad({ day: 1 }), o: { p: 8010, t: 1, s: full({ day: 8, zz: "y".repeat(4000) }) } } });
+out.v2room = !!nz && !!nz.tb && nz.tb.v === 2 && nz.tb.o === undefined;
 const rows = { h: { nick: "🐱 테스터", data: JSON.stringify({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }), rev: 3, updated: "2026-12-01" } };
 const DB = { prepare(sql) { return { bind(...a) { return {
   first: async () => { if (/FROM profiles WHERE h/.test(sql)) return rows.h; return null; },
@@ -64,22 +72,22 @@ const a = T.fresh(); a.day = 4; a.n = 10;
 const b = T.fresh(); b.day = 2; b.n = 50;
 out.freshValid = T.valid(T.fresh());
 // 1) 이 기기 저장만
-store.tb_save_v1 = JSON.stringify(a); out.main = T.loadSave().s.day;
+store.tb_save_v2 = JSON.stringify(a); out.main = T.loadSave().s.day;
 // 2) 저장이 깨짐 → 백업
-store.tb_save_v1 = "{깨짐"; store.tb_bak_v1 = JSON.stringify(b); const r2 = T.loadSave(); out.bak = [r2.s.day, r2.why];
+store.tb_save_v2 = "{깨짐"; store.tb_bak_v2 = JSON.stringify(b); const r2 = T.loadSave(); out.bak = [r2.s.day, r2.why];
 out.brokenKept = Object.keys(store).some(k => k.startsWith("tb_broken_"));
 // 3) 새 기기(이 기기 저장 없음) + 프로필 사본 → 프로필에서 되살림
-delete store.tb_save_v1; delete store.tb_bak_v1; store.nr_bonus = JSON.stringify({ coins: 3, tb: { v: 1, p: 4010, t: 1, s: JSON.stringify(a) } });
+delete store.tb_save_v2; delete store.tb_bak_v2; store.nr_bonus = JSON.stringify({ coins: 3, tb: { v: 2, p: 4010, t: 1, s: JSON.stringify(a) } });
 const r3 = T.loadSave(); out.prof = [r3.s.day, r3.why];
 // 4) 이 기기가 더 앞서 있으면 이 기기 것
-const c = T.fresh(); c.day = 6; store.tb_save_v1 = JSON.stringify(c); out.localAhead = T.loadSave().s.day;
+const c = T.fresh(); c.day = 6; store.tb_save_v2 = JSON.stringify(c); out.localAhead = T.loadSave().s.day;
 // (새) 탭 두 개: 옛 탭(B, 둘째 날)이 새 탭(A, 다섯째 날)이 쓴 기록을 덮지 못함
 for (const k of Object.keys(store)) delete store[k];
-const A = T.fresh(); A.day = 5; A.n = 30; A.t = 111; store.tb_save_v1 = JSON.stringify(A);
-store.nr_bonus = JSON.stringify({ tb: { v: 1, p: T.prog(A), t: 111, s: JSON.stringify(A) } });
+const A = T.fresh(); A.day = 5; A.n = 30; A.t = 111; store.tb_save_v2 = JSON.stringify(A);
+store.nr_bonus = JSON.stringify({ tb: { v: 2, p: T.prog(A), t: 111, s: JSON.stringify(A) } });
 const B = T.fresh(); B.day = 2; B.n = 5; B.t = 50; T.set(B); T.lastT(50);
 T.save(); T.mirror();
-out.tabs = [JSON.parse(store.tb_save_v1).day, T.stale(), JSON.parse(JSON.parse(store.nr_bonus).tb.s).day];
+out.tabs = [JSON.parse(store.tb_save_v2).day, T.stale(), JSON.parse(JSON.parse(store.nr_bonus).tb.s).day];
 // (새) 깊은 검사: plots 칸 null, ev null, coins 글자, 모르는 장면, 장터인데 mk 없음 → 모두 깨진 저장
 const bad = [o => { o.plots = o.plots.map(() => null); }, o => { o.ev = null; }, o => { o.coins = "abc"; }, o => { o.scene = "zzz"; }, o => { o.scene = "market"; o.mk = null; }];
 out.deep = bad.map(f => { const o = T.fresh(); f(o); return T.valid(o); });
@@ -87,7 +95,30 @@ out.deep = bad.map(f => { const o = T.fresh(); f(o); return T.valid(o); });
 for (const k of Object.keys(store)) delete store[k];
 const P8 = T.fresh(); P8.day = 8; P8.coins = 89; P8.scene = "market"; P8.mk = { ph: "photo", front: [], pt: 2 };
 out.photoValid = T.valid(P8);
-store.tb_save_v1 = JSON.stringify(P8); const rp = T.loadSave(); out.photoLoad = [rp.s.day, rp.s.coins, rp.s.mk.ph, rp.why];
+store.tb_save_v2 = JSON.stringify(P8); const rp = T.loadSave(); out.photoLoad = [rp.s.day, rp.s.coins, rp.s.mk.ph, rp.why];
+// (v2) 24일판: 10일째·18칸 저장이 멀쩡한 것으로, 25일째·13칸은 깨진 것으로
+const D = T.fresh(); D.day = 24; while (D.plots.length < 18) D.plots.push({ ...D.plots[11] }); const D10 = T.fresh(); D10.day = 10;
+const D25 = T.fresh(); D25.day = 25; const D13 = T.fresh(); D13.plots.push({ ...D13.plots[0] });
+out.days = [D, D10, D25, D13].map(T.valid);
+// (v2) 24일째 꽉 찬 저장도 4,500자 아래(프로필 사본 6,000자 한도 안)
+for (const p of D.plots) Object.assign(p, { s: 2, c: "spinach", g: 2.6666666666666665, w: 1, q: 3, fr: 1, cv: 1, h: 0, th: 1, tq: 1, lc: 1, pop: 0.38 });
+for (let d = 1; d <= 24; d++) { D.pick[d] = 3; D.memo.push(d); D.ev["in" + d] = 1; D.ev["mk" + d] = 1; D.ev["tired" + d] = 1; D.ev["scl" + d] = 1; for (const k of ["m", "f", "b", "k", "sun"]) D.ev[d + k] = 1; }
+for (const k of ["sunja", "doyun", "manseok", "mikyeong", "bonggu", "jiyoung", "junho", "jeongho"]) { D.rel[k] = 3; D.seat[k] = 2; }
+for (const k of ["namul", "dallae", "soup", "pajeon", "beomuri", "geotjeori"]) D.cook[k] = 2;
+for (let k = 0; k < 8; k++) D.due.push([24, 100 + k]);
+D.photo = {}; for (const d of [3, 8, 13, 18, 23]) D.photo[d] = { f: Array(12).fill("grandpa"), w: Array(6).fill("sunja"), c: Array(8).fill("bride"), pk: "story" };
+for (const k of ["cred", "cblue", "cflower", "hknit", "hred", "fpaint", "fflower"]) D.own[k] = 1;
+for (const k of ["spinach", "naengi", "yeolmu", "sangchu", "jjokpa"]) D.inv[k] = [0, 9, 9, 9]; D.today = Array(20).fill("spinach");
+T.set(D); T.tidyEv(); out.size = T.ser(D).length; out.same = JSON.stringify(T.parse(T.ser(D)).plots.map(p => [p.s, p.c, p.q, p.w, p.lc])) === JSON.stringify(D.plots.map(p => [p.s, p.c, p.q, p.w, p.lc]));
+// (v2) 8일판(v1) 기록: 지우지 않고, 동전과 꾸미기만 옮겨 첫째 날부터
+for (const k of Object.keys(store)) delete store[k];
+const O = JSON.stringify({ v: 1, n: 40, t: 5, day: 7, coins: 31, own: { cred: 1, hknit: 1 }, eq: { cloth: "cred", hat: "", fence: "" }, plots: [], inv: {}, ev: {}, scene: "rest" });
+store.tb_save_v1 = O; const r1 = T.loadSave(); out.v1 = [r1.why, r1.s.day, r1.s.coins, r1.s.own.cred, r1.s.own.hknit, r1.s.eq.cloth, T.valid(r1.s)];
+store.nr_bonus = JSON.stringify({ tb: { v: 1, p: 7040, t: 5, s: O } }); T.set(r1.s); T.lastT(0); T.save(); T.mirror(); const tb = JSON.parse(store.nr_bonus).tb;
+out.v1kept = [store.tb_save_v1 === O, tb.v, tb.o && tb.o.s === O]; delete store.tb_save_v1; delete store.tb_save_v2; delete store.tb_bak_v2;
+r1.s.day = 1; const r4 = T.loadSave(); out.v1again = [r4.why, r4.s.coins];
+// (v2) 해는 시계가 아니라 한 일만큼, 노을에서 멈춤
+const W = T.fresh(); T.set(W); const f0 = W.f; T.spend(8); const f1 = W.f; T.spend(100); out.sun = [f0, f1, W.f, W.en];
 console.log(JSON.stringify(out));
 """
 
@@ -109,6 +140,9 @@ class T(unittest.TestCase):
         self.assertEqual(o["handmade"], [True] * 4, "(시험관 3-3) 손으로 만든 사본은 받지 않음")
         self.assertEqual(o["mergeHandmade"], 3005)
         self.assertTrue(o["photoOk"], "(시험관 3-1) 사진 단계 장터 사본도 받아야 함")
+        self.assertEqual(o["v2"], [True, True, False, False, False, False, True, False])
+        self.assertEqual(o["v2merge"], [[2, 1003, 8010], [2, 1003, 8010], [2, 10005, 8010]], "v2 가 늘 이기고 8일판은 o 칸에 남음")
+        self.assertTrue(o["v2room"], "자리가 모자라면 8일판 사본부터 빠지고 24일판은 남음")
         self.assertEqual(o["afterStale"], 5012, "옛 기기의 2일째 사본이 5일째 기록을 덮으면 안 됨")
         self.assertEqual(o["afterNone"], 5012, "사본 없는 저장이 와도 서버 사본은 남아야 함")
 
@@ -126,6 +160,13 @@ class T(unittest.TestCase):
         self.assertEqual(o["tabs"][2], 5, "프로필 사본도 줄면 안 됨")
         self.assertEqual(o["deep"], [False] * 5)
         self.assertTrue(o["photoValid"])
+        self.assertEqual(o["days"], [True, True, False, False], "10일째부터 저장이 깨진 것으로 처리되면 안 됨")
+        self.assertTrue(o["same"], "짧게 쓴 밭을 다시 읽으면 그대로")
+        self.assertLess(o["size"], 4500, "24일째 저장이 4,500자를 넘으면 안 됨")
+        self.assertEqual(o["v1"], ["v1", 1, 31, 1, 1, "cred", True], "8일판의 동전·꾸미기를 옮기고 첫째 날부터")
+        self.assertEqual(o["v1kept"], [True, 2, True], "8일판 기록은 지우지 않고 따로 남김")
+        self.assertEqual(o["v1again"], ["profile", 31])
+        self.assertEqual([o["sun"][0], o["sun"][1], o["sun"][2], o["sun"][3]], [0, 0.25, 1, 0], "해는 한 일만큼(첫날 32칸), 노을에서 멈춤")
         self.assertEqual(o["photoLoad"], [8, 89, "shop", ""], "(시험관 3-1) 사진 때 닫아도 8일째·동전 그대로 가게부터")
 
     def test_every_market_phase_is_savable(self):
@@ -149,39 +190,13 @@ class T(unittest.TestCase):
         self.assertIn("modal={k:'shop',t0:clock}", src)
         self.assertIn("(clock-modal.t0<.6||(ptr.s0??0)<modal.t0)", src)
 
-    def test_day_cap_survives_clock_change(self):
-        """(새) 기기 날짜를 하루 앞/뒤로 돌려도 하루 3일 제한이 다시 풀리지 않는다"""
-        js = CLIENT_JS.split("const T = window.TeotbatGame._test, out = {};")[0] + r"""
-const T = window.TeotbatGame._test, out = {}; const realNow = Date.now;
-const at = d => { Date.now = () => Date.parse(d + "T03:00:00Z"); };
-at("2026-12-25"); const s = T.fresh(); s.rc = 3; T.set(s);
-out.capToday = T.capped();
-at("2026-12-24"); T.markReal(); out.capBack = T.capped();       // 하루 전으로
-at("2026-12-25"); T.markReal(); out.capReturn = T.capped();     // 원래 날로
-at("2026-12-26"); out.newDay = T.markReal(); out.capNext = T.capped();   // 진짜 다음 날
-Date.now = realNow; console.log(JSON.stringify(out));
-"""
-        r = subprocess.run(["node", "-e", js, str(PG / "static/js/teotbat.js")], capture_output=True, text=True, check=True)
-        o = json.loads(r.stdout.strip().splitlines()[-1])
-        self.assertTrue(o["capToday"] and o["capBack"] and o["capReturn"], o)
-        self.assertTrue(o["newDay"] and not o["capNext"], o)
-
-    def test_clock_forward_then_back_never_locks(self):
-        """(시험관 2-1) 기기 날짜를 크게 앞으로 돌렸다 되돌려도 다음 실제 날엔 다시 풀린다(아무도 잠기지 않음)"""
-        js = CLIENT_JS.split("const T = window.TeotbatGame._test, out = {};")[0] + r"""
-const T = window.TeotbatGame._test, out = {}; const realNow = Date.now;
-const at = d => { Date.now = () => Date.parse(d + "T03:00:00Z"); };
-at("2026-12-25"); const s = T.fresh(); s.rc = 3; T.set(s);
-at("2028-01-29"); out.fwdNew = T.markReal(); s.rc = 3;             // 400일 뒤로 → 풀림, 다시 3일 함
-at("2026-12-25"); T.markReal(); out.capBackToday = T.capped();     // 되돌린 그날은 안 풀림
-at("2026-12-26"); out.nextNew = T.markReal(); out.capNext = T.capped();   // 다음 실제 날엔 풀림
-at("2026-12-27"); s.rc = 3; out.small = T.markReal();                       // 그다음 날도 정상
-Date.now = realNow; console.log(JSON.stringify(out));
-"""
-        r = subprocess.run(["node", "-e", js, str(PG / "static/js/teotbat.js")], capture_output=True, text=True, check=True)
-        o = json.loads(r.stdout.strip().splitlines()[-1])
-        self.assertTrue(o["fwdNew"] and o["capBackToday"], o)
-        self.assertTrue(o["nextNew"] and not o["capNext"] and o["small"], o)
+    def test_no_daily_cap_and_no_clock(self):
+        """(기획 2판 5장) 하루 3일 제한과 180초 시계를 없앴다: 옛 시험(기기 날짜 돌리기로 제한 풀기)은 제한과 함께 사라짐.
+        하루는 마루에 앉아야만 끝난다"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        for gone in ("capped", "noCap", "rmax", "const DAY=180", "S.f+=dt"):
+            self.assertNotIn(gone, src)
+        self.assertIn("쉬어도 그대로 있다", src)
 
     def test_market_regressions_in_source(self):
         """(시험관 2-2·2-3) '누구 줄까' 더블탭 null 막기, 장 도중 새로고침 때 덤 기록·판 수도 장 시작으로 — 소스에 남아 있는지
