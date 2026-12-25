@@ -77,8 +77,17 @@ def mkGame(q):
     )
     h=opt(h,"add(ty + 25, g => { g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14","add(ty + 25, g => { if (S.gone > i) return; g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14")
     h=opt(h,"if (n === 'grandpa') {","if (n === 'grandpa' || n === 'dogman') {")
-    h=opt(h,"F = [R.c[1], R.c[2], P2.air.c[0], R.c[3], P2.air.c[1]], ph","F = r === 'sky' ? [R.c[1], R.c[2], P2.air.c[0], R.c[3], P2.air.c[1]] : R.c, ph")
     h=opt(h,"cloth: 'green', tarp: 'sky', back","cloth: 'green', tarp: opt.tarp || 'sky', back")
+    # 한 장 비용: 뒤쪽(그림자·먼 사람·빛 섞기)과 앞쪽 띠는 세 장에 나눠 뒤집어 그린다. 손님 이름난 그림(f)은 늘 매 장 새로
+    a,b,c,e='    sl.clearRect(0, 0, W, H);','    drips(g); flags(g);',"    g.globalCompositeOperation = 'saturation';",'g.drawImage(gAir, 0, 0);'
+    i0,i1,i2=d.index(a),d.index(b),d.index(c); i3=d.index(e,i2)+len(e); t1,t2,t3=d[i0:i1],d[i1:i2],d[i2:i3]
+    n0=d.index('    ng.clearRect(0, 0, W, H);'); n1=d.index('g.drawImage(near, 0, 0);',n0); nr=d[n0:n1]
+    t1=ed(t1,('if (e.shadow) e.shadow(sl)','if (e.shadow && !(e.live && e.f)) e.shadow(sl)'))
+    stg=('    { const go = i => { const g = S.lay[1 - S.li].getContext(\'2d\'); if (i === 0) { g.globalAlpha = 1; g.drawImage(bg, 0, 0);\n'+t1+' } else if (i === 1) {\n'+t2+' } else {\n'+t3+'\n S.li = 1 - S.li; } };\n'
+      '      if (!S.lay) { S.lay = [mk(W, H), mk(W, H)]; S.li = 0; S.st = 0; S.sync = 1; } if (S.sync) { S.sync = 0; go(0); go(1); go(2); S.st = 0; S.nr = 1; } else { go(S.st); S.st = (S.st + 1) % 3; }\n'
+      '      g.drawImage(S.lay[S.li], 0, 0); g.globalAlpha = D.shadow; for (const e of all) if (e.live && e.f && e.shadow) e.shadow(g); g.globalAlpha = 1; }\n')
+    d=d[:i0]+stg+d[i3:n0]+'    if (S.nr || S.st === 1) { S.nr = 0;\n'+nr+'}\n    '+d[n1:]
+    d=ed(d,('g.imageSmoothingEnabled = false; g.drawImage(bg, 0, 0);','g.imageSmoothingEnabled = false;'))
     q=h+d
     return ed(q,("G.FarmArt = { P, C, PAL,","G.FarmArt = { PF, walkSideG, castShadow, text, mat, dim, bold, P, C, PAL,"))
 # 간판 글자(갈무리11, SIL OFL 1.1, © Lee Minseo quiple): 그림에 나오는 글자만 추려 파일 안에 넣는다. fonttools 가 없으면 전에 추린 것을 그대로 쓴다
@@ -87,7 +96,7 @@ def extra():
     f=J+'teotbat-fa-mk.js'; old=re.findall(r"url\((data:font/woff2[^)]*)\)",open(f).read()) if os.path.exists(f) else []
     try:
         import fontTools.subset,brotli
-        ch=''.join(sorted(set(re.findall('[가-힣]',''.join(re.findall("'[^'\\n]{1,14}'",open(M+'art.js').read()))+'영례네텃밭할머니와손주채소'+'초열스무하루이틀사흘나흘닷새엿이레여드레아흐레날'))))+' !·'
+        ch=''.join(sorted(set(re.findall('[가-힣]',''.join(re.findall("'[^'\\n]{1,14}'",open(M+'art.js').read()))+'영례네텃밭할머니와손주채소'+'초열스무하루이틀사흘나흘닷새엿이레여드레아흐레날'+''.join(re.findall(r'const BARK=\{.*?\n\s*const BK=',open(J+'teotbat-story.js').read(),re.S))))))+' !?.,·'
         u=[]
         for w in ('Galmuri11','Galmuri11-Bold'):
             o=tempfile.mktemp('.woff2'); subprocess.check_call([sys.executable,'-m','fontTools.subset',M+w+'.woff2','--text='+ch,'--flavor=woff2','--output-file='+o,'--layout-features=','--name-IDs=0,1,13,14'])
