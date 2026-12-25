@@ -241,7 +241,7 @@ const memo = {}, get = (who, expr = 'normal', blink = false) => { const k = key(
 function tile(who, expr = 'normal', blink = false) { const k = 'T' + key(who) + expr + (blink ? 1 : 0); if (memo[k]) return memo[k]; const o = WHO[key(who)], r = P[o.bg], n = r.c.length, s = new Px(N + 8, N + 8), q = draw(who, expr, blink); s.part(rr(0, 0, N + 8, N + 8, 6), P.wood, { r: 1, base: .5 }); s.part(rr(3, 3, N + 2, N + 2, 4), flat(r.c[n - 1]), { line: false }); s.each((x, y, c) => { if (c !== r.c[n - 1]) return; const e = y - 66 - Math.sin(x / 11) * 4; if (e > 0) return e < 5 && (x + y) & 1 ? r.c[n - 1] : r.c[n - 2]; if ((x + y) % 16 === 0 && (x - y + 160) % 16 === 0) return r.c[n - 2]; }); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = q.p[y * N + x]; if (c && x > 0 && x < N - 1 && y < N - 0) s.set(x + 4, y + 5 > N + 4 ? N + 4 : y + 5, c, q.o[y * N + x]); } return memo[k] = s.cv(); }
 /* t초의 얼굴: 3.4~5초마다 0.13초 깜빡 */
 const at = (who, expr, t) => { const p = 3.4 + hash((WHO[key(who)].t || 0) + 9, who.length) * 1.6; return get(who, expr, expr !== 'smile' && expr !== 'teary' && t % p < .13); };
-G.Portraits = { N, WHO, MAIN, ALIAS, draw, get, tile, at };
+G.Portraits = { memo, N, WHO, MAIN, ALIAS, draw, get, tile, at };
 })(W2);
 
 /* ═════════ 대화창 위로 솟는 허리까지 큰 인물 ═════════
@@ -584,7 +584,7 @@ const frame = bg => { const id = 'F' + bg; if (memo[id]) return memo[id]; const 
 function draw(who, mood, op) { const o = D[who], md = o.md[mood] || o.md.normal; mood = o.pose0?.[mood] || mood; const s = new Px(W, H), h = Head(s, o, md);
   if (o.back) o.back(h, md, mood); if (o.behind) o.behind(s, mood); neck(s, o, o.ny ?? 100, CX + (o.nx || 0)); o.body(s, mood); if (o.form !== 0) form(s, o); if (o.arms) o.arms(s, mood, md); if (o.mid) o.mid(h, md); skull(h, o); features(h, o, md, op); o.front(h, md); if (o.over) o.over(h, md, mood); if (o.late) o.late(s, mood, h);
   return s.outline(); }
-Object.assign(G.Portraits, { bust(who, mood = 'normal', op = {}) { const k = keyOf(who, op.phone); if (!k) return null; const t = op.talk === true ? 1 : op.talk | 0, id = [k, mood, op.blink ? 1 : 0, t].join(); if (memo[id]) return memo[id]; const c = draw(k, mood, { blink: op.blink ? 1 : 0, talk: t }).cv(); c.cx = CX; return memo[id] = c; },
+Object.assign(G.Portraits, { bmemo: memo, bustIs: who => !!(D[who] || D[G.Portraits.ALIAS[who]]), bustHas: (who, mood) => !!memo[[D[who] ? who : G.Portraits.ALIAS[who], mood, 0, 0].join()], bust(who, mood = 'normal', op = {}) { const k = keyOf(who, op.phone); if (!k) return null; const t = op.talk === true ? 1 : op.talk | 0, id = [k, mood, op.blink ? 1 : 0, t].join(); if (memo[id]) return memo[id]; if (window.TBBake && window.TBBake.on && (t || op.blink)) return this.bust(who, mood); const c = draw(k, mood, { blink: op.blink ? 1 : 0, talk: t }).cv(); c.cx = CX; return memo[id] = c; },
   /* 초 t 의 모습. talking 이면 입이 움직이고, since(표정이 바뀐 뒤 흐른 초)로 톡 튀었다 앉는다. 튐은 0.34초 */
   bustAt(who, mood, t, { talking = false, since = 9, phone = 0 } = {}) { const p = 3.2 + hash(who.length, who.charCodeAt(0), 5) * 1.8, bl = t % p < .12 || (t % (p * 3) > .24 && t % (p * 3) < .34), m = talking ? [0, 1, 2, 1, 0, 1, 1, 2, 0, 1][Math.floor(t * 9) % 10] : 0, u = since / .34, dy = u >= 1 ? (talking ? 0 : Math.round(Math.sin(t * 1.7) * .6)) : Math.round(u < .35 ? -7 * Math.sin(u / .35 * Math.PI / 2) : u < .75 ? -7 + 9 * (u - .35) / .4 : 2 - 2 * (u - .75) / .25);
     return { c: G.Portraits.bust(who, mood, { blink: bl, talk: m, phone }), dy }; },

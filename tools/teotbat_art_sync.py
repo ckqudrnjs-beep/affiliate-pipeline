@@ -187,7 +187,9 @@ for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotba
         t=pt(t,"SC.bus = (kind, o = {}) => stage(","const bus0 = SC.bus; SC.bus = (kind, o = {}) => o.snow ? bus0(kind, o) : stage(")
     q+=t+'\n'
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
+from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
 for n,x in OUT.items():
+    x=fast(n[11:-3],x)
     if os.environ.get('ONLY') and n[11:-3] not in os.environ['ONLY'].split(','): continue
     p=J+n;old=open(p).read() if os.path.exists(p) else ''
     if old!=x: open(p,'w').write(x);print('바뀜',n,len(x)//1024,'KB')

@@ -19,18 +19,33 @@ MAP.farmPhone=farm('farmP','phone',{top:236,solid:[[128,170,354,284],[92,230,118
 const SC={},scene=k=>SC[k]||(SC[k]=F.field(k,null));let wc=null,wg=null,old=null,og=null,lk='',mixT=-9,sun=[.95,.36],sa=.34;
 const wx=d=>{const s=window.SEASON.at(d).weather;return s==='rain'?'rain':null},timeAt=(sc,f)=>sc==='night'?'night':sc==='end'?'dusk':sc==='dawn'?'night':f<.13?'morning':f<.7?'day':'dusk';
 const plan=d=>window.SEASON.at(d).market||[3,8,13,18,23].includes(d)?[['night',null],['dusk',null]]:d===19?[['day','fog'],['day',null],['dusk',null],['night',null]]:wx(d)?[['day',wx(d)],['night',null]]:[['morning',null],['day',null],['dusk',null],['night',null]];let jobs=[],jt=0;
+// 일꾼이 굽는 길: 하루에 쓰는 빛을 모두 부탁해 두고, 다 온 것부터 한 장에 하나씩 짜 맞춘다
+const bk=()=>window.TBBake&&TBBake.on?TBBake:null,all=d=>d===19?[['morning','fog'],['day','fog'],['day',null],['dusk',null],['night',null]]:[['morning',wx(d)],['day',wx(d)],['dusk',wx(d)],['night',null]],lkOf=(day,t,w,n)=>day+(w&&t!=='night'?w:t)+t+(n>12);let pl=[],ng=[1,1,1],cur=null,todo=[];
+const askF=(b,k,day,t,w)=>{const key=k+lkOf(day,t,w,pl.length);return b.field(key,{kind:k,day,time:t,weather:w,plots:pl,ng},()=>todo.push([k,day,t,w]))},have=(b,k,day,t,w)=>{const lk=lkOf(day,t,w,pl.length);return !!(scene(k).lights[lk]||b.LT[k+lk])};
 const work=()=>{jt=0;const j=jobs.shift();if(!j)return;scene(j[0]).prep(j[1],j[2],j[3]);if(jobs.length)jt=setTimeout(work,220)};
-ART.farm={lit:1,ready:()=>true,
- prep(M,sp,day){day=day||1;const k=M.kind;scene(k);if(!wc)scene(k).prep(day,...plan(day)[0]);jobs=plan(day).map(([t,w])=>[k,day,t,w]);if(!jt)jt=setTimeout(work,400)},
- draw(g,M,o){const m=g.getTransform(),W=M.W,H=M.H;if(o.scene==='title'){titleArt(g,o,M.kind);g.setTransform(m);return}
-  const day=o.day||1,time=timeAt(o.scene,o.f||0),w=time==='night'?(o.scene==='dawn'?wx(day):null):wx(day)||(day===19&&o.scene==='field'&&(o.f||0)<.36?'fog':null),mood=w||time;if(!wc||wc.width!==W||wc.height!==H){wc=F._.mk(W,H);wg=wc.getContext('2d',{willReadFrequently:true});old=F._.mk(W,H);og=old.getContext('2d');lk=''}
-  const key=M.kind+day+mood+(time==='night'?'n':'');if(key!==lk){if(lk.startsWith(M.kind+day)){og.globalCompositeOperation='copy';og.drawImage(wc,0,0);mixT=o.t}else mixT=-9;lk=key;scene(M.kind).keep([day,day+1])}
+ART.farm={lit:1,ready:()=>true,work(){const j=todo.shift();if(j)scene(j[0]).prep(j[1],j[2],j[3]);return !!j},
+ prep(M,sp,day,plots){day=day||1;const k=M.kind,b=bk();if(plots)pl=plots.map(p=>Object.assign({},p));if(b){for(const [t,w] of all(day))askF(b,k,day,t,w);return}scene(k);if(!wc)scene(k).prep(day,...plan(day)[0]);jobs=plan(day).map(([t,w])=>[k,day,t,w]);if(!jt)jt=setTimeout(work,400)},
+ draw(g,M,o){const m=g.getTransform(),W=M.W,H=M.H;if(o.scene==='title'){const ok=titleArt(g,o,M.kind);g.setTransform(m);return ok}
+  const day=o.day||1,b=bk();if(b&&wait('w4me',['walk4','me']))return false;let time=timeAt(o.scene,o.f||0),w=time==='night'?(o.scene==='dawn'?wx(day):null):wx(day)||(day===19&&o.scene==='field'&&(o.f||0)<.36?'fog':null);pl=o.plots;ng=o.ng;
+  if(b&&!have(b,M.kind,day,time,w)){const j=askF(b,M.kind,day,time,w),late=!j||j.ok&&b.idle()||performance.now()-(j.t2||(j.t2=performance.now(),b.hurry(M.kind+lkOf(day,time,w,pl.length)),performance.now()))>15000;if(!late){if(cur&&cur[0]===M.kind&&cur[1]===day&&have(b,...cur)&&(cur[2]==='night')===(time==='night')){time=cur[2];w=cur[3]}else return false}}
+  let bud=0;if(b){const S=scene(M.kind),lk=lkOf(day,time,w,pl.length);if(!wc||S.warmed!==lk){// 새 빛: 짜 맞추기 → 빛판 → 물들이기를 여러 장에 나눠 한다. 그동안은 옛 빛(같은 날)이나 어두운 화면
+    if(!S.made[day+(w||time)]){todo=todo.filter(j=>!(j[1]===day&&j[2]===time&&j[3]===w));S.prep(day,time,w);if(!alt())return false}else if(!S.lights[lk]){const l=F.lightFrom(M.kind+lk);if(!l)S.warmed=lk;/* 일꾼 것이 없으면 여기서 굽는다 */else{S.lights[lk]=l;if(!alt())return false}}else bud=1}}
+  function alt(){if(cur&&cur[0]===M.kind&&cur[1]===day&&(cur[2]==='night')===(time==='night')&&scene(M.kind).lights[lkOf(day,cur[2],cur[3],pl.length)]){time=cur[2];w=cur[3];return true}return false}
+  const was=cur;cur=[M.kind,day,time,w];const mood=w||time;if(!wc||wc.width!==W||wc.height!==H){wc=F._.mk(W,H);wg=wc.getContext('2d',{willReadFrequently:true});old=F._.mk(W,H);og=old.getContext('2d');lk=''}
+  const key=M.kind+day+mood+(time==='night'?'n':'');if(key!==lk){if(lk.startsWith(M.kind+day)){og.globalCompositeOperation='copy';og.drawImage(wc,0,0);mixT=o.t}else mixT=-9;lk=key;scene(M.kind).keep([day,day+1]);if(b){b.keep(M.kind,[day,day+1]);const r=new RegExp('^(pc|phone)('+day+'|'+(day+1)+')[a-z]');b.forget(k=>!r.test(k))}}
   sun=F.SUN[mood]||F.SUN.day;sa=mood==='day'||mood==='morning'?.34:.22;const sw=o.swap,ents=o.ents.map(e=>({y:e.y,draw:q=>{const a=sw(q);try{e.draw()}finally{sw(a)}}}));
+  const L0=bud?scene(M.kind).lights[lkOf(day,time,w,pl.length)]:null;if(L0){L0.due=performance.now()+9;L0.miss=0}
   scene(M.kind).draw(wg,o.t,W,H,{day,time,weather:w,plots:o.plots,ng:o.ng,ngm:o.ngm,ents,noUI:1,cam:[0,0],view:[-m.e,-m.f,o.w,o.h],lamp:time==='night'&&o.lamp||null,glow:o.glow});
-  const X=Math.max(0,-m.e),Y=Math.max(0,-m.f),w2=Math.min(W-X,o.w+4),h2=Math.min(H-Y,o.h+4);g.drawImage(wc,X,Y,w2,h2,X,Y,w2,h2);const q=(o.t-mixT)/1.6;if(q>=0&&q<1){g.globalAlpha=1-q;g.drawImage(old,X,Y,w2,h2,X,Y,w2,h2);g.globalAlpha=1}}};
+  if(L0){L0.due=0;if(L0.miss&&(L0.tries=(L0.tries||0)+1)<60){cur=was;if(was)scene(M.kind).warmed='';return was&&was[0]===M.kind&&was[1]===day?!!(g.drawImage(old,0,0),1):false}scene(M.kind).warmed=lkOf(day,time,w,pl.length)}
+  const X=Math.max(0,-m.e),Y=Math.max(0,-m.f),w2=Math.min(W-X,o.w+4),h2=Math.min(H-Y,o.h+4);g.drawImage(wc,X,Y,w2,h2,X,Y,w2,h2);const q=(o.t-mixT)/1.6;if(q>=0&&q<1){g.globalAlpha=1-q;g.drawImage(old,X,Y,w2,h2,X,Y,w2,h2);g.globalAlpha=1}return true}};
 // ───────── 첫 화면 그림(초당 12장이면 넉넉하다)
-let tc=null,tk='';function titleArt(g,o,kind){const s=once('title'+kind,()=>F.SCREENS.title(kind,{})),q=Math.max(1,o.w/s.W,o.h/s.H),W=Math.ceil(o.w/q),H=Math.ceil(o.h/q),k=kind+W+'x'+H+Math.floor(o.t*12);if(!tc)tc=document.createElement('canvas');
- if(k!==tk){tk=k;if(tc.width!==W||tc.height!==H){tc.width=W;tc.height=H}s.draw(tc.getContext('2d'),o.t,W,H)}g.setTransform(1,0,0,1,0,0);g.drawImage(tc,0,0,W,H,0,0,o.w,o.h)}
+ART.titleReady=(w,h,kind)=>{const b=bk();if(!b)return true;return titleArt(null,{w,h,t:0},kind)!==false&&LG(kind==='phone')};
+const LG=ph=>{const b=bk();return !b||(ph?['할머니','텃밭']:['할머니 텃밭']).every(l=>F._.cache['lg'+l])};
+// 자주 나오는 사람·손동작·얼굴을 일꾼에게 차례로 부탁한다
+ART.warmLogo=ph=>{const b=bk();if(b)b.warm((ph?['할머니','텃밭']:['할머니 텃밭']).map(l=>['logo',l]))};
+ART.warmAll=list=>{const b=bk();if(!b)return false;const s=[...new Set(list.map(who))];b.warm([['walk4','me'],...['hoe','water','sow'].map(a=>['hero',a]),...['spinach','naengi','radish','sangchu','jjokpa'].map(v=>['hero','pull',v]),...s.map(n=>['walk4',n]),...s.map(n=>['gest',n,'joy',1])]);b.warm(['sunja','me','manseok','mikyung','bonggu','jiyoung','junho','doyun','jeongho','halmae'].flatMap(w=>['normal','smile','sad'].flatMap(m=>[['tile',w,m,false],['tile',w,m,true]])).concat(Object.keys(window.Portraits.WHO).map(w=>['tile',w,'normal',false])),3);return true};
+let tc=null,tk='';function titleArt(g,o,kind){const b=bk();if(b){const [sw,sh]=kind==='phone'?[440,940]:[800,450],q=Math.max(1,o.w/sw,o.h/sh),bm=b.frame('title'+kind,'title',kind,{},o.t,Math.ceil(o.w/q),Math.ceil(o.h/q));if(!b.bad('title'+kind)){if(!bm)return false;if(g){g.setTransform(1,0,0,1,0,0);g.drawImage(bm,0,0,bm.width,bm.height,0,0,o.w,o.h)}return true}if(!g)return true}const s=once('title'+kind,()=>F.SCREENS.title(kind,{})),q=Math.max(1,o.w/s.W,o.h/s.H),W=Math.ceil(o.w/q),H=Math.ceil(o.h/q),k=kind+W+'x'+H+Math.floor(o.t*12);if(!tc)tc=document.createElement('canvas');
+ if(k!==tk){tk=k;if(tc.width!==W||tc.height!==H){tc.width=W;tc.height=H}s.draw(tc.getContext('2d'),o.t,W,H)}g.setTransform(1,0,0,1,0,0);g.drawImage(tc,0,0,W,H,0,0,o.w,o.h);return true}
 ART.titleLogo=function(g,w,h,phone){const L=phone?['할머니','텃밭']:['할머니 텃밭'];L.forEach((l,i)=>{const c=once('lg'+l,()=>F.logo(l).cv());g.drawImage(c,Math.round(phone?w/2-c.width/2+(i?34:-20):w*.6-c.width/2),(phone?Math.round(h*.07):10)+i*70)});return phone?Math.round(h*.07)+150:88};
 // ───────── 사람: 옛 이름 → 새 인물
 // 이야기 인물은 장터 그림(FarmArt2)의 옷차림을 쓴다: 얼굴 그림(Portraits)과 같은 사람으로 보이게
@@ -42,7 +57,9 @@ const lay=(g,c,x,y,ax,ay,fl)=>{const a=g.globalAlpha,d=F.dark(g.g);g.globalAlpha
 const up=(g,x,y,n)=>{if(!g.M)return;const b=g.M.mood==='night'?0:n||0;g.up=g.M.mood==='night'?0:Math.max(b,Math.min(4,Math.ceil(5.4-Math.min(g.lv(x,y-10),g.lv(x,y-26),g.lv(x,y-40)))))};
 const blitF=(g,c,sh,x,y,ax,ay,fl,dy,sq)=>{x=Math.round(x);y=Math.round(y);if(sh&&g.M)lay(g,c,x,y,ax,ay,fl);else if(sh){const a=g.globalAlpha;g.globalAlpha=a*.32;if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(sh,-ax,y);g.restore()}else g.drawImage(sh,x-ax,y);g.globalAlpha=a}
  if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(c,-ax,y-ay-(dy||0));g.restore()}else if(sq){const k=Math.round(sq*4);g.drawImage(c,0,0,c.width,c.height,x-ax-k/2,y-ay+k,c.width+k,c.height-k)}else g.drawImage(c,x-ax,y-ay-(dy||0))};
-ART.who=function(g,k,x,y,dir,fr,pose,o){o=o||{};const n=who(k),t=now(),ph=(n.charCodeAt(0)*7+(n.charCodeAt(1)||0)*3)%11;let f;
+// 아직 안 온 사람은 일꾼에게 먼저 부탁하고 그동안(길어야 4초) 그리지 않는다: 여기서 구우면 화면이 멈춘다
+const WT={},wait=(key,job)=>{const b=bk();if(!b||F._.cache[key])return false;const n=now();if(!WT[key]){WT[key]=n;b.first(job)}return n-WT[key]<4};
+ART.who=function(g,k,x,y,dir,fr,pose,o){o=o||{};const n=who(k),t=now(),ph=(n.charCodeAt(0)*7+(n.charCodeAt(1)||0)*3)%11;let f;if(pose==='up'&&wait('g'+n+'joy1',['gest',n,'joy',1]))pose=null;if(pose!=='up'&&wait('w4'+n,['walk4',n]))return;
  if(pose==='up'){const a=F.gest(n,'joy',1);f=a[Math.floor(t*6+ph)%a.length];up(g,x,y);blitF(g,f.c,o.noShadow?null:f.sh,x,y,24,PF,o.flip,f.dy);if(g.M)g.up=0;return}
  const w=F.walk4(n)[[0,2,1,1][dir||0]];f=fr>0?w.walk[Math.floor(t*11+ph)%6]:w.idle[(t+ph*.3)%2.4>1.25?1:0];const me=n==='me'&&g.M;up(g,x,y);if(me)foot(g,x,y);blitF(g,me?F.rim(f.c):f.c,o.noShadow?null:f.sh,x,y,24,PF,dir===3||o.flip,0,o.sq>0?o.sq*.5:0);if(g.M)g.up=0};
 // 주인공 발밑 짙은 그늘 + 한 단계 밝게(밭의 빛 안에서만)
