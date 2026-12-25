@@ -4,8 +4,7 @@ import pathlib
 import re
 import shutil
 import subprocess
-
-import pytest
+import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS = ROOT / "playground/static/js"
@@ -33,37 +32,44 @@ console.log(JSON.stringify(out));
 """
 
 
-@pytest.fixture(scope="module")
-def days():
-    if not shutil.which("node"):
-        pytest.skip("node 없음")
-    code = SIM % {"story": json.dumps(str(JS / "teotbat-story.js")), "game": json.dumps(str(JS / "teotbat.js"))}
-    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=60)
-    assert r.returncode == 0, r.stderr[-1500:]
-    return json.loads(r.stdout)
+@unittest.skipUnless(shutil.which("node"), "node 없음")
+class Evening(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        code = SIM % {"story": json.dumps(str(JS / "teotbat-story.js")), "game": json.dumps(str(JS / "teotbat.js"))}
+        r = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr[-1500:]
+        cls.days = json.loads(r.stdout)
+
+    def test_evening_has_at_most_two_scenes(self):
+        days = self.days
+        assert {d["d"] for d in days} == set(range(1, 25))
+        for d in days:
+            assert len(d["eve"]) <= 2, d
 
 
-def test_evening_has_at_most_two_scenes(days):
-    assert {d["d"] for d in days} == set(range(1, 25))
-    for d in days:
-        assert len(d["eve"]) <= 2, d
+    def test_nothing_is_left_before_market_day(self):
+        days = self.days
+        for d in days:
+            if d["d"] % 5 == 3:
+                assert d["carried"] == [], d
 
 
-def test_nothing_is_left_before_market_day(days):
-    for d in days:
-        if d["d"] % 5 == 3:
-            assert d["carried"] == [], d
+    def test_carry_only_once(self):
+        days = self.days
+        for d in days:
+            for i in d["left"]:
+                assert int(re.match(r"d(\d+)_", i)[1]) == d["d"]
+            for i in d["carried"]:
+                assert int(re.match(r"d(\d+)_", i)[1]) == d["d"] - 1, d
+                assert i in d["kept"], d
 
 
-def test_carry_only_once(days):
-    for d in days:
-        for i in d["left"]:
-            assert int(re.match(r"d(\d+)_", i)[1]) == d["d"]
-        for i in d["carried"]:
-            assert int(re.match(r"d(\d+)_", i)[1]) == d["d"] - 1, d
-            assert i in d["kept"], d
+    def test_carried_scenes_are_known(self):
+        days = self.days
+        carried = {i for d in days for i in d["carried"]}
+        assert "d5_egg" in carried and "d11_nose" in carried and "d16_friends" in carried
 
 
-def test_carried_scenes_are_known(days):
-    carried = {i for d in days for i in d["carried"]}
-    assert "d5_egg" in carried and "d11_nose" in carried and "d16_friends" in carried
+if __name__ == "__main__":
+    unittest.main()

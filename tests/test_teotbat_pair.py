@@ -3,8 +3,7 @@ import json
 import pathlib
 import shutil
 import subprocess
-
-import pytest
+import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS = ROOT / "playground/static/js"
@@ -27,26 +26,31 @@ o.inv=[S.inv.jjokpa,S.inv.sangchu,S.plots[0].s,S.plots[1].c,S.plots[1].g,T.valid
 """
 
 
-@pytest.mark.skipif(not shutil.which("node"), reason="node 없음")
-def test_pairs():
-    r = subprocess.run(["node", "-e", CODE, str(JS / "teotbat.js"), str(JS / "teotbat-buy.js")], capture_output=True, text=True, timeout=60)
-    assert r.returncode == 0, r.stderr[-800:]
-    o = json.loads(r.stdout)
-    assert o["basic"] == {"0": 1, "1": 0} and o["early"] == {}
-    assert o["both"] == {"0": 1, "1": 0}, "한 칸에 짝 하나"
-    assert o["wrap"] == {} and o["down"] == {} and o["none"] == {} and o["bed"] == {}
-    assert o["two"] == {"0": 1, "1": 0} and o["third"] == {"13": 14, "14": 13}
-    assert o["inv"] == [[0, 0, 0, 1], [0, 0, 1, 0], 1, "sangchu", 2, True], "값·품질·상추 두 번째 거두기는 그대로"
-    assert o["row0"] == [] and o["row1"] == [1], "긴 물뿌리개를 받은 뒤, 같은 줄의 목마른 칸만"
-    assert o["lamp"] == [0, 1, 1, 1, 0, 0, 0] and o["lamp2"] == 0, "골목 등은 산 다음 밤부터 21일까지 한 번"
+class Pair(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "node 없음")
+    def test_pairs(self):
+        r = subprocess.run(["node", "-e", CODE, str(JS / "teotbat.js"), str(JS / "teotbat-buy.js")], capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr[-800:]
+        o = json.loads(r.stdout)
+        assert o["basic"] == {"0": 1, "1": 0} and o["early"] == {}
+        assert o["both"] == {"0": 1, "1": 0}, "한 칸에 짝 하나"
+        assert o["wrap"] == {} and o["down"] == {} and o["none"] == {} and o["bed"] == {}
+        assert o["two"] == {"0": 1, "1": 0} and o["third"] == {"13": 14, "14": 13}
+        assert o["inv"] == [[0, 0, 0, 1], [0, 0, 1, 0], 1, "sangchu", 2, True], "값·품질·상추 두 번째 거두기는 그대로"
+        assert o["row0"] == [] and o["row1"] == [1], "긴 물뿌리개를 받은 뒤, 같은 줄의 목마른 칸만"
+        assert o["lamp"] == [0, 1, 1, 1, 0, 0, 0] and o["lamp2"] == 0, "골목 등은 산 다음 밤부터 21일까지 한 번"
 
 
-def test_dawn_road_and_day24():
-    s = (JS / "teotbat.js").read_text(encoding="utf-8")
-    assert "bk24=S.day===24&&S.scene==='field'&&S.ev.mo===24" in s and "at==='road'" in s
-    assert s.count("guide1()") >= 3, "1일 화살표와 글은 같은 값 하나"
+    def test_dawn_road_and_day24(self):
+        s = (JS / "teotbat.js").read_text(encoding="utf-8")
+        assert "bk24=S.day===24&&S.scene==='field'&&S.ev.mo===24" in s and "at==='road'" in s
+        assert s.count("guide1()") >= 3, "1일 화살표와 글은 같은 값 하나"
 
 
-def test_field_draws_lean_and_sync_keeps_it():
-    f, t = (JS / "teotbat-fa-field.js").read_text(encoding="utf-8"), (ROOT / "tools/teotbat_art_sync.py").read_text(encoding="utf-8")
-    assert "p.lean * (p.st * 4 + sw)" in f and "p.lean * (p.st * 4 + sw)" in t
+    def test_field_draws_lean_and_sync_keeps_it(self):
+        f, t = (JS / "teotbat-fa-field.js").read_text(encoding="utf-8"), (ROOT / "tools/teotbat_art_sync.py").read_text(encoding="utf-8")
+        assert "p.lean * (p.st * 4 + sw)" in f and "p.lean * (p.st * 4 + sw)" in t
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -270,14 +270,13 @@ class T(unittest.TestCase):
         self.assertIn('const u=mustNow();if(u){mustGo(u);return}', src)
         self.assertIn("nx({slot:'night'}", src)
 
+    def test_round9_polish_in_source(self):
+        src = (ROOT / "playground/static/js/teotbat.js").read_text(encoding="utf-8")
+        assert "&&!DLG.length&&!modal)c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
+        assert "'두 분 중 누구 줄까?'" in src
+        assert "'이건 맡아 둔 거예요~'" in src
+        assert "ST().line(S,'rest'" in src and "경로당" in src  # 남은 채소는 자료의 rest 줄을 말하는 사람이 가져간다
+
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def test_round9_polish_in_source():
-    src = (ROOT / "playground/static/js/teotbat.js").read_text(encoding="utf-8")
-    assert "&&!DLG.length&&!modal)c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
-    assert "'두 분 중 누구 줄까?'" in src
-    assert "'이건 맡아 둔 거예요~'" in src
-    assert "ST().line(S,'rest'" in src and "경로당" in src  # 남은 채소는 자료의 rest 줄을 말하는 사람이 가져간다

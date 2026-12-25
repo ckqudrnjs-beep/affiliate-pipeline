@@ -4,14 +4,11 @@ import pathlib
 import re
 import shutil
 import subprocess
-
-import pytest
+import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 JS = ROOT / "playground/static/js"
 SRC = (JS / "teotbat.js").read_text(encoding="utf-8")
-
-pytestmark = pytest.mark.skipif(not shutil.which("node"), reason="node 없음")
 
 BUY = r"""
 const B=require(process.argv[1]),o={};
@@ -56,35 +53,41 @@ def node(code, *args, module=False):
     return json.loads(r.stdout.strip().splitlines()[-1])
 
 
-def test_buy_rules():
-    o = node(BUY, JS / "teotbat-buy.js")
-    assert o["big"] == ["bench", "lamp", "seat"] and o["food"] == ["tofu", "oil", "tteok"]
-    assert not o["early"] and not o["lampEarly"], "아직 안 걸린 것은 살 수 없음"
-    assert o["ok"] == [True, 36, 8] and o["twice"] == [False, 36], "한 번만 삼"
-    assert o["poor"] == [False, 3, False], "모자라면 아무 일도 없음"
-    assert o["hold"] == "seat" and o.get("unhold") is None
-    assert o["foodDays"] == [0, 3, 3, 0] and o["tofu"] == [True, 0, ["oil", "tteok"]]
-    assert o["valid"] == [True] * 4 and o["bad"] == [False] * 9
+@unittest.skipUnless(shutil.which("node"), "node 없음")
+class Buy(unittest.TestCase):
+    def test_buy_rules(self):
+        o = node(BUY, JS / "teotbat-buy.js")
+        assert o["big"] == ["bench", "lamp", "seat"] and o["food"] == ["tofu", "oil", "tteok"]
+        assert not o["early"] and not o["lampEarly"], "아직 안 걸린 것은 살 수 없음"
+        assert o["ok"] == [True, 36, 8] and o["twice"] == [False, 36], "한 번만 삼"
+        assert o["poor"] == [False, 3, False], "모자라면 아무 일도 없음"
+        assert o["hold"] == "seat" and o.get("unhold") is None
+        assert o["foodDays"] == [0, 3, 3, 0] and o["tofu"] == [True, 0, ["oil", "tteok"]]
+        assert o["valid"] == [True] * 4 and o["bad"] == [False] * 9
 
 
-def test_no_price_or_numbers_outside_shop():
-    for t in node(BUY, JS / "teotbat-buy.js")["lines"]:
-        assert not re.search(r"\d|동전|비싸|싸게|못 사", t), t
+    def test_no_price_or_numbers_outside_shop(self):
+        for t in node(BUY, JS / "teotbat-buy.js")["lines"]:
+            assert not re.search(r"\d|동전|비싸|싸게|못 사", t), t
 
 
-def test_game_save_keeps_buy_and_mends():
-    o = node(GAME, JS / "teotbat-buy.js", JS / "teotbat.js")
-    assert o["buy"] and o["bad"] == [False] * 3 and o["ser"] == {"bench": 8, "hold": "lamp"}
-    assert o["crop"][0] == 12 and o["cropFix"] == [1, "", 17, True], "모르는 작물 한 칸 때문에 하루를 잃으면 안 됨"
-    assert o["ng"][0] == 12 and o["ngFix"] == [1, 1, 1] and o["ng2"][0] == 12
-    assert o["rawBad"] == [False, False]
+    def test_game_save_keeps_buy_and_mends(self):
+        o = node(GAME, JS / "teotbat-buy.js", JS / "teotbat.js")
+        assert o["buy"] and o["bad"] == [False] * 3 and o["ser"] == {"bench": 8, "hold": "lamp"}
+        assert o["crop"][0] == 12 and o["cropFix"] == [1, "", 17, True], "모르는 작물 한 칸 때문에 하루를 잃으면 안 됨"
+        assert o["ng"][0] == 12 and o["ngFix"] == [1, 1, 1] and o["ng2"][0] == 12
+        assert o["rawBad"] == [False, False]
 
 
-def test_server_keeps_buy():
-    o = node(SERVER, (ROOT / "playground/functions/api/profile.js").as_uri(), module=True)
-    assert o == {"clean": True, "merge": [True, True], "bad": [True] * 3}
+    def test_server_keeps_buy(self):
+        o = node(SERVER, (ROOT / "playground/functions/api/profile.js").as_uri(), module=True)
+        assert o == {"clean": True, "merge": [True, True], "bad": [True] * 3}
 
 
-def test_blocked_storage_is_told_once():
-    assert "if(!noSv)noSv=1" in SRC and "noSv===1&&S.scene!=='title'){noSv=2" in SRC
-    assert "이 기기에 저장이 안 되고 있어요" in SRC and "다시 시도" in SRC
+    def test_blocked_storage_is_told_once(self):
+        assert "if(!noSv)noSv=1" in SRC and "noSv===1&&S.scene!=='title'){noSv=2" in SRC
+        assert "이 기기에 저장이 안 되고 있어요" in SRC and "다시 시도" in SRC
+
+
+if __name__ == "__main__":
+    unittest.main()
