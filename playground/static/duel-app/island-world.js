@@ -604,6 +604,11 @@ window.ISLE_WORLD = (() => {
     const raw = (x, z) => {
       const wx = x + nz.n2(x * 0.05, z * 0.05) * 2.6, wz = z + nz.n2(x * 0.05 + 9, z * 0.05 - 4) * 2.6;
       let a = 1 - smooth(4.5, 7.5, Math.hypot(wx - v.x, wz - v.z));
+      if (world.range) {   // 사격장: 사대 둘레는 다져진 흙, 쏘는 길 가운데는 밟혀 듬성듬성
+        const q = ISLE_SIM.rgDS(world.range, wx, wz), sd = Math.max(Math.abs(q[1]) - 8.5, -9 - q[0], q[0] - 4.2);
+        a = Math.max(a, 1 - smooth(-0.5, 2.2, sd));
+        if (q[0] > 2 && q[0] < 112) a = Math.max(a, (0.46 + 0.42 * nz.n2(x * 0.11, z * 0.11)) * (1 - smooth(5, 13, Math.abs(q[1]))) * (1 - smooth(90, 112, q[0])));
+      }
       const rdd = ISLE_SIM.roadDist(world, wx, wz);   // 차 다니는 흙길(폭 4.2m): 가운데 진하고 가장자리 풀과 섞임
       if (rdd < 4.2) a = Math.max(a, 1 - smooth(1.7, 3.6, rdd));
       if (Math.hypot(wx - v.x, wz - v.z) > 40) return a;
@@ -2564,6 +2569,7 @@ ${SEA_GLSL}
     const D = { inst: {}, crate: [], barrel: [], rock: [], bush: [], signs: [], blobs: [], solid: [] };
     const taken = [];
     const clear = (x, z, r) => {
+      if (world.range && S.inRange(world, x, z, r + 1.5)) return false;   // 사격장 쏘는 길은 비워 둠
       for (const c of world.colliders) if (Math.hypot(x - c.x, z - c.z) < c.br + r) return false;
       for (const t of taken) if (Math.hypot(x - t[0], z - t[1]) < t[2] + r) return false;
       return true;

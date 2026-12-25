@@ -515,8 +515,9 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261226_look25"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261226_look25"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261226_look26"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261226_look26"));
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261226_look26"));   // 사격장 그림(판을 열 때만 받음)
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1192,7 +1193,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
       if (!LEAN) warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(false, true); } } });
       // 12/19 9차: 차 모델(jeep/moto)은 시작 버튼을 막지 않고, 차가 있는 모드(섬·소금장터)일 때만 뒤에서 받음
-      warmJobs.push(() => { if (!S.isDuelMode(soloMode) && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load({ mobile: LIGHT }).then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) menuDraw = 24, window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
+      warmJobs.push(() => { if (!S.isDuelMode(soloMode) && soloMode !== "range" && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load({ mobile: LIGHT }).then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) menuDraw = 24, window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
     }
     return true;
   }
@@ -1456,7 +1457,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (loadFail) { location.reload(); return; }
     if (!assetsReady || startingMatch || inMatch) return;
     const netOn = !!(window.ISLE_NET && window.ISLE_NET.active);
-    const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode);
+    const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode) && soloMode !== "range";
     const D = netOn ? null : dare(), needNew = netOn ? !st || !vis : (!st || !!st._daily || !fits() || (!!D && st.seed !== D.seed));   // 오늘의 섬 판은 보통 판으로 다시 쓰지 않음
     const waitVeh = needVeh && window.ISLE_VEH && !window.ISLE_VEH.ready;
     calm = false;
@@ -1584,7 +1585,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     } finally { if (no === softNo) soft = false; }
   }
   // 지금 만들어 둔(또는 만드는 중인) 판이 고른 방식·맵·규칙·날씨·무기와 맞는지
-  const fits = () => !!st && (!!vis || soft) && !st._daily && !st._net && st.mode === soloMode && (S.isDuelMode(soloMode) ? st._dmap === soloDuelMap : (st.rule || "") === soloRule && (st.map || "") === soloMap) && !(st.teamMode && st._lo !== loadCode()) && (soloVar === "rnd" || (vis ? vis.variant === soloVar : st._var === soloVar));
+  const fits = () => !!st && (!!vis || soft) && !st._daily && !st._net && st.mode === soloMode && (soloMode === "range" ? true : S.isDuelMode(soloMode) ? st._dmap === soloDuelMap : (st.rule || "") === soloRule && (st.map || "") === soloMap) && !(st.teamMode && st._lo !== loadCode()) && (soloVar === "rnd" || (vis ? vis.variant === soloVar : st._var === soloVar));
   // 12/25 첫 화면을 보는 동안 판을 조금씩 미리 만듦(약한 기기): 예전엔 '시작'을 누른 뒤에야 만들기 시작해 보급형 폰에서 수십 초를 기다렸음. 첫 화면은 정지 그림이라 그리는 일은 없음
   //  재질 번역은 폰만 미리(번역이 따로 돌아 첫 화면이 안 굳음). 옛 노트북은 '시작'을 누른 뒤에
   let earlyT = 0;
@@ -1598,7 +1599,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       calm = true;
       try {
         await ensureMapScripts(soloMode, soloMap, soloDuelMap); if (busy()) return;
-        if (!S.isDuelMode(soloMode)) { await ensureVehicles(true); if (busy()) return; }
+        if (!S.isDuelMode(soloMode) && soloMode !== "range") { await ensureVehicles(true); if (busy()) return; }
         if (fits()) return;
         const no = softNo + 1;
         if (!await newMatchSoft(firstSeed())) return;
@@ -1637,7 +1638,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     menuDraw = 24; st.paused = true; inMatch = false;   // 12/25 새 판은 enterMatch 가 들어갈 때까지 '판 중'이 아님. 전엔 앞 판의 '판 중'이 남아 있으면(같이 하기에서 창을 가린 사이 판이 끝난 사람, 단추를 두 번 누른 사람) startPlay 가 그냥 돌아가 새 판이 멈춘 채 남았음
     st._net = !!net; st._var = net || dz ? "" : soloVar; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
     if (dz) st._daily = dz;
-    else if (!net && !st.duel && coachEasy()) st.easy = 1;
+    else if (!net && !st.duel && !st.range && coachEasy()) st.easy = 1;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG;
@@ -1668,10 +1669,11 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     }
     yield "섬 만드는 중…";
     const dmObj = st.duel ? S.duelMapOf(st) : null;
-    const wOpt = { mobile: LIGHT, lean: LEAN && MOBILE, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.oldGpu || Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: dz ? pickVar(dz.v) : net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null }, W3 = window.ISLE_WORLD;
+    const wOpt = { mobile: LIGHT, lean: LEAN && MOBILE, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.oldGpu || Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: dz ? pickVar(dz.v) : st.range ? "day" : net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null }, W3 = window.ISLE_WORLD;
     vis = W3.buildSteps ? yield* W3.buildSteps(st.world, wOpt) : W3.build(st.world, wOpt);   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     if (sun) sun.userData.shLock = sun.userData.ppLock = undefined;
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
+    if (st.range && window.ISLE_RANGE) { yield "사격장 짓는 중…"; vis.range = window.ISLE_RANGE.build(st, { mobile: LIGHT, tex: wOpt.tex, qual: wOpt.qual, renderer, world3d: W3 }); vis.root.add(vis.range.root); }
     scene.add(vis.root);
     scene.fog = vis.fog; vis.fogBase = vis.fog.density;   // 12/25: 예전엔 첫 화면을 그릴 때만 적어 두어, 3D 첫 화면이 없는 약한 기기와 '다시 하기' 판은 화질 단계별 안개(먼 물체 가림)가 안 걸렸음
     sun.position.copy(vis.sunDir).multiplyScalar(120);
@@ -1681,7 +1683,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (AA_PHONE) leafAA(vis.root);
     if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });
     yield "사람과 물건 놓는 중…";
-    for (const f of st.fighters) { addFighterVis(f); yield; }
+    for (const f of st.fighters) { if (f.dummy) continue; addFighterVis(f); yield; }   // 허수아비는 island-range.js 가 그림
     if (LEAN && MOBILE) for (const fv of fighterVis) if (fv && fv.rig && fv.f !== player) botProxy(fv.rig);   // 12/25: 보급형 폰은 판 시작 몇 초 뒤 자동 화질이 가장 낮은 단계로 내려가며 먼 병사용 가벼운 몸을 그때 처음 만들었음 → 시작 전에 만들어 재질까지 미리 번역해 둠
     yield "사람과 물건 놓는 중…";
     if (LEAN && !NADE) yield* nadeSteps();
@@ -1691,10 +1693,10 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       const dx = p.x - player.x, dz = p.z - player.z;
       if (dx * dx + dz * dz <= pR0 * pR0) { addPickupVis(p); yield; }
     }
-    if (st.duel && window.ISLE_VEH) window.ISLE_VEH.clear(scene);   // 12/24 시험: 섬 다음 결투장 하늘에 섬의 지프가 떠 있던 것
-    if (!st.duel && window.ISLE_VEH && window.ISLE_VEH.ready) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(결투장 제외, 준비됐을 때만)
+    if ((st.duel || st.range) && window.ISLE_VEH) window.ISLE_VEH.clear(scene);   // 12/24 시험: 섬 다음 결투장 하늘에 섬의 지프가 떠 있던 것
+    if (!st.duel && !st.range && window.ISLE_VEH && window.ISLE_VEH.ready) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(결투장 제외, 준비됐을 때만)
     if (driveRig) { scene.remove(driveRig.group); disposeFighterMats(driveRig.group); driveRig = null; }
-    st.events.length = 0;
+    st.events.length = 0; rangeUi(!!st.range);
     feedEl.innerHTML = "";
     yield "지도 그리는 중…";
     buildMinimapBase();
@@ -1706,7 +1708,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       const dm = S.duelMapOf(st);
       showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + `${dm.name} · 먼저 4라운드 승리 · 30초 후 밀물 축소`, MOBILE ? 2.5 : 4);
     } else {
-      if (dz) showBanner("에잇섬 · 오늘의 섬", (dz.scored ? `오늘 ${dz.n}번째 도전 · ` : "연습 판(순위에 안 올라가요) · ") + "모두 같은 섬 · 여덟 명 중 마지막 한 사람", 30, "start");
+      if (st.range) showBanner("사격장", "탁자에서 총을 바꿔 들고 쏴 보세요 · 징을 쏘면 45초 도전", 5);
+      else if (dz) showBanner("에잇섬 · 오늘의 섬", (dz.scored ? `오늘 ${dz.n}번째 도전 · ` : "연습 판(순위에 안 올라가요) · ") + "모두 같은 섬 · 여덟 명 중 마지막 한 사람", 30, "start");
       else showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     }
     duelTickN = 0; duelGoT = 0;
@@ -1723,6 +1726,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     dev: () => ({ mobile: MOBILE, light: LIGHT, lean: LEAN, soft: SOFT_GPU, crashed: BOOT.crashed, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
     newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    rangeOpen: () => rangeOpen(),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
   function disposeTree(o) {
@@ -4912,7 +4916,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // 12/16 비평 r4 '2층 계단 위 빛기둥 둘(흰·파랑)이 겹침': 1m 안에 빛기둥이 이미 있으면(총 옆 탄약 등) 하나만 — 먼저 놓인 것이 주워지면 되살림
     if (u.beam) { u.beamY = u.beam.scale.y; pickupVis.forEach((o, id) => { const v = o.userData; if (!u.beamOff && v.beam && !v.beamOff && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1.0 && Math.abs(o.position.y - p.y) < 0.6) { u.beamOff = id; u.beam.scale.y = 0.0001; } }); }
     // 12/21: 물건 모양은 종류별 본을 복사(본을 만들 때 재질마다 이미 합침) — 물건마다 합치기·기하 만들기 없음
-    u.ico = ICO_KEYS.indexOf(p.kind === "weapon" ? p.w : p.kind);   // 12/22: 종류 그림 딱지 칸(없으면 -1 = 안 띄움)
+    u.ico = p.bench ? -1 : ICO_KEYS.indexOf(p.kind === "weapon" ? p.w : p.kind);   // 12/22: 종류 그림 딱지 칸(없으면 -1 = 안 띄움)
     scene.add(m);
     pickupVis.set(p.id, m);
   }
@@ -5088,7 +5092,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     it.add(T.clone(true)); u._tpl = true;
     const ft = T.userData.foot; if (u.ped) u.ped.scale.set(ft[0], 1, ft[1]);
     // 놓인 방향(물건마다 다르게, 같은 물건은 늘 같게) + 땅 기울기(방·건물 바닥은 평평)
-    const yawQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (p.id * 2.39996) % 6.2832);
+    const yawQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.bench ? p.yaw + (p.w === "pistol" || p.w === "revolver" ? 0.5 : 1.05) : (p.id * 2.39996) % 6.2832);
     let q = yawQ;
     try {
       const w = st && st.world, h0 = w && S.heightAt(w, p.x, p.z);
@@ -5100,6 +5104,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     } catch (e) {}
     it.quaternion.copy(q); it.position.y = 0;
     if (u.ped) u.ped.quaternion.copy(q);
+    if (p.bench) { u.bench = 1; it.scale.setScalar(0.8); u.beam.material.opacity = 0; u.beam.visible = false; if (u.ring) u.ring.visible = false; u.ped.visible = false; }   // 사격장 탁자 위 총: 빛기둥·딱지 없이 그대로
     if (u.ring) u.ring.quaternion.copy(q);
   }
   function removePickupVis(p) { const m = pickupVis.get(p.id); if (m) { scene.remove(m); pickupVis.delete(p.id); let back = false; pickupVis.forEach(o => { const v = o.userData; if (!back && v.beamOff === p.id) { v.beamOff = 0; v.beam.scale.y = v.beamY; back = true; } }); } }
@@ -7315,6 +7320,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (code === "KeyE") { usePress = true; eDownAt = performance.now(); }
       if (code === "Space") jumpPress = true;
       if (code === "KeyR") reloadReq = true;
+      if (code === "KeyT" && inMatch) rangeGo();
       if (code === "Digit1") { slotReq = 0; fragHeld = false; }
       if (code === "Digit2") { slotReq = 1; fragHeld = false; }
       if (code === "KeyV") { driveTP = !driveTP; drvYawPrev = null; }
@@ -7759,10 +7765,86 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     duelTickN = 0; duelGoT = 0;
   }
+  // ───────── 사격장 화면(12/26) ─────────
+  let rgBack = null, rgHitNo = 0; const RGH = { t: "", d: 0, w: "" };
+  const rgBest = () => { try { return JSON.parse(localStorage.getItem("isleRange") || "null") || { s: 0 }; } catch (e) { return { s: 0 }; } };
+  function rangeOpen() {   // 첫 화면 '사격장' 단추. 고르던 방식은 그대로 기억하고, 나가면 되돌림
+    if (startingMatch || inMatch || !assetsReady) return;
+    if (rgBack == null) rgBack = soloMode; soloMode = "range"; startPlay();
+  }
+  function rangeLeave() {
+    if (!st || !st.range) return;
+    window.__isleCore.toStart(); st = null; soloMode = rgBack || "ffa"; rgBack = null; rangeUi(false); pauseBox("");
+  }
+  function rangeUi(on) {
+    document.body.classList.toggle("rangem", on); document.body.classList.remove("rgrun", "rgdone");
+    let el = $("rg"); if (!on) { if (el) el.classList.add("hidden"); if ($("rg-top")) $("rg-top").classList.add("hidden"); if ($("rg-done")) $("rg-done").classList.add("hidden"); return; }
+    if (!el) {
+      el = document.createElement("div"); el.id = "rg";
+      el.innerHTML = '<div class="h"><b>사격장</b><button type="button" data-rg="out">나가기</button></div><div class="last"><span>쏴 보세요</span><b></b></div><table><tr><th></th><th>머리</th><th>몸통</th><th>다리</th></tr><tr><td></td><td></td><td></td><td></td></tr></table><div class="sum"></div><button type="button" data-rg="go"></button>';
+      $("topright").appendChild(el);
+      const top = document.createElement("div"); top.id = "rg-top"; top.className = "hidden"; top.innerHTML = "<b></b><span></span><i></i>"; $("hud").appendChild(top);
+      const dn = document.createElement("div"); dn.id = "rg-done"; dn.className = "hidden"; $("hud").appendChild(dn);
+      el.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if (b.dataset.rg === "out") rangeLeave(); else rangeGo(); });
+    }
+    el.classList.remove("hidden"); RGH.t = ""; lastHud.rgT = lastHud.rgS = null;
+    el.querySelector(".last span").textContent = "쏴 보세요"; el.querySelector(".last b").textContent = "";
+  }
+  function rangeGo() { if (st && st.range) { $("rg-done").classList.add("hidden"); S.rangeRun(st); } }
+  function rangeHud() {
+    const el = $("rg"); if (!el) return; const rg = st.range, f = player, s = f.slots[f.cur], run = rg.run;
+    const key = `${RGH.t}|${RGH.d}|${s && s.w}`;
+    if (lastHud.rgT !== key) {
+      lastHud.rgT = key; const L = el.querySelectorAll("td"), d = RGH.d || 20;
+      if (s) { L[0].textContent = `${d}m`; const pel = S.WEAPONS[s.w].pellets, n = ["head", "body", "leg"].map(p => S.shotsToDrop(s.w, d, p)), far = n.map(v => v >= 999 || pel && v > 12), all = far.every(v => v);   // 산탄총이 너무 멀 때: 세 칸 모두면 가운데 한 번만 "멀어요"
+        n.forEach((v, i) => { L[i + 1].textContent = all ? (i === 1 ? "멀어요" : "") : far[i] ? "–" : `${v}발`; }); }
+    }
+    const fired = f.shotsFired || 0, sum = `${fired}|${rg.hits}|${rg.downs}|${!!run}`;
+    if (lastHud.rgS !== sum) {
+      lastHud.rgS = sum; const b = rgBest();
+      el.querySelector(".sum").textContent = fired ? `${fired}발 중 ${Math.min(fired, rg.hits)}발 맞힘 · ${Math.round(100 * Math.min(1, rg.hits / fired))}%` : b.s ? `최고 기록 ${b.s.toLocaleString()}점` : "탁자의 총을 바꿔 들 수 있어요";
+      el.querySelector('[data-rg="go"]').innerHTML = run ? "그만두기" : `${MOBILE ? "" : `<kbd>${keyName(keyBind.KeyT || "KeyT")}</kbd> `}45초 도전`;
+    }
+    const top = $("rg-top"); top.classList.toggle("hidden", !run); document.body.classList.toggle("rgrun", !!run);
+    if (run) {
+      const a = run.stage === "ready" ? `${Math.max(1, Math.ceil(run.t))}` : fmt(run.t), b = run.stage === "ready" ? MOBILE ? "준비" : "총을 들고 기다리세요" : `${run.score.toLocaleString()}점`, c = `${run.n} / ${run.of}`;
+      if (lastHud.rgA !== a + b + c) { lastHud.rgA = a + b + c; const q = top.children; q[0].textContent = a; q[1].textContent = b; q[2].textContent = c; top.classList.toggle("ready", run.stage === "ready"); }
+    }
+  }
+  function rangeEvent(e, A) {
+    const snd = (k, x, y, z, vol, rate) => { if (!A || !A.rangeSnd) return; const d = Math.hypot(x - camera.position.x, z - camera.position.z); setTimeout(() => A.rangeSnd(k, vol * 9 / (9 + d * 0.45), rate, Math.sin(Math.atan2(-(x - camera.position.x), -(z - camera.position.z)) - yaw) * -0.6), Math.min(450, d / 0.34)); };   // 먼 소리는 늦게(소리 빠르기 340m/s)
+    const last = (t, d, dmg) => { const el = $("rg"); if (!el) return; RGH.t = t + ++rgHitNo; RGH.d = Math.max(1, Math.round(d)); const L = el.querySelector(".last"); L.children[0].textContent = `${t} · ${RGH.d}m`; L.children[1].textContent = dmg ? `${dmg}` : ""; };
+    if (e.type === "hit" && e.att === ME && e.tgt !== ME) { const q = st.fighters[e.tgt]; last(e.head ? "머리 명중" : e.leg ? "다리" : "몸통", Math.hypot(q.x - player.x, q.z - player.z), e.dmg); snd("thud", e.x, e.y, e.z, 0.5, e.head ? 1.15 : 1); }
+    else if (e.type === "kill") { const q = st.fighters[e.tgt]; snd("flop", q.x, q.y, q.z, 0.5, 1); }
+    else if (e.type === "rgUp") { const q = st.fighters[e.id]; snd("flop", q.x, q.y, q.z, 0.28, 1.5); }
+    else if (e.type === "rgHit") {
+      const t = st.world.range.things[e.id];
+      if (e.k === "jar") e.d != null && last("장독", e.d, 0), snd("jar", e.x, e.y, e.z, 0.8, 0.9 + (t && t.h < 0.45 ? 0.25 : 0));
+      else if (e.k === "plate") { snd("plate", e.x, e.y, e.z, 0.7, 0.75 + (0.24 - t.r) * 3.4); last(`쇠판 ${Math.round(t.r * 200)}cm`, e.d, 0); }
+      else if (e.k === "buoy") { snd("buoy", e.x, e.y, e.z, 1, 1); last("부표", e.d, 0); }
+      else if (e.k === "gong") snd("gong", e.x, e.y, e.z, 0.9, 1);
+      else if (e.k === "board") last("탄착판", e.d, 0);
+      if (e.k !== "board" && e.w !== "frag") hitMarker("");
+    }
+    else if (e.type === "rgPoint") centerMsg(`+${e.pt}${e.head ? "<small>머리</small>" : ""}`, 0.9, "rg");
+    else if (e.type === "rgEdge") centerMsg("여기까지가 사격장이에요", 1.6);
+    else if (e.type === "rgRun") {
+      if (e.stage === "ready") { $("rg-done").classList.add("hidden"); document.body.classList.remove("rgdone"); clearCenter(); A && A.hit && A.hit(false, 0); }
+      else if (e.stage === "go") { A && A.hit && A.hit(false, 2); }
+      else if (e.stage === "done") {
+        const b = rgBest(), nw = e.score > b.s, T = S.TIERS[e.score >= 4300 ? 3 : e.score >= 3300 ? 2 : e.score >= 2200 ? 1 : 0];
+        if (nw) try { localStorage.setItem("isleRange", JSON.stringify({ s: e.score, n: e.n, h: e.heads, a: Math.round(e.acc * 100) })); } catch (er) {}
+        const el = $("rg-done"); clearCenter();
+        el.innerHTML = `<div class="t"><em style="color:${T.color}">${T.name}급</em>${nw && b.s ? "<u>새 기록</u>" : ""}</div><div class="s">${e.score.toLocaleString()}<small>점</small></div><div class="d"><span>쓰러뜨림 <b>${e.n} / ${e.of}</b></span><span>머리 <b>${e.heads}</b></span><span>명중 <b>${Math.round(e.acc * 100)}%</b></span></div><div class="f">${nw && b.s ? `지난 최고 ${b.s.toLocaleString()}점` : nw ? "첫 기록이에요" : `최고 기록 ${b.s.toLocaleString()}점`}</div>`;
+        el.classList.remove("hidden"); document.body.classList.add("rgdone"); clearTimeout(rangeEvent.t); rangeEvent.t = setTimeout(() => { el.classList.add("hidden"); document.body.classList.remove("rgdone"); }, 9000); lastHud.rgS = null; A && A.roundWin && A.roundWin();
+      }
+    }
+  }
   function processEvents() {
     const A = AUD();
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
     for (const e of st.events.splice(0)) { try {   // 먼저 비우고 하나씩: 하나가 고장 나도 다음 장에 되풀이되지 않고 나머지는 처리됨
+      if (st.range) { rangeEvent(e, A); if (vis && vis.range) vis.range.event(e, st, { puff, spark, mobile: MOBILE }); }
       switch (e.type) {
         case "duelPrep":
           duelResetRoundVis();
@@ -7890,7 +7972,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
           if (e.att !== ME && e.tgt !== ME && xpLastHit[e.tgt] != null && st.time - xpLastHit[e.tgt] <= 15 && !(st.teamMode && st.fighters[e.tgt] && st.fighters[e.tgt].team === player.team)) xpAssists++;
           const fv = fighterVis[e.tgt];
           if (fv && fv.rig) { fv.deadT = 0; fv.fallV = 0; const ok = fv.rig.playDeath(), jp = fv.rig.actions && fv.rig.actions._jp; if (jp) { jp.fadeOut(0.12); fv._jpOn = false; } fv.dieAnim = ok; const g = fv.rig.group; if (!g.visible && fv.f !== player && Math.hypot(fv.f.x - camera.position.x, fv.f.z - camera.position.z) < 80) { g.visible = g.matrixWorldAutoUpdate = true; g.position.set(fv.f.x, fv.f.y, fv.f.z); } }   // _jp: 점프 자세가 쓰러지는 동작과 섞여 공중에 선 채 남던 것(12/24 시험)
-          if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
+          if (st.range) { /* 사격장은 처치 알림 없음 */ }
+          else if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
           else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
           else if (st.duel) feed(`<b>${nameOf(e.att)}</b><span class="w">→</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
@@ -7903,7 +7986,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
             if (st.duel) {
               const foeLeft = st.fighters.filter(o => o.alive && o.team !== player.team).length;
               centerMsg(`처치! ${nameOf(e.tgt)}<small>${foeLeft > 0 ? "상대 " + foeLeft + "명 남음" : "라운드 종료!"}</small>`, 2);
-            } else centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
+            } else if (st.range) { /* 사격장: 점수·맞은 곳은 따로 보여 줌 */ }
+            else centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
           if (e.tgt === ME) {
             myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false;
@@ -7919,9 +8003,9 @@ vec3 sbForm(vec3 c, vec3 c0) {
             SFX.pickup();
             if (!(player.reloadT > 0)) { ACT.pickT = 0.5; const A2 = AUD(); A2 && A2.foley && A2.foley("reach"); }   // 12/17 왼손이 집어 듦
             const txt = p.kind === "weapon" ? `${S.WEAPONS[p.w].kind} ${S.WEAPONS[p.w].name} <span style="color:${S.TIERS[p.tier || 0].color}">${S.TIERS[p.tier || 0].name}급</span>` : p.kind === "ammo" ? `${S.AMMO_NAME[p.ammo]} +${p.n}` : p.kind === "vest" ? "방어 조끼 50" : `${S.ITEM_NAME[p.kind]} +${p.n}`;
-            feed(`+ ${txt}`, "me");
+            if (!st.range) feed(`+ ${txt}`, "me");
           }
-          removePickupVis(e.p);
+          if (!e.p.bench) removePickupVis(e.p);
           break;
         }
         case "reload": if (e.f === ME) { actStart(e); reloadAnim = 1; reloadDur = e.dur; } break;
@@ -8440,7 +8524,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function coachReady() { if (QS.get("coach") === "1") return true; return QS.get("autostart") !== "1" && coachLoad().n < 3; }
   function coachStart() {
     $("coach").classList.add("hidden"); coach = null;
-    if (!coachReady()) return;
+    if (!coachReady() || (st && st.range)) return;
     const c = coachLoad(); c.n++; coach = { c, id: "", t: 0, wait: 0, cd: 0, seen: {}, mx: null, mz: 0, dist: 0 }; coachSave();
   }
   function coachSave() { try { localStorage.setItem("isleCoach", JSON.stringify(coach.c)); } catch (e) {} }
@@ -8529,6 +8613,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if ($("duel-bar")) $("duel-bar").classList.add("hidden"); document.body.classList.remove("duelm");
       if ($("duel-count")) $("duel-count").classList.add("hidden");
     }
+    if (st.range) rangeHud();
     setText("kills", `처치 ${f.kills}`);
     const z = st.zone;
     const zi = $("zoneinfo");
@@ -8635,7 +8720,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (lastHud.kmh !== kmh) { lastHud.kmh = kmh; $("spd-n").textContent = kmh; }
       if (lastHud.vhp !== h) { lastHud.vhp = h; const e = $("spd-hp"); e.style.width = Math.max(0, h * 100).toFixed(0) + "%"; e.classList.toggle("low", h < 0.35); }
     }
-    const near = f.alive && !f.downed && !inV ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
+    let near = f.alive && !f.downed && !inV ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
+    if (near && near.bench && ((!MOBILE && f.reloadT > 0) || (st.range.run && f.pitch > -0.25))) near = null;   // 사격장: 장전 막대와 겹치지 않게, 도전 중에는 탁자를 내려다볼 때만
     const vNear = f.alive && !f.downed && !inV && !(near && Math.hypot(near.x - f.x, near.z - f.z) < 2.0) ? S.vehicleNear(st, f) : null;
     const pe = $("prompt");
     if ($("tb-revive")) $("tb-revive").classList.toggle("hidden", !(MOBILE && mateDown));
@@ -8658,11 +8744,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     else if (near && f.fallT <= 0) {
       pe.classList.remove("drv");
-      if (MOBILE && $("tb-use").textContent !== "줍기") $("tb-use").textContent = "줍기";
+      { const w = near.bench ? "들기" : "줍기"; if (MOBILE && $("tb-use").textContent !== w) $("tb-use").textContent = w; }
       const W = S.WEAPONS[near.w], T = S.TIERS[near.tier || 0];
       const cur = f.slots[S.slotOf(near.w)];   // 12/16: 주운 총은 제 칸(주무기/보조무기)의 총과 바뀜
       const swap = cur ? ` <span style="opacity:.7">(${S.WEAPONS[cur.w].kind}${wa(S.WEAPONS[cur.w].kind)} 바꾸기)</span>` : "";   // 12/22: 받침 있으면 '과'(권총과), 없으면 '와'(리볼버와)
-      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>${swap}`);
+      if (near.bench) setHTML("prompt", cur && cur.w === near.w ? `들고 있는 총 · ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>` : `${MOBILE ? "" : "<kbd>E</kbd>"}들기 · ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>`);
+      else setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>${swap}`);
       pe.classList.remove("hidden");
       if (MOBILE) $("tb-use").classList.remove("hidden");
     } else { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
@@ -8791,6 +8878,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (useProxy || rig.proxy) botProxy(rig).visible = useProxy;
   }
   function updateFighters(dt) {
+    if (vis && vis.range) vis.range.update(dt, st, camera);   // 사격장: 허수아비·장독·쇠판·징
     // r3: 가림 확인 0.2 → 0.1초(벽 뒤로 숨은 적의 이름표·점이 늦게 사라지지 않게). 12/25: 모두를 같은 장면에 몰아서 하던 것 → 사람마다 0.1초씩, 시작만 엇갈리게
     const camPos = camera.position;
     // 12/23: 덤불 잎이 병사 몸을 잘게 자르지 않게 병사 자리를 넘김(그리기만, 표시 없음). 차에 탄 사람·나는 뺌
@@ -9059,6 +9147,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     let nFar = 0; nPed = 0; nIco = 0; const pk = pickIcons();
     pickupVis.forEach(m => {
       const u = m.userData, d = m.position.distanceTo(cp);
+      if (u.bench) { m.visible = u.item.visible = d < 60; m.matrixWorldAutoUpdate = m.visible; return; }
       if (d > 13.5 && u.ico >= 0) { if (d < 26 || u.fa > 0) farIcoAdd(m, u, d); }
       if (d > 1.7 && d < 13.5 && u.ico >= 0) nearIcoAdd(m, u, d); else if (u.na) u.na = 0;   // 종류 그림 딱지: 1.7~2.6m 에서 나타남(13.5m 밖은 farIcoDraw)
       // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·그늘은 가까이서만) — 먼 빛기둥은 모아서 한 번에 그림
@@ -9822,7 +9911,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     return { fps: PF.n / PF.sum, low: 1 / ((i + 0.5) * 0.004), n: PF.n, secs: PF.sum };
   }
   function pfUrl(end) {
-    const s = pfStat(); if (!s || !st) return null;
+    const s = pfStat(); if (!s || !st || st.range) return null;   // 사격장은 경기 통계에서 뺌
     return "/api/skyfunnel?k=iperf" + pfWho(st.duel ? "d" : st.map === "town" ? "t" : "i") + "&e=" + (end === "q" ? "q" : "r") + "&fa=" + pfBk(s.fps) + "&fl=" + pfBk(s.low) + "&fm=" + pfHit(PF.mx);
   }
   const pfWho = gm => "&dv=" + (MOBILE ? "m" : "d") + "&cl=" + pfClass() + "&gm=" + gm + "&q=" + (Q.ultra ? "u" : Q.mode === "auto" ? "a" : "m") + Q.lv + (Q.cap ? "c" : "");
@@ -9936,10 +10025,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   // ───────── 경험치 정산(island-prog.js) ─────────
   let xpLastHit = {}, xpAssists = 0, xpRevives = 0, lastEnd = null;   // lastEnd: 5락실 쪽(games/eightsome/game.js)이 읽는 마지막 판 결과
-  function xpReady() { const f = player; return st.over || (!st.duel && (st.teamMode ? st.teamPlace[f.team] != null : !f.alive)); }
+  function xpReady() { const f = player; if (st.range) return false; return st.over || (!st.duel && (st.teamMode ? st.teamPlace[f.team] != null : !f.alive)); }
   function tryAward(force) {
     const PG = window.ISLE_PROG; if (!PG || !st || st._xpDone || !started) return null;
-    if (!force && !xpReady()) return null;
+    if (st.range || (!force && !xpReady())) return null;   // 사격장은 경험치·전적 없음
     const f = player, D = st.duel, TM = st.teamMode, nTeams = TM ? st.fighters.length / st.teamSize : st.fighters.length;
     const win = !!(st.over && (TM ? st.winTeam === f.team : st.winner === ME));
     const place = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;

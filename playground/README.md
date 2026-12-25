@@ -253,7 +253,8 @@
 - BK: GSC URL 검사 → 색인 생성 요청(하루 약 10개), feed.xml 사이트맵 추가 제출, 네이버 서치어드바이저·Bing 웹마스터 등록.
 - 네이버 IndexNow (2026-11-22): 서치어드바이저 수집이 11월 중순 5페이지 뒤 멈춰서 추가. 키 파일 `static/51a65e446919aab35804afef44b9a0ad.txt`(공개용, 지우거나 이름 바꾸지 말 것). Actions `indexnow` 가 main 에 게임·공략이 들어오면 배포를 기다렸다가 새·바뀐 주소(사이트맵에 있는 것만)를 네이버·빙에 보낸다. 손으로 전체 보내기: Actions → indexnow → Run workflow → '사이트맵 전체 보내기'. 사이트맵·RSS 는 11/12 서치어드바이저 제출 완료.
 
-## 네온 듀얼 (BK 제작 3D 대전, 2026-12-05)
+## 네온 듀얼 (BK 제작 3D 대전, 2026-12-05 ~ 12/26 서비스 종료)
+- **12/26 내림**(BK 카드 '내리고 에잇섬 연습장 만들기'). 게임 페이지·공략·공개방 목록·상점 아이템을 뺐고, 본체 폴더는 에잇섬이 같이 써서 남겼다. 아래는 본체 파일 설명 기록.
 - 본체는 BK 원본 그대로 `static/duel-app/`(index.html·game.js·assets.js·audio.js·three.js·PeerJS·models/Mannequin.glb·models/guns.glb). 게임 페이지 `games/duel/` 이 시작 버튼을 누르면 `/duel-app/index.html` 을 전체 화면 안 창(iframe)으로 연다. `/duel-app/*` 은 noindex(_headers), 방문 신호는 바깥 페이지가 보냄.
 - 총 모델 `static/duel-app/models/guns.glb`: Quaternius Ultimate Gun Pack(CC0, opengameart.org/content/low-poly-guns-pack)에서 8종(Bullpup_1·AssaultRifle_2·AssaultRifle2_4·SubmachineGun_2·SniperRifle_4·Shotgun_ShortStock·Pistol_5·Revolver_2)을 골라 길이 1·총구 -Z로 맞춰 묶고 weld·quantize(KHR_mesh_quantization)로 줄임. 냉동총·활·칼·주먹·수류탄은 코드 모델.
 - 12/11 손맛: 반동 3겹(총 모델 용수철 vm, 보이는 화면 툭 vp, 조준 반동 pitchKick 멈추면 빠른 복귀·연사 좌우 무늬), 화면 후처리 셰이더 renderPost(선명·대비·채도·가장자리·입자, 설정 '🎞 화면 보정' localStorage neon_duel_post_v1, WebGL2만), 소리(audio.js: 총 3벌·연사 꼬리 줄임·저음, hit 몸/머리, kill, whiz 스침, stepAt 상대 발소리, 금속 장전음). pixelfx(Free Pixel Effects Pack, CC0, opengameart.org/content/free-pixel-effects-pack)는 실사풍 3D와 화풍이 섞여 12/11 BK 카드로 듀얼에서 뺌 → 2D 게임에 쓸 후보.

@@ -7,7 +7,7 @@
 그리는 일은 scripts/promo_cards.js, 게임 폰 화면은 scripts/game_posters.js(POSTER_PHONE=1)가 한다.
 
 사용(저장소 루트, PYTHONPATH=src):
-  python -m pipeline.promo_cards raksil tower dodge duel --out OUT   # 게임 화면을 새로 찍어서
+  python -m pipeline.promo_cards raksil tower dodge starcandy --out OUT   # 게임 화면을 새로 찍어서
   python -m pipeline.promo_cards raksil tower --shots DIR --out OUT       # 이미 찍은 <slug>-phone.png 로
   python -m pipeline.promo_cards calc --name 전기난로 --watts 1000 --hours 4 --out OUT
   python -m pipeline.promo_cards new                                    # 새 게임만 세로 썸네일(media/promo/raksil/)

@@ -1336,3 +1336,51 @@ body.mob #prompt:not(.hidden):not(.drv) ~ * #wname { opacity: 0 !important; tran
 #result #r-place { white-space: nowrap; }
 @media (min-height: 501px) { html[lang="en"] #result.win:not(.f4) #r-place { font-size: 60px; } }   /* '1st place / 2 teams' 가 두 줄로 깨졌음 */
 @media (max-height: 330px) { #result .card { max-height: 98vh; } }
+
+/* ───────── 12/26 사격장 ───────── */
+body.rangem #infobar, body.rangem #zoneinfo, body.rangem #minimap, body.rangem #compass { display: none !important; }
+body.rangem #topright { width: 236px; }
+#rg { pointer-events: auto; background: var(--panel); border-left: 3px solid var(--hot); padding: 9px 12px 11px; color: #f4f1e8; font-size: 14px; line-height: 1.4; word-break: keep-all; }
+#rg .h { display: flex; align-items: center; justify-content: space-between; }
+#rg .h b { font-size: 17px; font-weight: 800; }
+#rg button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#rg [data-rg="out"] { min-height: 32px; margin-right: -4px; padding: 0 4px; font-size: 13.5px; font-weight: 700; color: rgba(244, 241, 232, .82); text-decoration: underline; text-underline-offset: 4px; }
+#rg .last { display: flex; align-items: baseline; justify-content: space-between; margin-top: 4px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, .16); font-size: 15px; font-weight: 700; }
+#rg .last b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#rg table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+#rg th { font-size: 12.5px; font-weight: 500; color: rgba(244, 241, 232, .7); text-align: right; padding: 0; }
+#rg td { font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; padding: 0; }
+#rg td:first-child { text-align: left; color: rgba(244, 241, 232, .82); }
+#rg .sum { margin-top: 6px; font-size: 13px; color: rgba(244, 241, 232, .86); }
+#rg [data-rg="go"] { width: 100%; min-height: 40px; margin-top: 8px; background: rgba(233, 238, 236, .92); color: #10181b; font-size: 15px; font-weight: 800; }
+#rg [data-rg="go"] kbd { margin-right: 4px; padding: 1px 6px; background: #10181b; color: #fff; font: 700 13px/1.4 inherit; border-radius: 3px; }
+#rg-top { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 18px; padding: 6px 30px 8px; background: linear-gradient(90deg, rgba(8, 14, 17, 0), rgba(8, 14, 17, .66) 16%, rgba(8, 14, 17, .66) 84%, rgba(8, 14, 17, 0)); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#rg-top b { order: 2; font-size: 32px; font-weight: 800; line-height: 1; }
+#rg-top span { order: 1; min-width: 92px; text-align: right; font-size: 17px; font-weight: 700; }
+#rg-top i { order: 3; min-width: 92px; font-style: normal; font-size: 17px; font-weight: 700; color: rgba(255, 255, 255, .85); }
+#rg-top.ready i { visibility: hidden; }
+#rg-done { position: absolute; top: 15%; left: 50%; transform: translateX(-50%); min-width: 320px; padding: 14px 24px 16px; background: rgba(9, 17, 20, .82); border-top: 3px solid var(--hot); color: #fff; text-align: center; white-space: nowrap; }
+#rg-done .t { display: flex; justify-content: center; gap: 12px; font-size: 16px; font-weight: 800; }
+#rg-done .t em { font-style: normal; } #rg-done .t u { text-decoration: none; color: #ffd36b; }
+#rg-done .s { font-size: 46px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; } #rg-done .s small { margin-left: 4px; font-size: 18px; }
+#rg-done .d { display: flex; justify-content: center; gap: 18px; font-size: 14px; color: rgba(255, 255, 255, .8); } #rg-done .d b { color: #fff; font-size: 16px; }
+#rg-done .f { margin-top: 6px; font-size: 13.5px; color: rgba(255, 255, 255, .75); }
+body.rangem #status { display: none !important; }
+body.rgrun #banner, body.rgrun #center-msg:not(.rg) { display: none !important; }
+body.mob.rangem #topright { display: block; width: 146px; }
+/* 휴대폰: 단추 둘은 왼쪽 위 빈자리로(오른쪽 위는 줍기·무기 단추와 겹침) */
+body.mob #rg { padding: 4px 8px 5px; font-size: 12.5px; }
+body.mob #rg .h b { display: none; }
+body.mob #rg [data-rg="go"], body.mob #rg [data-rg="out"] { position: fixed; top: calc(8px + env(safe-area-inset-top)); height: 44px; min-height: 44px; width: auto; margin: 0; padding: 0 14px; font-size: 14px; font-weight: 800; text-decoration: none; }
+body.mob #rg [data-rg="go"] { left: calc(62px + env(safe-area-inset-left)); width: 104px; padding: 0; }
+body.mob #rg [data-rg="out"] { left: calc(172px + env(safe-area-inset-left)); background: rgba(8, 14, 17, .55); color: #fff; }
+body.mob #rg .last { margin-top: 0; padding: 0 0 2px; border-top: 0; font-size: 13px; } body.mob #rg .last b { font-size: 16px; }
+body.mob #rg th { font-size: 11.5px; } body.mob #rg td { font-size: 13px; } body.mob #rg .sum { display: none; }
+body.mob #rg-top { top: 4px; padding: 2px 20px 4px; gap: 12px; } body.mob #rg-top b { font-size: 24px; } body.mob #rg-top span, body.mob #rg-top i { min-width: 70px; font-size: 14px; }
+body.mob #rg-top { padding: 2px 14px 4px; gap: 8px; } body.mob #rg-top span, body.mob #rg-top i { min-width: 54px; }
+body.mob.rgdone :is(#tb-frag, #tb-smoke, #tb-use) { visibility: hidden; }
+#rg th { vertical-align: baseline; }
+#rg-done { pointer-events: none; }
+body.mob #rg-done { top: 58px; min-width: 0; padding: 4px 14px 6px; } body.mob #rg-done .d { gap: 10px; font-size: 12.5px; } body.mob #rg-done .d b { font-size: 14px; } body.mob #rg-done .f { margin-top: 0; font-size: 12.5px; } body.mob #rg-done .t { font-size: 14px; } body.mob #rg-done .s { font-size: 32px; }
+#net-btns button { flex: 1 1 auto; }
+body.mob #rg-done { left: 43%; }

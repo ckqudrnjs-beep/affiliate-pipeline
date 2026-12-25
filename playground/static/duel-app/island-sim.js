@@ -79,8 +79,8 @@ window.ISLE_SIM = (() => {
   const BOT_NAMES = ["해무", "북서풍", "먹구름", "샛별", "마파람", "된바람", "검은여", "갯바위", "밤물결", "흰매", "파수꾼", "새벽안개", "솔개", "까치놀"];   // 12/24 BK '소라게 이런 것 이름 바꿀 수 있나': 먹거리·바다 생물 → 바람·물때·새 부름말
 
   // 팀전(BK 12/13 '팀전도 가능하지?' → 방장이 고름): 혼자(각자) / 듀오(2명 4팀) / 4대4(4명 2팀) / 결투 1대1·2대2
-  const MODES = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2 };
-  const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", duel1: "결투 1대1", duel2: "결투 2대2" };
+  const MODES = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2, range: 1 };
+  const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", duel1: "결투 1대1", duel2: "결투 2대2", range: "사격장" };
   const isDuelMode = m => m === "duel1" || m === "duel2";
   // 12/19 결투장 모드: 라운드제(먼저 4승), 맵 3종(느티나무 마당·학교 옥상·목욕탕)
   const DUEL = {
@@ -181,7 +181,7 @@ window.ISLE_SIM = (() => {
   const RES = 2.0;               // 격자 간격(넓어진 만큼 2m: 꼭짓점 수 ≈ 예전 1.6배)
   const N = Math.round(MAP / RES) + 1;
 
-  function buildWorld(seed) {
+  function buildWorld(seed, rgOn) {
     const R = rng(seed);
     const nz = makeNoise(seed);
     const H = new Float32Array(N * N);
@@ -230,9 +230,12 @@ window.ISLE_SIM = (() => {
       const rr = lm.r * (lm.id === "quarry" ? 1.45 : 1.9);
       eachCell(world, lm.x, lm.z, rr, (k0, x, z) => { const k = smooth(rr, lm.r, Math.hypot(x - lm.x, z - lm.z)); H[k0] = lerp(H[k0], target, k); });
     }
+    if (rgOn) world.range = rangeSite(rot);
     buildRoads(world, R, nz);
+    if (rgOn) rangeGround(world, nz);
     buildLandmarks(world, R);
     scatterProps(world, R, nz);
+    if (rgOn) rangeBuild(world);
     buildGrid(world);
     return world;
   }
@@ -249,6 +252,7 @@ window.ISLE_SIM = (() => {
   function buildRoads(world, R, nz) {
     const H = world.H, LM = id => world.landmarks.find(l => l.id === id);
     for (const [a, b] of ROAD_LINKS) {
+      if (world.range && a === "village" && b === "farm") continue;   // 사격장 터를 가로지르는 길 하나는 뺌
       const A = LM(a), B = LM(b);
       const len = Math.hypot(B.x - A.x, B.z - A.z), n = Math.max(4, Math.round(len / 3));
       const nx = -(B.z - A.z) / len, nzz = (B.x - A.x) / len, ph = R() * 50;
@@ -557,6 +561,7 @@ window.ISLE_SIM = (() => {
   }
 
   function nearLandmark(world, x, z, pad) {
+    if (world.range && inRange(world, x, z, pad + 1)) return true;
     for (const lm of world.landmarks) {
       const r = lm.id === "pier" ? 20 : lm.r + pad;
       if (Math.hypot(x - lm.x, z - lm.z) < r) return lm;
@@ -1732,6 +1737,7 @@ window.ISLE_SIM = (() => {
     seed = (seed >>> 0) || 1;
     const mode = MODES[opts.mode] ? opts.mode : "ffa";
     if (isDuelMode(mode)) return createDuelMatch(seed, mode, opts);
+    if (mode === "range") return createRangeMatch(opts);
     const town = opts.map === "town", world = town ? buildTown(seed) : buildWorld(seed);
     const R = rng(seed * 31 + 7);
     const rule = RULES[opts.rule] && opts.rule ? opts.rule : "";
@@ -2051,6 +2057,172 @@ window.ISLE_SIM = (() => {
     duelSetupRound(st);
     return st;
   }
+  // ───────── 사격장(12/26 BK '사격장 퀄리티를 현재 에잇섬 수준을 고려해서') ─────────
+  // 새 그림판을 따로 만들지 않고 진짜 섬 위에 지음(같은 땅·풀·바다·총·맞는 판정). 섬 가운데 쪽 사대에서 바다 쪽으로 쏨.
+  // 자리 좌표: d = 사대에서 앞으로 몇 m, s = 오른쪽으로 몇 m. 허수아비 7개 = fighters 1~7(진짜 사람과 같은 맞는 판정·피해).
+  const RANGE = {
+    SEED: 5, ANG: 1.72, D0: 66, HW: 15, LEN: 118, BACK: 12,
+    DUMMY: [   // d 거리, s 옆, mv = 줄을 타고 옆으로 오감(폭 m, 빠르기 m/s)
+      { d: 12, s: -4.5 }, { d: 20, s: 3.4 }, { d: 32, s: -1.5, mv: 4.5, sp: 2.2 }, { d: 45, s: 5.5 },
+      { d: 62, s: -4, mv: 6, sp: 3.6 }, { d: 82, s: 2.5 }, { d: 106, s: -2.5 }],
+    UP: 2.4,               // 쓰러진 허수아비가 다시 서는 데(초)
+    JAR_UP: 4,
+    // 도전: 45초 동안 정해진 차례로 서는 허수아비 20개(누구에게나 같은 차례 → 외워서 줄이는 것도 실력)
+    RUN: { T: 45, READY: 3,
+      SEQ: [[0, 0, 3.2], [1.6, 1, 3.2], [3.4, 2, 4], [5.8, 0, 2.6], [6.6, 3, 3.4], [9, 1, 2.6], [10.2, 4, 4.4], [13, 2, 3.4], [14.2, 0, 2.2], [16.4, 5, 4.4], [18, 3, 3], [20.4, 1, 2.2], [21.4, 4, 4], [24, 2, 3], [25.6, 6, 5], [28.6, 0, 2], [29.6, 3, 2.8], [32.2, 5, 4], [34, 1, 2.2], [36.4, 4, 4]] },
+  };
+  RANGE.GUNS = ["pistol", "revolver", "smg", "shotgun", "carbine", "rifle", "battle", "sniper"];
+  function rangeSite(rot) {
+    const a = rot + RANGE.ANG, ux = Math.cos(a), uz = Math.sin(a);
+    return { x: ux * RANGE.D0, z: uz * RANGE.D0, ux, uz, rx: -uz, rz: ux, yaw: Math.atan2(-ux, -uz), things: [] };
+  }
+  function rgAt(g, d, s) { return [g.x + g.ux * d + g.rx * s, g.z + g.uz * d + g.rz * s]; }
+  function rgDS(g, x, z) { const dx = x - g.x, dz = z - g.z; return [dx * g.ux + dz * g.uz, dx * g.rx + dz * g.rz]; }
+  function inRange(world, x, z, pad) { const [d, s] = rgDS(world.range, x, z); return d > -RANGE.BACK - pad && d < RANGE.LEN + 14 + pad && Math.abs(s) < RANGE.HW + pad; }
+  // 땅: 사대는 평평하고 조금 높게, 앞으로 완만히 낮아져 모래밭·얕은 바다로. 옆은 원래 언덕과 부드럽게 이어짐
+  function rangeH(d) { return d < 3 ? 6.2 : d < 96 ? lerp(6.2, 1.5, smooth(3, 96, d) * 0.55 + (d - 3) / 93 * 0.45) : lerp(1.5, -2.6, smooth(96, 136, d)); }
+  function rangeGround(world, nz) {
+    const g = world.range, H = world.H, M = rgAt(g, 55, 0);
+    eachCell(world, M[0], M[1], 110, (k, x, z) => {
+      const [d, s] = rgDS(g, x, z);
+      const e = Math.max(Math.abs(s) - RANGE.HW, -RANGE.BACK - d, d - RANGE.LEN - 18);
+      if (e > 16) return;
+      const w = smooth(16, 0, e), far = smooth(6, 24, d);
+      H[k] = lerp(H[k], rangeH(d) + (nz.n2(x * 0.07, z * 0.07) * 0.34 + nz.n2(x * 0.021, z * 0.021) * 0.5) * far, w);
+    });
+  }
+  function rangeBuild(world) {
+    const g = world.range, T = g.things, yaw = g.yaw, h = (d, s) => { const p = rgAt(g, d, s); return heightAt(world, p[0], p[1]); };
+    const put = (k, d, s, o) => { const p = rgAt(g, d, s), t = Object.assign({ k, d, s, x: p[0], z: p[1], y: h(d, s) }, o); t.id = T.length; T.push(t); return t; };
+    const bx = (d, s, hs, hd, y0, y1, tag) => { const p = rgAt(g, d, s); return addBox(world, p[0], p[1], hs, hd, yaw, y0, y1, tag); };   // hs = 옆 반폭, hd = 앞뒤 반폭
+    // 사대: 지붕 있는 나무 정자(기둥 여섯) + 총 놓는 긴 탁자 + 뒤쪽 벽
+    const G0 = h(0, 0);
+    g.G = G0;
+    put("shed", -1.2, 0, { hw: 7.4, hd: 3.2, h: 3.1 });
+    for (const s of [-7.1, 0, 7.1]) for (const d of [-4.1, 1.7]) { if (!s && d > 0) continue; const p = rgAt(g, d, s); addCyl(world, p[0], p[1], 0.13, G0 - 0.4, G0 + 3.1, "wood"); }
+    { const c = bx(-1.2, 0, 7.9, 3.7, G0 + 3.1, G0 + 3.5, "wood"); c.nm = 1; c.rf = 1; c.nb = 1; }
+    bx(-4.3, 0, 7.2, 0.07, G0 - 0.3, G0 + 1.15, "wood");
+    // 탁자(앞): 가슴 아래 높이. 총 여덟 자루가 놓임
+    put("table", 0.9, 0, { hw: 5.6, hd: 0.42, h: 0.92 });
+    { const c = bx(0.9, 0, 5.6, 0.42, G0 - 0.2, G0 + 0.92, "wood"); c.vo = 0; }
+    // 낱알 맞히기 판(탄착판): 총알이 모이는 모양을 보는 널판
+    { const d = 18, s = -10.5, y = h(d, s); put("board", d, s, { w: 3.2, h: 2.4 }); const c = bx(d, s, 1.6, 0.06, y + 0.35, y + 2.75, "wood"); c.rg = { k: "board" };
+      for (const q of [-1.5, 1.5]) { const p = rgAt(g, d + 0.1, s + q); addCyl(world, p[0], p[1], 0.07, y - 0.4, y + 2.9, "wood"); } }
+    // 징: 쏘면 도전 시작
+    { const d = 14, s = 10.2, y = h(d, s); const t = put("gong", d, s, { r: 0.42 }); const c = bx(d, s, 0.36, 0.05, y + 1.18, y + 1.92, "metal"); c.rg = { k: "gong", t: t.id }; c.nm = 1;
+      for (const q of [-0.75, 0.75]) { const p = rgAt(g, d, s + q); addCyl(world, p[0], p[1], 0.07, y - 0.4, y + 2.25, "wood"); } }
+    // 돌담 위 장독: 맞으면 깨지고 잠시 뒤 다시 놓임
+    { const d = 26, s = 10, y = h(d, s); put("wall", d, s, { hw: 3.1, hd: 0.34, h: 0.78 }); bx(d, s, 3.1, 0.34, y - 0.5, y + 0.78, "stone");
+      for (let i = 0; i < 6; i++) { const q = s - 2.5 + i, r = i % 2 ? 0.19 : 0.25, hh = i % 2 ? 0.4 : 0.54, p = rgAt(g, d, q), t = put("jar", d, q, { r, h: hh, up: 1, t: 0 }); t.y = y + 0.78; const c = addCyl(world, p[0], p[1], r, t.y, t.y + hh, "stone"); c.rg = { k: "jar", t: t.id }; c.nm = 1; } }
+    // 쇠판 다섯: 틀에 매달려 맞으면 '땅' 하고 흔들림(갈수록 작음)
+    { const d = 50, s = -9.5, y = h(d, s); put("frame", d, s, { hw: 2.9, h: 2.1 });
+      for (const q of [-2.9, 2.9]) { const p = rgAt(g, d, s + q); addCyl(world, p[0], p[1], 0.08, y - 0.5, y + 2.15, "wood"); }
+      [0.24, 0.2, 0.165, 0.13, 0.1].forEach((r, i) => { const q = s - 2.2 + i * 1.1, t = put("plate", d, q, { r, cy: 1.25 }); t.y = y; const c = bx(d, q, r, 0.012, y + 1.25 - r, y + 1.25 + r, "metal"); c.rg = { k: "plate", t: t.id }; c.nm = 1; }); }
+    // 바다 위 부표 둘(저격총 거리): 물결에 흔들리지만 맞는 자리는 제자리
+    for (const [d, s] of [[142, -7], [168, 9]]) { const p = rgAt(g, d, s), t = put("buoy", d, s, { r: 0.42, h: 1.1 }); t.y = 0; const c = addCyl(world, p[0], p[1], 0.42, -0.4, 1.1, "metal"); c.rg = { k: "buoy", t: t.id }; }
+    for (const q of [10, 20, 30, 50, 75, 100]) put("sign", q, -13.4, { m: q });
+    // 허수아비 앞 모래주머니(수류탄 연습 자리)·쏘는 길 양옆 말뚝 줄
+    for (const s of [-13.8, 13.8]) for (let d = 6; d <= 90; d += 7) put("stake", d, s, {});
+  }
+  function createRangeMatch(opts) {
+    const world = buildWorld(RANGE.SEED, true), g = world.range, R = rng(RANGE.SEED * 31 + 7);
+    const st = { rule: "", zk: 1, seed: RANGE.SEED, world, time: 0, fighters: [], pickups: [], grenades: [], smokes: [], events: [], R, over: false, winner: null, aliveCount: 1, zone: null, botsOn: false, nextPickupId: 1,
+      mode: "range", teamSize: 1, teamMode: false, teamsLeft: 1, winTeam: null, teamPlace: {}, vehicles: [],
+      range: { shots: 0, hits: 0, heads: 0, downs: 0, last: null, run: null, best: null } };
+    const f = newFighter(0, opts.playerName || "나", false); st.fighters.push(f);
+    if (opts.touch && opts.touch[0]) f.rcMul = RC_TOUCH;
+    const p = rgAt(g, -1.4, 0); f.x = p[0]; f.z = p[1]; f.y = heightAt(world, p[0], p[1]); f.yaw = f.input.yaw = g.yaw; f.onGround = true; f.fallT = 0;
+    f.slots = [{ w: "rifle", tier: 0, mag: WEAPONS.rifle.mag }, { w: "pistol", tier: 0, mag: WEAPONS.pistol.mag }]; f.cur = 0;
+    f.frags = 2; f.smokes = 1;
+    RANGE.DUMMY.forEach((m, i) => { const q = newFighter(i + 1, "허수아비 " + m.d + "m", true); q.dummy = { d: m.d, s: m.s, mv: m.mv || 0, sp: m.sp || 0, ph: i * 1.7, t: 0, up: 0 }; st.fighters.push(q); dummySet(st, q, true); });
+    st.zone = { phase: 0, stage: "done", t: 0, x: 0, z: 0, r: 9999, fx: 0, fz: 0, fr: 9999, tx: 0, tz: 0, tr: 9999, dps: 0 };
+    // 탁자 위 총 여덟(집어도 그대로 남음)
+    RANGE.GUNS.forEach((w, i) => { const q = rgAt(g, 0.9, -4.55 + i * 1.3); st.pickups.push({ id: st.nextPickupId++, kind: "weapon", w, tier: 0, x: q[0], z: q[1], y: g.G + 0.92, yaw: g.yaw, taken: false, bench: 1 }); });
+    st.pick0 = st.nextPickupId;
+    return st;
+  }
+  function dummySet(st, q, up) {
+    const g = st.world.range, m = q.dummy, p = rgAt(g, m.d, m.s + (m.mv ? Math.sin(m.ph) * m.mv : 0));
+    q.x = p[0]; q.z = p[1]; q.y = heightAt(st.world, p[0], p[1]); q.yaw = Math.atan2(-(g.x - q.x), -(g.z - q.z)); q.onGround = true;
+    if (up) { q.alive = true; q.hp = 100; q.armor = 0; q.hitLog = null; q.killInfo = null; m.up = st.time; }
+    else { q.alive = false; q.deathT = st.time; q.hp = 0; }
+  }
+  function rangeTake(st, f, p) {
+    if (p.kind !== "weapon") return false;
+    const s = slotOf(p.w); if (f.slots[s] && f.slots[s].w === p.w) { f.cur = s; return false; }
+    f.slots[s] = { w: p.w, tier: 0, mag: WEAPONS[p.w].mag }; f.cur = s; f.reloadT = 0; f.fireCd = 0.35; f.rcK = 0;
+    st.events.push({ type: "pickup", f: f.id, p }); return true;
+  }
+  function rangeCount(st, f) { const rg = st.range; if (rg.hs !== f.shotsFired) { rg.hs = f.shotsFired; rg.hits++; } }   // 산탄 여러 알이 맞아도 한 발
+  // 이 총으로 이 거리에서 몇 발이면 쓰러지나(조끼 없는 상대). 산탄은 멈춰서 조준했을 때 퍼지는 알 가운데 실제로 맞는 만큼(정해진 난수 1,500알의 평균)
+  const pelMemo = {};
+  function pelletDmg(w, d, part) {
+    const key = w + d + part; if (pelMemo[key] != null) return pelMemo[key];
+    const def = WEAPONS[w], h = part === "head" ? 1.62 : part === "leg" ? 0.35 : 1.15, c = { x: 0, y: 0, z: -d, yaw: 0, lean: 0, veh: -1 }, f = { yaw: 0, pitch: Math.atan2(h - 1.62, d) };
+    let q = 12345, sum = 0; const R = () => (q = (q * 1103515245 + 12345) % 2147483648) / 2147483648, n = 1500;
+    for (let i = 0; i < n; i++) { const a = aimDir(f, def.adsSpread, R), r = rayBody(c, 0, 1.62, 0, a[0], a[1], a[2], def.range * RANGE_X); if (r) sum += def.dmg * fallMul(def, r.t) * (r.head ? def.head : r.leg ? LEG_MUL : 1); }
+    return pelMemo[key] = sum / n * def.pellets;
+  }
+  function shotsToDrop(w, d, part) { const def = WEAPONS[w], one = def.pellets ? pelletDmg(w, d, part) : def.dmg * fallMul(def, d) * (part === "head" ? def.head : part === "leg" ? LEG_MUL : 1); return one > 0.5 ? Math.max(1, Math.ceil(100 / one - 1e-6)) : 999; }
+  function rangeShot(st, f, c, r, def) {
+    rangeCount(st, f);
+    const k = c.rg.k, t = c.rg.t != null ? st.world.range.things[c.rg.t] : null, e = { type: "rgHit", k, id: t ? t.id : -1, x: r.x, y: r.y, z: r.z, w: def.id, d: Math.hypot(r.x - f.x, r.z - f.z) };
+    if (k === "jar") { if (!t.up) return; t.up = 0; t.t = st.time; c.sh = []; }
+    else if (k === "gong") { if (st.time - (t.t || -9) < 0.5) return; t.t = st.time; rangeRun(st); }
+    else if (t) { if (st.time - (t.t || -9) < 0.05) return; t.t = st.time; t.hit = (r.x - t.x) * st.world.range.rx + (r.z - t.z) * st.world.range.rz; }
+    st.events.push(e);
+  }
+  function rangeBoom(st, g) {
+    for (const c of st.world.colliders) { if (!c.rg || c.rg.k !== "jar") continue; const t = st.world.range.things[c.rg.t]; if (t.up && Math.hypot(t.x - g.x, t.y - g.y, t.z - g.z) < 4.5) { t.up = 0; t.t = st.time; c.sh = []; st.events.push({ type: "rgHit", k: "jar", id: t.id, x: t.x, y: t.y + 0.2, z: t.z, w: "frag", d: 0 }); } }
+  }
+  function rangeDown(st, att, tgt, opt, hits, heads, dist) {
+    st.aliveCount = 1; st.teamsLeft = 1; tgt.placement = 0;
+    const rg = st.range, run = rg.run; rg.downs++;
+    if (run && run.stage === "go") {
+      const head = !!opt.head, quick = clamp(1 - (st.time - tgt.dummy.up) / 2.5, 0, 1);
+      const pt = 100 + Math.round(dist * 1.5) + (head ? 60 : 0) + Math.round(quick * 40);
+      run.n++; if (head) run.heads++; run.score += pt;
+      st.events.push({ type: "rgPoint", pt, head, tgt: tgt.id, x: tgt.x, y: tgt.y + 1.5, z: tgt.z });
+    }
+  }
+  function rangeRun(st) {   // 도전 시작·그만두기(징을 쏘거나 단추)
+    const rg = st.range;
+    if (rg.run && rg.run.stage !== "done") { rg.run = null; st.events.push({ type: "rgRun", stage: "stop" }); for (const q of st.fighters) if (q.dummy) dummySet(st, q, true); return; }
+    rg.run = { stage: "ready", t: RANGE.RUN.READY, n: 0, of: RANGE.RUN.SEQ.length, heads: 0, score: 0, shots0: 0, hits0: 0, i: 0, down: {} };
+    for (const q of st.fighters) if (q.dummy) { dummySet(st, q, false); }
+    for (const s of st.fighters[0].slots) if (s && WEAPONS[s.w].mag) s.mag = WEAPONS[s.w].mag;   // 누구나 탄창이 가득 찬 채로 시작
+    st.fighters[0].reloadT = 0;
+    st.events.push({ type: "rgRun", stage: "ready" });
+  }
+  function stepRange(st, dt) {
+    const rg = st.range, w = st.world, g = w.range, me = st.fighters[0], run = rg.run;
+    // 탄은 늘 가득, 수류탄은 3초마다 하나
+    me.ammo.light = me.ammo.heavy = 240; me.ammo.shell = 40; me.hp = 100;
+    if (me.frags < 2 || me.smokes < 1) { rg.nadeT = (rg.nadeT || 0) + dt; if (rg.nadeT > 3) { rg.nadeT = 0; if (me.frags < 2) me.frags++; else me.smokes++; } }
+    // 연습장 밖으로는 못 나감(부드럽게 막음)
+    { const [d, s] = rgDS(g, me.x, me.z), d2 = clamp(d, -RANGE.BACK + 1, RANGE.LEN - 4), s2 = clamp(s, -RANGE.HW, RANGE.HW); if (d2 !== d || s2 !== s) { const p = rgAt(g, d2, s2); me.x = p[0]; me.z = p[1]; me.vx = me.vz = 0; if (st.time - (rg.edgeT || -9) > 4) { rg.edgeT = st.time; st.events.push({ type: "rgEdge" }); } } }
+    for (const q of st.fighters) {
+      const m = q.dummy; if (!m) continue;
+      if (q.alive && m.mv) { m.ph += dt * m.sp / m.mv; const p = rgAt(g, m.d, m.s + Math.sin(m.ph) * m.mv); q.vx = (p[0] - q.x) / dt; q.vz = (p[1] - q.z) / dt; q.x = p[0]; q.z = p[1]; q.y = heightAt(w, p[0], p[1]); }
+      if (!q.alive && !run && st.time - q.deathT > RANGE.UP) { dummySet(st, q, true); st.events.push({ type: "rgUp", id: q.id }); }
+      if (run && run.stage === "go" && q.alive && st.time - run.t0 > m.til) { dummySet(st, q, false); st.events.push({ type: "rgMiss", id: q.id }); }
+    }
+    for (const c of w.colliders) if (c.rg && c.rg.k === "jar") { const t = g.things[c.rg.t]; if (!t.up && st.time - t.t > RANGE.JAR_UP) { t.up = 1; t.t = st.time; c.sh = null; } }
+    if (!run) return;
+    if (run.stage === "ready") { run.t -= dt; if (run.t <= 0) { run.stage = "go"; run.t0 = st.time; run.t = RANGE.RUN.T; run.shots0 = me.shotsFired; run.hits0 = me.shotsHit; st.events.push({ type: "rgRun", stage: "go" }); } return; }
+    if (run.stage === "go") {
+      const t = st.time - run.t0; run.t = Math.max(0, RANGE.RUN.T - t);
+      while (run.i < RANGE.RUN.SEQ.length && RANGE.RUN.SEQ[run.i][0] <= t) { const [, k, dur] = RANGE.RUN.SEQ[run.i++], q = st.fighters[k + 1]; dummySet(st, q, true); q.dummy.til = t + dur; st.events.push({ type: "rgUp", id: q.id }); }
+      const left = run.i >= RANGE.RUN.SEQ.length && !st.fighters.some(q => q.dummy && q.alive);
+      if (run.t <= 0 || left) {
+        run.stage = "done"; run.time = t; run.shots = me.shotsFired - run.shots0; run.hits = me.shotsHit - run.hits0;
+        run.acc = run.shots ? Math.min(1, run.hits / run.shots) : 0; run.score += Math.round(run.acc * 500); run.t = 0;
+        st.events.push({ type: "rgRun", stage: "done", score: run.score, n: run.n, of: run.of, heads: run.heads, acc: run.acc });
+        rg.run = null; rg.lastRun = run;
+      }
+    }
+  }
+
   function duelMapOf(st) { return DUEL_MAPS[st && st.duel && st.duel.map] || DUEL_MAPS.square; }
   function duelSetupRound(st) {
     const d = st.duel, dm = duelMapOf(st), w = st.world, z = st.zone;
@@ -2289,6 +2461,7 @@ window.ISLE_SIM = (() => {
   // ───────── 피해 (사람·봇 모두 여기 하나) ─────────
   function applyDamage(st, att, tgt, dmg, opt = {}) {
     if (!tgt.alive || st.over) return 0;
+    if (st.range && !tgt.dummy) return 0;   // 사격장: 쏘는 사람은 다치지 않음
     if (st.duel && st.duel.stage !== "fight") return 0;
     if (st.teamMode && att && att !== tgt && att.team === tgt.team) return 0;   // 같은 편은 안 다침(자기 수류탄은 다침)
     if (tgt.downed) return hurtDowned(st, att, tgt, dmg, opt);
@@ -2356,6 +2529,7 @@ window.ISLE_SIM = (() => {
     tgt.killInfo = { w: kw, dist, hits, heads, legs, pen: !!opt.pen, ax: att ? Math.round(att.x * 10) / 10 : null, az: att ? Math.round(att.z * 10) / 10 : null };
     if (att && att !== tgt) att.kills++;
     st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: kw, head: !!opt.head, pen: !!opt.pen, dist, hits, heads, legs, ax: tgt.killInfo.ax, az: tgt.killInfo.az, place: tgt.placement });
+    if (st.range) return rangeDown(st, att, tgt, opt, hits, heads, dist);
     if (st.duel) return;   // 결투장: 줍는 물건 떨구지 않고 라운드 종료는 updateDuel 이 판정
     // 가진 물건을 그 자리에 떨굼
     const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz, tgt.y);
@@ -2395,6 +2569,7 @@ window.ISLE_SIM = (() => {
   // ───────── 줍기 (사람·봇 모두 여기 하나) ─────────
   function pickUp(st, f, p) {
     if (p.taken || !f.alive) return false;
+    if (st.range) return rangeTake(st, f, p);
     if (p.kind === "weapon") {
       const def = WEAPONS[p.w];
       const slot = slotOf(p.w), old = f.slots[slot];
@@ -2767,6 +2942,7 @@ window.ISLE_SIM = (() => {
           continue;
         }
         shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head), tag: r.hit && r.hit.c ? r.hit.c.tag : undefined, pen: penN > 0 ? 1 : 0 });
+        if (r.hit && r.hit.c && r.hit.c.rg) rangeShot(st, f, r.hit.c, r, def, totT);
         if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, totT); vehDamage(st, r.hit.v, def.dmg * tierMul * m * penMul, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
         if (r.hit && r.hit.kind === "fighter") {
           const m = fallMul(def, totT);
@@ -2788,7 +2964,7 @@ window.ISLE_SIM = (() => {
         if (Math.hypot(ox + sx * u - o.x, oy + sy * u - cy, oz + sz * u - o.z) < 3) { o.ai.threat = f.id; o.ai.threatT = st.time; o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; break; }
       }
     }
-    if (dmgBy.size > 0) f.shotsHit = (f.shotsHit || 0) + 1;
+    if (dmgBy.size > 0) { f.shotsHit = (f.shotsHit || 0) + 1; if (st.range) rangeCount(st, f); }
     for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, leg: e.leg, pen: e.pen, w: def.id, x: e.x, y: e.y, z: e.z });
     // 총소리 듣기(봇)
     for (const o of st.fighters) if (o.ai && o !== f && o.alive && Math.hypot(o.x - f.x, o.z - f.z) < 90) { o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; }
@@ -2899,6 +3075,7 @@ window.ISLE_SIM = (() => {
       if (g.t <= 0) {
         st.grenades.splice(i, 1);
         st.events.push({ type: "boom", x: g.x, y: g.y, z: g.z });
+        if (st.range) rangeBoom(st, g);
         const by = st.fighters.find(f => f.id === g.by);
         for (const f of st.fighters) {
           if (!f.alive) continue;
@@ -3977,9 +4154,9 @@ window.ISLE_SIM = (() => {
   function step(st, dt) {
     if (st.over && st.time - (st.endT || st.time) > 30) return;
     st.time += dt;
-    if (!st.over) { if (st.duel) updateDuel(st, dt); else updateZone(st, dt); }
+    if (!st.over) { if (st.range) stepRange(st, dt); else if (st.duel) updateDuel(st, dt); else updateZone(st, dt); }
     for (const f of st.fighters) {
-      if (!f.alive) continue;
+      if (!f.alive || f.dummy) continue;
       f.bloom = Math.max(0, (f.bloom || 0) - dt * 0.12);
       recoilTick(f, dt);
       if (!f.isBot && f.alive && !(f.fallT > 0) && f.onGround) { if (!f.idleA || Math.hypot(f.x - f.idleA.x, f.z - f.idleA.z) > 4) f.idleA = { x: f.x, z: f.z, t: st.time }; }   // 거의 안 움직인 시간 재기
@@ -4063,6 +4240,7 @@ window.ISLE_SIM = (() => {
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rayShot, rockShape, rockForm, rockVar, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
     VEH, leanOf, turnRate, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
+    RANGE, rgAt, rgDS, inRange, rangeRun, shotsToDrop,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };

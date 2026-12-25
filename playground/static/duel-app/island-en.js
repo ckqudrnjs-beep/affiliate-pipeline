@@ -57,7 +57,7 @@
     "생존 8": "Alive 8", "밀물까지": "Tide in", "축소까지": "Shrinks", "밀물 축소까지": "Zone shrinks in", "축소 중": "Shrinking", "밀물 축소 중": "Zone shrinking", "밀물 중": "Rising", "밀물 차오르는 중": "Tide rising", "마지막 밀물": "Final tide", "준비": "Ready", "라운드 종료": "Round over", "라운드 종료!": "Round over",
     "쓰러짐": "Down", "동료가 E를 4초 누르면 살아나요": "A teammate can hold E for 4s to revive you", "동료가 '살리기'를 4초 누르면 살아나요": "A teammate can hold Revive for 4s to get you up", "동료가 살리는 중…": "Being revived…", "그대로 있으면 곧 일어나요": "Stay still, almost up", "살리는 중": "Reviving", "처치됨": "Eliminated",
     "밀물 밖! 체력이 깎입니다 — 안쪽으로": "Outside the tide line! Get back inside", "착지 중… 가까운 빛기둥이 무기입니다": "Landing… light pillars mark weapons", "체력": "Health", "방탄": "Armor", "방탄 깨짐": "Armor broken",
-    "쏘기": "Fire", "조준": "Aim", "줍기": "Pick up", "살리기": "Revive", "던지기": "Throw", "취소": "Cancel", "연막": "Smoke", "기울기": "Lean", "타기": "Ride", "내리기": "Get out", "멈춤": "Brake", "가속": "Gas",
+    "쏘기": "Fire", "조준": "Aim", "줍기": "Pick up", "들기": "Take", "살리기": "Revive", "던지기": "Throw", "취소": "Cancel", "연막": "Smoke", "기울기": "Lean", "타기": "Ride", "내리기": "Get out", "멈춤": "Brake", "가속": "Gas",
     "떼면 던짐 · 위아래로 거리 · 달리며 던지면 멀리 · 1초 넘게 쥐면 빨리 터짐 · 오른쪽 클릭 취소": "Release to throw · look up or down for distance · run to throw farther · hold over 1s for a shorter fuse · right click to cancel", "손 떼면 던짐 · 달리면 멀리 · 오래 쥐면 빨리 터짐 · 취소": "Release to throw · run for distance · hold for a shorter fuse",
     "마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요": "Mouse released. Click the screen to aim again", "화면을 한 번 더 클릭해 주세요 (마우스 잠금)": "Click the screen once more (mouse lock)", "왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소": "Hold left click to aim · release to throw · right click to cancel", "연막탄 없음": "No smokes left", "콩알탄 없음": "No grenades left", "도움닫기": "running throw",
     "앞쪽": "ahead", "뒤쪽": "behind", "왼쪽 앞": "front left", "오른쪽 앞": "front right", "왼쪽 뒤": "back left", "오른쪽 뒤": "back right", "밀물에 탈락": "Taken by the tide", "출혈로 탈락": "Bled out", "밀물": "Tide", "안전 구역 밖": "Outside the safe zone", "근처": "Nearby", "출혈": "Bleeding", "관통": "through cover", "지속 피해": "Damage over time", "머리 명중": "Headshot", "머리": "headshot", "누가": "By", "어디서": "Where", "맞힌 발수": "Hits",
@@ -70,6 +70,10 @@
     "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기": "Eight drop in, one walks out · light pillars = weapons", "연습 판(순위에 안 올라가요) · 모두 같은 섬 · 여덟 명 중 마지막 한 사람": "Practice run, not ranked · same island for all", "모두 같은 섬": "Same island for everyone", "여덟 명 중 마지막 한 사람": "last one standing", "모두 같은 섬 · 여덟 명 중 마지막 한 사람": "Same island for everyone · last one standing", "연습 판(순위에 안 올라가요)": "Practice run (not ranked)", "동료 관전 중": "Watching your team", "우리 팀이 남아 있어요 · 끝까지 응원": "Your team is still in it", "잠깐 멈춤": "Paused", "화면을 클릭하면 이어서 해요": "Click the screen to continue",
     // 처치 알림의 총 종류(폰은 자리가 좁음)
     "돌격소총|w": "Rifle", "저격총|w": "Sniper", "돌격소총 · 머리|w": "Rifle · headshot", "저격총 · 머리|w": "Sniper · headshot",
+    // 사격장(12/26)
+    "사격장": "Range", "사격장 짓는 중…": "Setting up the range…", "탁자에서 총을 바꿔 들고 쏴 보세요 · 징을 쏘면 45초 도전": "Swap guns at the table · shoot the gong for a 45-second run", "쏴 보세요": "Take a shot", "몸통": "Body", "다리": "Legs",
+    "탁자의 총을 바꿔 들 수 있어요": "Swap guns at the table", "그만두기": "Stop", "45초 도전": "45 s run", "총을 들고 기다리세요": "Get ready", "멀어요": "Far",
+    "부표": "Buoy", "장독": "Jar", "탄착판": "Board", "여기까지가 사격장이에요": "The range ends here", "새 기록": "New best", "명중": "Hits", "첫 기록이에요": "First score", "쓰러뜨림": "Down",
     // 결과
     "처치": "Kills", "준 피해": "Damage", "버틴 시간": "Survived", "정확도": "Accuracy", "경기 시간": "Match time", "다시 하기": "Play again", "끝까지 보기": "Spectate", "나가기": "Leave", "재대결": "Rematch", "결투 승리!": "Duel won", "결투 무승부": "Duel drawn", "결투 패배": "Duel lost",
     "우리 팀 승리!": "Your team wins", "우리 팀 탈락": "Your team is out", "아직 경기 중": "Match still on", "나는 탈락 · 동료는 싸우는 중": "You are out, your team fights on", "마지막 한 사람!": "Last soldier standing", "생존": "Alive", "밀물에 쓰러진 뒤 출혈로 탈락했습니다": "Downed by the tide, then bled out", "출혈로 탈락했습니다": "Bled out", "밀물에 휩쓸렸습니다": "Taken by the tide",
@@ -146,6 +150,8 @@
     ["레벨 {n}", n => `level ${n}`], ["{n}판", n => pl(n, "match").replace("matchs", "matches")], ["1위 {n}번", n => pl(n, "win")], ["지금까지의 기록(레벨 {n} · {n}판)은", (l, n) => `Your record so far (level ${l}, ${n} played) is`], ["를 넣어 주세요. 이 기기의 기록(레벨 {n})과 합쳐서 높은 쪽이 남아요.", l => ` from your dog tag. It is merged with the record on this device (level ${l}) and the higher one stays.`], ["를 넣어 주세요. 지금 별명 {s} 대신 그 기록으로 바뀌어요.", s => ` from your dog tag. It replaces the current record, ${s}.`], ["이 기기의 기록(레벨 {n})과 합쳐서 높은 쪽이 남아요.", l => `It is merged with the record on this device (level ${l}) and the higher one stays.`], ["지금 별명 {s} 대신 그 기록으로 바뀌어요.", s => `It replaces the current record, ${s}.`],
     ["인식표: 별명 {s}, 복구 코드 {s}", (a, c) => `Dog tag: nickname ${a}, recovery code ${c}`], ["{s} 그래도 불러올까요?", s => `${s} Load it anyway?`], ["지운 프로필이에요: {s} (레벨 {n}). 되살릴까요?", (s, n) => `Deleted profile: ${s} (level ${n}). Restore it?`], ["지운 프로필이에요: {s}. 되살릴까요?", s => `Deleted profile: ${s}. Restore it?`], ["{s}에 지운 프로필이에요. 30일 안에는 되살릴 수 있어요.", d => `This profile was deleted on ${d}. You can restore it within 30 days.`],
     ["에잇섬 {s} 복구 코드: {s}", (a, b) => `EIGHTSOME ${a}, recovery code: ${b}`],
+    // 사격장(12/26). '{n}발' 은 몇 발이면 쓰러지는지 칸이라 숫자만
+    ["{n}발", n => `${n}`], ["{n}발 중 {n}발 맞힘 · {n}%", (a, b, c) => `${b} of ${a} hit · ${c}%`], ["최고 기록 {n}점", n => `Best ${n}`], ["지난 최고 {n}점", n => `Previous best ${n}`], ["쇠판 {n}cm", n => `Plate ${n} cm`], ["{s} · {n}m", (x, n) => `${x} · ${n}m`], ["들고 있는 총 · {s}", x => `Holding · ${x}`], ["들기 · {s}", x => `Take · ${x}`],
     // 줍기 알림: "+ 돌격소총 파도" · "+ 붕대 +1" · "+ 가벼운 탄 +20" · "+ 방어 조끼 50"
     ["+ {s}", x => `+ ${x}`], ["방어 조끼 {n}", n => `Armor vest ${n}`], ["{s} +{n}", (x, n) => `${x} +${n}`],
   ];
@@ -157,14 +163,16 @@
   // 영어일 때만 쓰는 모양(로고 폭, 말 단추, 글이 길어진 칸)
   const CSS = `#start .logo svg { width: clamp(230px, 24vw, 430px); }
 @media (max-height: 500px) { #start .logo svg { width: 190px; } #mode-seg button, #mode-seg button.on { font-size: 14px !important; padding-right: 11px !important; } }
-@media (max-height: 330px) { #start .logo svg { width: 150px; } }
+@media (max-height: 330px) { #start .logo svg { width: 150px; } #net-btns button { padding: 0 8px !important; font-size: 14px !important; } }
 #s-lang { align-self: center; min-height: 44px; padding: 0; border: 0; background: none; color: rgba(238, 240, 234, .7); font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer; } #s-lang:hover { color: #fff; }
 body.mob #equip .eqg .tp { padding: 6px 7px; gap: 4px; } body.mob #equip .eqg .tp em { font-size: 12.5px; letter-spacing: -.01em; } body.mob #feed { max-width: max(30vw, 232px); } body.mob #feed .w { margin: 0 4px; }
 body.mob:not(.duelm) #banner { left: calc((100vw - 180px) / 2); max-width: calc(100vw - 300px); }
 body.mob #coach { left: calc((100vw - 180px) / 2); max-width: calc(100vw - 300px); white-space: normal; text-align: center; }
 @media (max-width: 1100px) { body:not(.mob) #coach { left: calc((100vw - 232px) / 2); max-width: calc(100vw - 270px); font-size: 13px; padding: 6px 12px; white-space: normal; text-align: center; } }
 #opt-row #map-btn, #opt-row #dmap-btn { flex-grow: 1.35; } #mode-box.team #opt-row .opt b { font-size: 14.5px; letter-spacing: -.01em; }
-body.mob #mode-box.team #opt-row .opt { padding: 3px 4px 3px 6px; column-gap: 2px; } body.mob #mode-box.team #opt-row .opt b { font-size: 12px; letter-spacing: -.02em; } body.mob #mode-box.team #opt-row .opt small { font-size: 11px; }`;
+body.mob #mode-box.team #opt-row .opt { padding: 3px 4px 3px 6px; column-gap: 2px; } body.mob #mode-box.team #opt-row .opt b { font-size: 12px; letter-spacing: -.02em; } body.mob #mode-box.team #opt-row .opt small { font-size: 11px; }
+#rg th:nth-child(2) { font-size: 0 !important; } #rg th:nth-child(2)::after { content: "Head"; font-size: 12px; } #rg-done .s small { display: none; } body.mob.rangem:not(.duelm) #banner { left: 50%; top: 58px; }
+#rg-done .d span:nth-child(2) { font-size: 0; } #rg-done .d span:nth-child(2)::before { content: "Head "; font-size: 14px; }`;
 
   const KO = /[\u3131-\u318e\uac00-\ud7a3]/;
   const PR = P.map(([t, f]) => [new RegExp("^" + t.replace(/[.*+?^$()|\\/]/g, "\\$&").replace(/\{n\}/g, "([-\\d.,:]+)").replace(/\{s\}/g, "(.+?)") + "$"), f, (t.match(/[가-힣]/g) || []).length]);
