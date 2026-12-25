@@ -1521,7 +1521,8 @@ function expose(){window.__tb={guide:()=>guide1(),toCss(x,y){return this.css(x-V
   Object.assign(S,{day:5,f:.3,scene:'field',tut:4,en:17,can:3,coins:9,vinyl:4,eq:{cloth:'',hat:'hknit',fence:'fflower'},own:{hknit:1,fflower:1}});S.ev['5m']=1;S.ev['5k']=1;
   const set=(i,c,g,w)=>Object.assign(pl[i],{s:2,c,g,w:w?1:0,q:3,fr:0,th:0,cv:0});set(0,'yeolmu',3,0);set(1,'yeolmu',3,0);set(2,'sangchu',3,0);set(3,'sangchu',2.4,1);set(4,'jjokpa',1.4,1);set(5,'jjokpa',1.3,1);set(6,'yeolmu',3,0);Object.assign(pl[7],{s:1});set(8,'sangchu',1,0);Object.assign(pl[9],{s:0,h:1});Object.assign(pl[10],{s:0,h:0});set(11,'jjokpa',.5,1);
   S.inv={spinach:[0,0,1,3],naengi:[0,0,0,2]};S.ev.mo=S.ev.nw=5;S.ev.sc=ST()?ST()._.SC.filter(e=>e.d===5).map(e=>e.n):[];syncHere();const st=standFor(1);plyr.x=st.x;plyr.y=st.y;plyr.dir=1;ptr.hold={k:'plot',i:1,t:.36,arr:true};
-  const ps=FM().spot.persimmon;magpieIn({x:ps.x,y:ps.y-96,k:'gift'});mg.st='sit';mg.x=ps.x;mg.y=ps.y-96;mg.t=-999;mg.target={k:'none'};setInterval(()=>{if(ptr.hold)ptr.hold.t=.36;puff(st.x,st.y-14,3,[P.soilL,P.soil],16,10)},300)}}}
+  setInterval(()=>{if(ptr.hold)ptr.hold.t=.36;puff(st.x,st.y-14,3,[P.soilL,P.soil],16,10)},300);
+  return new Promise(r=>{let ok=0,n=0;const t=setInterval(()=>{ok=cover||S.scene!=='field'?0:ok+1;if(ok>5&&n>3||++n>300){clearInterval(t);r()}},100)})}}}   // 밭이 다 구워져 그려진 뒤에 찍게(굽는 동안은 표지가 보임)
 
 window.TeotbatGame={boot,_test:{fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale,pairs,pull:i=>takePlot(i),rowDry,lampShow:()=>lampShow(),tagOf,resumeHere}};
 })();
