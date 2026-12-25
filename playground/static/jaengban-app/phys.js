@@ -3,10 +3,10 @@
 // 카트 운전은 sim.js 가 그대로 정하고, 카트는 여기서 '밀고 지나가는 덩어리'로만 들어온다. 엔진이 아직 없거나 막히면 간단한 식으로 대신 움직인다.
 const G = 20, DT = 1 / 60, HK = { box: [.29, .21, .24], cone: .3, melon: .21 }, sgn = Math.sign;
 // 길가 물건 자리: 코너를 넓게 돌면 닿는 바깥쪽 끝과, 바짝 붙으면 닿는 안쪽 끝
-export function layout(T, HW) {
+export function layout(T, HW = T.HW) {
   const L = [], add = (k, s, d, y, ry, v = 0) => { const p = T.pt(s, d); L.push({ k, x: p.x, y, z: p.z, ry: p.h + ry, v }); };
   T.corners.forEach((c, n) => {
-    const out = -sgn(c.k), s1 = c.s1 + 3 + (n % 3) * 1.6, d = out * (HW - 2), gap = [T.L, 0].some(e => Math.abs(s1 - e) < 26) || Math.abs(s1 - T.bump) < 9;
+    const out = -sgn(c.k), s1 = c.s1 + 3 + (n % 3) * 1.6, d = out * (HW - 2), gap = [T.L, 0].some(e => Math.abs(s1 - e) < 26) || T.bumps.some(b => Math.abs(s1 - b) < 9);
     if (!gap) {
       if (n % 3 === 1) { for (let i = 0; i < 5; i++) add('melon', s1 + (i % 3) * .47 + (i > 2 ? .23 : 0), d, i > 2 ? .56 : .21, i, i); add('box', s1 - 1.1, d, .21, .1, 1); add('box', s1 - 1.1, d, .63, -.15, 2); add('box', s1 + 2.1, d, .21, .2, 0); }
       else { for (let i = 0; i < 3; i++) add('box', s1 + i * .66, d, .21, (i - 1) * .06, i + n); for (let i = 0; i < 2; i++) add('box', s1 + .33 + i * .66, d, .63, .08 - i * .15, i + n + 1); add('box', s1 + .66, d, 1.05, .2, n); }
@@ -15,10 +15,10 @@ export function layout(T, HW) {
   });
   return L;
 }
-export function makePhys(T, HW) {
+export function makePhys(T, KS, HW = T.HW) {
   const props = layout(T, HW).map((h, i) => ({ ...h, i, home: h, x: h.x, y: h.y, z: h.z, q: [0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)], px: h.x, py: h.y, pz: h.z, pq: [0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)], b: null, hit: 0, away: 0, vx: 0, vy: 0, vz: 0, w: 0 }));
-  let A = null, W = null, karts = [], live = new Map(), mark = 0, want = false; const P = { props, on: () => !!W, load, reset, step, ms: 0 };
-  async function load() { if (want) return !!A; want = true; try { const m = await import('./vendor/rapier.js'); await m.init(); A = m; build(); return true; } catch (e) { A = W = null; for (const o of props) o.b = null; return false; } }
+  let A = null, W = null, karts = [], live = new Map(), mark = 0, want = false; const P = { props, on: () => !!W, load, reset, step, ms: 0, free() { gone = true; if (W) { W.free(); W = null; } live.clear(); } }; let gone = false;
+  async function load() { if (want) return !!A; want = true; try { const m = await import('./vendor/rapier.js'); await m.init(); if (gone) return false; A = m; build(); return true; } catch (e) { A = W = null; for (const o of props) o.b = null; return false; } }
   const V = (x, y, z) => ({ x, y, z }), Q = q => ({ x: q[0], y: q[1], z: q[2], w: q[3] });
   function build() {
     W = new A.World(V(0, -G, 0)); W.timestep = DT; W.numSolverIterations = 3; const st = A.RigidBodyDesc.fixed(); const ground = W.createRigidBody(st);
@@ -27,8 +27,8 @@ export function makePhys(T, HW) {
     // 길 양옆 턱: 물건이 가게 안으로 사라지지 않게
     const S = 6; for (const sd of [-1, 1]) for (let i = 0; i < T.N; i += S) { const a = T.pt(i * T.ds, sd * (HW + 1.25)), b = T.pt((i + S) * T.ds, sd * (HW + 1.25)), l = Math.hypot(b.x - a.x, b.z - a.z), h = Math.atan2(b.x - a.x, b.z - a.z); if (l > .05) W.createCollider(A.ColliderDesc.cuboid(.35, 2, l / 2 + .1).setTranslation((a.x + b.x) / 2, 2, (a.z + b.z) / 2).setRotation(Q([0, Math.sin(h / 2), 0, Math.cos(h / 2)])).setFriction(.3).setRestitution(.4), ground); }
     // 카트: 앞이 비스듬한 덩어리(치면 앞으로만 밀리지 않고 위로도 튄다)
-    const hull = new Float32Array([-.86, .05, 1.3, .86, .05, 1.3, -.8, .8, .62, .8, .8, .62, -.86, .05, -1.2, .86, .05, -1.2, -.8, .9, -1.1, .8, .9, -1.1]);
-    karts = [0, 1, 2, 3].map(() => { const b = W.createRigidBody(A.RigidBodyDesc.kinematicPositionBased()), c = A.ColliderDesc.convexHull(hull) || A.ColliderDesc.cuboid(.85, .45, 1.2); W.createCollider(c.setFriction(.15).setRestitution(.1).setFrictionCombineRule(A.CoefficientCombineRule.Min), b); return b; });
+    const hull = new Float32Array([-.86, .05, 1.3, .86, .05, 1.3, -.8, .8, .62, .8, .8, .62, -.86, .05, -1.2, .86, .05, -1.2, -.8, .9, -1.1, .8, .9, -1.1]).map(v => v * KS);
+    karts = [0, 1, 2, 3].map(() => { const b = W.createRigidBody(A.RigidBodyDesc.kinematicPositionBased()), c = A.ColliderDesc.convexHull(hull) || A.ColliderDesc.cuboid(.85 * KS, .45 * KS, 1.2 * KS); W.createCollider(c.setFriction(.15).setRestitution(.1).setFrictionCombineRule(A.CoefficientCombineRule.Min), b); return b; });
     for (const o of props) { const D = A.RigidBodyDesc.dynamic().setCcdEnabled(o.k === 'melon').setLinearDamping(o.k === 'melon' ? .25 : .1).setAngularDamping(o.k === 'melon' ? .5 : .4); o.b = W.createRigidBody(D);
       const c = o.k === 'box' ? A.ColliderDesc.roundCuboid(HK.box[0] - .015, HK.box[1] - .015, HK.box[2] - .015, .015).setDensity(.35).setFriction(.7) : o.k === 'cone' ? A.ColliderDesc.cone(.3, .2).setDensity(.6).setFriction(.8) : A.ColliderDesc.ball(HK.melon).setDensity(1).setFriction(.6);
       W.createCollider(c.setRestitution(o.k === 'melon' ? .35 : .25), o.b); }
@@ -41,7 +41,7 @@ export function makePhys(T, HW) {
   function dish(D) {
     const h = D.a / 2, q = [0, Math.sin(h), 0, Math.cos(h)], d = A.RigidBodyDesc.dynamic().setTranslation(D.x, D.y, D.z).setRotation(Q(q)).setLinvel(D.vx, D.vy, D.vz).setAngvel(V(D.wb * .5, D.wa * .4, D.wb * .35)).setAngularDamping(.5).setLinearDamping(.12), b = W.createRigidBody(d);
     // 그릇 모양의 가운데는 바닥이라, 부딪히는 통은 그 위에 둔다
-    const c = D.type === 0 ? A.ColliderDesc.cylinder(.045, .76).setTranslation(0, .04, 0).setDensity(.5) : A.ColliderDesc.cylinder(.11, .27).setTranslation(0, .11, 0).setDensity(.9); W.createCollider(c.setFriction(.55).setRestitution(.32), b); D.q = q; D.pq = [...q]; D.vv = D.vy; live.set(D, b); }
+    const c = D.type === 0 ? A.ColliderDesc.cylinder(.045 * KS, .76 * KS).setTranslation(0, .04 * KS, 0).setDensity(.5) : A.ColliderDesc.cylinder(.11 * KS, .27 * KS).setTranslation(0, .11 * KS, 0).setDensity(.9); W.createCollider(c.setFriction(.55).setRestitution(.32), b); D.q = q; D.pq = [...q]; D.vv = D.vy; live.set(D, b); }
   const pull = (o, b) => { const t = b.translation(), r = b.rotation(); o.x = t.x; o.y = t.y; o.z = t.z; o.q[0] = r.x; o.q[1] = r.y; o.q[2] = r.z; o.q[3] = r.w; }, keep = o => { o.px = o.x; o.py = o.y; o.pz = o.z; for (let i = 0; i < 4; i++) o.pq[i] = o.q[i]; };
   // 너무 빠르면 늦추고, 카트에 눌려 바닥 밑으로 빠지면 위로 꺼낸다
   const cap = (b, m) => { const y = b.translation(); if (y.y < -.12) { b.setTranslation(V(y.x, .12, y.z), true); const u = b.linvel(); b.setLinvel(V(u.x * .6, 1.5, u.z * .6), true); } const v = b.linvel(), l = Math.hypot(v.x, v.y, v.z); if (l > m || v.y > 6.5) { const f = l > m ? m / l : 1; b.setLinvel(V(v.x * f, Math.min(6.5, v.y * f), v.z * f), true); } return l; };
