@@ -99,7 +99,7 @@ def extra():
     f=J+'teotbat-fa-mk.js'; old=re.findall(r"url\((data:font/woff2[^)]*)\)",open(f).read()) if os.path.exists(f) else []
     try:
         import fontTools.subset,brotli
-        ch=''.join(sorted(set(re.findall('[가-힣]',''.join(re.findall("'[^'\\n]{1,14}'",open(M+'art.js').read()))+'영례네텃밭할머니와손주채소'+'초열스무하루이틀사흘나흘닷새엿이레여드레아흐레날'+''.join(re.findall(r'const BARK=\{.*?\n\s*const BK=',open(J+'teotbat-story.js').read(),re.S))))))+' !?.,·'
+        ch=''.join(sorted(set(re.findall('[가-힣]',''.join(re.findall("'[^'\\n]{1,14}'",open(M+'art.js').read()))+'영례네텃밭할머니와손주채소아그건맡둔거구나시금치냉이열무상추쪽파달래봄동쑥은는다음장에살게요~'+'초열스무하루이틀사흘나흘닷새엿이레여드레아흐레날'+''.join(re.findall(r'const BARK=\{.*?\n\s*const BK=',open(J+'teotbat-story.js').read(),re.S))))))+' !?.,·~…'
         u=[]
         for w in ('Galmuri11','Galmuri11-Bold'):
             o=tempfile.mktemp('.woff2'); subprocess.check_call([sys.executable,'-m','fontTools.subset',M+w+'.woff2','--text='+ch,'--flavor=woff2','--output-file='+o,'--layout-features=','--name-IDs=0,1,13,14'])
