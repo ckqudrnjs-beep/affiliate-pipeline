@@ -30,7 +30,8 @@ function bake(ms){const t0=now();while(now()-t0<ms){if(!gen){const q=QB.shift();
 function people(){// 오늘 올 사람의 몸짓을 차례대로 미리
  const m=mk();if(!m||!m.q||people.m===m.q&&people.n===m.q.length)return;people.m=m.q;people.n=m.q.length;const s=new Set();for(const c of m.q)if(c.who)s.add(who(c.who));for(const n of s)askW(n);for(const n of s){const p=spotPose(n);for(const q of [p,'reach','hug','lift','sad','clap0','clap1'])ask(n,q)}}
 const EA={d:0};
-function early(){const S=G(),d=dayFor(S.day);if(d-S.day>1||EA.d===d)return;EA.d=d;const l=d===3?['sunja','boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','party','v2','v5','v1']:['boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','bride','v5','v1','v8','v6','v3','v4','doyun','sweet'];for(const w of l)askW(who(w));for(const w of l)for(const q of ['reach','hug','lift'])ask(who(w),q)}
+const MAT=[['granny',-66,216,'eat'],['v3',-26,199,'eatF'],['lady',26,199,'eatF'],['doyun',66,216,'eatL']];
+function early(){const S=G(),d=dayFor(S.day);if(d-S.day>1||EA.d===d)return;EA.d=d;if(d===23)for(const q of MAT)ask(q[0],q[3]);const l=d===3?['sunja','boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','party','v2','v5','v1']:['boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','bride','v5','v1','v8','v6','v3','v4','doyun','sweet'];for(const w of l)askW(who(w));for(const w of l)for(const q of ['reach','hug','lift'])ask(who(w),q)}
 // 23일 마당 한 상(FarmArt3)은 나눠 만들 수 없는 큰 그림이라, 장터 들어가는 화면 뒤에서 세 장을 미리 만든다(이야기 도중에 멈추지 않게)
 let FE=null,fw=0;const feast=()=>{const S=G(),m=mk();if(S.day!==23||S.scene!=='market'||!m||m.kind!=='feast'||!ART.placePrep)return [];if(!FE){const sib=S.seat&&S.seat.m===2?'across':'side';FE=m.fe>1?[{v:'eat',sib}]:m.fe===1?[{v:'before',sib},{v:'eat',sib}]:[{v:'before',n:-1},{v:'before',sib},{v:'eat',sib}];fw=0}return FE};
 const feastOn=()=>{const l=feast();return l.length>0&&(ART.placeReady()||fw<240)};
@@ -122,9 +123,11 @@ function draw(lx,ox,oy,dt){tm+=dt||0;const L=K.L,V=K.VIEW;if(!S2||feastOn()){loa
  if(m&&m.kind==='feast')for(const w of K.WALK)if(!/^v\d/.test(w.who))D.push(fig({n:who(w.who),walk:1,ph:w.t%1*0+hs(w.who)%9},w.x,w.y));   // 23일 꽃길: 다 같이 마당으로
  {const O=orders(),o=K.modal;s.gone=O.map(q=>!!m&&(m.od||[]).includes(q.id));bagPick=o&&o.k==='order'&&o.O&&o.O[o.i]?o.O[o.i].id:'';s.bag=bag}
  // 이야기 인물
- for(const p of K.NP){const n=who(p.w==='guest'?K.spriteOf(p.w):p.w);if(!p.call&&here.has(n))continue;here.add(n);const go=p.path&&p.path.length,f=fig({n,walk:go&&p.dir>1,fl:p.dir===3,pose:!go&&p.dir===2?'sideR':!go&&p.dir===3?'side':'',ph:hs(n)%9},p.x,p.y,{f:!go,bold:!go});askW(n);D.push(f)}
+ for(const p of K.NP){const n=who(p.w==='guest'?K.spriteOf(p.w):p.w);if(!p.call&&here.has(n))continue;here.add(n);const go=p.path&&p.path.length,f=fig({n,walk:go&&p.dir>1,fl:p.dir===3,pose:!go&&p.dir===2?'sideR':!go&&p.dir===3?'side':'',ph:hs(n)%9},p.x+(S2.day===23?(p.x<map().tc?-62:62):0),S2.day===23&&Math.abs(p.x-map().tc)<90?Math.min(p.y,map().ty+182):p.y,{f:!go,bold:!go});askW(n);D.push(f)}
  if(K.modal&&K.modal.k==='guest'&&!K.cust.length){const n=K.modal.g.id==='baker'?'sweet':'g1',c=map();here.add(n);D.push(fig({n,pose:'hold',ph:1},c.tc+16,c.ty+196,{f:1,bold:1,after(g,X,Y){const d=ART.emptyDish&&ART.emptyDish();if(d)g.drawImage(d,0,0,d.width,d.height,X-15,Y-32,30,Math.round(30*d.height/d.width))}}))}
  if(GU&&!(K.modal&&K.modal.k==='guest')){ACT.push({n:GU,st:'got',t:.62,x:map().tc+16,y:map().ty+196,s:-2,pose:'hug',wp:'',ph:1,gu:1});GU=''}if(K.modal&&K.modal.k==='guest'&&!K.cust.length)GU=K.modal.g.id==='baker'?'sweet':'g1';
+ // 23일 돗자리: 지나가던 사람들이 둘러앉아 한 숟갈씩. 꽃길이 시작되면 같이 일어난다
+ if(m&&m.kind==='feast'&&S2.day===23&&!K.WALK.some(w=>!/^v\d/.test(w.who)))for(const [n,dx,dy,p] of MAT){if(here.has(n)&&n!=='v3')continue;here.add(n);D.push(fig({n,pose:p,cush:1,ph:hs(n)%9},map().tc+dx,map().ty+dy,{f:1,bold:1}))}
  const vm=K.viewMk();if(vm){const c=map();D.push(fig({n:'clerk',pose:'',ph:3},c.share[0].x-46,c.share[0].y,{f:1,bold:1}))}
  for(const p of s.people)p.off=p!==s.clerk&&here.has(p.n)||p===s.clerk&&vm;
  const pl=K.plyr;s.clerk.mx=mkOn&&pl?Math.round(pl.x-map().me.x):0;s.clerk.base=m&&m.mag&&m.mag.st==='hold'?'oh':ACT.some(a=>a.c&&a.c.st==='wait')?'look':ACT.some(a=>a.st==='got'&&a.t<.6)?'give':ACT.some(a=>a.st==='got'&&a.t<1.6)?'hold':ACT.some(a=>a.st==='sad')?'oh':undefined;if(s.clerk.base&&!cache['clerk/'+s.clerk.base]){ask('clerk',s.clerk.base)}
