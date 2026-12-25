@@ -84,6 +84,36 @@ for (const map of S.DUEL_MAP_IDS) for (const mode of ["duel1", "duel2"]) {
 console.log(JSON.stringify(out));
 """
 
+ROOF_TEST_JS = SIM_TEST_JS.split("function playBots")[0] + r"""
+// 옥상: 부딪히는 것이 모두 가운데 기준 180도 짝이 있는지 + 봇 거점·시작 자리가 막히지 않았는지
+const st = S.createMatch(3, { mode: "duel1", dmap: "roof" }), dm = S.duelMapOf(st), C = st.world.colliders;
+const key = c => [c.t, c.t === "cyl" ? c.r : [c.hw, c.hd], c.y0, c.y1].flat().map(v => typeof v === "number" ? v.toFixed(3) : v).join();
+const alone = C.filter(c => !C.some(o => key(o) === key(c) && Math.hypot(o.x + c.x, o.z + c.z) < 0.01)).length;
+const near = (c, x, z, r) => { const dx = x - c.x, dz = z - c.z; return c.t === "cyl" ? Math.hypot(dx, dz) < c.r + r : Math.abs(dx) < c.hw + r && Math.abs(dz) < c.hd + r; };
+const hit = (x, z) => C.some(c => !c.nm && !c.vo && c.y1 > dm.g + 0.55 && c.y0 < dm.g + 1.8 && near(c, x, z, 0.5));
+const bad = dm.way.concat(...dm.sp1, ...dm.sp2).filter(p => hit(p[0], p[1])).length;
+// 총알 모양이 부딪힘 상자보다 튀어나오지 않는지(허공에 막힘 방지)
+let out = 0;
+for (const c of C) for (const q of c.sh || []) if (q.t === "box" && c.t === "box" && (q.x - q.hw < c.x - c.hw - 0.05 || q.x + q.hw > c.x + c.hw + 0.05 || q.z - q.hd < c.z - c.hd - 0.05 || q.z + q.hd > c.z + c.hd + 0.05 || q.y1 > c.y1 + 0.01)) out++;
+const kinds = {}; for (const it of st.world.arena.items) kinds[it.k] = (kinds[it.k] || 0) + 1;
+console.log(JSON.stringify({ alone, bad, out, kinds }));
+"""
+
+MARKET_TEST_JS = r"""
+global.window = global;
+const S = require(process.argv[1]) || window.ISLE_SIM, K = S && S.createMatch ? S : window.ISLE_SIM;
+const st = K.createMatch(3, { mode: "duel1", dmap: "square" }), w = st.world, dm = K.duelMapOf(st), IT = ["saltstack", "jars", "cart"], its = w.town.it.filter(o => IT.includes(o.k)), kinds = {};
+for (const o of its) kinds[o.k] = (kinds[o.k] || 0) + 1;
+let alone = 0, bad = 0, out = 0;
+for (const o of its) if (!its.some(q => q.k === o.k && Math.abs(q.x + o.x) < 1e-6 && Math.abs(q.z + 30 + o.z) < 1e-6)) alone++;
+const near = w.colliders.filter(c => its.some(o => Math.hypot(c.x - o.x, c.z - o.z) < 1.6 && c.sh));
+const D = (c, x, z) => { const dx = x - c.x, dz = z - c.z, lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos; return Math.hypot(Math.max(0, Math.abs(lx) - c.hw), Math.max(0, Math.abs(lz) - c.hd)); };
+for (const c of near) for (const p of [...dm.way, ...dm.sp1.flat(), ...dm.sp2.flat()]) if (D(c, p[0], p[1]) < 1.0) bad++;
+for (const c of near) for (const q of c.sh) if (q.y1 > c.y1 + 0.1) out++;
+const big = K.createMatch(3, { map: "town" }).world.town.it.filter(o => IT.includes(o.k)).length;
+console.log(JSON.stringify({ kinds, n: near.length, alone, bad, out, big }));
+"""
+
 PROG_TEST_JS = r"""
 const fs = require("fs");
 const store = {};
@@ -106,6 +136,45 @@ console.log(JSON.stringify({
   sample: hist[0],
   last: hist[hist.length - 1],
 }));
+"""
+
+
+WAY_TEST_JS = SIM_TEST_JS.split("function playBots")[0] + r"""
+// 12/25 봇이 길 모서리에 서지 않고 여러 길로 다니는지 · 못 본 상대의 자리를 모르는지
+const lane = (map, z) => map === "bath" ? (z < -11.8 ? 0 : z < 9.5 ? 1 : 2) : (z < -4.3 ? 0 : z <= 4.3 ? 1 : 2);
+const out = { ways: {}, blind: [] };
+for (const map of ["roof", "bath"]) {
+  let idle = 0, hunt = 0; const cross = [0, 0, 0];
+  for (let g = 0; g < 8; g++) {
+    const st = S.createMatch(g * 7919 + 5, { mode: "duel2", dmap: map }), p = st.fighters[0]; p.ai = S._newAI(S.rng(g + 9)); p.isBot = true;
+    let H = st.fighters.map(() => []), X = H.map(() => null), lr = 0, n = 0;
+    while (!st.over && n < 60 * 500) {
+      S.step(st, 1 / 60); n++; st.events.length = 0; const d = st.duel;
+      if (d.round !== lr) { lr = d.round; H = st.fighters.map(() => []); X = st.fighters.map(f => f.x); }
+      if (d.stage !== "fight") continue;
+      st.fighters.forEach((f, i) => {
+        if (!f.alive) return;
+        if (X[i] != null && X[i] * f.x < 0 && d.rt < 25) cross[lane(map, f.z)]++; X[i] = f.x;
+        if (n % 12) return; const h = H[i]; h.push([f.x, f.z]); if (h.length > 10) h.shift();
+        if (f.ai.state === "fight" || h.length < 10) return; hunt++;
+        if (h.every(q => Math.hypot(q[0] - f.x, q[1] - f.z) < 0.6)) idle++;
+      });
+    }
+  }
+  const sum = cross[0] + cross[1] + cross[2];
+  out.ways[map] = { idle: idle / hunt, share: cross.map(c => c / sum), hunt };
+}
+// 사람(0번)이 상자 뒤 다른 자리에 가만히 있을 때: 봇이 고르는 곳이 같아야 함(진짜 자리를 쓰면 달라짐)
+for (const map of ["roof", "bath", "square"]) for (let g = 0; g < 6; g++) {
+  const pick = off => { const st = S.createMatch(40 + g, { mode: "duel1", dmap: map }), p = st.fighters[0], b = st.fighters[1], L = [];
+    while (st.duel.stage !== "fight") S.step(st, 1 / 60);
+    const z0 = p.z;   // 보거나 듣기 전까지만 비교
+    for (let i = 0; i < 600 && !b.ai.lastSeen && !b.ai.heard; i++) { p.z = z0 + off; p.vx = p.vz = 0; S.step(st, 1 / 60); L.push(b.ai.duelPt ? b.ai.duelPt.map(v => +v.toFixed(2)).join() : ""); }
+    return L; };
+  const a = pick(-4), c = pick(5), n = Math.min(a.length, c.length) - 1;
+  if (n > 120) out.blind.push(a.slice(0, n).join("|") === c.slice(0, n).join("|") && a[n - 1].length > 0);
+}
+console.log(JSON.stringify(out));
 """
 
 
@@ -161,6 +230,43 @@ class IsleDuelTest(unittest.TestCase):
         self.assertEqual(len(rows), 6)
         for m in rows:
             self.assertEqual((m["start"], m["step3"], m["bad"]), (0, 0, 0), m)
+
+    def test_bots_keep_moving_and_use_every_way(self):
+        # 12/25: 옥상 옛 계단실 모서리·목욕탕 사우나 구석에서 서던 것(2초 제자리 1.3~1.9%), 거의 가운데 길로만 다니던 것(목욕탕 79%)
+        r = subprocess.run(
+            ["node", "-e", WAY_TEST_JS, str(DUEL_DIR / "island-sim.js")],
+            capture_output=True, text=True, check=True,
+        )
+        out = json.loads(r.stdout)
+        for k, w in out["ways"].items():
+            self.assertGreater(w["hunt"], 1000, k)
+            self.assertLess(w["idle"], 0.008, k)
+            self.assertGreater(min(w["share"]), 0.08, (k, w["share"]))
+            self.assertLess(max(w["share"]), 0.72, (k, w["share"]))
+        self.assertGreaterEqual(len(out["blind"]), 6)
+        self.assertTrue(all(out["blind"]), out["blind"])   # 못 본 상대의 진짜 자리를 쓰지 않음
+
+    def test_roof_cover_is_symmetric_and_paths_open(self):
+        # 12/25 옥상 가운데 살림(쉼터·태양광·책걸상·환기 상자): 양쪽 엄폐가 같고 봇 거점을 막지 않음
+        r = subprocess.run(
+            ["node", "-e", ROOF_TEST_JS, str(DUEL_DIR / "island-sim.js")],
+            capture_output=True, text=True, check=True,
+        )
+        out = json.loads(r.stdout)
+        self.assertEqual((out["alone"], out["bad"], out["out"]), (0, 0, 0), out)
+        for k in ("garden", "gardenbox", "solar", "deskpile", "ventbox"):
+            self.assertEqual(out["kinds"].get(k), 2, k)
+
+    def test_market_day_goods_are_symmetric_and_only_in_duel(self):
+        # 12/25 느티나무 마당 장날 물건: 마당 가운데를 점으로 마주 봄, 길점·시작 자리를 안 막음, 큰 판 소금장터는 그대로
+        r = subprocess.run(
+            ["node", "-e", MARKET_TEST_JS, str(DUEL_DIR / "island-sim.js")],
+            capture_output=True, text=True, check=True,
+        )
+        out = json.loads(r.stdout)
+        self.assertEqual((out["alone"], out["bad"], out["out"], out["big"]), (0, 0, 0, 0), out)
+        self.assertEqual(out["kinds"], {"saltstack": 2, "jars": 2, "cart": 2})
+        self.assertEqual(out["n"], 8)
 
     def test_duel_xp_and_history_cap_50(self):
         r = subprocess.run(
