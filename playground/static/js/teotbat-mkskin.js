@@ -31,7 +31,7 @@ function people(){// 오늘 올 사람의 몸짓을 차례대로 미리
  const m=mk();if(!m||!m.q||people.m===m.q&&people.n===m.q.length)return;people.m=m.q;people.n=m.q.length;const s=new Set();for(const c of m.q)if(c.who)s.add(who(c.who));for(const n of s)askW(n);for(const n of s){const p=spotPose(n);for(const q of [p,'reach','hug','lift','sad','clap0','clap1'])ask(n,q)}}
 const EA={d:0};
 const MAT=[['granny',-66,216,'eat'],['v3',-26,199,'eatF'],['lady',26,199,'eatF'],['doyun',66,216,'eatL']];
-function early(){const S=G(),d=dayFor(S.day);if(d-S.day>1||EA.d===d)return;EA.d=d;if(d===23)for(const q of MAT)ask(q[0],q[3]);const l=d===3?['sunja','boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','party','v2','v5','v1']:['boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','bride','v5','v1','v8','v6','v3','v4','doyun','yawn'];for(const w of l)askW(who(w));for(const w of l)for(const q of ['reach','hug','lift'])ask(who(w),q)}
+function early(){const S=G(),d=dayFor(S.day);if(d-S.day>1||EA.d===d)return;EA.d=d;if(d===23)for(const q of MAT)ask(q[0],q[3]);const l=d===3?['sunja','boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','party','v2','v5','v1']:['boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','bride','v5','v1','v8','v6','v3','v4','doyun','yawn'];if(d===18)l.push('scarf','unclehat');for(const w of l)askW(who(w));for(const w of l)for(const q of ['reach','hug','lift'])ask(who(w),q)}
 // 23일 마당 한 상(FarmArt3)은 큰 그림이라, 장터 들어가는 화면 뒤에서 세 장을 미리 굽는다. 사람·집·산을 한 조각씩(FarmArt3.feastPrep) 구워 두고 마지막에 모은다
 let FE=null,FQ=null,fw=0;const feast=()=>{const S=G(),m=mk();if(S.day!==23||S.scene!=='market'||!m||m.kind!=='feast'||!ART.placePrep)return [];if(!FE){const sib=S.seat&&S.seat.m===2?'across':'side';FE=m.fe>1?[{v:'eat',sib}]:m.fe===1?[{v:'before',sib},{v:'eat',sib}]:[{v:'before',n:-1},{v:'before',sib},{v:'eat',sib}];fw=0}return FE};
 const feastOn=()=>{const l=feast();return l.length>0&&(ART.placeReady()||fw<240)};
@@ -57,7 +57,7 @@ const spotPose=n=>OLD[n]?'sit':KID(n)?'petL':'side',ACT=[],BY={};
 const sitting=p=>/^(sit|chin|pet|eat)/.test(p||''),topOf=a=>(KID(a.n)?44:50)-(sitting(a.pose)?9:0);
 function place(a,c){const l=SPOT[kind()],used=ACT.filter(o=>o!==a&&o.st!=='out').map(o=>o.s),h=hs(a.n),ord=OLD[a.n]?[1,3]:KID(a.n)?[4,3,1]:c.who==='boss'?[0,3]:c.contest||c.pick?[0,3,1,4]:h%2?[1,0,2,3]:[0,2,1,3];
  const s=[...ord,0,1,3,2,4,5,6,7].find(i=>!used.includes(i)&&!K.NP.some(p=>Math.abs(p.x-map().tc-l[i][0])<30&&Math.abs(p.y-map().ty-l[i][1])<34)),q=l[s==null?3:s],m=map();a.s=s==null?-1:s;a.tx=m.tc+q[0]+(s==null?(h%50)-25:0);a.ty=m.ty+q[1]+(s==null?20:0);a.wp=s===1&&OLD[a.n]?'sit':s===4&&KID(a.n)?'petL':q[2+(h>>3)%2];if(a.wp==='petL')a.ty=m.ty+212;ask(a.n,a.wp)}
-function enter(c){const n=who(c.who),m=map(),V=K.VIEW,a={c,n,st:'in',pose:'',t:0,v:70,ph:hs(n)%9};place(a,c);if((CLUE[S2&&S2.day]||{})[n]&&c.st==='visit'){a.wp='hold';a.tx=m.tc+34;a.ty=m.ty+204;ask(n,'hold')}const l=a.tx<m.tc,cook=n==='cook'&&S2&&S2.people.find(p=>p.n==='cook');
+function enter(c){const n=who(c.who),m=map(),V=K.VIEW,a={c,n,st:'in',pose:'',t:0,v:70,ph:hs(n)%9};place(a,c);if(n in(CLUE[S2&&S2.day]||{})&&c.st==='visit'){a.wp='hold';a.tx=m.tc+34;a.ty=m.ty+204;ask(n,'hold')}const l=a.tx<m.tc,cook=n==='cook'&&S2&&S2.people.find(p=>p.n==='cook');
  const np=K.NP.find(p=>who(p.w)===n);a.x=np?np.x:cook?cook.x:l?V.x-26:V.x+K.L.W+26;a.y=np?np.y:cook?cook.y:m.ty+236;if(!cook&&!np&&Math.abs(a.tx-a.x)>330)a.x=a.tx+(l?-330:330);askW(n);ACT.push(a);return a}
 const bandOf=c=>Math.round((c.y-map().ty-4000)/400);
 function sync(dt){const m=mk(),cu=K.cust,sc=G().scene;if(sc!=='market'||!m){ACT.length=0;return}
@@ -114,7 +114,7 @@ const PC={k:'#3d2027',r:'#df5043',R:'#8f2638',w:'#fff7e2',s:'#8fc4e0',b:'#7f4b38
  apr:['.kkkkkkkkk.','kpwpwpwpwpk','kwppppppppk','kppppkkpppk','kpppkwwkppk','kppppkkpppk','.kppppppppk','..kkkkkkkk.'],
  boot:['.kkkkk...','.kyyyk...','.kyyyk...','.kyyyk...','.kyyykkk.','.kyyyyyyk','.kyyyyyyk','.kkkkkkkk']},
  px=(k,z)=>once('px'+k+(z||1),()=>{const R=PXS[k],q=z||1,c=document.createElement('canvas');c.width=Math.max(...R.map(r=>r.length))*q;c.height=R.length*q;const g=c.getContext('2d');R.forEach((r,y)=>[...r].forEach((h,x)=>{if(PC[h]){g.fillStyle=PC[h];g.fillRect(x*q,y*q,q,q)}}));return c});
-const TAG={father:'cane',stand:'ball',cough:'med',guest:'chi',next:'home'},CLUE={18:{uncle:'lens',fish:'rice',b1:'med',junho:'chilibag',lady:'apr'},13:{bride:'boot'}};
+const TAG={father:'cane',stand:'ball',cough:'med',guest:'chi',next:'home'},CLUE={18:{unclehat:'lens',fish:'rice',scarf:0/* 그림이 약병을 쥐고 있다 */,junho:'chilibag',lady:'apr'},13:{bride:'boot'}};
 let ordM=null,ordL=[],bagPick='';const orders=()=>{const m=mk();if(!m||m.kind!=='order'||!window.TBStory)return [];if(ordM!==m){ordM=m;const q=window.TBStory.market(G());ordL=q&&q.orders||[]}return ordL};
 function bag(g,i,c,x,y){const o=orders()[i],up=o&&bagPick===o.id,b=bagPick&&!up?F.dim(c):c,t=o&&px(TAG[o.id]||'med'),Y=y-(up?5+Math.round(Math.sin(tm*4)):0);g.drawImage(b,x,Y);if(!t)return;const w=t.width+4,h=t.height+4,X=x+19,T=Y+22;g.fillStyle='#3d2027';g.fillRect(X,T,w,h);g.fillStyle='#fff7e2';g.fillRect(X+1,T+1,w-2,h-2);g.drawImage(t,X+2,T+2)}
 const DK={v:0,s:null};
