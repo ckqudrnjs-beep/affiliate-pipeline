@@ -32,6 +32,15 @@ PLACE = [
   "if (f(x, y)) dot(x, y, O.tree); if (tod === 'snow' || sn > .4) for (let u = 0; u <= 1; u += .04) dot(q[0] + (q[2] - q[0]) * u, q[1] + (q[3] - q[1]) * u - q[4], tod === 'snow' ? '#ffffff' : SW[1], 2, 1); }"),
 ]
 
+# 5 9일 밤 밭둑길(글: 막차·정류장·불 켜진 국밥집): 길 끝에 불 켜진 가게(간판은 꺼짐)와 정류장 표지, 떠나는 막차(1·24일과 같은 크림색 몸·빨간 띠)
+PLACE += [
+ ("/* 먼 마을 */ const vg = F._.village(ph ? 260 : 330, 62); bg.blit(vg, Math.round(vx - vg.w * .36), hz - 46);",
+  "/* 먼 마을 */ const vg = F._.village(ph ? 260 : 330, 62); bg.blit(vg, Math.round(vx - vg.w * .36), hz - 46);\n"
+  "  /* 9일 밤: 길 끝 정류장에 막차, 그 옆 불 켜진 국밥집(간판은 꺼졌다) */ const late = T.nt && day === 9, lx9 = Math.round(ph ? vx + 16 : vx - 112), ly9 = hz - 41; if (late) { const s = new Px(106, 42); s.part(rect(2, 16, 38, 22), P.cream, { r: 1, base: .5 }); s.part(poly([[0, 18], [42, 18], [37, 9], [5, 9]]), P.navy, { r: 1, base: .4 }); s.part(rect(6, 22, 18, 10), P.must, { r: 1, base: .95, line: false }); s.box(14, 22, 1, 10, P.wood.c[1]); s.part(rect(28, 22, 8, 16), P.brown, { r: 1 }); s.part(rr(9, 1, 24, 9, 2), P.navy, { r: 1, base: .2 }); s.part(rect(53, 14, 2, 24), P.stone, { r: 1 }); s.part(ell(54, 10, 5, 5), P.sky, { r: 1, base: .5 }); s.part(rr(62, 16, 42, 20, 4), P.cream, { r: 2, base: .7 }); s.part(rect(63, 27, 40, 4), P.red, { r: 1, base: .56, line: false }); s.box(63, 26, 40, 1, P.must.c[2]); for (let i = 0; i < 3; i++) s.part(rect(66 + i * 11, 19, 8, 6), P.must, { r: 1, base: .95, line: false }); for (const x of [71, 96]) s.part(ell(x, 37, 3.4, 3.4), P.black, { r: 1 }); s.part(ell(63, 31, 1.6, 1.6), P.red, { r: 1, base: .9, line: false }); bg.blit(s.outline(), lx9, ly9); }"),
+ ("if (T.nt) M.spot(cx(hz + 120), hz + 120, 160, 130, 1.4, .8); }, dyn: T.nt && +o.torch",
+  "if (T.nt) M.spot(cx(hz + 120), hz + 120, 160, 130, 1.4, .8); if (late) { M.lamp(lx9 + 15, ly9 + 27, 30, 3.6, .5); M.lamp(lx9 + 83, ly9 + 22, 24, 1.7, .5); } }, dyn: T.nt && +o.torch"),
+]
+
 FIT = {'teotbat-fa-place.js': PLACE}
 def fit(n, s):
     for a, b in FIT.get(n, ()):
