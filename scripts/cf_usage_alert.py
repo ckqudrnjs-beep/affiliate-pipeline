@@ -1,9 +1,11 @@
-"""5락실 Cloudflare 무료 한도 알림 (2026-11-14 BK: 트래픽 폭주 대비, 대시보드 대신 알림).
+"""5락실 Cloudflare 사용량 알림 (2026-11-14 BK: 트래픽 폭주 대비, 대시보드 대신 알림).
+
+2026-12-24 BK 가 Workers Paid(월 $5)로 바꿈 → 12/26 부터 기준은 '한 달 포함량 ÷ 30'(하루 몫). 넘어도 멈추지 않고 추가 요금이 조금 붙을 수 있다.
 
 3시간마다 GitHub Actions(.github/workflows/cf-usage.yml)가 실행한다.
 - 오늘(UTC 0시 = 한국 오전 9시 기준) 사용량을 Cloudflare GraphQL 분석 API로 읽는다:
-  Functions 요청(하루 10만), D1 읽기(하루 500만 행), D1 쓰기(하루 10만 행).
-- 한도의 70%, 90%를 처음 넘을 때 텔레그램 봇이 BK 개인 대화로 알린다(같은 날 같은 단계는 한 번만).
+  Functions 요청, D1 읽기·쓰기, 방 서버 요청·시간. 어느 사이트(스크립트)의 요청인지도 기록에 남긴다.
+- 하루 몫의 70%, 90%를 처음 넘을 때 텔레그램 봇이 BK 개인 대화로 알린다(같은 날 같은 단계는 한 번만).
 - 5락실 API(/api/vote)가 응답하지 않아도 알린다.
 - 텔레그램 설정이 아직 없으면 작업을 '실패'로 끝내서 GitHub가 BK에게 메일을 보내게 한다.
 
@@ -26,21 +28,22 @@ import sys
 import urllib.error
 import urllib.request
 
-LIMITS = {  # Workers Free 하루 한도(계정 전체)
-    "req": ("Functions 요청", 100_000),
-    "read": ("D1 읽기(행)", 5_000_000),
-    "write": ("D1 쓰기(행)", 100_000),
-    # 같이 하기 방 서버(Durable Objects, raid-coop). 12/14 추가: 에잇섬 8명 방이 메시지를 많이 보냄.
-    # 웹소켓으로 받은 메시지 20개 = 요청 1회로 센다(Cloudflare 요금 규칙). 지표는 실제 개수라 20으로 나눈 값으로 본다.
-    "do_req": ("방 서버 요청(메시지÷20)", 100_000),
-    "do_gbs": ("방 서버 시간(GB-초)", 13_000),
+# Workers Paid 한 달 포함량(계정 전체, developers.cloudflare.com/workers/platform/pricing 12/26 확인) ÷ 30
+LIMITS = {
+    "req": ("Functions 요청", 10_000_000 // 30),
+    "read": ("D1 읽기(행)", 25_000_000_000 // 30),
+    "write": ("D1 쓰기(행)", 50_000_000 // 30),
+    # 같이 하기 방 서버(Durable Objects, raid-coop). 웹소켓으로 받은 메시지 20개 = 요청 1회(Cloudflare 요금 규칙).
+    # 지표는 실제 개수라 20으로 나눈 값으로 본다.
+    "do_req": ("방 서버 요청(메시지÷20)", 1_000_000 // 30),
+    "do_gbs": ("방 서버 시간(GB-초)", 400_000 // 30),
 }
 LEVELS = (90, 70)
 SITE = "https://5raksil.com"
 STATE = pathlib.Path(os.environ.get("CF_USAGE_STATE", ".cfusage/sent.json"))
-UPGRADE = (
-    "할 일: Cloudflare 대시보드 > Workers & Pages > 요금제(Plans)에서 Workers Paid($5/월) 선택. "
-    "몇 분 안에 한도가 풀려요. 자세한 건 plan/SCALING.md 8장."
+NOTE = (
+    "월 $5 요금제에 든 양을 30일로 나눈 '하루 몫'과 비교한 값이에요. 넘어도 사이트는 멈추지 않고, "
+    "이런 날이 한 달 내내 이어질 때만 추가 요금이 조금 붙어요. 하루 이틀이면 하실 일은 없어요."
 )
 
 
@@ -86,6 +89,15 @@ def usage(token: str, account: str, now: dt.datetime) -> dict[str, int | None]:
         except (TypeError, KeyError, IndexError):
             pass
     out["req"] = req if ok else None
+    # 어느 사이트·서버의 요청인지(12/26: 하루 4만~7만 건의 출처를 바로 보려고). 기록에만 남기고, 못 읽어도 그냥 지나간다.
+    for ds in ("pagesFunctionsInvocationsAdaptiveGroups", "workersInvocationsAdaptive"):
+        q = "query($a: string!, $s: Time!) " + acc % f"x: {ds}(limit: 20, filter: {{datetime_geq: $s}}) {{ dimensions {{ scriptName }} sum {{ requests }} }}"
+        d = gql(token, q, {"a": account, "s": start})
+        try:
+            for r in d["viewer"]["accounts"][0]["x"]:
+                print(f"  - {r['dimensions']['scriptName']}: {int(r['sum']['requests']):,}")
+        except (TypeError, KeyError, IndexError):
+            pass
     q = "query($a: string!, $d: Date!) " + acc % "x: d1AnalyticsAdaptiveGroups(limit: 100, filter: {date_geq: $d, date_leq: $d}) { sum { rowsRead rowsWritten } }"
     d = gql(token, q, {"a": account, "d": day})
     try:
@@ -121,7 +133,7 @@ def health() -> str | None:
     try:
         json.loads(txt)
     except ValueError:
-        return "5락실 서버 기능(API)이 꺼져 있어요(한도 초과로 정적 페이지만 나가는 중일 수 있음)"
+        return "5락실 서버 기능(API)이 꺼져 있어요(정적 페이지만 나가는 중일 수 있음)"
     return None
 
 
@@ -212,7 +224,7 @@ def main() -> int:
         print("이상 없음")
         return 0
     kst = (now + dt.timedelta(hours=9)).strftime("%m/%d %H:%M")
-    text = f"⚠️ 5락실 사용량 알림 ({kst} KST)\n" + "\n".join(msgs) + "\n\n무료 한도는 매일 오전 9시(KST)에 초기화돼요.\n" + UPGRADE
+    text = f"⚠️ 5락실 사용량 알림 ({kst} KST)\n" + "\n".join(msgs) + "\n\n" + NOTE
     print(text)
     if tg and chat and telegram(tg, chat, text):
         return 0
