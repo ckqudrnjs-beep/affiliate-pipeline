@@ -206,7 +206,7 @@ Date.now = realNow; console.log(JSON.stringify(out));
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("if(m.er>1.2&&m.q.length", src)
         self.assertIn("m.q.forEach(o=>o.at-=dd)", src)
-        self.assertIn("HP.note={x:bx-23,y:by+6}", src)
+        self.assertIn("HP.note={x:x0-p*2+B.w/2", src)
         self.assertIn("for(let k=0;k<12;k++)FX.push", src)
         self.assertIn("'톡',P.white,12", src)
         self.assertIn("다음 장 냉이, 꼭 맡아 둘게요!", src)
