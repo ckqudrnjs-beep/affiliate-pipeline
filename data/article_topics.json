@@ -263,9 +263,10 @@
  },
  {
   "q": "해외여행 전 챙길 전자기기와 전압·플러그 체크",
-  "done": false,
+  "done": true,
   "format": "여행",
-  "draft": "overseas-trip-electronics-voltage-plug-check"
+  "slug": "overseas-travel-voltage-plug-adapter-check",
+  "search": "해외여행 전압 플러그"
  },
  {
   "q": "보조배터리 비행기 반입 기준 (Wh 계산)",
