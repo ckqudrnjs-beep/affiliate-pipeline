@@ -76,6 +76,14 @@ def main() -> int:
         tok = access_token(*(os.environ[k] for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")))
         for v in api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status,statistics&id={','.join(ep['stats_ids'])}").get("items", []):
             summary(f"📊 {v['id']} {v['status']['privacyStatus']} {v['snippet']['publishedAt']} {v['statistics']} {v['snippet']['title']}")
+        import urllib.parse
+        for q in ep.get("search", []):   # 수요 근거: 같은 주제 영상의 조회수
+            u = VIDEOS_URL.replace("/videos", "/search") + "?" + urllib.parse.urlencode({
+                "part": "id", "type": "video", "q": q, "maxResults": 25, "regionCode": "KR", "relevanceLanguage": "ko",
+                "order": "viewCount", "publishedAfter": ep["since"]})
+            ids = ",".join(i["id"]["videoId"] for i in api(tok, "GET", u).get("items", []))
+            for v in api(tok, "GET", f"{VIDEOS_URL}?part=snippet,statistics,contentDetails&id={ids}").get("items", []) if ids else []:
+                print(f"🔎 {q} | {v['statistics'].get('viewCount')} | {v['contentDetails'].get('duration')} | {v['snippet']['publishedAt'][:10]} | {v['snippet']['channelTitle']} | {v['snippet']['title']}")
         return 0
     bad = title_issues(ep["title"])
     if bad:
