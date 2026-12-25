@@ -81,6 +81,7 @@ ART.item=function(g,id,x,y,k){const c=ART.itemC(id);k=k||1;if(ALIAS[id]){ART.fit
 ART.fit=function(g,id,x,y,w,h){const c=ART.itemC(id);if(!c)return;let k=Math.min(w/c.width,h/c.height);if(k>1)k=Math.max(1,Math.floor(k*2)/2);const sm=g.imageSmoothingEnabled;if(k<1)g.imageSmoothingEnabled=true;g.drawImage(c,Math.round(x-c.width*k/2),Math.round(y-c.height*k/2),Math.round(c.width*k),Math.round(c.height*k));g.imageSmoothingEnabled=sm};
 // 화가의 물건을 발(foot)·가운데(cx)에 맞춰. o = 단계 숫자나 옵션. 한 번만 굽는다
 ART.prop=function(g,id,o,x,y,k){if(!F())return;const c=once('pp'+id+JSON.stringify(o||0),()=>{const f=F().Props&&F().Props[id];if(!f)return {c:ART.itemC(id)};const s=f(o||undefined);return {c:s.cv(),f:s.foot,x:s.cx}});if(!c.c)return;k=k||1;const sm=g.imageSmoothingEnabled;if(k<1)g.imageSmoothingEnabled=true;g.drawImage(c.c,x-(c.x??c.c.width/2)*k,y-(c.f??c.c.height)*k,c.c.width*k,c.c.height*k);g.imageSmoothingEnabled=sm};
+ART.hasPlace=id=>!!(F()&&F().SCREENS[id]);
 ART.ready3=()=>F()&&F().SCREENS.room?1:0;
 ART.spark=function(g,x,y,n){g.fillStyle='#fff7e2';g.fillRect(x-n,y,n*2+1,1);g.fillRect(x,y-n,1,n*2+1);g.fillRect(x-1,y-1,3,3)};
 ART.sprout=function(g,x,y,q){const c=C.sprout;if(!c)return;const h=Math.max(1,Math.round(26*Math.min(1,q*2.4)));g.drawImage(c,0,26-h,26,h,Math.round(x-13),Math.round(y-h),26,h)};
