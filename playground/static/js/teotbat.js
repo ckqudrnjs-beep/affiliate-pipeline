@@ -762,7 +762,9 @@ function tasteUI(m){const mk=S.mk,M=ST().market(S),F=L.f,P2=L.mode==='P',cx2=L.W
  const y2=y1+fs+12,dw=Math.min(120,Math.floor((w-24)/3));M.dishes.forEach((d,i)=>{const X=Math.round(cx2-dw*1.5+i*dw),c=ART.dishC(d),off=!m.w;ART.slot(lx,X+3,y2,dw-6,dh,false);if(c)lx.drawImage(c,Math.round(X+(dw-c.width)/2),y2+3);tx((ST().COOK[d]||{n:''}).n,X+dw/2,y2+dh-F.s-4,F.s,off?P.soilL:P.ink,'center');if(!off&&!lock)hits.push({x:X,y:y2-2,w:dw,h:dh+4,fn:()=>tasteGive(m.w,d),id:'d-'+d})});
  btn(cx2-E(50),y+H-bh-8,E(100),bh,left.length?'다 같이 먹자':'잘 먹었습니다',tasteEnd,{st:left.length?'cream':'green',col:left.length?P.ink:P.white,id:'tend'})}
 function tasteGive(w,d){const mk=S.mk;mk.tk[w]=d;modal={k:'hush'};SND.sfx('plant');save();runSteps(ST().taste(S,w,d),()=>{modal={k:'taste',w:'',t0:clock};const G=ST().market(S).guests;if(G.every(g=>mk.tk[g]))tasteEnd()})}
-function tasteEnd(){const m=S.mk;S.photo=S.photo||{};S.photo[S.day]={f:['sunja','boss','mikyung','bonggu','doyun','jiyoung','junho','g1','h1','s1','v1','bride'],w:['sunja'],c:['doyun'],pk:''};modal=null;m.ph='after';m.a2=1;pumpT=.4;save()}
+function tasteEnd(){const m=S.mk;S.photo=S.photo||{};S.photo[S.day]=Object.assign({},PH23,{pk:''});modal=null;m.ph='photo';m.pt=PHT();m.phB=0;save()}
+// 23일 한 상 사진: 만석과 미경이 처음으로 나란히
+const PH23={f:['sunja','boss','mikyung','bonggu','doyun','jiyoung','junho','g1','h1','s1','v1','bride'],w:['sunja'],c:['doyun']};
 // ── 장날 무리(12/25 장날 다시 기획): 한 명씩이 아니라 2~3명 무리가 한꺼번에 온다. 채소가 모자라게(찾는 양 = 재고 × 1.3)
 const GRP3=[{id:'couple',who:['h1','h2'],gift:'hat',line:'산에 가기 전에 들렀어요!'},{id:'sisters',who:['s1','s2','s3'],gift:'cloth',line:'우리 셋이 장 보러 왔지~'},{id:'brothers',who:['b1','b2'],gift:'sign',line:'학원 가는 길이에요!'},{id:'grandpas',who:['g1','g2','g3'],gift:'fan',line:'경로당 점심거리 사러 왔네'}];
 const GEN=[['v1','v4'],['v3','v8','v6'],['v2','v7'],['v5','v1','v8'],['v6','v3','v4'],['v7','v2']];
@@ -962,7 +964,7 @@ function render(dt){hits=[];uiA=0;if(window.TBBake){TBBake.tick(4);if(ART.farm.w
 const fogEve=()=>S.day===19&&(S.scene==='night'||S.scene==='field'&&S.f>=.7);
 function fogOver(){const A=window.FarmArt;if(!A||!A.fogBands)return;const W=Math.ceil(L.W),H=L.H,k=S.scene==='night'?.75:Math.min(1,(S.f-.7)*4+.25);tint(.1*k,'#c9d3e6');A.fogBands(lx,W,clock,[[H*.18,H*.3,5,.5*k],[H*.42,H*.34,-7,.62*k],[H*.68,H*.34,9,.8*k]])}
 function uiAll(dt,dusk){const pl=placeNow();if(!pl)hudUI(dusk);else cornerBtns(S.scene!=='end');
- if(pl&&S.scene!=='end'){}else if(S.scene==='night')nightUI();else if(S.scene==='end')endUI();
+ if(pl&&S.scene!=='end'){if(S.scene==='market'&&S.mk&&S.mk.ph==='photo'&&!DLG.length&&phO(S.day))photoCard(S.mk)}else if(S.scene==='night')nightUI();else if(S.scene==='end')endUI();
  else if(S.scene==='dawn')dawnUI();else if(S.scene==='market')marketUI();
  if(banner>0)bannerUI();if(modal)modalUI();
  if(!(modal&&modal.k==='note'))drawDlg(dt);fadeOver();L.uiShare=uiA/(L.W*L.H);if(stale)staleUI()}
@@ -1145,7 +1147,7 @@ function endUI(){if(DLG.length)return;const F=L.f,P2=L.mode==='P',A=WA();
 function duskGuests(){const h=FM().spot.seat,a=(who,x,k)=>{person(who,x,h.y+18,0,0,null);ent(h.y+19,()=>ART.plate(lx,x+(x<h.x?18:-18),h.y+4,k))};if(S.ev.pick3==='new'&&PEOPLE.party)a('party',h.x-46,'cake');if(S.ev.pick8==='new'&&PEOPLE.bride)a('bride',h.x+46,'')}
 function modalUI(){const m=modal,F=L.f;
  if(m.k==='ask'){const b=frame(E(190),E(62));tx('마루에 앉아 하루를 마칠까요?',b.cx,b.y+E(10),F.l,P.ink,'center');const w=(b.w-E(18))/2;btn(b.x+E(6),b.y+b.h-E(28),w,E(20),'마치기',sitDown,{st:'green',id:'yes'});btn(b.x+b.w-E(6)-w,b.y+b.h-E(28),w,E(20),'더 하기',()=>{modal=null},{st:'wood',id:'no'});return}
- if(m.k==='order'){orderUI(m);return}if(m.k==='taste'){tasteUI(m);return}if(m.k==='hush')return;if(m.k==='hand'){handUI2(m);return}if(m.k==='gift'){giftUI(m);return}if(m.k==='hook'){hookUI(m);return}if(m.k==='lost'){lostUI(m);return}if(m.k==='turn'){turnUI(m);return}if(m.k==='corner'){cornerUI(m);return}if(m.k==='carry'){carryUI(m);return}if(m.k==='note'){noteUI();return}if(m.k==='choose'){chooseUI(m);return}if(m.k==='guest'){guestUI(m);return}
+ if(m.k==='order'){orderUI(m);return}if(m.k==='taste'){photoOk(PH23);tasteUI(m);return}if(m.k==='hush')return;if(m.k==='hand'){handUI2(m);return}if(m.k==='gift'){giftUI(m);return}if(m.k==='hook'){hookUI(m);return}if(m.k==='lost'){lostUI(m);return}if(m.k==='turn'){turnUI(m);return}if(m.k==='corner'){cornerUI(m);return}if(m.k==='carry'){carryUI(m);return}if(m.k==='note'){noteUI();return}if(m.k==='choose'){chooseUI(m);return}if(m.k==='guest'){guestUI(m);return}
  if(m.k==='play'){occlude(0,0,L.W,L.H);m.P.draw({g:lx,L,tx,tw,wrap,ART,clock,panel,calm:OPT.calm});btn(L.W-(L.phone?Math.ceil(84*L.c):70)-8,L.H-BH()-8,L.phone?Math.ceil(84*L.c):70,BH(),'건너뛰기',()=>{m.P.auto()},{st:'cream',col:P.ink,size:F.s,id:'skip'});return}
  if(m.k==='who'){const pk=PICK[S.day]||{sn:'',nn:''},b=frame(E(212),LH(F.l)+E(50)+44),cw=(b.w-26)/2,ch=b.h-LH(F.l)-52;tx(S.day===8?'두 분 중 누구 줄까?':(inv(m.t)<=1?'마지막 한 단, 누구 줄까?':'이 한 단, 누구 줄까?'),b.cx,b.y+9,F.l,P.redD,'center');ART.bundle(lx,m.t,b.cx-14,b.y+11+LH(F.l),2);
   [[m.a,m.s?m.s.opts[0].t:pk.sn],[m.b,m.s?m.s.opts[1].t:pk.nn]].forEach(([cu,nm],i)=>{const X=Math.round(b.x+9+i*(cw+8)),y=b.y+b.h-ch-9,fw=50;panel(X,y,cw,ch,'wood');ART.face(lx,cu.who,X+7,y+Math.round((ch-fw)/2),fw);const tx0=X+fw+14,ns=wrap(nm,F.s,cw-fw-18);ns.slice(0,2).forEach((t,j)=>tx(t,tx0,y+9+j*LH(F.s),F.s,P.white,'left'));tx('주기',tx0,y+ch-LH(F.m)-6,F.m,P.coin,'left');
