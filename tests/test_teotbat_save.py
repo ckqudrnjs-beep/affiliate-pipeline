@@ -167,7 +167,7 @@ class T(unittest.TestCase):
         self.assertEqual(o["v1kept"], [True, 2, True], "8일판 기록은 지우지 않고 따로 남김")
         self.assertEqual(o["v1again"], ["profile", 31])
         self.assertEqual([o["sun"][0], o["sun"][1], o["sun"][2], o["sun"][3]], [0, 0.25, 1, 0], "해는 한 일만큼(첫날 32칸), 노을에서 멈춤")
-        self.assertEqual(o["photoLoad"], [8, 89, "shop", ""], "(시험관 3-1) 사진 때 닫아도 8일째·동전 그대로 가게부터")
+        self.assertEqual(o["photoLoad"], [8, 89, "after", ""], "(시험관 3-1) 사진 때 닫아도 8일째·동전 그대로. 2판: 가게 앞의 장 끝 이야기부터 이어짐")
 
     def test_every_market_phase_is_savable(self):
         """(시험관 3-1) 게임이 쓰는 장터 단계(ph)가 전부 MK_PH 에 있고, 서버 사본 검사(profile.js)와 목록이 같다"""
@@ -212,7 +212,7 @@ class T(unittest.TestCase):
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("contest:last?pid:''", src)
         self.assertIn("m.cres={pid:c.contest,t}", src)
-        self.assertIn("' 할게요~'", src)
+        self.assertIn("bk('swap'", src)   # 바꿔 사는 말은 이야기 자료(BARK.swap)
         self.assertIn("&&!g.sw", src)
         self.assertIn("ats=d===8?[3,9,13,26,30,50,58]", src)
 
@@ -224,7 +224,7 @@ class T(unittest.TestCase):
         self.assertIn("HP.note={x:x0-p*2+B.w/2", src)
         self.assertIn("for(let k=0;k<12;k++)FX.push", src)
         self.assertIn("'톡',P.white,12", src)
-        self.assertIn("다음 장 냉이, 꼭 맡아 둘게요!", src)
+        self.assertIn("mk1('bossno')", src)   # 냉이가 없을 때 말은 이야기 자료(d3_bossno)
         self.assertIn("function drawFarm(M", src)
         # 한 줄 주석이 뒤 코드를 삼키지 않았는지(라운드 6에서 한 번 생긴 실수)
         for line in src.splitlines():
@@ -237,7 +237,8 @@ class T(unittest.TestCase):
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("if(m.q.some(o=>o.pick)){const h=SELL.filter(t=>inv(t)>0&&t!=='naengi');m.resv=", src)
         self.assertIn("m.magDone=S.day!==3&&S.day!==8;", src)
-        self.assertIn("c.sp==='sunja8'&&!S.ev.dum8", src)
+        self.assertNotIn("sunja8", src)   # 2판 8일엔 순자 덤 대신 말씨 손님
+        self.assertIn("m.gh===t?1:0", src)   # 말씨 손님 몫 한 단은 맡아 둔다
         self.assertIn("y-=12;", src)
         self.assertIn("function gukbap(){// 냉이된장국 한 그릇: 둥근 뚝배기", src)
         self.assertIn("botDum=!!(o&&o.dum)", src)
@@ -251,7 +252,16 @@ class T(unittest.TestCase):
         self.assertIn(" nextPair();\n", src)
         self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest])&&!DLG.length&&!modal)c.pat-=dt;", src)
         self.assertIn("[pid]=1;nextPair();", src)
-        self.assertIn("또 내 모자 위야?", src)
+        self.assertIn("mk1('magpie',go)", src)   # 까치 말은 이야기 자료(d3_magpie)
+
+
+    def test_story_text_is_not_in_code(self):
+        """(2판) 이야기 글은 teotbat-story.js 한 곳에만. 이야기 장면을 일찍 마쳐도 저녁에 다 보여 준다"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        for w in ("say('sunja'", "say('boss'", "say('kid'", "say('phone'"):
+            self.assertNotIn(w, src)
+        self.assertIn("Q.next(S,{slot:'eve'})", src)
+        self.assertIn("Q.next(S,{slot:'night'})", src)
 
 
 if __name__ == "__main__":
@@ -263,4 +273,4 @@ def test_round9_polish_in_source():
     assert "&&!DLG.length&&!modal)c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
     assert "'두 분 중 누구 줄까?'" in src
     assert "'이건 맡아 둔 거예요~'" in src
-    assert "if(S.ev.shared){" in src and "경로당" in src
+    assert "ST().line(S,'rest'" in src and "경로당" in src  # 남은 채소는 자료의 rest 줄을 말하는 사람이 가져간다

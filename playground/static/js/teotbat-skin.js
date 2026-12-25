@@ -23,7 +23,9 @@ const SC={};const scene=k=>SC[k]||(SC[k]=F.field(k,null));
 ART.farm={ready:(M,sp)=>scene(M.kind).has(sp),prep:(M,sp)=>scene(M.kind).prep(sp),
  draw(g,M,o){const w=o.w,h=o.h,m=g.getTransform();scene(M.kind).draw(g,o.t,w,h,Object.assign({noUI:1,people:[],cam:[m.e,m.f],me:null,sel:null},o));g.setTransform(m)}};
 // ───────── 사람: 옛 이름 → 새 인물
-const NAME={kid:'doyun'},who=k=>NAME[k]||(CAST[k]?k:'v1'),now=()=>performance.now()/1000;
+// 이야기 인물은 장터 그림(FarmArt2)의 옷차림을 쓴다: 얼굴 그림(Portraits)과 같은 사람으로 보이게
+if(window.FarmArt2)for(const k of ['halmae','manseok','mikyung','bonggu','jiyoung','junho','jeongho','uncle','jg1','jg2','sweet'])if(window.FarmArt2.CAST[k])CAST[k]=window.FarmArt2.CAST[k];
+const NAME=Object.assign({kid:'doyun'},CAST.manseok?{boss:'manseok',mom:'jiyoung',hatgp:'g1',fish:'mikyung'}:null),who=k=>NAME[k]||(CAST[k]?k:'v1'),now=()=>performance.now()/1000;
 ART.PH=50;ART.PW=40;
 const blitF=(g,c,sh,x,y,ax,ay,fl,dy,sq)=>{x=Math.round(x);y=Math.round(y);if(sh){const a=g.globalAlpha;g.globalAlpha=a*.32;if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(sh,-ax,y);g.restore()}else g.drawImage(sh,x-ax,y);g.globalAlpha=a}
  if(fl){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(c,-ax,y-ay-(dy||0));g.restore()}else if(sq){const k=Math.round(sq*4);g.drawImage(c,0,0,c.width,c.height,x-ax-k/2,y-ay+k,c.width+k,c.height-k)}else g.drawImage(c,x-ax,y-ay-(dy||0))};
@@ -42,7 +44,7 @@ ART.face=function(g,k,x,y,w){x=Math.round(x);y=Math.round(y);w=Math.round(w);con
 ART.faceS=(g,k,x,y)=>g.drawImage(head(k),Math.round(x),Math.round(y));
 // ───────── 물건
 const good=t=>once('gd'+t,()=>Goods[veg(t)]().cv()),B0=ART.bundle;
-ART.bundle=function(g,t,x,y,k){if(k===1||!Goods[t])return B0(g,t,x,y,k);g.drawImage(good(t),Math.round(x)-1,Math.round(y)-1)};
+ART.bundle=function(g,t,x,y,k){const hb=!Goods[t]&&ART.herb&&ART.herb(t);if(hb){if(k===1)g.drawImage(hb,Math.round(x)-1,Math.round(y)-1,16,16);else g.drawImage(hb,Math.round(x)-2,Math.round(y)-3);return}if(!Goods[t]&&['dallae','bomdong','ssuk'].includes(t))t='naengi';if(k===1||!Goods[t])return B0(g,t,x,y,k);g.drawImage(good(t),Math.round(x)-1,Math.round(y)-1)};
 // ───────── 판·칸: 크림 종이 + 나무 테두리(새 화면 틀 색)
 const PAN={paper:['#a56a45','#f8ecd2','#fff7e2','#d9bd91'],wood:['#5c3330','#7f4b38','#a56a45','#5c3330'],dark:['#4866a4','#2b1b2c','#34467f','#2b1b2c'],green:['#1f5742','#4c9d52','#7fc161','#2f7a49'],red:['#8f2638','#df5043','#ffab7d','#bd343b'],dim:['#6d667a','#8d8592','#aaa2a8','#6d667a'],cream:['#fff7e2','#f3e4c6','#fff7e2','#dcc4a4']};
 const box=(g,c,x,y,w,h,r)=>{g.fillStyle=c;for(let i=0;i<r;i++){const q=r-i-(i?0:0);g.fillRect(x+q,y+i,w-q*2,1);g.fillRect(x+q,y+h-1-i,w-q*2,1)}g.fillRect(x,y+r,w,h-r*2)};
