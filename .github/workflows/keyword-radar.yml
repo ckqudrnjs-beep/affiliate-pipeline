@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "55 21 * * 0"   # 월 06:55 KST
   workflow_dispatch:
+    inputs:
+      ask:
+        description: "이 말들의 한 달 검색 수만 재기(쉼표로 나눔). 적으면 실행 요약에만 보여 주고 아무것도 저장하지 않음"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -23,21 +28,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 고른 말의 검색 수만 보기
+        if: ${{ inputs.ask }}
+        env:
+          ASK: ${{ inputs.ask }}
+          NAVER_AD_API_KEY: ${{ secrets.NAVER_AD_API_KEY }}
+          NAVER_AD_SECRET: ${{ secrets.NAVER_AD_SECRET }}
+          NAVER_AD_CUSTOMER_ID: ${{ secrets.NAVER_AD_CUSTOMER_ID }}
+        run: PYTHONPATH=src python -m pipeline.keyword_radar --ask "$ASK" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 검색어 순위
+        if: ${{ !inputs.ask }}
         env:
           NAVER_AD_API_KEY: ${{ secrets.NAVER_AD_API_KEY }}
           NAVER_AD_SECRET: ${{ secrets.NAVER_AD_SECRET }}
           NAVER_AD_CUSTOMER_ID: ${{ secrets.NAVER_AD_CUSTOMER_ID }}
         run: PYTHONPATH=src python -m pipeline.keyword_radar >> "$GITHUB_STEP_SUMMARY"
       - name: 삼촌 경제 쇼츠 다음 주제
+        if: ${{ !inputs.ask }}
         env:
           NAVER_AD_API_KEY: ${{ secrets.NAVER_AD_API_KEY }}
           NAVER_AD_SECRET: ${{ secrets.NAVER_AD_SECRET }}
           NAVER_AD_CUSTOMER_ID: ${{ secrets.NAVER_AD_CUSTOMER_ID }}
         run: PYTHONPATH=src python -m pipeline.shorts_radar >> "$GITHUB_STEP_SUMMARY" || echo "쇼츠 주제 레이더 실패(글 순위는 저장)"
       - name: 새 주제 근거 꾸러미
+        if: ${{ !inputs.ask }}
         run: PYTHONPATH=src python -m pipeline.sources >> "$GITHUB_STEP_SUMMARY" || echo "꾸러미 실패(순위는 저장)"
       - name: 저장
+        if: ${{ !inputs.ask }}
         run: |
           git config user.name "keyword-radar-bot"
           git config user.email "keyword-radar-bot@users.noreply.github.com"

@@ -16,7 +16,14 @@
   -->
   <link rel="preload" as="image" href="tex/menu.jpg?v=1" media="(min-height: 501px)" />
   <link rel="preload" as="image" href="tex/menu_m.jpg?v=1" media="(max-height: 500px)" />
-  <link rel="stylesheet" href="island.css?v=20261225_look20" />
+  <link rel="stylesheet" href="island.css?v=20261225_look21" />
+  <!-- 말 고르기(12/25): ?lang=en|ko > 이 기기에서 고른 말(isleLang) > 브라우저 언어에 한국어가 하나도 없고 한국 시간대가 아니면 영어. 영어일 때만 island-en.js 를 받는다(한국어면 받지도 않음). 자동 조종 브라우저(시험·녹화)는 주소로 고를 때만 영어 -->
+  <script>(function () { var l = "ko"; try { var ok = function (v) { return v === "en" || v === "ko" ? v : ""; }, tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    l = ok(new URLSearchParams(location.search).get("lang")) || ok(localStorage.getItem("isleLang")) || (navigator.webdriver || tz === "Asia/Seoul" || (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "ko"]).some(function (x) { return /^ko\b/i.test(x); }) ? "ko" : "en"); } catch (e) {}
+    window.__isleLang = l; if (l === "en") document.write('<script src="island-en.js?v=20261225_look21"><\/script>');
+    document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button[data-lang]"); if (!b || b.dataset.lang === window.__isleLang) return; try { localStorage.setItem("isleLang", b.dataset.lang); } catch (er) {}
+      var st = document.getElementById("start"), u = new URL(location.href); if (st && st.classList.contains("hidden")) { b.textContent = b.dataset.lang === "en" ? "English: after this match" : "한국어: 이 판이 끝나고 다시 열면"; return; }   // 판 도중에는 판을 끊지 않음
+      u.searchParams.delete("lang"); location.replace(u.toString()); }, true); })();</script>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -141,13 +148,13 @@
   </script>
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261221_feel1"></script>
-  <script defer src="island-prog.js?v=20261225_look20"></script>
-  <script defer src="island-id.js?v=20261225_look20"></script>
-  <script defer src="island-daily.js?v=20261222_title1"></script>
-  <script defer src="island-sim.js?v=20261225_look20"></script>
-  <script defer src="island-world.js?v=20261225_look20"></script>
-  <script defer src="island-veh.js?v=20261225_look20"></script>
-  <script defer src="island.js?v=20261225_look20"></script>
-  <script defer src="island-net.js?v=20261225_look20"></script>
+  <script defer src="island-prog.js?v=20261225_look21"></script>
+  <script defer src="island-id.js?v=20261225_look21"></script>
+  <script defer src="island-daily.js?v=20261225_look21"></script>
+  <script defer src="island-sim.js?v=20261225_look21"></script>
+  <script defer src="island-world.js?v=20261225_look21"></script>
+  <script defer src="island-veh.js?v=20261225_look21"></script>
+  <script defer src="island.js?v=20261225_look21"></script>
+  <script defer src="island-net.js?v=20261225_look21"></script>
 </body>
 </html>
