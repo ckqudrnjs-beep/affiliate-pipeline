@@ -366,6 +366,9 @@ function hookUI(m){const F=L.f,P2=L.mode==='P',cx2=L.W/2,lock=clock-m.t0<.35,n=m
  const bw=L.phone?Math.ceil(84*L.c):70;btn(P2?cx2-bw/2:8,P2?y+132*z+18:L.H-BH()-8,bw,BH(),'그냥 두기',()=>{modal=null;SND.sfx('ui')},{st:'cream',col:P.ink,size:F.s,id:'hkx'});
  strip1(!sel?'어느 집 문고리에 걸어 둘까':m.sel?'한 번 더 누르면 걸어요':'무엇을 걸어 둘까',cx2,L.H-F.s-(P2?34:10),F.s)}
 // 아침 울타리에 걸린 답
+// 씨가 똑 떨어졌는데 밭이 비면, 아침 마루에 씨앗 봉지 하나(빈 밭만 보다 끝나는 날이 없게)
+const seedN=()=>SEEDS.reduce((a,k)=>a+S.seeds[k],0),bareN=()=>S.plots.filter(p=>p.s<2).length;
+function seedBag(){const d=S.day;if(d<4||d>21||S.ev.sb===d||seedN()>0||bareN()<4)return;S.ev.sb=d;if(d%2)S.seeds.yeolmu+=4;else{S.seeds.sangchu+=2;S.seeds.jjokpa+=2}const h=FM().spot.maru;SND.sfx('coin');puff(h.x,h.y-6,10,[P.coin,P.white],16,12);pop(h.x,h.y-30,'씨앗 봉지',P.coin,6);save()}
 function fenceReply(){const Q=ST();if(!Q||!Q.reply||S.ev.rp===S.day)return false;S.ev.rp=S.day;const a=Q.reply(S);if(!a)return false;adopt(a);applyFx(a.fx);save();const go=()=>giftCard(a.item,a.w,null);if(a.steps.length)runSteps(a.steps,go);else go();return true}
 function toast(s){const x=plyr&&S.scene!=='night'?plyr.x:VIEW.x+L.W/2,y=plyr&&S.scene!=='night'?HEAD(plyr,22):VIEW.y+L.H*.4;pop(x,y,s,P.coin,6)}
 function applyFx(fx){for(const f of fx||[]){if(f.k==='open'){S.ev['o_'+f.id]=1;if(f.id==='row3'&&S.plots.length===12)for(let i=0;i<6;i++)S.plots.push(Object.assign({},PLOT0));if(f.id==='kitchen')toast('부엌이 열렸다')}
@@ -382,7 +385,7 @@ const idle=()=>!DLG.length&&!modal&&!RUN;
 const waitScene=()=>{const Q=ST();if(!Q||S.scene!=='field'||S.ev.eve===S.day)return null;const s=Q.next(S,{slot:'day',f:S.f,at:'kitchen'});return s&&s.wait?s:null};
 function pump(dt){const Q=ST();if(!Q||!idle())return;pumpT-=dt;if(pumpT>0)return;pumpT=.2;const sc=S.scene,d=S.day,ev=S.ev;let s=null;
  if(sc==='field'||sc==='dawn'){if(ev.mo!==d){s=Q.next(S,{slot:'morning'});const nw=ev.nw!==d?Q.day(S).news:null;if(nw)ev.nw=d;if(s){if(nw)s.steps.unshift(nw)}else{ev.mo=d;save();if(nw){runSteps([nw]);return}}}
-  else if(fenceReply())return;
+  else if(fenceReply())return;else if(sc==='field')seedBag();
   else if(sc==='field'){if(ev.eve===d||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;s=Q.next(S,{slot:'eve'});if(!s&&ev.eve===d){eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;s=Q.next(S,{slot:'day',f:S.f});const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
  else if(sc==='night'){if(ev.ni!==d){s=Q.next(S,{slot:'night'});if(!s)ev.ni=d}else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
@@ -1137,7 +1140,7 @@ function botMarket(dt){const m=S.mk;if(m&&m.kind){if(modal&&LOCKED())botModal();
 function bot(dt){if(botHuman&&S.scene==='market'&&S.mk&&S.mk.ph==='sell'&&!DLG.length&&(!RUN||modal)){botMarket(dt);return}botT-=dt;if(botT>0)return;botT=.22;
  if(DLG.length){advance();return}
  if(modal&&modal.k!=='who'&&LOCKED()){botModal();return}if(RUN&&!modal)return;
- if(modal){if(modal.k==='who'){whoGive(modal,modal.a);return}if(modal.k==='ask')sitDown();else if(modal.k==='shop'){const it=SHOP.find(x=>x.id==='jjokpa');if(S.day===3&&S.coins>=3&&S.seeds.jjokpa<4){shopBuy(it);return}const c=SHOP.find(x=>x.k!=='seed'&&x.k!=='tool'&&!ownIt(x.id)&&S.coins>=x.p+2);if(c){shopBuy(c);return}endMarket()}else modal=null;return}
+ if(modal){if(modal.k==='who'){whoGive(modal,modal.a);return}if(modal.k==='ask')sitDown();else if(modal.k==='shop'){const it=SHOP.find(x=>x.id==='jjokpa');if(S.day===3&&S.coins>=3&&S.seeds.jjokpa<4){shopBuy(it);return}if(S.day>3&&S.day<20&&seedN()<Math.min(12,bareN())){const q=SHOP.filter(x=>x.k==='seed'&&S.coins>=x.p)[seedN()%3];if(q){shopBuy(q);return}}const c=SHOP.find(x=>x.k!=='seed'&&x.k!=='tool'&&!ownIt(x.id)&&S.coins>=x.p+2);if(c){shopBuy(c);return}endMarket()}else modal=null;return}
  const sc=S.scene;
  if(sc==='night'){const n=S.night||{};if(ST()&&S.ev.ni!==S.day)return;const h=botPick<3&&hooksNow();if(h&&h.steps.length&&!S.ev.hkl)return;if(h){modal={k:'hook',h,w:'',sel:'',ft:0,t0:clock};return}nextDay();return}
  if(sc==='end'){botOn=false;return}
