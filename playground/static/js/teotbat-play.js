@@ -5,14 +5,14 @@
    TBPlay.open(id,cook,tip,L,{snow,calm}) → {upd(dt),draw(U),down(x,y),move(x,y),up(x,y),auto(),done} · U={g,L,tx,ART,clock,panel,calm} · TBPlay.prep(id,cook,L,env) 그림 미리 굽기 */
 (function(){'use strict';
 const COOK={namul:['rub','namul'],dallae:['rub','bibim'],geotjeori:['rub','geot',1],soup:['gauge','soup',2],pajeon:['gauge','pajeon',1],beomuri:['gauge','ssuk',2]};
-const PLAY={sprout:'spots',eyes:'spots',plant:'spots',ditch:'spots',fog:'fog',ball:'ball',popcorn:'feel',tteok:'feel',vinyl:'vinyl',table:'rub'};
+const PLAY={sprout:'spots',eyes:'spots',plant:'spots',ditch:'spots',fog:'fog',ball:'feel',popcorn:'feel',tteok:'feel',vinyl:'vinyl',table:'rub'};
 const BACK={sprout:'mat',eyes:'mat',plant:'soil',ditch:'soil',fog:'fog',ball:'yard',tteok:'mat',popcorn:'yard',vinyl:'wind',table:'yard'};
 const lerp=(a,b,q)=>a+(b-a)*q,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ART=()=>window.TBDraw||{},snd=(n,q)=>{const S=window.TBArt&&window.TBArt.SND;if(S)S.sfx(n,q)};
 
 // ───────── 그림: 요리 2판(teotbat-fa-cook.js)과 작은 놀이의 바탕을 FarmArt3 에 붙인다
 const me=document.currentScript&&document.currentScript.src,DIM={};let asked=0;
-function hook(){const A=window.FarmArt3;if(!A||!A.SCREENS||A.SCREENS.play)return;scenes(A);
- if(!asked){asked=1;const s=document.createElement('script');s.src=me?me.replace('teotbat-play','teotbat-fa-cook'):'/js/teotbat-fa-cook.js';s.async=true;s.onload=s.onerror=()=>{const c=A.SCREENS.cook;A.SCREENS.cook=(k,o)=>{const r=c(k,o);DIM[k]=[r.W,r.H];return r}};document.head.appendChild(s)}}
+const HOT={};function hook(){const A=window.FarmArt3;if(!A||!A.SCREENS||A.SCREENS.play)return;scenes(A);if(window.TBFeel)TBFeel.smokeFix(A);
+ if(!asked){asked=1;const s=document.createElement('script');s.src=me?me.replace('teotbat-play','teotbat-fa-cook'):'/js/teotbat-fa-cook.js';s.async=true;s.onload=s.onerror=()=>{HOT.cook=1;const c=A.SCREENS.cook;A.SCREENS.cook=(k,o)=>{const r=c(k,o);DIM[k]=[r.W,r.H];return r}};document.head.appendChild(s)}}
 const tm=setInterval(()=>{if(window.FarmArt3){hook();if(window.FarmArt3.SCREENS.play)clearInterval(tm)}},400);
 function scenes(A){const {Px,P,Items,Goods,plant}=A,{ell,rect,rr,cap,rot,vn,hash,withSnow,wall}=A._;
  const planks=bg=>bg.each((x,y)=>{const r=Math.floor(y/54),e=y%54,j=(x+r*211)%330;return P.wood.c[e===0||j===0?0:e===1?4:vn(x/60,y/3,r)>.62?2:3]});
@@ -32,7 +32,7 @@ function scenes(A){const {Px,P,Items,Goods,plant}=A,{ell,rect,rr,cap,rot,vn,hash
     bg.blit(wall(W),0,hz-16);const hx=ph?W*.3:W*.24;Z.put(A.hanok(),hx,hz+26,126,0);Z.put(A.chimney(),hx+(ph?132:136),hz+26,53,0);Z.ch=[hx+(ph?132:136),hz-26];Z.put(A.persimmon(116,122,3,sn?0:1),ph?W-54:W-120,hz+34,118);[[0,24,28],[26,28,34],[56,22,26]].forEach(([d,w,h])=>Z.put(Goods.jar(w,h),(ph?W-150:W-250)+d,hz+34+d%3,h));Z.put(Goods.dogNap(),ph?56:70,H*.5+(ph?250:140),20)}
    else{A.furrows(bg,W,H,hz+22,hz-34,cx,ph?26:30,sn?['yeolmu','bomdong','spinach','jjokpa']:['spinach','yeolmu','sangchu','jjokpa','bomdong'],k==='wind'?.9:1.6);bg.each((x,y)=>{if(y<hz||y>=hz+22)return;return (sn?P.snow:P.grass).c[vn(x/30,(y-hz)/7,4)>.5?3:2]});bg.blit(wall(ph?150:240),ph?-30:-40,hz-14);Z.put(A.scarecrow(0),ph?W-70:W-150,hz+44,58)}});
   return {shade:.24,mood,light(M){M.fill(k==='fog'?6:5.6).edge=k==='fog'?0:1.4;M.haze(top,hz-14,14,12).shade(Z.sst,0,0,1.6).spot(cx,cy+30,ph?210:290,ph?190:120,1.4,.8);if(k!=='fog')M.beams(1.1,.8)},
-   over(g,t){if(Z.ch)A.smoke(g,Z.ch[0],Z.ch[1],t,1.2)},
+   over(g,t){if(Z.ch)smk(A,g,Z.ch[0],Z.ch[1],t,1.2)},
    top(g,t){if(k==='fog')A.fogBands(g,W,t,[[hz-70,ph?190:130,9,.85],[hz+10,ph?170:110,-11,.9],[cy-20,ph?200:130,-14,.85],[cy+(ph?90:50),ph?260:150,20,.8]]);else if(k==='wind'){g.fillStyle='#e6f3ff';for(let i=0;i<(ph?16:22);i++){const v=230+hash(i,41)*200,x=(hash(i,42)*(W+200)+t*v)%(W+200)-100,y=hash(i,43)*H*.8+Math.sin(t*2+i)*8,l=18+hash(i,44)*46;g.globalAlpha=.5;g.fillRect(Math.round(x),Math.round(y),Math.round(l),1);g.fillRect(Math.round(x+l*.7),Math.round(y)-1,Math.round(l*.25),1)}g.globalAlpha=1}else if(!sn)A.petals(g,W,H,t,16)}}})}
 
 // ───────── 손놀이 하나
@@ -47,7 +47,6 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
  const tol=()=>o.miss>=4?9:o.miss>=2?1.8:1,slow=()=>o.miss>=2?.6:1,food={namul:['#55bd45','#a4e05a','#fff6d8'],bibim:['#ffffff','#f57a1f','#55bd45'],geot:['#d8262a','#c5e271','#ffffff'],soup:['#ffd980','#efb244','#ffffff'],pajeon:['#ffc94e','#fff0a0','#a4e05a'],ssuk:['#ffffff','#e6f3ff','#86bd5c']}[o.cook]||['#fff7e2','#ffe486','#e8b878'];
  // ── 자리
  if(mech==='spots'){const N=id==='plant'?5:6;o.sp=[];for(let i=0;i<N;i++){const cols=3;let x,y;if(id==='ditch'){x=cx+(i-(N-1)/2)*Math.min(P2?58:74,(W-60)/N);y=cy-44+i*18+(i%2)*10}else if(id==='plant'){x=cx+(i-(N-1)/2)*Math.min(P2?66:92,(W-50)/N);y=cy+14}else{x=cx+(i%cols-1)*Math.min(P2?92:124,(W-70)/3);y=cy-34+Math.floor(i/cols)*80}o.sp.push({x,y,d:0,q:0,w:0})}o.order=id==='ditch'||id==='plant'}
- if(mech==='ball'){o.hi=(env.day||0)>9;o.b={x:cx+W*.36,z:0,dir:-1,sp:o.hi?172:150};o.need=3;o.kick=0}
  if(mech==='vinyl'){o.b={x:cx,y:cy};o.need=3}
  if(mech==='fog'){o.need=3;o.side=1;o.t2=9}
  if(mech==='feel'){if(!FE)return null;o.st=FE[id](K)}
@@ -56,22 +55,27 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
  function spot(x,y,tap){const L2=o.sp,first=L2.findIndex(q=>!q.d);let hit=-1,bd=1e9;for(let i=0;i<L2.length;i++){const q=L2[i];if(q.d||!near(q,x,y,P2?36:34))continue;const d=Math.hypot(x-q.x,y-q.y);if(d<bd){bd=d;hit=i}}
   if(hit<0){if(tap){o.miss++;snd('press')}return}if(o.order&&hit!==first){if(!tap)return;o.miss++;L2[first].w=1;snd('near');return}   // 순서가 있으면 다음 자리가 통통 손짓한다
   const q=L2[hit];q.d=1;o.streak=o.t-(o.lt||-9)<1.1?Math.min(8,o.streak+1):0;o.lt=o.t;snd({eyes:'cut',ditch:'water',plant:'thunk',sprout:'flip2'}[id]);snd('note',o.streak);bump(.55);ring(q.x,q.y,'#ffe486',34);burst(q.x,q.y,10+o.streak*2,id==='ditch'?['#7fb0dd','#dbe8f4','#ffffff']:id==='eyes'?['#fff2c8','#f2dc8c','#ffffff']:['#e8b878','#8a5340','#8ab85a'],70);if(o.streak>=2)stars(q.x,q.y-8,4);if(L2.every(v=>v.d))win()}
- o.down=(x,y)=>{if(o.done)return;ring(x,y);o.px=x;o.py=y;o.dn=1;if(o.end){snd('press');if(o.rx&&o.rx.t>.7)o.end=Math.min(o.end,.02);return}if(o.st){if(!(o.lk>0))o.st.down(x,y);return}
+ // 새 그림을 아직 받는 중이면 재료를 하나씩 꺼내 놓으며 기다린다(옛 그림을 보이지 않는다). 9초가 넘으면 있는 그림으로 시작
+ const ready=()=>{const A=window.FarmArt3;return !!(A&&A.SCREENS&&A.SCREENS.play&&(!c||HOT.cook))};o.w=ready()?0:1;o.wt=0;o.wn=0;
+ const waitUpd=dt=>{o.wt+=dt;const n=Math.min(5,Math.floor(o.wt/.34));if(n>o.wn){o.wn=n;snd('plant');snd('note',n-1)}if(!ready())hook();if(o.wb||!(ready()&&o.wt>1.9||o.wt>9))return;o.wb=1;prep(id,cook,L,env);setTimeout(()=>{o.w=0;snd('ready')},260)};
+ const waitDraw=U=>{const {g,tx,ART}=U,F=L.f,crop={namul:'spinach',dallae:'dallae',soup:'naengi',pajeon:'jjokpa',beomuri:'ssuk',geotjeori:'yeolmu'}[id],by=cy-(P2?10:4),gap=P2?58:74,sp=P2?64:52;g.fillStyle='#8a5340';g.fillRect(0,0,W,H);for(let y=0;y<H;y+=sp){g.fillStyle='#6f4034';g.fillRect(0,y,W,3);g.fillStyle='#9c6248';g.fillRect(0,y+3,W,2);for(let i=0;i<3;i++){g.fillStyle='#7d4a3a';g.fillRect((y*7+i*260)%W,y+14+i*11,90,2)}}
+  const w=Math.min(W-24,gap*5+34);ART.panel(g,Math.round(cx-w/2),by-46,w,92,'cream');for(let i=0;i<5;i++){const q=Math.min(1,Math.max(0,(o.wt-(i+1)*.34)/.3));if(o.wt<(i+1)*.34)continue;const X=cx+(i-2)*gap,x=lerp(cx,X,q),y=lerp(by-120,by,q)-Math.sin(q*3.14)*34,s=q>=1?1+.12*Math.max(0,1-(o.wt-(i+1)*.34-.3)*6):1;g.fillStyle='rgba(61,32,39,.25)';g.fillRect(Math.round(X-18),by+20,36,5);if(crop&&ART.bundle)ART.bundle(g,crop,Math.round(x-22*s),Math.round(y-24*s),3*s);else ART.sprout(g,x,y+14,1)}
+  tx((c?'재료 꺼내는 중':'자리 펴는 중')+'.'.repeat(1+Math.floor(o.wt*2.4)%3),cx,by+62,F.l,'#fff7e2','center',{ol:'#3d2027'})};
+ o.down=(x,y)=>{if(o.done)return;if(o.w){snd('press');return}ring(x,y);o.px=x;o.py=y;o.dn=1;if(o.end){snd('press');if(o.rx&&o.rx.t>.7)o.end=Math.min(o.end,.02);return}if(o.st){if(!(o.lk>0))o.st.down(x,y);return}
   if(mech==='rub'){o.p+=.035;o.TT+=.4;bump(.5);snd(c?'rub':'brush',.4);burst(x,y,4,food,46);if(o.dust)o.dust(x,y)}
   else if(mech==='gauge'){const d=Math.abs(o.m-.54),z=.14*tol();if(o.t<.3)snd('press');else if(d<z){const best=d<.055;o.n++;o.streak++;o.hit=.8;bump(best?1:.7);const b=bowl();{snd(o.cook==='pajeon'?'flip':'lidup');if(o.cook==='soup')snd('bubble');burst(b.x,b.y-30,best?26:16,food,best?130:95)}
      if(best){snd('nice');stars(b.x,b.y-26,10)}if(o.n>=o.need){win();say(best?'딱 좋다!':'좋다!',1.1)}else say(best?'딱 좋다! 한 번 더':'좋다, 한 번 더')}
     else{o.miss++;snd('near');bump(.3);say(o.m<.54?'조금만 더~':'또 온다, 천천히')}}
   else if(mech==='spots')spot(x,y,true);
-  else if(mech==='ball'){const b=o.b,gx=(b.x-(cx-W*.3))/(W*.3);if(b.dir<0&&b.x<cx+W*.02*tol()&&b.x>cx-W*.36){const best=gx>.02&&gx<.42;b.dir=1;b.sp=(170+o.n*30)*slow();o.n++;o.kick=.3;snd('bounce');snd('note',o.n+(best?2:0));bump(.6);ring(b.x,cy+34,'#ffe486',34);burst(b.x,cy+44,best?16:9,['#c9a67a','#ffffff','#e8b878'],80);if(best)stars(b.x,cy+20,6);say(best?'제대로 맞았다!':['톡!','와!','한 번 더!'][o.n%3]);if(o.n>=o.need)win()}else{snd('press');o.kick=.2;if(b.dir<0){o.miss++;say('조금 더 가까이 오면')}}}
   else if(mech==='vinyl'){if(near(o.b,x,y,48)){o.n++;snd('catch');snd('note',o.n+1);bump(.7);burst(o.b.x,o.b.y,16,['#ffffff','#dbe8f4'],110);if(o.n>=o.need)win();else say(['','바람이 또 채 간다!','이번엔 끝을 잡았다!'][o.n]||'')}else{o.miss++;snd('brush')}}
   else if(mech==='fog'){const s=x<W/3?0:x<W*2/3?1:2;if(s===o.side||o.miss>=4){o.n++;snd('note',o.n+2);snd('give');bump(.5);stars(W*(o.side+.5)/3,cy,8);if(o.n>=o.need)win();else{say(['','가까워졌다','바로 저기다'][o.n]);o.side=(o.side+1+o.n%2)%3;o.t2=9}}else{o.miss++;snd('near');say('다시 들어 보자');o.t2=9}}};
- o.move=(x,y)=>{if(!o.dn||o.end)return;if(o.st){o.st.move(x,y);return}const d=Math.hypot(x-o.px,y-o.py);o.px=x;o.py=y;if(mech==='rub'){const fast=c&&c[2]&&d>W*.09;if(fast&&o.mt<=0)say('살살, 자는 애 이불 덮듯이');const k=Math.min(d,W*.2)/(W*3.2)*(fast?.35:1);o.p+=k;o.TT+=k*7.4;o.go=(o.go||0)+d;if(o.go>W*.16){o.go=0;snd(c?(o.cook==='geot'?'brush':'rub'):'brush',.5);if(Math.random()<.6)burst(x,y,2,food,34)}if(o.dust)o.dust(x,y)}else if(mech==='spots'&&id!=='eyes')spot(x,y,false)};
+ o.move=(x,y)=>{if(!o.dn||o.end||o.w)return;if(o.st){o.st.move(x,y);return}const d=Math.hypot(x-o.px,y-o.py);o.px=x;o.py=y;if(mech==='rub'){const fast=c&&c[2]&&d>W*.09;if(fast&&o.mt<=0)say('살살, 자는 애 이불 덮듯이');const k=Math.min(d,W*.2)/(W*3.2)*(fast?.35:1);o.p+=k;o.TT+=k*7.4;o.go=(o.go||0)+d;if(o.go>W*.16){o.go=0;snd(c?(o.cook==='geot'?'brush':'rub'):'brush',.5);if(Math.random()<.6)burst(x,y,2,food,34)}if(o.dust)o.dust(x,y)}else if(mech==='spots'&&id!=='eyes')spot(x,y,false)};
  o.up=()=>{o.dn=0;if(o.st&&!o.end)o.st.up()};
  // 건너뛰기는 바로 끝낸다. 봇(b)은 새 단계도 손처럼 눌러 본다
- o.auto=b=>{if(o.end){if(o.rx&&o.rx.t>.7)o.end=Math.min(o.end,.02);return}if(!b){o.end=.3;o.sk=1;return}if(o.st){o.st.bot();return}if(mech==='rub'){o.p+=.2;o.TT+=.8;snd('rub')}else{o.n=9;if(o.sp)o.sp.forEach(q=>q.d=1);win()}};
+ o.auto=b=>{if(o.end){if(o.rx&&o.rx.t>.7)o.end=Math.min(o.end,.02);return}if(!b){o.end=.3;o.sk=1;o.w=0;return}if(o.w)return;if(o.st){o.st.bot();return}if(mech==='rub'){o.p+=.2;o.TT+=.8;snd('rub')}else{o.n=9;if(o.sp)o.sp.forEach(q=>q.d=1);win()}};
  if(id==='table'){o.gone=new Set();o.dust=(x,y)=>{for(let i=0;i<150;i++){if(o.gone.has(i))continue;const [a,b]=dustAt(i);if(Math.hypot(a-x,b-y)<30)o.gone.add(i)}}}
  const TW=Math.min(W-40,P2?320:400),TH=P2?150:132,rn=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)},dustAt=i=>[cx-TW/2+14+rn(i,1)*(TW-34),cy-TH/2+12+rn(i,2)*(TH-28)];
- o.upd=dt=>{o.t+=dt;o.bp=Math.max(0,o.bp-dt*6.5);if(o.mt>0)o.mt-=dt;if(o.hit>0)o.hit-=dt;if(o.kick>0)o.kick-=dt;if(o.sp)for(const q of o.sp)if(q.w>0)q.w-=dt;for(let i=o.rings.length-1;i>=0;i--)if((o.rings[i].l+=dt*3.4)>=1)o.rings.splice(i,1);
+ o.upd=dt=>{if(o.w){waitUpd(dt);return}o.t+=dt;o.bp=Math.max(0,o.bp-dt*6.5);if(o.mt>0)o.mt-=dt;if(o.hit>0)o.hit-=dt;if(o.sp)for(const q of o.sp)if(q.w>0)q.w-=dt;for(let i=o.rings.length-1;i>=0;i--)if((o.rings[i].l+=dt*3.4)>=1)o.rings.splice(i,1);
   o.T+=(o.TT-o.T)*Math.min(1,dt*14);                                                   // 손이 손가락을 바로 따라간다
   for(let i=o.fx.length-1;i>=0;i--){const f=o.fx[i];f.l-=dt;f.vy+=230*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.l<=0)o.fx.splice(i,1)}
   if(o.lk>0)o.lk-=dt;if(o.rx)o.rx.t+=dt;if(o.st&&!o.sk)o.st.upd(dt);
@@ -79,18 +83,17 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
   if(o.st&&!o.end)return;if(o.end){o.end-=dt;if(mech==='rub')o.TT+=dt*.5;if(o.end<=0)o.done=1;return}
   if(mech==='rub'){if(o.dn){o.p+=dt*.03;o.TT+=dt*.7}const q=Math.min(3,Math.floor(o.p*4));if(q>o.cf){o.cf=q;snd('note',q*2);const b=bowl();bump(.7);burst(b.x,b.y-16,14,food,100);if(q===3)say('맛있는 냄새!');else say(q===1?'좋다':'그렇지!')}if(o.p>=1)win()}
   if(mech==='gauge'){o.TT+=dt;const v=.5*slow();o.m+=v*dt*o.dir;if(o.m>=1){o.m=1;o.dir=-1}if(o.m<=0){o.m=0;o.dir=1}}
-  if(mech==='ball'){const b=o.b;b.x+=b.dir*b.sp*(W/640+.35)*slow()*dt;b.z=Math.abs(Math.sin(o.t*(o.hi?4.1:5)))*(o.hi?34:14);if(b.x>cx+W*.36){b.dir=-1;b.sp=130+o.n*18}if(b.x<cx-W*.42){o.miss++;b.dir=1;b.sp=150;say('도윤이가 다시 굴려 준다')}}
   if(mech==='vinyl'){const v=(o.vt=(o.vt||0)+dt*slow()*(1+.12*o.n));o.b.x=cx+Math.sin(v*1.5)*W*.3;o.b.y=cy+Math.sin(v*2.3+1)*H*.12-10}
   if(mech==='fog'){o.t2+=dt;if(o.t2>1.7){o.t2=0;const S=window.TBArt.SND;if(S.call)S.call('sunja','여기야',(o.side-1)*.85)}}};
  // 요리마다 '지금 몇 번째 그림'인지: 누르기 전에는 잔잔히, 맞춘 순간부터 뒤집고 들어 올린다
  const cookT=()=>{const h=o.hit>0?1-o.hit/.8:0;if(o.cook==='pajeon')return o.n?(o.hit>0?.86+h*1.1:1.98+.12*Math.sin(o.t*3)):.36+.28*Math.sin(o.t*1.7);
   if(o.cook==='ssuk')return o.hit>0?3.63+Math.sin(Math.min(1,h*1.3)*1.57)*(o.n>1?2.3:1.5):o.n>1?5.93:3.63+.2*Math.sin(o.t*2);if(o.cook==='soup')return o.t*1.1+(o.hit>0?h*.8:0);return o.T*1.8+.3};
- o.draw=U=>{const {g,tx,ART,clock}=U,F=L.f,A=window.FarmArt3,I=A&&A.Items,img=(k,f)=>(o['_'+k]||(o['_'+k]=f().cv())),put=(cv,x,y,k,kx)=>{k=k||1;const w=cv.width*k*(kx||1);g.drawImage(cv,Math.round(x-w/2),Math.round(y-cv.height*k/2),w,cv.height*k)},b=bowl(),kk=U.calm?0:o.bp*o.bp;
+ o.draw=U=>{if(o.w){waitDraw(U);return}const {g,tx,ART,clock}=U,F=L.f,A=window.FarmArt3,I=A&&A.Items,img=(k,f)=>(o['_'+k]||(o['_'+k]=f().cv())),put=(cv,x,y,k,kx)=>{k=k||1;const w=cv.width*k*(kx||1);g.drawImage(cv,Math.round(x-w/2),Math.round(y-cv.height*k/2),w,cv.height*k)},b=bowl(),kk=U.calm?0:o.bp*o.bp;
   // 바탕(누르면 그릇을 가운데 두고 살짝 부풀었다 돌아온다. '흔들림 끄기'면 그대로)
   g.save();if(kk>.01){const s=1+.028*kk;g.translate(b.x,b.y);g.scale(s,s);g.translate(-b.x,-b.y)}
   if(o.cook)ART.place(g,'cook',{k:o.cook},cookT(),W,H,P2);else{const ok=A&&A.SCREENS.play&&ART.placeReady&&ART.placeReady();if(ok)ART.place(g,'play',{k:BACK[id],snow:env.snow?1:0},clock%600,W,H,P2);else{g.fillStyle='#6b4a34';g.fillRect(0,0,W,H)}}
   g.restore();if(id==='fog'){o.fg=(o.fg==null?.62:o.fg)+((o.end>0?.05:.62-o.n*.16)-(o.fg==null?.62:o.fg))*.06;g.globalAlpha=o.fg;g.fillStyle='#dbe8f4';g.fillRect(0,0,W,H);g.globalAlpha=1}   // 맞출 때마다 안개가 한 겹씩 걷힌다
-  if(o.cook==='soup'&&A&&A.smoke)A.smoke(g,b.x-20,b.y-50,clock,2+o.m*2.4,8);else if(o.cook==='ssuk'&&A&&A.smoke&&(o.hit>0||o.m<.4||o.m>.7)&&!o.end)for(const d of [-60,0,60])A.smoke(g,b.x+d,b.y-60,clock+60+d,3,7);
+  if(o.cook==='soup'&&A&&A.smoke)smk(A,g,b.x-20,b.y-50,clock,2+o.m*2.4,8);else if(o.cook==='ssuk'&&A&&A.smoke&&(o.hit>0||o.m<.4||o.m>.7)&&!o.end)for(const d of [-60,0,60])smk(A,g,b.x+d,b.y-60,clock+60+d,3,7);
   const shade=(x,y,rx,ry,a)=>{g.fillStyle='rgba(43,20,64,'+(a||.34)+')';for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(1-(j/ry)**2));g.fillRect(Math.round(x-w),Math.round(y+j),w*2,1)}};
   if(mech==='spots'){
    if(id==='ditch'){const seg=(a,q,n,w,c,dy)=>{g.fillStyle=c;for(let k=0;k<=n;k++)g.fillRect(Math.round(lerp(a.x,q.x,k/n))-w,Math.round(lerp(a.y,q.y,k/n))-w*.7+(dy||0)|0,w*2,w*1.4|0)},S0=[{x:-20,y:o.sp[0].y-26}].concat(o.sp,[{x:W+20,y:o.sp[5].y+22}]);for(let i=1;i<S0.length;i++)seg(S0[i-1],S0[i],22,13,'#3d2027');for(let i=1;i<S0.length;i++)seg(S0[i-1],S0[i],22,10,'#5c3330',2);
@@ -102,9 +105,6 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
     else if(id==='plant'){shade(q.x,q.y+6,26,11,.9);g.fillStyle='#8a5340';for(let j=0;j<7;j++)g.fillRect(Math.round(q.x-26+j*8),Math.round(q.y+11+Math.sin(j)*3),6,4);if(q.d){if(I)put(img('ps',()=>I.potato(1)),q.x,q.y-4-hop*34+q.q*4,1.2);if(q.q>=1){g.fillStyle='#8a5340';for(let j=0;j<9;j++)g.fillRect(Math.round(q.x-22+j*5),Math.round(q.y+6-Math.sin(j/8*3.14)*9),6,9);ART.sprout(g,q.x,q.y+1,.6+.4*Math.min(1,(o.t-(q.dt||(q.dt=o.t)))*2))}}}
     else if(!q.d){shade(q.x,q.y+3,15,9,.8);g.fillStyle='#a9643f';for(let j=0;j<5;j++)g.fillRect(Math.round(q.x-12+j*5),Math.round(q.y-4-(j%2)*3),6,6)}
     if(nx)ART.icon(g,'arrow',q.x-9,q.y-56+Math.sin(clock*(q.w>0?16:6))*(q.w>0?9:4),2)})}
-  if(mech==='ball'){const gy=cy+(P2?70:58),k=P2?1.3:1.35,mx=cx-W*(P2?.34:.3),kx=cx+W*(P2?.38:.33),fg=(n,t,q)=>{try{return A.fig(n,Object.assign({k,turn:t,legs:'stand',mood:'smile'},q))}catch(e){return null}},pic=(n,t,x,q,j)=>{shade(x+6,gy,26,7);const f=A&&A.fig&&fg(n,t,q);if(f&&f.c)g.drawImage(f.c,Math.round(x-(f.cx||f.c.width/2)),Math.round(gy-(f.foot||f.c.height)-j));else ART.who(g,n==='kid'?'doyun':'me',x,gy,t>0?2:3,0,null)};
-   pic('me',1,mx+(o.kick>0?6:0),{lean:o.kick>0?3:0,mood:o.kick>0?'laugh':'smile'},o.kick>0?Math.sin(o.kick*10)*5:0);pic('kid',-1,kx,{mood:o.b.dir>0?'laugh':'smile'},o.n&&o.b.dir>0?Math.abs(Math.sin(o.t*9))*5:0);
-   shade(o.b.x+3,gy-1,15-o.b.z*.3,4);ART.item(g,'ball',o.b.x,gy-17-o.b.z,1);if(o.b.dir<0&&o.b.x<cx+W*.02)ART.ring(g,o.b.x,gy-17-o.b.z,28,1,true)}
   if(mech==='vinyl'){const x=o.b.x,y=o.b.y,sq=o.bp>0?1-o.bp*.35:1;shade(x+10,cy+H*.2,46,8,.22);g.globalAlpha=.86;for(let i=0;i<15;i++){const X=Math.round(x+(-60+i*8)*sq),Y=Math.round(y+Math.sin(clock*8+i*.6)*10-24+Math.abs(i-7)*1.6);g.fillStyle=i%4===0?'#bcd3ea':i%3?'#f3f8fb':'#dbe8f4';g.fillRect(X,Y,8,50);g.fillStyle='#ffffff';g.fillRect(X,Y+10+i%3*6,8,2)}g.globalAlpha=1;g.fillStyle='#6a8abb';for(let i=0;i<15;i++){const X=Math.round(x+(-60+i*8)*sq),Y=Math.round(y+Math.sin(clock*8+i*.6)*10-26+Math.abs(i-7)*1.6);g.fillRect(X,Y,8,2);g.fillRect(X,Y+51,8,2)}ART.icon(g,'hand',x-9,y-6+Math.sin(clock*5)*3,2)}
   if(mech==='fog'&&!o.end){const x=W*(o.side+.5)/3,q=Math.min(1,o.t2/1.2);for(const d of [0,.25]){const u=q-d;if(u>0&&u<1){g.globalAlpha=.8*(1-u);ART.ring(g,x,cy,16+u*52,1,false)}}g.globalAlpha=1;tx('여기~',x,cy-10-q*22,F.l,'#4866a4','center',{ol:'#ffffff',a:Math.max(.15,1-q*.75)});if(A&&A.fig){let f=o._sj;if(!f)try{f=o._sj=A.fig('sunja',{k:1.1,turn:0,legs:'stand',mood:'smile'})}catch(e){}if(f&&f.c&&o.n){g.globalAlpha=.12+.16*o.n;g.drawImage(f.c,Math.round(x-f.c.width/2),Math.round(cy+20-f.c.height*.3));g.globalAlpha=1}}}
   if(o.st)o.st.draw(U);
@@ -122,9 +122,10 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
   if(o.rx)FE.react(U,K,o.rx);else if(o.end>0&&!o.sk){const q=Math.min(1,(1.15-o.end)*7);tx('됐다!',cx,b.y-26-q*12,F.x,'#f3c24f','center',{ol:'#3d2027',a:q})}};
  return o}
 // 이야기 앞머리에서 그림을 미리 굽는다(누르는 순간 멈칫하지 않게)
-const prep=(id,cook,L,env)=>{hook();if(window.TBFeel)window.TBFeel.warm(id,L.mode==='P');const c=cook?COOK[id]:null;if(!c&&!PLAY[id])return;const f=()=>{const A=window.FarmArt3;if(A&&A.SCREENS.play&&ART().placePrep)ART().placePrep(c?'cook':'play',c?{k:c[1]}:{k:BACK[id],snow:env&&env.snow?1:0},L.mode==='P')};setTimeout(f,30);warm(id,c,L)};
+// 김: 한 굵기에 열여섯 장이라 여기서 구우면 멈춘다 → 일꾼에게 부탁하고, 오기 전엔 가까운 굵기로 대신하거나 비워 둔다
+const WK={},smk=(A,g,x,y,t,k,n)=>{const b=window.TBBake,C=A._&&A._.cache;k=Math.max(.5,Math.round((k||1)*2)/2);if(b&&b.on&&C&&!C['wisp'+k]){if(!WK[k]){WK[k]=1;b.first(['wisp',k])}const o=[-.5,.5,-1,1,-1.5,1.5].map(d=>k+d).find(q=>C['wisp'+q]);if(!o)return;k=o}A.smoke(g,x,y,t,k,n)};
+const prep=(id,cook,L,env)=>{hook();const wk=cook&&COOK[id]?{soup:[3,2,2.5,3.5,4,4.5],ssuk:[3]}[COOK[id][1]]:null;if(wk&&window.TBBake&&TBBake.on)for(const k of wk)if(!WK[k]){WK[k]=1;TBBake.first(['wisp',k])}if(window.TBFeel)window.TBFeel.warm(id,L.mode==='P');const c=cook?COOK[id]:null;if(!c&&!PLAY[id])return;let n=0;const f=()=>{const A=window.FarmArt3;if((c&&!HOT.cook||!(A&&A.SCREENS&&A.SCREENS.play))&&n++<60){setTimeout(f,200);return}/* 새 그림이 오기 전에 구우면 옛 그림이 남는다 */if(A&&A.SCREENS.play&&ART().placePrep)ART().placePrep(c?'cook':'play',c?{k:c[1]}:{k:BACK[id],snow:env&&env.snow?1:0},L.mode==='P');warm(id,c,L)};setTimeout(f,30)};
 // 움직이는 그림은 처음 한 번이 느리다: 첫 손길 전에 조금씩 나눠 그려 둔다
-const HOT={};function figs(){const A=window.FarmArt3;if(A&&A.fig)for(const k of [1.3,1.35])for(const [n,t] of [['me',1],['kid',-1]])for(const q of n==='me'?[{lean:0,mood:'smile'},{lean:3,mood:'laugh'}]:[{mood:'smile'},{mood:'laugh'}])if((k===1.3)===(innerHeight>innerWidth))try{A.fig(n,Object.assign({k,turn:t,legs:'stand',mood:'smile'},q))}catch(e){}}
-function warm(id,c,L){if(HOT[id])return;HOT[id]=1;if(id==='ball'){setTimeout(figs,80);return}if(!c)return;const cv=document.createElement('canvas');cv.width=8;cv.height=8;const g=cv.getContext('2d');for(let i=0;i<10;i++)setTimeout(()=>{const A=ART();if(A.placeReady&&A.placeReady())try{A.place(g,'cook',{k:c[1]},.3+i*.26,L.W,L.H,L.mode==='P')}catch(e){}},90+i*70)}
+function warm(id,c,L){if(HOT[id]||!c||!HOT.cook||window.TBBake&&TBBake.on)return;HOT[id]=1;const cv=document.createElement('canvas');cv.width=8;cv.height=8;const g=cv.getContext('2d');for(let i=0;i<10;i++)setTimeout(()=>{const A=ART();if(A.placeReady&&A.placeReady())try{A.place(g,'cook',{k:c[1]},.3+i*.26,L.W,L.H,L.mode==='P')}catch(e){}},90+i*70)}
 window.TBPlay={open,prep,COOK,PLAY};
 })();

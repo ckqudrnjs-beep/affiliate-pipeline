@@ -42,13 +42,13 @@ ART.emptyPage=function(g,kind,cx,y,w){if(kind==='town'){const L=['sunja','kid','
 // 농사·설정 쪽: 아래 귀퉁이에 밑그림 몇 점과 공책 줄
 ART.pageArt=function(g,tab,x,y,w,bot){if(tab==='book'||tab==='town'||tab==='log')return;g.fillStyle='#ecd9b4';for(let Y=Math.round(y+17);Y<bot-6;Y+=18)if(tab!=='set'||Y>y+130)g.fillRect(Math.round(x),Y,Math.round(w),1);if(tab==='log')return;const L=tab==='farm'?['homi','spinach','radish','sack']:['note','bojagi'];let X=x+w-6;for(const k of L){const s=draw(k);if(!s)continue;X-=s.width+8;if(X<x+w*.25)break;g.drawImage(s,Math.round(X),Math.round(bot-s.height-10))}};
 // ───────── 큰 인물 대화: 허리까지 그린 사람이 글 상자 뒤에 선다(FarmArt.Win.talk 와 같은 자리). 큰 그림이 없는 사람은 null → 옛 창
-const MD=['normal','smile','sad','laugh','wow','teary','hold','gruff','wait','near','glad','shy'],bs={k:'',at:0};let prepK='';
+const MD=['normal','smile','sad','laugh','wow','teary','hold','gruff','wait','near','glad','shy'],bs={k:'',at:0};let prepK='';const asked={},late={};
 ART.talk={
- has:w=>{const Q=window.Portraits;try{return !!(Q&&Q.bustAt&&Q.bust(w,'normal'))}catch(e){return false}},
+ has:w=>{const Q=window.Portraits;try{return !!(Q&&Q.bustAt&&(Q.bustIs?Q.bustIs(w):Q.bust(w,'normal')))}catch(e){return false}},
  // 곧 말할 사람을 조금씩 미리 구워 둔다(한 장면에 한 바퀴)
- prep(list){const Q=window.Portraits;if(!Q||!Q.bustPrep||!list.length)return;const k=list.map(a=>a.join('.')).join();if(k===prepK)return;try{if(Q.bustPrep(list.map(([w,f])=>[w,MD[f]||'normal']),3))prepK=k}catch(e){prepK=k}},
+ prep(list){const Q=window.Portraits;if(!Q||!Q.bustPrep||!list.length)return;const k=list.map(a=>a.join('.')).join();if(k===prepK)return;const B=window.TBBake;if(B&&B.on){prepK=k;const l=[];for(const [w,f] of list){const m=MD[f]||'normal';if(asked[w+m])continue;asked[w+m]=1;for(const op of [{},{talk:1},{talk:2},{blink:1},{talk:1,blink:1},{talk:2,blink:1}])l.push(['bust',w,m,op])}if(l.length)B.warm(l,4);return}try{if(Q.bustPrep(list.map(([w,f])=>[w,MD[f]||'normal']),3))prepK=k}catch(e){prepK=k}},
  // x,y 는 상자의 왼쪽 위. right 면 오른쪽에 선다. 이름표를 놓을 x 를 돌려준다
- draw(g,w,f,t,x,y,bw,o){const m=MD[f]||'normal',k=w+m;if(bs.k!==k||t<bs.at){bs.k=k;bs.at=t}const b=window.Portraits.bustAt(w,m,t,{talking:o.talking,since:o.calm?9:t-bs.at}),W=b.c.width,X=Math.round(o.right?x+bw-W+6:x-6);if(o.a)g.globalAlpha=o.a;g.drawImage(b.c,0,0,W,172,X,Math.round(y+4-170+(o.calm?0:b.dy)),W,172);g.globalAlpha=1;return X},
+ draw(g,w,f,t,x,y,bw,o){let m=MD[f]||'normal';const Q=window.Portraits,B=window.TBBake;if(B&&B.on&&Q.bustHas&&!Q.bustHas(w,m)){const q=late[w+m]||(late[w+m]=performance.now());if(performance.now()-q<2500){const n=MD.find(z=>Q.bustHas(w,z));if(!n)return Math.round(o.right?x+bw-178:x-6);m=n}}/* 아직 안 온 표정은 있는 표정으로 잠깐 */const k=w+m;if(bs.k!==k||t<bs.at){bs.k=k;bs.at=t}const b=window.Portraits.bustAt(w,m,t,{talking:o.talking,since:o.calm?9:t-bs.at}),W=b.c.width,X=Math.round(o.right?x+bw-W+6:x-6);if(o.a)g.globalAlpha=o.a;g.drawImage(b.c,0,0,W,172,X,Math.round(y+4-170+(o.calm?0:b.dy)),W,172);g.globalAlpha=1;return X},
  // 다음 표시: 새싹
  next(g,x,y){g.drawImage(keep('sprout',()=>{const s=new Px(15,13);s.part(cap(7,6,7,11,.9,.9),P.leaf,{r:1});s.part(rot(4,4.4,3.8,2.1,.5),P.leaf,{r:1,base:.7});s.part(rot(10.4,4,3.8,2.1,-.5),P.lime,{r:1,base:.7});return s.outline().cv()}),Math.round(x),Math.round(y))}};
 // 네모 얼굴 칸(32점부터): 큰 인물과 같은 얼굴을 줄여 넣는다. 처음 나오는 얼굴은 한 번에 하나씩 굽고, 그동안은 옛 작은 얼굴

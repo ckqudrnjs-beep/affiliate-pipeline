@@ -93,34 +93,31 @@ class Px {
   dots(a, c, l) { for (const [x, y] of a) this.set(Math.round(x), Math.round(y), c, l); return this; }
   box(x, y, w, h, c, l) { x = Math.round(x); y = Math.round(y); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c, l); return this; }
   /* 덩어리 하나: 부풀린 높이에서 기울기를 뽑아 왼쪽 위 빛으로 몇 단계만 칠한다 */
-  part(f, ramp, o = {}) {
-    const { w, h } = this, r = o.r ?? 3, k = o.k ?? 1.5, base = o.base ?? .5, n = ramp.c.length, m = new Uint8Array(w * h); let any = 0;
-    let X0 = w, Y0 = h, X1 = 0, Y1 = 0;
-    const B = f.b || [0, 0, w, h], bx0 = Math.max(0, Math.floor(B[0])), by0 = Math.max(0, Math.floor(B[1])), bx1 = Math.min(w, Math.ceil(B[2]) + 1), by1 = Math.min(h, Math.ceil(B[3]) + 1);
-    for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) if (f(x, y)) { m[y * w + x] = 1; any = 1; if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
-    if (!any) return this;
-    const at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : m[y * w + x];
-    if (o.line !== false) for (let y = Math.max(0, Y0 - 1); y <= Math.min(h - 1, Y1 + 1); y++) for (let x = Math.max(0, X0 - 1); x <= Math.min(w - 1, X1 + 1); x++) { const i = y * w + x; if (!m[i] && this.p[i] && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) this.p[i] = o.lc || ramp.l; }
-    const sat = r > 1 && r === (r | 0), sw = X1 - X0 + 2, S = sat ? new Int32Array(sw * (Y1 - Y0 + 2)) : null, cX = v => v < 0 ? 0 : v > sw - 1 ? sw - 1 : v, cY = v => (v < 0 ? 0 : v > Y1 - Y0 + 1 ? Y1 - Y0 + 1 : v) * sw, GN = (2 * r + 1) ** 2;
-    if (sat) for (let y = Y0, i = sw + 1; y <= Y1; y++, i++) for (let x = X0, a = 0; x <= X1; x++, i++) { a += m[y * w + x]; S[i] = S[i - sw] + a; }
-    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { if (!m[y * w + x]) continue;
-      let gx = 0, gy = 0, g = 0;
-      if (sat) { const X = x - X0, Y = y - Y0, a = cX(X - r), b = X, c = X + 1, d = cX(X + r + 1), t = cY(Y - r), u = Y * sw, v = u + sw, z = cY(Y + r + 1); g = GN; gx = S[z + d] - S[t + d] - S[z + c] + S[t + c] - (S[z + b] - S[t + b] - S[z + a] + S[t + a]); gy = S[z + d] - S[z + a] - S[v + d] + S[v + a] - (S[u + d] - S[u + a] - S[t + d] + S[t + a]); }
-      else for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const v = at(x + i, y + j); gx += v * Math.sign(i); gy += v * Math.sign(j); g++; }
-      const l = base + k * (gx * .55 + gy * .85) / g * .8 + (o.fn ? o.fn(x, y) : 0);
-      const i = y * w + x; this.p[i] = ramp.c[Math.max(0, Math.min(n - 1, Math.floor(l * n)))]; this.o[i] = ramp.l; }
+  /* 빠른 굽기 */ part(f, ramp, o = {}) {
+    const { w, h, p: pp, o: po } = this, r = o.r ?? 3, k = o.k ?? 1.5, base = o.base ?? .5, C_ = ramp.c, n = C_.length, B = f.b && f.b.every(Number.isFinite) ? f.b : [0, 0, w, h];
+    const bx0 = Math.max(0, Math.floor(B[0])), by0 = Math.max(0, Math.floor(B[1])), bx1 = Math.min(w, Math.ceil(B[2]) + 1), by1 = Math.min(h, Math.ceil(B[3]) + 1); if (bx1 <= bx0 || by1 <= by0) return this;
+    const R = Math.max(1, Math.ceil(r)), mw = bx1 - bx0 + R * 2 + 2, mh = by1 - by0 + R * 2 + 2, ax = bx0 - R - 1, ay = by0 - R - 1, m = new Uint8Array(mw * mh); let X0 = w, Y0 = h, X1 = -1, Y1 = -1;
+    for (let y = by0; y < by1; y++) for (let x = bx0, i = (y - ay) * mw + bx0 - ax; x < bx1; x++, i++) if (f(x, y)) { m[i] = 1; if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
+    if (X1 < 0) return this;
+    if (o.line !== false) for (let y = Math.max(0, Y0 - 1); y <= Math.min(h - 1, Y1 + 1); y++) for (let x = Math.max(0, X0 - 1); x <= Math.min(w - 1, X1 + 1); x++) { const i = y * w + x, j = (y - ay) * mw + x - ax; if (!m[j] && pp[i] && (m[j - 1] || m[j + 1] || m[j - mw] || m[j + mw])) pp[i] = o.lc || ramp.l; }
+    const S = new Int32Array(mw * mh), fn = o.fn, whole = Number.isInteger(r) && r > 0, g = whole ? (2 * r + 1) ** 2 : 0; if (whole) for (let y = 1; y < mh; y++) { let s = 0; for (let x = 1, i = y * mw + 1; x < mw; x++, i++) S[i] = S[i - mw] + (s += m[i]); }
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const j = (y - ay) * mw + x - ax; if (!m[j]) continue; let gx = 0, gy = 0, gg = g;
+      if (whole) { const a = j - (r + 1) * mw, b = j + r * mw, L0 = -r - 1, l = S[b - 1] - S[a - 1] - S[b + L0] + S[a + L0], q = S[b + r] - S[a + r] - S[b] + S[a], t = S[j - mw + r] - S[a + r] - S[j - mw + L0] + S[a + L0], u = S[b + r] - S[j + r] - S[b + L0] + S[j + L0]; gx = q - l; gy = u - t; }
+      else for (let c = -r; c <= r; c++) for (let i = -r; i <= r; i++) { const v = m[j + c * mw + i]; gx += v * Math.sign(i); gy += v * Math.sign(c); gg++; }
+      const l = base + k * (gx * .55 + gy * .85) / gg * .8 + (fn ? fn(x, y) : 0), i = y * w + x; pp[i] = C_[Math.max(0, Math.min(n - 1, Math.floor(l * n)))]; po[i] = ramp.l; }
     return this;
   }
   outline(over) { const q = this.p.slice(), { w, h } = this; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (q[i]) continue; let c = 0; if (y + 1 < h && q[i + w]) c = this.o[i + w]; else if (x + 1 < w && q[i + 1]) c = this.o[i + 1]; else if (x && q[i - 1]) c = this.o[i - 1]; else if (y && q[i - w]) c = this.o[i - w]; if (c) this.p[i] = over || c; } return this; }
   blit(s, dx, dy, flip) { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const k = y * s.w + (flip ? s.w - 1 - x : x), c = s.p[k]; if (c) this.set(dx + x, dy + y, c, s.o[k]); } return this; }
   each(f) { for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) { const i = y * this.w + x, c = f(x, y, this.p[i]); if (c !== undefined) { this.p[i] = c; if (!this.o[i]) this.o[i] = C.ink; } } return this; }
-  cv() { const c = mk(this.w, this.h), g = c.getContext('2d'), d = g.createImageData(this.w, this.h); new Uint32Array(d.data.buffer).set(this.p.map(snap)); g.putImageData(d, 0, 0); return c; }
+  cv() { const c = mk(this.w, this.h), g = c.getContext('2d'), d = g.createImageData(this.w, this.h); { const q = new Uint32Array(d.data.buffer), s = this.p; let a = 0, b = 0; for (let i = 0; i < s.length; i++) { const v = s[i]; if (v !== a) { a = v; b = snap(v); } q[i] = b; } if (s.length <= 12000) c._px = q; } g.putImageData(d, 0, 0); return c; }
 }
 const SH = '#2f2c66';
 /* 옆으로 누운 그림자: 발끝을 축으로 오른쪽 아래로 */
 function castShadow(s, foot, kx = .42, ky = .22) {
-  const c = mk(s.w + Math.ceil(s.h * kx) + 2, Math.ceil(s.h * ky) + 6), g = c.getContext('2d'); g.fillStyle = SH;
-  for (let y = 0; y < Math.min(foot, s.h); y++) { const d = foot - y; for (let x = 0; x < s.w; x++) if (s.p[y * s.w + x]) g.fillRect(Math.round(x + d * kx), Math.round(d * ky) + 1, 1, 1); }
+  const c = mk(s.w + Math.ceil(s.h * kx) + 2, Math.ceil(s.h * ky) + 6), g = c.getContext('2d'); const im = g.createImageData(c.width, c.height), q = new Uint32Array(im.data.buffer), W = c.width, H = c.height;
+  for (let y = 0; y < Math.min(foot, s.h); y++) { const d = foot - y, Y = Math.round(d * ky) + 1; if (Y < 0 || Y >= H) continue; for (let x = 0; x < s.w; x++) if (s.p[y * s.w + x]) { const X = Math.round(x + d * kx); if (X >= 0 && X < W) q[Y * W + X] = 0xff662c2f; } }
+  g.putImageData(im, 0, 0);
   return c;
 }
 /* ───────── 3. 사람 ───────── */
