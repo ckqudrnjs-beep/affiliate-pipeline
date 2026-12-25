@@ -111,6 +111,7 @@ def extra():
 for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('portraits')),):
     assert '})(window);' in q
     q=q.replace('})(window);','})(W2);')
+    if n=='face': q=q.replace('const { flat, rr } = G.FarmArt._,','const { rr } = G.FarmArt, flat = c => ({ l: c, c: [c] }),')   # 얼굴은 장터 그림 도구(FarmArt2)로 그리는데 거기엔 _.flat 이 없다
     if n=='mk': q='var W2={};\n'+mkGame(q)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
     else: q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
     put('teotbat-fa-%s.js'%n,B+'(function(){\n'+q+'\n})();\n')
