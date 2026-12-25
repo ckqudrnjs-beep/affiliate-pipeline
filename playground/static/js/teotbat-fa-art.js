@@ -47,14 +47,28 @@ const lab = c => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : (
 const PAL = (() => { let a = []; for (const r of Object.values(P)) for (const c of [r.l, ...r.c]) a.push({ c, n: [P.earth, P.skin, P.soil, P.grass, P.dry].includes(r) ? 6 : 1, v: lab(c) }); for (const c of Object.values(C)) a.push({ c, n: 1, v: lab(c) });
   while (a.length > PAL_N) { let b = 1e9, I = 0, J = 1; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const p = a[i].v, q = a[j].v, d = ((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2) * Math.sqrt(Math.min(a[i].n, a[j].n)); if (d < b) { b = d; I = i; J = j; } } const p = a[I], q = a[J]; a.splice(J, 1); a[I] = { c: p.n >= q.n ? p.c : q.c, v: p.n >= q.n ? p.v : q.v, n: p.n + q.n }; } return a; })();
 /* 5일장용으로 더한 색(색판을 줄인 뒤에 얹어 다른 그림의 색은 그대로) */
-const P2 = { yard: R('#6b5d72', '#8a7a86', '#a29296', '#b5a5a4', '#c6b8b3', '#d8ccc3'), ridge: R('#4f7480', '#5f8588', '#769b96', '#94b3a8'), air: R('#7dbcd9', '#b5e0ea'), sweet: R('#4a1a33', '#7a2a4a', '#a13f5c', '#c4637a') };
+const P2 = { yard: R('#4a2b42', '#6d4448', '#8f5b4b', '#a97353', '#bf8b5e', '#d8ac78'), ridge: R('#4f7480', '#5f8588', '#769b96', '#94b3a8'), air: R('#7dbcd9', '#b5e0ea'), sweet: R('#4a1a33', '#7a2a4a', '#a13f5c', '#c4637a') };
 /* 바깥 장면의 진한 색: 풀·흙·길·물·산·하늘. 색판을 줄인 뒤에 얹어 다른 그림의 색은 그대로 둔다 */
 const P3 = { turf: R('#1b4231', '#235c2c', '#377c26', '#5c9e28', '#8fbd36', '#c3d856'), hay: R('#553419', '#7a5226', '#a37431', '#c79a44', '#e0bd64', '#f0d991'), loam: R('#2c1420', '#472530', '#643632', '#854d38', '#a9693f', '#c79868'), path: R('#6a4434', '#946548', '#b78457', '#d0a26c', '#e3bd88', '#f2d9ab'),
   water: R('#173a63', '#205a94', '#2f7dba', '#4fa3d4', '#8dcfe9', '#d5f2f5'), air2: R('#4d90c8', '#6fb4e2', '#93cdee', '#bfe4f3', '#e6f5f3'), peak: R('#6d9bbd', '#7fabc9', '#94bdd5', '#c9e0ea'), pineh: R('#24564f', '#2f6a5c', '#3d7c67', '#55957a'), wood2: R('#1f4a35', '#2c6a3c', '#478a40', '#74a94a', '#a5c65b'), bare: R('#4d3b45', '#66505a', '#806a6c', '#9c877f', '#b9a792'), deep: R('#0f2430', '#14323a', '#1b463f', '#275c45', '#3b7849') };
 Object.assign(P, P3); for (const r of Object.values(P3)) for (const c of [r.l, ...r.c]) PAL.push({ c, n: 1, v: lab(c) });
 for (const r of Object.values(P2)) for (const c of [r.l, ...r.c]) PAL.push({ c, n: 1, v: lab(c) });
-const VIVID = 1.17, calm = new Set([P.skin, P.tan, P.wood, P.straw, P.earth, P.pave, P.cream, P.clay, P2.yard, P2.ridge, ...Object.values(P3)].flatMap(r => [r.l, ...r.c]));  // 천·물건만 채도 +17%, 살·흙·나무는 그대로
-for (const p of PAL) { const v = un(p.c), m = .3 * v[0] + .59 * v[1] + .11 * v[2]; if (!calm.has(p.c) && Math.max(...v) - Math.min(...v) > 62) { const q = v.map(k => Math.max(0, Math.min(255, Math.round(m + (k - m) * VIVID)))); p.o = (0xff000000 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0; } else p.o = p.c; }
+/* 두 화면(밭·장터)이 함께 쓰는 색 규칙. full/art.js 와 market/art.js 에 똑같이 들어 있다: 한쪽만 고치지 말 것.
+   바탕 재료(흙·돌·나무·기와·눈·초록)는 밭의 차분한 값, 그 가장 어두운 칸만 장터의 짙은 값. 길·마당은 장터 값. 나머지 천·물건은 채도 1.25배.
+   P3(turf·loam·path·water…)와 soil·mud·grass 는 밭 값 그대로. 빛 전용 색 F.LIT 는 여기에 섞지 않는다 */
+const TONE = (() => { const pk = q => (0xff000000 | q[2] << 16 | q[1] << 8 | q[0]) >>> 0, all = r => (r ? [r.l, ...r.c] : []), lum = v => .3 * v[0] + .59 * v[1] + .11 * v[2], cl = c => Math.max(0, Math.min(255, c)), press = (c, k) => Math.round(c * (1 - k + k * c / 255));
+  const field = c => { const v = un(c), m = lum(v); return Math.max(...v) - Math.min(...v) > 62 ? v.map(k => Math.round(cl(m + (k - m) * 1.17))) : v; };                  // 밭 값
+  const vivid = (c, k, dk, pr) => { const v = un(c), m = lum(v), q0 = m / 255, m2 = 255 * (q0 - dk * q0 * (1 - q0) * (1 - q0 * .55)); let q = v.map(x => m2 + (x - m) * k); const hi = Math.max(...q), lo = Math.min(...q); if (hi > 0 && lo < hi * .14) { const t = (hi * .14 - lo) / (hi - lo); q = q.map(x => x + (hi - x) * t * (x === hi ? 0 : 1)); } return q.map(x => press(cl(x), pr)); }, jang = c => vivid(c, 1.34, .34, .26);  // 장터 값
+  const T = new Map(), put = (r, f) => all(r).forEach((c, i) => T.set(c, f(c, i))), hexs = a => a.map(h => un(hx(h)).map(x => press(x, .26)));
+  for (const r of [P.earth, P.wood, P.straw, P.cream, P.clay, P.tan, P2.ridge]) put(r, un);
+  for (const r of [P.brown, P.snow, P.tile, P.stone, P.green, P.black, P.iron, P.silver, P.white]) put(r, field);
+  for (const r of [P.brown, P.wood, P.tile, P.stone, P.green, P.straw, P.clay]) T.set(r.l, jang(r.l));
+  for (const r of [P.red, P.coral]) put(r, c => vivid(c, 1.12, .17, .13));
+  put(P.skin, c => vivid(c, 1.08, 0, .06)); put(P.lime, c => { const a = field(c), b = jang(c); return a.map((x, i) => Math.round((x + b[i]) / 2)); });
+  const pv = hexs(['#5e3f50', '#83605c', '#a37d68', '#bd9874', '#d2b286', '#e6cea0']), yd = hexs(['#4a2b42', '#6d4448', '#8f5b4b', '#a97353', '#bf8b5e', '#d8ac78']); put(P.pave, (c, i) => pv[i]); put(P2.yard, (c, i) => yd[i]);
+  for (const r of [P.soil, P.mud, P.grass, P.dry, P.wilt, ...Object.values(P3)]) put(r, un);
+  return c => pk(T.get(c) || vivid(c, 1.25, .17, .13)); })();
+for (const p of PAL) p.o = TONE(p.c);
 const near = new Map(), snap = c => { if (!c) return 0; let r = near.get(c); if (r === undefined) { const v = lab(c); let b = 1e9; for (const p of PAL) { const d = (p.v[0] - v[0]) ** 2 + (p.v[1] - v[1]) ** 2 + (p.v[2] - v[2]) ** 2; if (d < b) { b = d; r = p.c; } } near.set(c, r); } return r; };
 /* ───────── 2. 픽셀 도구 ───────── */
 const hash = (x, y = 0, s = 0) => { let h = (x * 374761393 + y * 668265263 + s * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

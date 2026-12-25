@@ -1,6 +1,6 @@
 # 화가 그림 → 저장소 사본. 원본은 읽기만 하고, 게임에 붙이는 몇 줄은 여기서 자동으로 넣는다(그림이 바뀌면 다시 돌리면 끝).
 # 붙일 자리 글이 바뀌었으면 '못 찾음'으로 멈추고 아무 파일도 쓰지 않는다. 쓰는 법: teotbat_art_sync.sh [새 그림 폴더] [장터 그림 폴더]
-# 장터 그림 폴더에 - 를 주면 장터 쪽(fa-mk·fa-face)은 건드리지 않는다. 새 그림 폴더에 없는 파일은 새그림-4/코드 → 새그림-3 차례로 찾는다.
+# 장터 그림 폴더에 - 를 주면 장터 바탕(fa-mk)은 건드리지 않는다. 얼굴·큰 인물(portraits.js)은 새 그림 폴더 쪽에서 가져온다. 새 그림 폴더에 없는 파일은 새그림-4/코드 → 새그림-3 차례로 찾는다.
 import os,sys
 G='/mnt/project-files/5raksil-farm/';a=(sys.argv[1:]+['',''])[:2];M=(a[1] or G+'새그림-장터').rstrip('/')+'/';DIR=[x for x in (a[0],G+'새그림-4/코드',G+'새그림-3') if x]
 J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','playground/static/js/');OUT={}
@@ -50,13 +50,14 @@ s=ed(src('field'),
 )
 put('teotbat-fa-field.js',B+s)
 # ── 나머지 새 그림(계절·도구·사람·빛·물건·화면 틀·장면)은 그대로
-for n in ('season','art','people','light','items','ui','screens'):
+for n in ('season','art','people','light','items','ui','screens','talk'):
     t=src(n)
     if n=='screens': t=ed(t,('(r.ui && r.ui(g, t, vw, vh)) || []','(!F.NOUI && r.ui && r.ui(g, t, vw, vh)) || []'))   # 그림 속 단추·대사창은 게임이 그린다
+    if n=='light': t=t.replace('v = n(x) * (1 - u) + n(x + W) * u, e =','v = n(x) * (1 - u) + n(x - W) * u, e =')   # 안개 띠가 이어지는 곳에 세로 금이 보이던 것(원본이 고쳐지면 아무 일 없음)
     put('teotbat-fa-%s.js'%n,B+t)
 # 장터 그림(FarmArt2)과 대화 얼굴(Portraits): 밭 그림 도구와 이름이 겹치지 않게 따로 가둔다
-for n,p in (() if M=='-/' else (('mk',M+'art.js'),('face',M+'portraits.js'))):
-    q=open(p).read(); assert q.count('})(window);')==1
+for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('portraits')),):
+    assert '})(window);' in q
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+q+'\nwindow.FarmArt2=W2.FarmArt;'
     else: q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
@@ -66,7 +67,7 @@ for n,p in (() if M=='-/' else (('mk',M+'art.js'),('face',M+'portraits.js'))):
 q=''
 def pt(s,a,b,n=1):
     assert s.count(a)==n,('못 찾음',s.count(a),a[:70]); return s.replace(a,b)
-for n in ('figures','places','moments'):
+for n in ('figures','places','cook','moments'):
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움

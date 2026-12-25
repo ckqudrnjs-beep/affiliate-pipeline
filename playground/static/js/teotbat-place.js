@@ -55,7 +55,7 @@ ART.place=function(g,id,o,t,w,h,phone){if(!ART.placeReady()){ART.loadPlaces();g.
 // 남의 창 그림자: 접시 하나에 머리 여럿(사람 수 n)
 ART.silhouette=n=>(s,w,h,c)=>{const b=h-12;for(let i=0;i<n;i++){const x=w/2+(i-(n-1)/2)*(n>3?26:40),r=n>3?9:11,y=b-34+(i%2)*4;s.each((X,Y,q)=>q&&(Math.hypot(X-x,Y-y)<r||(Y>y+r-4&&Y<b&&Math.abs(X-x)<r*(.7+(Y-y-r)*.03)))?c:undefined)}s.each((X,Y,q)=>q&&Y>b-9&&Y<b-4&&Math.abs(X-w/2)<24?c:undefined)};
 // ── 이야기 신호 그림. 없으면 false(소리만)
-const CARDS=['tear','photo_old','slip_fall','slip_fit','bojagi','sign_up','cushions','two_shadow','lights'];
+const CARDS=['tear','photo_old','slip_fall','slip_fit','bojagi','sign_up','cushions','two_shadow','lights','foot_marks'];
 ART.cueCard=function(g,id,cx,cy,t,o){const A=F();if(!CARDS.includes(id)||!A||!A.SCREENS.room)return false;const I=A.Items,a=Math.min(1,t/.35);g.globalAlpha=a;g.fillStyle='rgba(43,27,44,.62)';g.fillRect(0,0,g.canvas.width,g.canvas.height);const put=(c,x,y,k)=>g.drawImage(c,Math.round(x-c.width*k/2),Math.round(y-c.height*k/2),c.width*k,c.height*k);
  if(id==='tear')put(once('tb0',()=>I.tornBook(0).cv()),cx,cy,1.5);
  else if(id==='slip_fit'){const f=Math.round(Math.max(0,Math.min(1,(t-.8)/1.6))*8)/8;put(once('tb'+f,()=>I.tornBook(f).cv()),cx,cy,1.5)}
@@ -64,6 +64,7 @@ ART.cueCard=function(g,id,cx,cy,t,o){const A=F();if(!CARDS.includes(id)||!A||!A.
  else if(id==='slip_fall'){const q=Math.min(1,t/.9);put(once('nt',()=>I.note().cv()),cx+Math.sin(q*6)*14*(1-q),cy-90+q*q*90,1)}
  else if(id==='sign_up'){const k=Math.max(0,((o&&o.sign)||1)-1);put(once('sg'+k,()=>I.sign(k).cv()),cx,cy+Math.min(0,-70+t*120),2)}
  else if(id==='cushions'){for(let i=0;i<20;i++)if(t>i*.07)put(once('cu'+i%8,()=>I.cushion(i%8).cv()),cx+(i%5-2)*42,cy+(Math.floor(i/5)-1.5)*28,1)}
+ else if(id==='foot_marks'){const c=once('fm',()=>A.Props.foot_marks().cv()),k=Math.min(1,t/1.3);cx=Math.round(cx);cy=Math.round(cy);ART.panel(g,cx-112,cy-40,224,80,'paper');g.fillStyle='#c79a63';g.fillRect(cx-106,cy-34,212,66);g.fillStyle='#b5854f';for(let i=0;i<46;i++)g.fillRect(cx-104+(i*53)%206,cy-32+(i*37)%62,2+i%3,1);g.drawImage(c,0,0,Math.max(1,Math.round(c.width*k)),c.height,Math.round(cx-c.width/2),Math.round(cy-c.height/2),Math.max(1,Math.round(c.width*k)),c.height)}
  else if(id==='two_shadow'){g.fillStyle='#f2a643';g.fillRect(cx-100,cy-60,200,84);g.fillStyle='#f3c24f';g.fillRect(cx-100,cy-60,200,30);g.fillStyle='#7f4b38';g.fillRect(cx-100,cy+24,200,30);g.fillStyle='#3d2027';for(const [x,k] of [[-22,1],[24,.92]]){g.beginPath();g.ellipse(cx+x,cy-6,11*k,12*k,0,0,7);g.fill();g.beginPath();g.ellipse(cx+x,cy+22,17*k,20*k,0,Math.PI,0);g.fill()}}
  else if(id==='lights'){for(let i=0;i<9;i++){const x=cx-104+i*24,y=cy-6+(i*17)%30;g.fillStyle='#34467f';g.fillRect(x-1,y-6,21,6);g.fillStyle='#232c4a';g.fillRect(x,y,19,40);if(t>.3+i*.2){g.fillStyle='#ffd985';g.fillRect(x+5,y+9,8,8)}}}
  g.globalAlpha=1;return true};
