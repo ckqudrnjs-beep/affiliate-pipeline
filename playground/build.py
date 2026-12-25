@@ -125,7 +125,7 @@ h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .tb-ck{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}.tb-ck small{color:var(--muted);font-size:12px}.tb-btn{padding:10px 18px;font-size:15px}.tb-ok{color:var(--g);font-weight:800}
 .tb-mis,.tb-coin{color:var(--ink);text-decoration:none;min-width:0;min-height:44px}.tb-h{font-weight:700;font-size:15px}.tb-h b{color:var(--y)}.tb-bar{display:block;height:6px;border-radius:99px;background:#232838;margin:7px 0;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--y);border-radius:99px}
 .tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px;display:inline-flex;align-items:flex-start;gap:5px}.tb-l .cb{width:16px;height:16px;margin-top:2px}
-nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin>b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.5}.tb-coin small b{color:var(--ink);font-weight:700}
 @media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:flex;margin:3px 0}.tb-ck{grid-column:1/-1;flex-direction:row;justify-content:space-between}.tb-btn{flex:1;justify-content:center}.tb-ck small{margin-left:10px}.tb-mis{grid-column:1/-1}}
 /* 오늘의 도전 */
 .secx{display:flex;align-items:baseline;gap:12px;margin:44px 0 16px}.secx h2{margin:0}.secx span{color:#747b90;font-size:14px}.secx a{margin-left:auto;color:#9aa0b4;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;margin-top:-12px;margin-bottom:-12px}
@@ -151,7 +151,7 @@ nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main
 .grid a b{display:block;font-family:var(--hd);font-weight:700;font-size:16px;line-height:1.3;margin:10px 0 2px;color:#fff}
 .grid a small{display:block;color:#80879b;font-size:13px;line-height:1.45}
 .grid a .play{display:none}
-.genre{font-family:var(--hd);font-weight:800;font-size:19px;margin:30px 0 14px;color:#fff}
+.genre{font-family:var(--hd);font-weight:800;font-size:19px;margin:30px 0 14px;color:#fff}.genre small{color:#8d93a7;font-size:14px;font-weight:600;margin-left:4px}
 .grid a .rk{position:absolute;top:9px;left:9px;z-index:1;font-family:var(--sans);font-size:12px;font-weight:800;line-height:1.2;background:rgba(10,12,16,.78);color:var(--y);padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
 @media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:16px 12px}.grid a b{font-size:15px}.grid a small{font-size:12px}}
 /* balance cards */
@@ -407,14 +407,14 @@ def guide_cards(gs: list[dict], games_by: dict) -> str:
 
 
 def games_pick(listed: list[dict]) -> str:
-    """/games 목록 아래 '장르별로 고르는 법' 글(2026-12-15 검색 노출). games_pick.json 문장마다 게임 하나.
+    """/guide/pick '무슨 게임부터 해 볼까? 장르별로 고르는 법' 글(2026-12-15 검색 노출, 12/25 BK 요청으로 /games 아래에서 메뉴 '공략' 안 페이지로 옮김). games_pick.json 문장마다 게임 하나.
     목록에 없는 게임(내린·숨긴·unlisted)의 문장은 빼서, 사라진 게임 이름·링크가 남지 않게 한다."""
     f = HERE / "games_pick.json"
     if not f.exists():
         return ""
     d = json.loads(f.read_text(encoding="utf-8"))
     by = {g["slug"]: g for g in listed}
-    out = f'<section class="gabout" id="pick"><h2>{esc(d["title"])}</h2><p>{esc(d["intro"])}</p>'
+    out = f'<section class="gabout" id="pick"><h1>{esc(d["title"])}</h1><p>{esc(d["intro"])}</p>'
     for sec in d["sections"]:
         lines = []
         for slug, t in sec["items"]:
@@ -425,20 +425,21 @@ def games_pick(listed: list[dict]) -> str:
             t = esc(t).replace("{a}{는}", "{a}" + josa(nm)).replace("{a}{가}", "{a}" + josa(nm, "이", "가"))
             lines.append(t.replace("{a}", f'<a href="/games/{slug}">{esc(nm)}</a>'))
         if lines:
-            out += f'<h3>{esc(sec["h"])}</h3><p>{esc(sec["lead"])} {" ".join(lines)}</p>'
+            out += f'<h2>{esc(sec["h"])}</h2><p>{esc(sec["lead"])} {" ".join(lines)}</p>' + _grid([by[x] for x, _ in sec["items"] if x in by])
     return out + f'<p>{esc(d["outro"])}</p></section>'
 
 
 # 게임이 GENRE_MIN개 이상이면 홈·게임 목록을 장르별로 나눈다(BK 11/14). meta.json "genre" 값.
 GENRE_MIN = 15
 GENRES = [("action", "액션·슈팅"), ("brain", "퍼즐·두뇌"), ("timing", "타이밍·리듬")]
+ETC_LABEL = "키우기·만들기"  # 위 셋에 안 드는 게임(몽글숲 아지트, 게이머 면허증 등)
 
 
 def game_grid(games: list[dict]) -> str:
     if len(games) >= GENRE_MIN:
         known = [k for k, _ in GENRES]
         out = ""
-        for k, label in GENRES + [("etc", "기타")]:
+        for k, label in GENRES + [("etc", ETC_LABEL)]:
             part = [g for g in games if (g.get("genre") if g.get("genre") in known else "etc") == k]
             if part:
                 out += f'<h3 class="genre" id="g-{k}">{label}</h3>' + _grid(part)
@@ -455,17 +456,6 @@ def trial_box(hidden: list[dict]) -> str:
             '<script>(function(){try{if(!localStorage.getItem(\'nr_pcode\')&&!localStorage.getItem(\'nr_dev\'))return}catch(e){return}'
             'var s=document.createElement(\'script\');s.src=\'/js/tester.js\';s.onload=function(){nrTester().then(function(ok){if(ok)document.getElementById(\'trialbox\').hidden=false})};document.head.appendChild(s)})()</script>')
 
-
-def _guide_list(games: list[dict], gguide: dict) -> str:
-    """게임 목록 아래 '게임별 공략' 안내(2026-11-24 애드센스 점검: 게임 목록 페이지가 카드뿐이라 읽을 글을 보탠다)."""
-    li = "".join(f'<li><b>{esc(g["name"])}</b>: {esc(g["short"])} <a href="/guide/{gguide[g["slug"]]["slug"]}">공략 읽기 →</a></li>'
-                 for g in games if g["slug"] in gguide)
-    if not li:
-        return ""
-    # 2026-12-15: '어떤 게임부터' 고르는 글은 games_pick() 이 맡는다(같은 주제 두 번 방지). 여기는 공략 목록만.
-    return ('<section class="gabout"><h2>게임별 공략 글</h2>'
-            '<p>게임마다 규칙, 점수 계산, 잘하는 요령을 정리한 공략 글이 있어요. 처음 하는 게임이라면 한 번 읽고 시작하면 훨씬 덜 헤매요.</p>'
-            f'<ul class="list">{li}</ul></section>')
 
 # 2026-12-15 BK: 위쪽 이모지 아이콘이 'AI 슬롭' 같다 → 굵기가 같은 선 아이콘 한 벌(코드로 그림, 0원). 새 아이콘도 이 모양을 따른다.
 UI_ICON = {
@@ -568,22 +558,22 @@ def daily_box(listed: list[dict]) -> str:
 
 
 TABS_JS = """(function(){var t=document.getElementById('gtabs');if(!t)return;t.onclick=function(e){var b=e.target.closest('button');if(!b)return;
-t.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var k=b.dataset.k;
-document.querySelectorAll('#allg>a').forEach(function(a){a.hidden=!(k==='all'||a.dataset.g===k)})}})()"""
+t.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});var k=b.dataset.k;
+document.querySelectorAll('.gsec').forEach(function(a){a.hidden=!(k==='all'||a.dataset.g===k)})}})()"""
 
 
-def tab_grid(games: list[dict]) -> str:
-    """홈 '모든 게임': 장르 단추로 거르는 한 판 목록(2026-12-24 A안). 단추는 화면에서만 거르고 링크·글은 모두 HTML 에 있다."""
+def genre_sections(games: list[dict]) -> str:
+    """홈·/games 게임 목록: 종류별 제목으로 나눠 보여 주고(2026-12-25 BK '첫 화면은 게임만 구분해서'), 위 단추는 한 종류만 보기. 링크는 모두 HTML 에 있다."""
     known = [k for k, _ in GENRES]
-    gk = lambda g: g.get("genre") if g.get("genre") in known else "etc"
-    tabs = [("all", "전체")] + [(k, l) for k, l in GENRES if any(gk(g) == k for g in games)]
-    if any(gk(g) == "etc" for g in games):
-        tabs.append(("etc", "기타"))
-    btn = "".join(f'<button type="button" data-k="{k}"{" class=on" if k == "all" else ""}>{esc(l)}</button>' for k, l in tabs)
-    grid = _grid(games).replace('<div class="grid">', '<div class="grid" id="allg">', 1)
-    for g in games:
-        grid = grid.replace(f'<a href="/games/{g["slug"]}"', f'<a href="/games/{g["slug"]}" data-g="{gk(g)}"', 1)
-    return f'<div class="gtabs" id="gtabs">{btn}</div>{grid}<script>{TABS_JS}</script>'
+    parts = []
+    for k, label in GENRES + [("etc", ETC_LABEL)]:
+        part = [g for g in games if (g.get("genre") if g.get("genre") in known else "etc") == k]
+        if part:
+            parts.append((k, label, part))
+    btn = '<button type="button" data-k="all" class="on" aria-pressed="true">전체</button>' + "".join(
+        f'<button type="button" data-k="{k}" aria-pressed="false">{esc(l)}</button>' for k, l, _ in parts)
+    secs = "".join(f'<section class="gsec" data-g="{k}"><h3 class="genre" id="g-{k}">{esc(l)} <small>{len(p)}</small></h3>{_grid(p)}</section>' for k, l, p in parts)
+    return f'<div class="gtabs" id="gtabs">{btn}</div>{secs}<script>{TABS_JS}</script>'
 
 # 서비스를 종료한 게임(BK 2026-12-13 "아예 오락실에서 삭제"): 게임·공략·그림 파일은 지웠다. 옛 주소 /games/<slug>(.html)·/guide/<slug> 가
 # 404 가 되지 않게 그 자리에 '서비스 종료' 공지 페이지만 만든다. noindex(= 광고 코드 없음, page() 규칙) → 사이트맵·RSS·IndexNow 에 안 들어간다.
@@ -1149,7 +1139,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di">${d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
-  const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/#vs':it[2]==='r'?'/rank':'/games';
+  const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/archive#vs':it[2]==='r'?'/rank':'/games';
   pg.querySelector('.miss').innerHTML=ML.map(it=>{const [c,n]=B.mprog(it,m),ok=!!m.got[it[0]];return `<li class="${ok?'ok':''}"><i class="cb${ok?' on':''}"></i> ${ok?it[1]:`<a href="${mh(it)}">${it[1]}</a>`} <small>${c}/${n}</small> <b>🪙 +1</b></li>`}).join('')
    +`<li class="${m.got.all?'ok':''}">셋 다 하면 보너스 <small>${nd}/${ML.length}</small> <b>🪙 +1</b></li>`;
   const FP=window.FPG||{};const fp=pg.querySelector('.fps');if(fp)fp.innerHTML=Object.keys(FP).map(g=>`<a href="/games/${g}" class="${s.ach['f'+g]?'ok':''}">${FP[g][0]}</a>`).join('');
@@ -1902,7 +1892,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0d0f14">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="/fonts/pretendard/pretendard.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
-<header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
+<header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략<span class="hs">·추천</span></a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
 <main class="wrap{" wide" if wide else ""}">{body}</main>
 <footer><div class="wrap"><p class="gameover"><span>5</span>락실</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
 <script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
@@ -1987,10 +1977,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
           home_hero(cfg, listed) + today_bar() + daily_box(listed)
           + code_box() +
-          f"<div class=\"secx\" id=\"games\"><h2>모든 게임</h2><span>{len(listed)}개 · 설치 없이 바로</span><a href=\"/games\">게임 목록 ›</a></div>{trial}{tab_grid(listed)}"
+          f"<div class=\"secx\" id=\"games\"><h2>모든 게임</h2><span>{len(listed)}개 · 설치 없이 바로</span><a href=\"/games\">게임 목록 ›</a></div>{trial}{genre_sections(listed)}"
           "<!--AD-->"
-          + (f"<div class=\"secx\" id=\"guides\"><h2>공략·가이드</h2><span>규칙과 잘하는 요령</span><a href=\"/guide\">공략 전체 보기 ›</a></div>{guide_cards(guides[:4], games_by)}" if guides else "") +
-          f"<div class=\"secx\" id=\"vs\"><h2>오늘의 밸런스게임</h2><span>{d.month}월 {d.day}일 · 하나만 고르면 결과가 보여요</span><a href=\"/archive\">지난 질문 ›</a></div>{cards}{yt_box(cfg)}", VOTE_JS + "var COINI=" + json.dumps(UI_ICON["coin"]) + ";" + TODAY_JS,
+          # 2026-12-25 BK '첫 화면은 게임만': 공략 목록은 /guide, 밸런스게임은 /archive 메뉴로. 옛 주소 /#vs·/#guides 는 그쪽으로 넘긴다
+          "", "(function(){var u={'#vs':'/archive#vs','#guides':'/guide'}[location.hash];if(u)location.replace(u)})();var COINI=" + json.dumps(UI_ICON["coin"]) + ";" + TODAY_JS,
           jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": cfg["siteName"], "alternateName": "오락실", "url": cfg["baseUrl"].rstrip("/") + "/"}], wide=True)
 
     for i, q in enumerate(qs):
@@ -2012,13 +2002,16 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
               noindex=True)  # 질문 한 줄 + 해설 1~2문장이라 애드센스·애드핏 심사에서 얇은 페이지로 보인다(2026-11-16). 공유·직접 방문은 그대로.
 
     rows = "".join(f'<li>{q["date"][5:].replace("-", "/")} · <a href="/q/{q["id"]}">{esc(q["a"])} vs {esc(q["b"])}</a></li>' for q in qs)
+    vs = f"<div class=\"secx\" id=\"vs\"><h2>오늘의 밸런스게임</h2><span>{d.month}월 {d.day}일 · 하나만 고르면 결과가 보여요</span></div>{cards}{yt_box(cfg)}"
     write("archive", f"밸런스게임 질문 모음 | {cfg['siteName']}", "5락실에 올라온 밸런스게임 질문 전체. 지금 투표해도 결과에 반영됩니다.",
-          f"<h1>밸런스게임 모음</h1><p class=\"lead\">하나만 고르면 사람들의 선택 비율이 보여요. 총 {len(qs)}개.</p>{'<p><a href="/report">📊 밸런스게임 결과 리포트 보기 →</a></p>' if has_report else ''}<ul class=\"list\">{rows}</ul><!--AD-->", noindex=True)  # 질문 목록뿐이고 각 질문 페이지도 noindex(2026-11-16)
+          f"<h1>밸런스게임 모음</h1><p class=\"lead\">하나만 고르면 사람들의 선택 비율이 보여요. 총 {len(qs)}개.</p>{vs}<h2>전체 질문</h2>{'<p><a href="/report">📊 밸런스게임 결과 리포트 보기 →</a></p>' if has_report else ''}<ul class=\"list\">{rows}</ul><!--AD-->", VOTE_JS, noindex=True)  # 질문 목록뿐이고 각 질문 페이지도 noindex(2026-11-16)
 
-    # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 목록 아래에 장르별 고르는 법 글(GAMES_PICK_HTML)
+    # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 장르별 고르는 법 글은 12/25 /guide/pick 으로 옮김(BK)
+    pick = games_pick(listed)
+    pick_a = ' <a href="/guide/pick">무슨 게임부터 할지 고르기 ›</a>' if pick else ""
     write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
           "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 자동 공격 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
-          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. '순위전' 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}", wide=True)
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. '순위전' 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.{pick_a}</p>{trial}{genre_sections(listed)}", "if(location.hash==='#pick')location.replace('/guide/pick')", wide=True)
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),
@@ -2070,12 +2063,17 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
             write(path, f"{name} 서비스 종료 안내 | {cfg['siteName']}", f"{name}{josa(name)} 서비스를 종료했어요. 5락실의 다른 무료 게임을 즐겨 보세요.",
                   notice_body("🕹️", f"{name}{josa(name)} 서비스를 종료했어요", RETIRED_TEXT), noindex=True)
 
+    if pick:
+        write("guide/pick", f"무료 웹게임 추천: 장르별로 고르는 법 | {cfg['siteName']}", "설치 없이 바로 하는 무료 웹게임을 쉬는 시간 1~3분용, 머리 쓰는 퍼즐, 액션·슈팅, 오래 하는 RPG·키우기로 나눠 어떤 게임부터 하면 좋을지 골라 드려요.",
+              pick + '<p><a href="/guide">공략 전체 보기 →</a></p><!--AD-->', jsonld=[crumbs(cfg, [("공략", "guide"), ("게임 고르는 법", "guide/pick")])])
     if guides:
         base_u = cfg["baseUrl"].rstrip("/")
         hub = ('<h1>공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
                '처음 하는 분은 각 글의 앞부분만 읽어도 충분하고, 순위를 노린다면 뒤쪽 요령과 숫자 표를 참고하세요.</p>')
+        if pick:
+            hub += '<a class="gcard" href="/guide/pick"><b>무슨 게임부터 해 볼까? 장르별로 고르는 법</b><br><small class="muted">쉬는 시간 1~3분, 퍼즐, 액션, 오래 하는 게임으로 나눠 골라 드려요.</small></a>'
         known = [k for k, _ in GENRES]
-        for k, label in GENRES + [("etc", "기타")]:
+        for k, label in GENRES + [("etc", ETC_LABEL)]:
             part = [x for x in guides if x.get("game") in games_by and (games_by[x["game"]].get("genre") if games_by[x["game"]].get("genre") in known else "etc") == k]
             if part:
                 hub += f'<h2>{label}</h2>' + guide_cards(part, games_by)

@@ -32,7 +32,7 @@ class PlaygroundTest(unittest.TestCase):
             pg.build(Path(d), upto=date(2026, 11, 29))
             html = (Path(d) / "q" / "20261129-9.html").read_text(encoding="utf-8")
             self.assertIn("친구가 빌려 간 책을 안 돌려줘요. 너라면?", html)
-            self.assertIn("쇼츠에 나온 질문", (Path(d) / "index.html").read_text(encoding="utf-8"))
+            self.assertIn("쇼츠에 나온 질문", (Path(d) / "archive.html").read_text(encoding="utf-8"))
 
     def test_nick_lists_match_score_function(self):
         js = (ROOT / "playground" / "functions" / "api" / "score.js").read_text(encoding="utf-8")
@@ -151,7 +151,7 @@ class PlaygroundTest(unittest.TestCase):
 
 
 class GamesPickTest(unittest.TestCase):
-    """/games '장르별로 고르는 법' 글(2026-12-15): 목록에 없는 게임 문장은 빠지고, 조사는 이름에 맞게."""
+    """/guide/pick '장르별로 고르는 법' 글(2026-12-15): 목록에 없는 게임 문장은 빠지고, 조사는 이름에 맞게."""
 
     def test_drops_missing_games_and_fixes_josa(self):
         games = [g for g in pg.load_games() if not g.get("hidden") and not g.get("unlisted") and g["slug"] != "tower"]
