@@ -1969,6 +1969,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         for eg in en_guides:
             if eg.get("ko") and any(x["slug"] == eg["ko"] for x in guides):
                 EN_ALT[f"guide/{eg['ko']}"] = f"en/guide/{eg['slug']}"
+    if (HERE / "games/eightsome/en.html").exists() and any(g["slug"] == "eightsome" and not g.get("hidden") for g in games):
+        EN_ALT["games/eightsome"] = "en/eightsome"
     games_by = {g["slug"]: g for g in allgames}
     gguide = {x["game"]: x for x in guides if x.get("game")}
     write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
@@ -2250,6 +2252,14 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                                          # 순 방문자 신호(11/16): 이 페이지는 page()를 안 거쳐서 빠져 있었다 → 레딧 유입이 관리자 방문자 수에 안 잡혔음
                                          .replace("</body>", f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body>', 1), encoding="utf-8")
         sm += f"<url><loc>{base}/en/sky</loc><lastmod>{lm}</lastmod></url>"
+    # 에잇섬 영어 대문(12/25): games/eightsome/en.html → /en/eightsome. 본체는 같은 파일에 ?lang=en(글만 영어로 바꾸는 층 duel-app/island-en.js). 광고 없음
+    if "games/eightsome" in EN_ALT:
+        (out / "en").mkdir(exist_ok=True)
+        v = lambda rel: (f"?v={static_ver(rel)}" if static_ver(rel) else "")
+        (out / "en" / "eightsome.html").write_text((HERE / "games/eightsome/en.html").read_text(encoding="utf-8")
+                                                   .replace("{{OGV}}", v("og/eightsome-en.jpg")).replace("{{KEYV}}", v("img/eightsome-key.jpg")).replace("<!--PROFILEJS-->", f"<script>{PROFILE_JS}</script>")
+                                                   .replace("</body>", f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body>', 1), encoding="utf-8")
+        sm += f"<url><loc>{base}/en/eightsome</loc><lastmod>{lm}</lastmod></url>"
     (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>', encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
     (out / "favicon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0c0620"/><rect x="2" y="2" width="28" height="28" rx="7" fill="none" stroke="#ff3d7f" stroke-width="2"/><path d="M10 8h12v4h-8v3h6l2 2v6l-2 2H10v-4h8v-3h-8z" fill="#ffd23f"/></svg>', encoding="utf-8")
