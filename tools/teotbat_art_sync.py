@@ -70,6 +70,7 @@ for n in ('season','art','people','light','items','ui','screens','talk'):
     if n=='art': t=ed(quick(t),   # 매화 가지: 마디진 가지도 둘레 네모를 달아 그 안만 훑는다
       ("s.part(kn < 0 ? cap(x, y, x2, y2, r, r * .7) : (X, Y) => {","s.part(kn < 0 ? cap(x, y, x2, y2, r, r * .7) : BX((X, Y) => {"),
       ("return Math.hypot(X - x - c0 * t, Y - y - s0 * t) <= k && Math.abs(ac) <= k + .1; }, P.brown,","return Math.hypot(X - x - c0 * t, Y - y - s0 * t) <= k && Math.abs(ac) <= k + .1; }, Math.min(x, x2) - r * 1.3 - 2, Math.min(y, y2) - r * 1.3 - 2, Math.max(x, x2) + r * 1.3 + 2, Math.max(y, y2) + r * 1.3 + 2), P.brown,"))
+    if n=='items' and "T(['할머니 텃밭', '손주네 텃밭', '할머니와 손주'][k]," in t: t=t.replace("T(['할머니 텃밭', '손주네 텃밭', '할머니와 손주'][k],","T(['영례네 텃밭', '손주네 텃밭', '영례랑 손주네 텃밭'][k],")   # 간판 이름을 이야기 글과 같게
     if n=='light': t=t.replace('v = n(x) * (1 - u) + n(x + W) * u, e =','v = n(x) * (1 - u) + n(x - W) * u, e =')   # 안개 띠가 이어지는 곳에 세로 금이 보이던 것(원본이 고쳐지면 아무 일 없음)
     put('teotbat-fa-%s.js'%n,B+t)
 # 장터 장면을 게임이 몰 수 있게 끼우는 몇 줄(opt.game). 원본 값은 그대로고, 게임일 때만 다르게 움직인다. 연결은 teotbat-mkskin.js
@@ -94,6 +95,7 @@ def mkGame(q):
      ("g => g.drawImage(actorP(n, me.pose).idle[0].sh,","g => me.off || g.drawImage(actorP(n, me.pose).idle[0].sh,"),
      ("  return Object.assign(S, { W, H, kind, ents,","  Object.assign(S, { clerk, people, geo: { mx, my, mw, ty, bx, gy, lane: L.lane, back: L.back, phone } });\n  return Object.assign(S, { W, H, kind, ents,"),
     )
+    h=opt(h,'{ const sg = cardSign(D.sign), c = sg.wv(); add(ty + 25.2, g => g.drawImage(c, Math.round(mx - sg.w / 2), ty + 27)); }','{ const sg = cardSign(D.sign), c = sg.wv(); add(ty + 25.2, g => { const q = S.board; if (q) g.drawImage(q, Math.round(mx - q.width / 2), ty + 18); else g.drawImage(c, Math.round(mx - sg.w / 2), ty + 27); }); }')   # 18일에 고른 간판(S.board)
     # 18일 보따리: 누구 것이 남았는지·꼬리표·솟기는 게임이 정한다(S.bag)
     h=opt(h,"g.drawImage(c, mx + dx - 19, ty - 22 + (i % 2) * 2);","if (S.bag) S.bag(g, i, c, mx + dx - 19, ty - 22 + (i % 2) * 2); else g.drawImage(c, mx + dx - 19, ty - 22 + (i % 2) * 2);")
     h=opt(h,"add(ty + 25, g => { g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14","add(ty + 25, g => { if (S.gone && S.gone[i]) return; g.fillStyle = '#7f4b38'; g.fillRect(mx + dx - 14")
@@ -209,6 +211,7 @@ for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4','s
         # 공책·장 끝 사진·끝판: 글자와 단추는 게임이 쓴다(o.ui: w·wrap·say·btn·lh). 없으면 화가 글자 그대로
         import re
         t=pt(t,"const say = (g, str, x, y, col = C.ink) => F.sayAt(","let U3 = null; const LN = () => U3 ? U3.lh : 18, Tw = s => U3 ? U3.w(s) : T(s).w, BT = (g, s, x, y, w, hot, id) => U3 ? U3.btn(g, s, x, y, w, hot, id) : g.drawImage(F.btnT(s, w, hot), x, y);\nconst say = (g, str, x, y, col = C.ink) => U3 ? U3.say(g, str, Math.round(x), Math.round(y), col) : F.sayAt(")
+        t=pt(t,'if (day === 18 || day === 23) { const sw = 62 * K,','if ((day === 18 || day === 23) && o.sign) { /* 고른 간판 */ const t = T(o.sign, P.wood.l, 1), bp = K < 1.4 ? 4 : 5, bw = t.w + 22, bh = t.h + bp * 2, sx = Math.round(IW / 2 - bw / 2), sy = tall ? Math.round(ay + ah * .4 - bh) : 1; s.part(rr(sx, sy, bw, bh, 3), P.wood, { r: 2, base: .62 }); s.part(rr(sx + 3, sy + 3, bw - 6, bh - 6, 2), P.cream, { r: 1, base: .8 }); s.blit(t, sx + 11, sy + bp); }\n    else if (day === 18 || day === 23) { const sw = 62 * K,');t=pt(t,"memo(['gph', day, f, w, c, pw, ph, K, o.me, o.foot].join('|'), make)","memo(['gph', day, f, w, c, pw, ph, K, o.me, o.foot, o.sign].join('|'), make)")   # 단체 사진에 고른 간판 글씨
         i=t.index("const bal = (str, w)");h,w=t[:i],t[i:]
         h=pt(h,"x - T(str).w / 2","x - Tw(str) / 2")
         w=w.replace("F.wrapT(","WR(");w="const WR = (s, w) => U3 ? U3.wrap(s, w) : F.wrapT(s, w);\n"+w
