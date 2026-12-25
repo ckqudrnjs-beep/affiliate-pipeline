@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+/* 할머니 텃밭 이야기 자료 검사와 읽기
+   node tools/teotbat_story_check.js [판 수]     검사(기본 3000판)
+   node tools/teotbat_story_check.js --read 1    고르기를 모두 1번으로 1~24일 읽기(2, 3도 됨 · 0 = 이야기책처럼 고른 뒤 갈래를 모두) */
+'use strict';
+const path=require('path'),ST=require(path.join(__dirname,'../playground/static/js/teotbat-story.js')),{SC,BY,TALKS,TS,RAIN,ORDER,NEWS,REST,TALK_END,WAITT}=ST._;
+const FACE=['','(웃음) ','(속상) '];
+const args=process.argv.slice(2);
+
+// ───────── 읽기
+function show(s){const nm=ST.NAME[s.w]||'';
+ if(s.k==='say')return nm+'  '+FACE[s.f]+(s.tel?'(전화) ':'')+(s.far?'(멀리서) ':'')+(s.sp===1?'(천천히) ':'')+s.t;
+ if(s.k==='act')return '('+s.t+')';if(s.k==='note')return '['+nm+'의 글] '+s.t;if(s.k==='beat')return '……';if(s.k==='cue')return '〔'+s.id+'〕';
+ if(s.k==='cook')return '〔부엌 · '+ST.COOK[s.id].n+' 만들기〕';if(s.k==='play')return '〔놀이 · '+s.t+'〕';
+ if(s.k==='pick')return '〔고르기'+({hand:' · 손으로',seed:' · 말 심기 「'+s.seed+'」',multi:' · 셋'}[s.ui]||'')+'〕 '+(s.q||'')+'\n'+s.opts.map(o=>'    '+o.i+') '+o.t).join('\n')}
+function read(want){let S=ST.fresh();const out=[];const p=x=>out.push(x);
+ const run=r=>{for(const s of r.steps)p(show(s));const k=r.steps[r.steps.length-1];if(k&&k.k==='pick'){const n=Math.min(want,k.opts.length),c=ST.choose(S,r.id,k.multi?[[1,2,3],[2,4,5],[3,5,6]][want-1]:n);S=c.S;p('  → '+(k.multi?ST.table(S).dishes.map(d=>ST.COOK[d].n).join(', '):k.opts[n-1].t));for(const s of c.steps)p(show(s))}S=ST.finish(S,r.id).S;p('')};
+ for(;;){const D=ST.day(S);p('\n## '+D.name+' 「'+D.title+'」'+(D.market?' · 장날':''));p(show(D.news));p('');
+  const sl=ST._.SLOTS(S.day);
+  for(const slot of sl){
+   if(slot==='mk1'){for(const on of D.market.on){let r;while(r=ST.next(S,{slot,on})){if(on==='bossno'){S=ST.finish(S,r.id).S;continue}p('〔장 · '+on+'〕');run(r)}
+     if(on==='seed'||on==='half')for(const g of (D.market.kind==='feast'?[]:D.market.guests||[])){p('〔손님 · '+g.look+' · '+g.clue+(g.heard?' · 전에 들은 말: '+ST.heard(g.id).t:'')+'〕');g.say.forEach(s=>p(show(s)));p('  맞으면: '+ST.rain(S,g.id,g.good[0]).steps.map(show));p('  어긋나면: '+ST.rain(S,g.id,'gamja').steps.map(show));p('')}}
+    if(D.market.orders){for(const o of D.market.orders){p(show(o.note));p('  맞으면: '+ST.order(S,o.id,o.good).steps.map(show));p('  어긋나면: '+ST.order(S,o.id,[]).steps.map(show))}p('')}
+    if(D.market.kind==='feast'){for(const w of D.market.guests)for(const d of D.market.dishes)p('〔'+ST.COOK[d].n+'〕 '+ST.taste(S,w,d).map(show).join(' / '));p('')}}
+   else for(let r;r=ST.next(S,{slot,f:1,at:'kitchen'});)run(r);
+   if(slot==='morning'){for(const h of ST.here(S)){for(let k=0;;k++){const t=ST.talk(S,h.w,k);if(t.length===1&&t[0].t===ST._.line(TALK_END[h.w]).t)break;p('〔말 걸기〕 '+t.map(show).join(' '))}}p('')}}
+  p(show(ST.rest(S)));const n=ST.nextDay(S);S=n.S;if(n.end)break}
+ return out.join('\n')}
+if(args[0]==='--read'){console.log(read(+args[1]||1));process.exit(0)}
+
+// ───────── 검사
+let bad=0;const err=(k,m)=>{bad++;console.log('  X '+k+': '+m)},info=[];
+const all=[];const add=(id,s)=>{if(s&&s.t)all.push({id,s})};
+for(const e of SC){[...e.pre,...e.post,...(e.pick?e.pick.opts.flatMap(o=>o.body):[])].forEach(s=>add(e.id,s))}
+const sceneN=all.length;
+TALKS.forEach(t=>t.l.forEach(s=>add('talk'+t.a+t.w,s)));for(const k in NEWS)add('news'+k,ST._.line(NEWS[k]));REST.forEach(t=>add('rest',ST._.line(t)));for(const k in TALK_END)add('end_'+k,ST._.line(TALK_END[k]));
+for(const k in ST.BARK)ST.BARK[k].forEach(s=>add('bark_'+k,s));for(const g of [...RAIN,...ORDER])[...(g.say||[]),g.note,...g.ok,...g.no].forEach(s=>add('guest_'+g.id,s));
+for(const w in TS)for(const d in TS[w])TS[w][d].forEach(s=>add('taste_'+w,s));for(const k in ST.COOK)add('lend_'+k,ST.COOK[k].lend);
+const texts=all.map(x=>x.s.t);
+
+// 1 같은 줄 반복(글자·부호 뺀 비교). 일부러 다시 나오는 것만 허용
+const OK_DUP=new Set([]);const seen={};
+for(const {id,s} of all){const k=s.t.replace(/[^가-힣a-zA-Z]/g,'');if(k.length<3)continue;(seen[k]=seen[k]||[]).push(id)}
+for(const k in seen)if(seen[k].length>1&&!OK_DUP.has(k))err('같은 줄',k+' ← '+seen[k].join(', '));
+// 2 숫자·값 글자
+const OK_NUM=[/적당히가 얼마예요/,/까치밥 값이면/,/얼마 안 돼/,/얼마나 살살/];
+for(const {id,s} of all)if(/[0-9０-９%]|가격|천 ?원|만 ?원|백 ?원|원어치|얼마|할인|값/.test(s.t)&&!OK_NUM.some(r=>r.test(s.t)))err('숫자·값',id+' '+s.t);
+// 3 쓰지 않기로 한 말
+for(const {id,s} of all)if(/치매|못 읽|글을 몰|까막눈|하는 법이|따뜻해졌|행복|소중|추억|위로가|괜찮아질|사랑해|병실|수술|돌아가신|사망/.test(s.t))err('안 쓰는 말',id+' '+s.t);
+for(const {id,s} of all)if(s.t.length>58)err('긴 줄',id+' '+s.t.length+'자 '+s.t);
+// 4 고르기는 모두 돌아온다: 나중 장면(due)이나 조건으로
+const conds=[];for(const e of SC)for(const s of [...e.pre,...e.post,...(e.pick?e.pick.opts.flatMap(o=>o.body):[])])if(s.if)conds.push({d:e.d,c:s.if,id:e.id});
+for(const w in TS)for(const d in TS[w])for(const s of TS[w][d])if(s.if)conds.push({d:23,c:s.if,id:'taste'});
+const reads=(key,i,d)=>conds.filter(c=>c.d>=d&&c.c.split(/[|&]/).some(a=>a.trim()===key+'='+i));
+let near=0,npick=0;const days=new Set();
+for(const e of SC)if(e.pick&&e.pick.to!=='multi'){npick++;days.add(e.d);const key=e.pick.to.replace('pick.','');let first=99;
+ e.pick.opts.forEach((o,i)=>{for(const t of o.due){const x=BY[t];if(!x)return err('없는 장면',e.id+' → '+t);if(!x.due)err('due 표 없음',t);if(x.d<=e.d&&!(x.d===e.d&&['night','mk2'].includes(x.s)))err('앞선 날',t);first=Math.min(first,x.d)}
+  const r=reads(key,i+1,e.d).filter(c=>c.id!==e.id);if(!o.due.length&&!r.length)err('안 돌아옴',e.id+' '+(i+1)+') '+o.t);if(o.due.length){const v=o.due.map(t=>BY[t]).find(x=>[...x.pre].some(s=>!s.if||ST._.ok(s.if,{pick:{[key]:i+1},cook:{[key.split('.')[1]]:i+1},seat:{},sign:key==='sign'?i+1:0,rel:{}})));if(!v)err('빈 장면',e.id+' '+(i+1))}});if(first-e.d<=2)near++}
+for(let d=1;d<=24;d++)if(!days.has(d)&&d!==22)err('고르기 없는 날',d);
+const refd=new Set(SC.flatMap(e=>e.pick?e.pick.opts.flatMap(o=>o.due):[]));for(const e of SC)if(e.due&&!refd.has(e.id))err('아무도 안 부름',e.id);
+for(const w in TS)for(const x of ['any','any2','any3'])if(!TS[w][x])err('맛 말 모자람',w+x);if(REST.length!==24)err('밤 한 줄',REST.length+'');
+if(near<16)err('이틀 안에 돌아오는 고르기',near+' < 16');
+// 5 심기 → 거두기
+const T=(id,re)=>{const e=BY[id];return !!e&&[...e.pre,...e.post,...(e.pick?e.pick.opts.flatMap(o=>[{t:o.t},...o.body]):[])].some(s=>re.test(s.t||s.id||''))};
+const PLANT=[['방이 따뜻하다','d1_room',/발바닥이 따뜻/,'d23_night',/방은 따뜻하게/],['보자기 바스락','d1_room',/바스락/,'d23_night',/또 바스락/],['찢긴 첫 장','d1_night',/첫 장이 없다/,'d24_fit',/slip_fit/],
+ ['씨감자','d1_box',/씨감자/,'d24_plant',/감자 한 알/],['누구랑 같이 심나','d1_box',/누구랑 같이 심/,'d24_plant',/나는 심는다/],['작은 호미','d2_hoe',/내 이름/,'d24_plant',/일곱 살/],['눈이 침침','d3_letter',/침침/,'d19_upside',/거꾸로/],
+ ['저 집에 전해','d8_fish',/전해/,'d15_relay',/전해/],['저 집에 전해 끝','d15_relay',/네가 치워/,'d23_side',/치웠어야/],['지난번에 보낸 거','d11_call',/지난번에 보낸 거/,'d24_fit',/이거 보고 온 게/],['간을 남한테','d11_call',/간을 자꾸/,'d24_lunch',/싱겁네/],
+ ['파란 단추','d7_button',/파란 단추/,'d23_button',/파란 단추/],['단추 주인','d23_button',/단추/,'d24_button',/내 단추/],['비질하는 쥐','d8_rat',/쥐/,'d18_dawn',/비질/],['두 겹 보자기','d9_bojagi',/두 겹/,'d23_night',/안쪽 겹/],['한 상','d13_bonggu',/한 상/,'d23_spoon',/방석/],
+ ['천막 두 개','d12_night',/천막/,'d13_half',/천막 반쪽/],['자리 달라는 사람','d3_night',/누룽지/,'d7_night',/저예요/],['가게 내놓습니다','d10_night',/가게 내놓/,'d23_pot',/가게 내놓/],['평상 다리','d19_night',/분질렀/,'d21_leg',/새 걸로/],['비닐 두 장','d5_night',/두 장이 없/,'d7_junho',/비닐 두 장/],
+ ['이 나간 접시','d4_seed',/이가 나갔/,'d8_elder',/이 나간/],['달다는 집','d8_elder',/셋이/,'d8_late',/지팡이 셋/],['닭','d4_seed',/닭/,'d8_hen',/닭 있다니까/],['까딱','d9_bojagi',/까딱/,'d19_upside',/까딱/],['소리 안 나는 휘파람','d22_eyes',/휘파람/,'d24_bus',/휘파람/],['낯선 보자기','d8_night',/낯선 보자기/,'d9_bojagi',/지영이네/],['이름 없는 쪽지','d16_night',/다섯 장/,'d17_slips',/사정만/],['그날은 못 간다','d20_night',/그날은 못/,'d24_bus',/그날은 못/]];
+for(const [n,a,ra,b,rb] of PLANT){if(!T(a,ra))err('심은 것 없음',n+' '+a);if(!T(b,rb))err('안 거둠',n+' '+b)}
+// 6 방식 문서에서 바뀐 것
+const P=id=>BY[id].pick,dues=(id,i)=>P(id).opts[i-1].due.join();
+const must=(c,m)=>{if(!c)err('방식',m)};
+must(P('d4_namul').to==='cook.namul'&&P('d4_seed').to==='pick.4'&&P('d4_seed').ui==='seed','4일 간은 cook.namul, 번호는 누구에게');
+must(!conds.some(c=>/(^|[&|!])4=/.test(c.c)),'4일 번호를 간으로 읽는 옛 조건');must(conds.some(c=>c.id==='d11_call'&&/cook\.namul/.test(c.c)),'11일 전화가 cook.namul 을 읽음');
+must(P('d9_door').ui==='seed'&&P('d9_door').opts[0].to==='sunja'&&P('d9_door').opts[1].to==='me','9일 1=순자에게 2=마음에');must(/d10_shoe/.test(dues('d9_door',1))&&/d13_hold/.test(dues('d9_door',1)),'9일 1번 = 오해가 먼저 풀림');must(/d10_doyun/.test(dues('d9_door',2))&&/d13_own/.test(dues('d9_door',2)),'9일 2번 = 속사정 먼저');
+must(conds.filter(c=>/(^|&)9=1/.test(c.c)).length&&T('d17_jiyoung',/우산/)&&BY.d17_jiyoung.pre.find(s=>/우산/.test(s.t)).if==='9=1','뒤에서 읽는 9일 조건');
+must(P('d10_paper').opts.length===3&&P('d10_paper').ui==='hand','10일 3번');must(P('d15_relay').opts.length===3&&T('d23_side',/파전 접시/),'15일 3번과 23일');for(const i of [1,2,3])must(ST.valid(Object.assign(ST.fresh(),{pick:{10:i,15:i}})),'valid 가 3번을 막음');
+for(const id of ['d5_ball','d10_paper','d13_half','d19_upside','d24_fit'])must(P(id).ui==='hand'&&P(id).opts.every(o=>o.item&&ST.ITEM[o.item]&&(o.f!=null||o.how)),id+' 손으로 대답');must(!P('d11_call').ui,'11일 전화는 말로');
+must(P('d20_invite').ui==='seed'&&P('d20_invite').opts.length===3,'20일 누구 입');
+for(const id of ['d4_seed','d9_door','d20_invite'])P(id).opts.forEach(o=>must(o.item&&ST.ITEM[o.item]&&ST.NAME[o.to],id+' 물건·사람'));
+for(const g of RAIN){must(!g.heard||ST.heard(g.id),'들은 줄 못 찾음 '+g.id);must(g.clue&&g.no.length,'단서·어긋난 답 '+g.id);if(g.heard)must(BY[g.from[0]].d===g.heard,'들은 날 '+g.id)}
+must(RAIN.filter(g=>g.d===13).length===6&&RAIN.filter(g=>g.d===13&&g.heard).length===3,'13일 여섯 명, 들은 사람 셋');
+for(const e of SC)if(![1,2,3,7].includes(e.d))for(const s of [...e.pre,...e.post])if(/까치(가|소리)/.test(s.t||'')&&!/kkachi|button/.test(e.id))err('까치',e.id+' '+s.t);
+const srcs=require('fs').readFileSync(path.join(__dirname,'../playground/static/js/teotbat-story.js'),'utf8');must(!/rumor|Math\.random/.test(srcs),'저절로 바뀌는 말·무작위 없음');
+// 7 말버릇: 그 사람이 나오는 장면 셋에 하나까지
+const CATCH={sunja:/됐어 됐어/,manseok:/이거지/,mikyung:/전해/,bonggu:/귀 막아/,doyun:/근데요, 있잖아요/,jiyoung:/아, 죄송해요/,junho:/영상에선/,jeongho:/출발합니다/};
+for(const w in CATCH){const g={};for(const {id,s} of all)if(s.w===w)(g[id]=g[id]||[]).push(s.t);const n=Object.keys(g).length,c=Object.values(g).filter(l=>l.some(t=>CATCH[w].test(t))).length;info.push(ST.NAME[w]+' '+c+'/'+n);if(c>Math.ceil(n/3))err('말버릇',w+' '+c+'/'+n)}
+
+// 8 무작위로 끝까지
+const N=+args[0]||3000;let rnd=(s=>()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff)(77);const ri=n=>Math.floor(rnd()*n);
+const hit={},LONG=new Set(['d11_call','d19_upside','d23_night','d24_fit']);let maxLen=0,maxDue=0,lines=[];const flagged=new Set();const flag=(k,m)=>{if(!flagged.has(k+m)){flagged.add(k+m);err(k,m)}};
+function chk(id,steps){let w='',n=0,run=0;for(const s of steps){if(s.k==='say'){if(s.w===w)n++;else{w=s.w;n=1}if(n>3)flag('네 줄 이어 말함',id+' '+s.t)}else w='';
+  if(s.k==='pick'||s.k==='cook'||s.k==='play')run=0;else if(s.t){run++;if(run>9&&!LONG.has(id))flag('아홉 줄 넘음',id+' '+s.t)}if(!['say','act','note','beat','cue','cook','play','pick'].includes(s.k))flag('모르는 칸',id+s.k)}
+ if(!steps.length)flag('빈 묶음',id)}
+for(let g=0;g<N;g++){let S=ST.fresh(),cnt=0,guard=0;
+ const play=r=>{hit[r.id]=(hit[r.id]||0)+1;let steps=r.steps;chk(r.id,steps);cnt+=steps.filter(s=>s.t).length;const k=steps[steps.length-1];
+  if(k&&k.k==='pick'){const before=JSON.stringify(S),c=ST.choose(S,r.id,k.multi?[1+ri(6),1+ri(6),1+ri(6)]:1+ri(k.opts.length));if(JSON.stringify(S)!==before)flag('넣은 S 를 고침',r.id);S=JSON.parse(JSON.stringify(c.S));if(rnd()<.2){const again=ST.scene(S,r.id);if(!again.done)flag('다시 켜면 또 고름',r.id)}chk(r.id,c.steps);cnt+=c.steps.filter(s=>s.t).length}
+  S=ST.finish(S,r.id).S;if(!ST.valid(S))flag('valid',r.id+JSON.stringify(S));maxLen=Math.max(maxLen,JSON.stringify(S).length)};
+ for(;;){if(++guard>40){flag('안 끝남',''+S.day);break}const m=ST.market(S);let r;
+  for(const slot of ST._.SLOTS(S.day)){if(slot==='mk1'){for(const on of m.on)if(rnd()<.8)while(r=ST.next(S,{slot,on}))play(r)}
+   else if(slot==='day'){for(let f=0;f<=1;f+=.25)if(rnd()<.8)while(r=ST.next(S,{slot,f,at:rnd()<.5?'kitchen':'field'}))play(r)}
+   else if(slot==='night'||rnd()<.9)while(r=ST.next(S,{slot}))play(r)}
+  const td=ST.todo(S,{f:1});if(!td.length||td.length>3)flag('할 일 수',S.day);if(!ST.day(S).news)flag('소식 없음',S.day);
+  maxDue=Math.max(maxDue,S.due.length);const nx=ST.nextDay(S);S=nx.S;if(nx.end)break}
+ if(S.day!==24)flag('24일 못 감',''+S.day);if(Object.keys(S.pick).length<20)flag('안 고른 날',JSON.stringify(S.pick));if(S.memo.length!==24&&g<50)flag('공책 빈칸',S.memo.length+' '+[...Array(24)].map((_,i)=>i+1).filter(i=>!S.memo.includes(i)));
+ if(ST.ifs(S).length<20)flag('더라면',''+ST.ifs(S).length);lines.push(cnt)}
+for(const e of SC)if(!hit[e.id])err('한 번도 안 나옴',e.id);
+if(maxLen>2200)err('저장',maxLen+'자(이야기 칸만 2200 아래여야 밭·바구니와 합쳐 4500 아래)');
+const say=all.filter(x=>x.s.k==='say'||x.s.k==='note').length;lines.sort((a,b)=>a-b);
+console.log('장면 '+SC.length+' · 고르기 '+npick+'(이틀 안 '+near+') · 글 '+all.length+'줄(장면 안 '+sceneN+') · 그중 말·쪽지 '+say+' · 한 판에 읽는 장면 줄 '+lines[0]+'~'+lines[lines.length-1]+' · '+N+'판 모두 24일 · 이야기 저장 '+maxLen+'자');
+console.log('말버릇(나온 묶음/전체) '+info.join(' · '));console.log('심기→거두기 '+PLANT.length+'개 대조 · 숫자 허용 '+OK_NUM.length+'줄');
+if(say<420)err('말 줄 수',say+' < 420');
+console.log(bad?'불합격 '+bad+'개':'통과');process.exit(bad?1:0);
