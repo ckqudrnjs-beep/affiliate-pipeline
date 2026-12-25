@@ -26,11 +26,18 @@ function sim(s,jump,m){
  for(let t=t0;t<=t1;t++){const bk=B[t];if(!bk)continue;
   for(const o of bk){
    if(o.k===0){const top=o.y+o.h;if(Rr>o.x-m&&L<o.x+o.w+m&&s.y<top-0.001&&s.y+2*R>o.y)return false}
-   else if(o.k===1){if(x+0.28>o.x+0.3-m&&x-0.28<o.x+0.7+m&&s.y+0.1<o.y+0.6+m&&s.y+0.66>o.y)return false}
+   else if(o.k===1){if(x+0.28>o.x+0.3-m&&x-0.28<o.x+0.7+m&&s.y+0.1<o.y+0.6+m&&s.y+0.66>o.y&&spikeHit(x,s.y+R,o,m))return false}
    else if(o.k===2){if(Rr>o.x+0.1&&L<o.x+0.9&&s.y<o.y+1&&s.y>=o.y-0.05&&s.vy<PJ*0.8)hitPad=true}}}
  if(hitPad){s.vy=PJ;s.g=false;s.pad=1}
  return s.y>-4;
 }
+// 가시 판정: 그려진 세모(밑변 0.12~0.88, 꼭짓점 높이 0.82)와 공(반지름 SPR, 그림 R보다 살짝 작게)의 실제 겹침. 예전 네모 판정과 둘 다 닿아야 죽는다(세모만 쓰면 밑동 옆이 예전보다 엄격해짐) → 예전보다 어려워지는 자리는 없음.
+const SPR=0.3;
+function segD2(px0,py0,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;let t=((px0-ax)*dx+(py0-ay)*dy)/(dx*dx+dy*dy);t=t<0?0:t>1?1:t;const ex=ax+t*dx-px0,ey=ay+t*dy-py0;return ex*ex+ey*ey}
+function spikeHit(px0,py0,o,m){const r=SPR+m,ax=o.x+0.12,bx=o.x+0.5,cx2=o.x+0.88,y0=o.y,ty=o.y+0.82;
+ if(px0+r<ax||px0-r>cx2||py0-r>ty||py0+r<y0)return false;
+ if(py0>=y0&&py0<=ty){const hw=0.38*(1-(py0-y0)/0.82);if(Math.abs(px0-bx)<=hw)return true}
+ const r2=r*r;return segD2(px0,py0,ax,y0,bx,ty)<r2||segD2(px0,py0,bx,ty,cx2,y0)<r2||segD2(px0,py0,ax,y0,cx2,y0)<r2}
 const clone=s=>({i:s.i,y:s.y,vy:s.vy,g:s.g});
 // 깊이 우선 탐색: 땅에 선 상태에서 '지금 점프'/'기다리기' 두 갈래. endX까지 살아서 착지하는 상태 목록을 돌려준다.
 function solve(starts,endX,m,all){
@@ -49,7 +56,7 @@ const PIECES=[
  {d:2,w:2,f:(c,o)=>{o.push(solid(c,0,3,1),solid(c+3,0,3,2));return c+6}},                 // 계단
  {d:2,w:2,f:(c,o)=>{o.push({k:2,x:c,y:0},solid(c+3,0,2,3));return c+5}},                  // 발판 + 큰 벽
  {d:2,w:2,f:(c,o)=>{o.push(solid(c,0,3,1),{k:1,x:c+3,y:0},{k:1,x:c+4,y:0},solid(c+5,0,3,1));return c+8}}, // 블록 사이 가시
- {d:3,w:2,f:(c,o)=>{o.push({k:1,x:c,y:0},{k:1,x:c+1,y:0},{k:1,x:c+2,y:0});return c+3}}, // 가시 3
+ {d:3,w:2,f:(c,o)=>{o.push({k:1,x:c+0.2,y:0},{k:1,x:c+1,y:0},{k:1,x:c+1.8,y:0});return c+3}}, // 가시 3(0.8칸 간격으로 붙임: 한 번 점프로 넘는 틈을 넓힘, 12/25 BK '665m 난이도')
  {d:3,w:2,f:(c,o,r,h)=>{h.push([c,c+3]);return c+3}},                                      // 구덩이 3
  {d:3,w:2,f:(c,o)=>{o.push(solid(c,0,6,1),{k:1,x:c+3,y:1});return c+6}},                  // 블록 위 가시
  {d:4,w:2,f:(c,o,r,h)=>{h.push([c,c+7]);o.push(solid(c+3,0.5,2,0.5));return c+7}},        // 공중 발판
