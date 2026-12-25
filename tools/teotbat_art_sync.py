@@ -134,6 +134,9 @@ for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('
     assert '})(window);' in q
     if n=='face': q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = window.FarmArt._')   # 얼굴은 장터 도구(FarmArt2)와 묶이는데 이 둘은 밭 도구에만 있다
     if n=='face': q=ed(q,("veg(s, 'radish', 66, 62); s.part(rr(65, 82, 26, 16, 3)",'s.part((x, y) => { const d = Math.hypot(x - 78, y - 82); return d < 10 && d > 7 && y < 83; }, P.cream, { r: 1, base: .5 }); s.part(rr(65, 82, 26, 16, 3)'))   # 새댁 장바구니는 비워 둔다: 장터 손님으로 나올 때 얼굴에서 답이 보이지 않게
+    if n=='face':
+        i=q.index("for (const [a, b, w, r] of [[-9, -26, 4.4, P.leaf]");j=q.index("const m = put(s, mask([[x - 15, y - 3, 1]",i)
+        q=q[:i]+"put(s, tube([[x - 9, y + 4], [x - 7, y - 12], [x + 8, y - 12], [x + 10, y + 4]], [1.7, 1.7, 1.7, 1.7]), P.straw, { sh: [1, 1] }); "+q[j:]   # 큰 인물도 대파 대신 손잡이만
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+quick(mkGame(q),0)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
     else: q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = { ...window.FarmArt, ...window.FarmArt._, ...G.FarmArt, ...G.FarmArt._ }');q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
@@ -181,6 +184,22 @@ for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotba
         t=pt(t,"return c ? S : undefined; }); }), wx, wy);","return c ? S : undefined; }); if (o.sil) o.sil(s, ww, wh, S); }), wx, wy);")
         t=pt(t,"Z.who(pose(stand, 'me', { back: 1 }), ph ? 200 : 372, fl + (ph ? 120 : 38), .6);","if (!o.sil) Z.who(pose(stand, 'me', { back: 1 }), ph ? 200 : 372, fl + (ph ? 120 : 38), .6);")
         t=pt(t,"top(g, t) { F.petals(g, W, H, t, 12); }, ui","top(g, t) { if (!o.cold) F.petals(g, W, H, t, 12); }, ui")
+    if n=='scenes2':
+        # 손님 창 글자는 게임이 쓴다(o.ui: wrap·say·tag·btn·sign·lh·lc, 휴대폰 16px). 휴대폰은 눈에 띈 것을 단추 위로 쌓아 겹치지 않게
+        i=t.index("F.Win.guest = (g,");j=t.index("SC.guest = ",i);w=t[i:j]
+        w=pt(w,"PT = G.Portraits, ph = vh > vw,","PT = G.Portraits, UI9 = o.ui || { wrap: F.wrapT, say: F.sayAt, tag: (g, s, x, y) => g.drawImage(F.tag(s), x, y), btn: (g, s, x, y, w) => g.drawImage(F.btnT(s, w, 0), x, y), lh: 19, lc: 17 }, ph = vh > vw,")
+        w=w.replace("F.wrapT(","UI9.wrap(").replace("F.sayAt(","UI9.say(").replace("wrap: F.wrapT, say: F.sayAt","wrap: F.wrapT, say: F.sayAt")
+        w=pt(w,"Math.max(1, l.length) * 19)","Math.max(1, l.length) * UI9.lh)");w=pt(w,"Math.max(0, l.length - 2) * 19;","Math.max(0, l.length - 2) * UI9.lh;");w=pt(w,"y + 15 + i * 19)","y + 15 + i * UI9.lh)")
+        w=pt(w,"13 + q.length * 17","13 + q.length * UI9.lc");w=pt(w,"cy + 9 + i * 17)","cy + 9 + i * UI9.lc)")
+        w=pt(w,"y = ph ? by - h - 22 :","Yb = top - 12 - btns.length * 40, Hc = cl.length ? 13 + UI9.wrap(clue, vw - 224).length * UI9.lc : 0, Yc = Math.min(by + 26, Yb - Hc - 6), y = ph ? Math.min(by - h - 22, cl.length ? Yc - h - 8 : 999) :")
+        w=pt(w,"cy = ph ? by + 26 : ty","cy = ph ? Yc : ty");w=pt(w,"top - 92 + i * 40","Yb + i * 40")
+        w=pt(w,"X = ph ? vw - 14 - bw : tx + 4 + i * (bw + 8), Y = ph ? Yb + i * 40 : ty;","X = ph ? vw - 14 - bw : tx + w + 14, Y = ph ? Yb + i * 40 : Math.max(52, y + 14) + i * 40;")   # 피시: 단추는 말풍선 오른쪽(좌판 물건과 겹치지 않게)
+        w=pt(w,"g.drawImage(F.tag(name), tx + 12, y - 9);","UI9.tag(g, name, tx + 12, y - 9);")
+        w=pt(w,"g.drawImage(F.btnT(q, bw, 0), X, Y);","UI9.btn(g, q, X, Y, bw, i);")
+        w=pt(w,"g.drawImage(sign9(q.name || '', on ? 1 : 0), cx - (sign9(q.name || '', on ? 1 : 0).width >> 1), y + 31);","if (UI9.sign && UI9.sign(g, q.name, cx, y + 31, on, on => sign9('', on))) ; else g.drawImage(sign9(q.name || '', on ? 1 : 0), cx - (sign9(q.name || '', on ? 1 : 0).width >> 1), y + 31);")
+        w=pt(w,"memo('gha' + k, () => { const s = new Px(170, 150);","memo('gha' + k + rows, () => { const s = new Px(170, 150 + (ph ? rows - 1 : 0) * 114);")
+        w=pt(w,"s.part(cap(X(70), 148, X(37), 66, 19, 13), P.cream,","s.part(ph && rows > 1 ? or(cap(X(70), 148, X(37), 66, 19, 13), cap(X(70), 148, X(74), 148 + rows * 114, 19, 20)) : cap(X(70), 148, X(37), 66, 19, 13), P.cream,")   # 휴대폰: 팔이 화면 아래까지
+        t=t[:i]+w+t[j:]
     if n=='moments':
         # 첫날 버스는 눈 덮인 옛 그림, 24일은 할머니가 내리는 새 그림
         t=feastq(t)

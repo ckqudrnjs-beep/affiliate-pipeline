@@ -49,7 +49,7 @@ let tc=null,tk='';function titleArt(g,o,kind){const b=bk();if(b){const [sw,sh]=k
 ART.titleLogo=function(g,w,h,phone){const L=phone?['할머니','텃밭']:['할머니 텃밭'];L.forEach((l,i)=>{const c=once('lg'+l,()=>F.logo(l).cv());g.drawImage(c,Math.round(phone?w/2-c.width/2+(i?34:-20):w*.6-c.width/2),(phone?Math.round(h*.07):10)+i*70)});return phone?Math.round(h*.07)+150:88};
 // ───────── 사람: 옛 이름 → 새 인물
 // 이야기 인물은 장터 그림(FarmArt2)의 옷차림을 쓴다: 얼굴 그림(Portraits)과 같은 사람으로 보이게
-if(window.FarmArt2)for(const k of ['halmae','manseok','mikyung','bonggu','jiyoung','junho','jeongho','uncle','jg1','jg2','sweet'])if(window.FarmArt2.CAST[k])CAST[k]=window.FarmArt2.CAST[k];
+if(window.FarmArt2)for(const k of ['halmae','manseok','mikyung','bonggu','jiyoung','junho','jeongho','uncle','jg1','jg2','sweet','yawn'])if(window.FarmArt2.CAST[k])CAST[k]=window.FarmArt2.CAST[k];
 const NAME=Object.assign({kid:'doyun'},CAST.manseok?{boss:'manseok',mom:'jiyoung',hatgp:'g1',fish:'mikyung'}:null),who=k=>NAME[k]||(CAST[k]?k:'v1'),now=()=>performance.now()/1000;
 ART.PH=50;ART.PW=40;
 const lay=(g,c,x,y,ax,ay,fl)=>{const a=g.globalAlpha,d=F.dark(g.g);g.globalAlpha=a*sa;if(fl){d.save();d.translate(x,0);d.scale(-1,1);F.lay(d,c,-ax,y,ay,[-sun[0],sun[1]]);d.restore()}else F.lay(d,c,x-ax,y,ay,sun);g.globalAlpha=a};
