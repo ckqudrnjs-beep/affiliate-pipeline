@@ -155,7 +155,7 @@ nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main
 .grid a .rk{position:absolute;top:9px;left:9px;z-index:1;font-family:var(--sans);font-size:12px;font-weight:800;line-height:1.2;background:rgba(10,12,16,.78);color:var(--y);padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
 @media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:16px 12px}.grid a b{font-size:15px}.grid a small{font-size:12px}}
 /* balance cards */
-.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:17px;letter-spacing:2px;text-transform:uppercase;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px;font-size:18px}.codebox .btn{padding:10px 20px}main.wide>.codebox{margin-top:32px;display:grid;grid-template-columns:auto 1fr minmax(260px,420px);align-items:center;gap:6px 20px;padding:16px 20px}main.wide>.codebox h2,main.wide>.codebox p{margin:0}main.wide>.codebox form{margin:0}main.wide>.codebox #ccm{grid-column:1/-1}main.wide>.codebox #ccm:empty{display:none}@media(max-width:760px){main.wide>.codebox{grid-template-columns:minmax(0,1fr)}}
+.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:17px;letter-spacing:2px;text-transform:uppercase;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px;font-size:18px}.codebox .btn{padding:10px 20px}
 .q,.card{background:var(--card);border:1px solid #1e2333;border-radius:18px;padding:18px;margin:14px 0}
 .q .no{font-family:var(--hd);font-weight:800;font-size:15px;color:var(--y)}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:12px 0}
@@ -223,33 +223,6 @@ def bust_imgs(html: str) -> str:
         v = static_ver(m.group(1))
         return m.group(1) + (f"?v={v}" if v else "")
     return re.sub(r"(/(?:img|og)/[\w./-]+\.(?:jpg|jpeg|png|webp))(?:\?v=\w+)?(?=['\"])", rep, html)
-
-
-def load_codes():
-    """쇼츠 도전 코드(data/codes.json): {코드: 갈 주소}. 코드는 대문자·숫자 3~10자, 주소는 이 사이트 안(/로 시작)."""
-    f = HERE / "data/codes.json"
-    if not f.exists():
-        return {}
-    raw = json.loads(f.read_text(encoding="utf-8")).get("codes", {})
-    out = {}
-    for k, v in raw.items():
-        if not re.fullmatch(r"[A-Z0-9]{3,10}", k) or not str(v.get("go", "")).startswith("/") or str(v.get("go", "")).startswith("//"):
-            raise ValueError(f"도전 코드 형식 오류: {k}")
-        out[k] = v["go"]
-    return out
-
-
-def code_box():
-    """홈 '쇼츠 도전 코드' 칸(2026-12-05 BK 유입 시험): 영상에 나온 코드를 넣으면 그 게임으로 가고, 몇 명이 넣었는지 센다."""
-    codes = load_codes()
-    if not codes:
-        return ""
-    return ("<div class=\"card codebox\" id=\"code\"><h2>쇼츠 도전 코드</h2><p class=\"muted\">유튜브 쇼츠 끝에 나온 코드를 넣으면 그 게임으로 바로 가요.</p>"
-            "<form id=\"ccf\"><input id=\"cci\" maxlength=\"10\" placeholder=\"예: DUEL\" autocomplete=\"off\" autocapitalize=\"characters\" aria-label=\"도전 코드\">"
-            "<button class=\"btn\" type=\"submit\">도전!</button></form><p id=\"ccm\" class=\"muted\"></p></div>"
-            "<script>(function(){const C=" + json.dumps(codes) + ",i=document.getElementById('cci'),m=document.getElementById('ccm');"
-            "document.getElementById('ccf').onsubmit=function(e){e.preventDefault();const v=(i.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');"
-            "if(!C[v]){m.textContent='코드를 다시 확인해 주세요. 쇼츠 마지막 화면에 나와요.';return}if(window.nrSrc)nrSrc('c:'+v);m.textContent='출발!';setTimeout(function(){location.href=C[v]},250)}})()</script>")
 
 
 def load_games() -> list[dict]:
@@ -1352,7 +1325,7 @@ ADMIN_BODY = """<h1>🔧 관리자</h1><p class="lead">프로필을 찾아 코�
 <div class="card"><h2>📈 순 방문자 수</h2><p class="muted">같은 IP는 하루 1명으로 세요(봇 제외, 원본 IP 저장 안 함). 7일·30일은 날마다 센 순 방문자를 더한 값이에요(이틀 온 사람은 2명).</p><div id="avs" class="ast"></div><div id="avd" class="avd"></div></div>
 <div class="card"><h2>🪜 끊어진 하늘 첫 길 (시작한 날 묶음)</h2><p class="muted">새 캐릭터를 시작한 날·들어온 경로별로, 그 사람들이 어느 단계까지 갔는지(숫자만). start 시작 · kill 첫 처치 · quest 첫 의뢰 받음 · qdone 첫 의뢰 끝냄 · tut 첫 안내 끝 · lv5 · boss 1장 보스 · ret 다음 날 이후 다시 옴 · lv10·lv20 · c2~c7 그 장에 닿음 · clear 7장 끝 · ret3·ret7 3일·7일 뒤 다시 옴(2026-12-07 추가). 2026-12-06부터.</p><button class="share" type="button" id="afun">불러오기</button><div id="afut" class="agt"></div><p class="muted">프레임(한 판에 한 번, 3분 넘게 한 판만): 기기 m 휴대폰 · d 컴퓨터, all 평균 · low 1% 최저 · boss 보스전 평균. 구간 lt30 30 미만 · 30 30~44 · 45 45~54 · 55 55 이상. 2026-12-07부터.</p><div id="afup" class="agt"></div></div>
 <div class="card"><h2>📱 에잇섬 기기별 속도</h2><p class="muted">한 판에 한 번, 숫자 구간만(사람을 알아볼 값 없음). 기기 m 휴대폰 · d 컴퓨터. 급: 휴대폰 lo2 메모리 2GB 이하 · lo4 4GB 이하 또는 코어 4개 이하 · mid 중급 · hi 8GB+8코어 · unk 모름(아이폰 등) / 컴퓨터 old 옛 내장그래픽 · light 가벼운 섬 · norm. 맵 i 섬 · t 소금장터 · d 결투장. 끝 r 결과 화면까지 · q 판 중간에 나감. 구간 lt20 20 미만 · 20 20~29 · 30 30~44 · 45 45~54 · 55 55 이상(평균 / 느린 1%). 화질 a 자동 · m 직접 고름 · u 최상 + 단계 0(높음)~4(가장 낮음) + c 30fps 고정. 최근 날짜를 모두 더한 숫자. 2026-12-22부터.</p><button class="share" type="button" id="aipf">불러오기</button><div id="aipt" class="agt"></div><div id="aipq" class="agt"></div></div>
-<div class="card"><h2>🧭 들어온 경로 (유입 시험)</h2><p class="muted">같은 사람·같은 항목은 하루 1번. <b>r:</b> 어디서 왔나(yt 유튜브·search 검색·sns·direct 주소 직접·other), <b>s:</b> 링크 꼬리표(?s=), <b>c:</b> 홈에 넣은 쇼츠 도전 코드, <b>p:</b> 처음 들어온 페이지 갈래(home 홈·games 게임·q 투표·guide 공략·en 영어판·etc), <b>a:</b> 어떤 앱으로 열었나(yt 유튜브 앱·kakao 카톡·naver 네이버 앱·insta·fb·inapp 기타 앱·mobile 휴대폰 브라우저·pc 컴퓨터, 2026-12-09부터). 최근 21일.</p><button class="share" type="button" id="asrc">불러오기</button><div id="asrs" class="ast"></div><div id="asrt" class="agt"></div></div>
+<div class="card"><h2>🧭 들어온 경로 (유입 시험)</h2><p class="muted">같은 사람·같은 항목은 하루 1번. <b>r:</b> 어디서 왔나(yt 유튜브·search 검색·sns·direct 주소 직접·other), <b>s:</b> 링크 꼬리표(?s=), <b>c:</b> 홈에 넣은 쇼츠 도전 코드(12/26에 칸을 뺌, 옛 숫자만), <b>p:</b> 처음 들어온 페이지 갈래(home 홈·games 게임·q 투표·guide 공략·en 영어판·etc), <b>a:</b> 어떤 앱으로 열었나(yt 유튜브 앱·kakao 카톡·naver 네이버 앱·insta·fb·inapp 기타 앱·mobile 휴대폰 브라우저·pc 컴퓨터, 2026-12-09부터). 최근 21일.</p><button class="share" type="button" id="asrc">불러오기</button><div id="asrs" class="ast"></div><div id="asrt" class="agt"></div></div>
 <div class="card"><h2>🎮 게임별 이용자</h2><p class="muted">게임마다 따로 세요. <b>이용자</b> = 그 게임을 연 사람(같은 IP 하루 1명), <b>플레이</b> = 한 판 이상 끝낸 사람, <b>판 수</b> = 끝낸 판 합계(한 사람 하루 300판까지). 7일·30일·전체는 날마다 센 숫자를 더한 값이고, 관리자 기기와 봇은 빼요. 게임 이름을 누르면 날짜별 기록이 나와요.</p><p class="re" id="agp"><button class="share" type="button" data-p="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-p="1">어제</button> <button class="share" type="button" data-p="7">최근 7일</button> <button class="share" type="button" data-p="30">최근 30일</button> <button class="share" type="button" data-p="-1">전체</button> <span id="agsince" class="muted"></span></p><div class="agt"><table id="agtab"></table></div><div id="agday"></div></div>
 <div class="card"><h2>🪪 아이디별 게임 기록</h2><p class="muted">프로필(별명)을 만든 사람만 남아요. 날마다 게임별 판 수·최고 점수를 지우지 않고 쌓아요(프로필 없는 사람은 위 숫자로만). 별명을 누르면 그 사람의 날짜별 기록이 나와요.</p><p class="re"><select id="apg"><option value="">전체 게임</option></select> <select id="apd"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="0">전체</option></select> <button class="share" type="button" id="apgo">불러오기</button></p><div class="agt"><table id="aptab"></table></div><div id="apday"></div></div>
 <div class="card"><h2>👥 별명 목록</h2><p class="muted">최근 사용 순. 별명을 누르면 위에서 바로 관리할 수 있어요. 복구 코드 원본은 보안상 저장하지 않아요. 잃어버린 사람에게는 '새 복구 코드 발급'을 눌러 새 코드를 주세요.</p><button class="share" type="button" id="alst">불러오기</button> <span id="atot" class="muted"></span><ol id="aplist" class="list"></ol><button class="share" type="button" id="amore" hidden>더 보기</button></div>
@@ -1746,7 +1719,7 @@ VISIT_JS = r"""(function(){try{if(location.hostname!==VH||location.pathname.inde
 const d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);if(localStorage.getItem('nr_vday')===d)return;
 setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_vday',d);fetch('/api/visit',{method:'POST',keepalive:true}).catch(function(){})}catch(e){}},1500)}catch(e){}})();"""
 # 들어온 경로(2026-12-05 BK '유입 먼저 시험 2주', functions/api/src.js, /admin 에서만 봄): 탭마다 첫 페이지에서 어디서 왔는지(유튜브·검색·SNS·직접·기타)만 보낸다(주소는 안 보냄).
-# 주소에 ?s=꼬리표 가 있으면 s:꼬리표, 홈 도전 코드 입력은 c:코드. 서버가 같은 사람·같은 키를 하루 1번만 센다.
+# 주소에 ?s=꼬리표 가 있으면 s:꼬리표 (c:코드는 12/26에 뺀 홈 도전 코드 칸의 옛 키). 서버가 같은 사람·같은 키를 하루 1번만 센다.
 # 2026-12-09 BK(방문자 26명 이유): 다른 사이트에서 들어온 첫 페이지 갈래 p:(home·games·q·guide·en·etc)와 앱 갈래 a:(yt 유튜브 앱·kakao·naver·insta·fb·inapp 기타 앱 안 브라우저·mobile·pc)도 보낸다. 주소·기기 정보 원문은 안 보냄.
 SRC_JS = r"""(function(){try{if(location.hostname!==VH||location.pathname.indexOf('/admin')===0||navigator.webdriver)return;
 const send=function(k){fetch('/api/src?k='+encodeURIComponent(k),{method:'POST',keepalive:true}).catch(function(){})};window.nrSrc=send;
@@ -1975,8 +1948,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     games_by = {g["slug"]: g for g in allgames}
     gguide = {x["game"]: x for x in guides if x.get("game")}
     write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
-          home_hero(cfg, listed) + today_bar() + daily_box(listed)
-          + code_box() +
+          home_hero(cfg, listed) + today_bar() + daily_box(listed) +
           f"<div class=\"secx\" id=\"games\"><h2>모든 게임</h2><span>{len(listed)}개 · 설치 없이 바로</span><a href=\"/games\">게임 목록 ›</a></div>{trial}{genre_sections(listed)}"
           "<!--AD-->"
           # 2026-12-25 BK '첫 화면은 게임만': 공략 목록은 /guide, 밸런스게임은 /archive 메뉴로. 옛 주소 /#vs·/#guides 는 그쪽으로 넘긴다
@@ -2202,7 +2174,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",
           f"<h1>개인정보처리방침</h1><p>시행일: {cfg['privacyDate']}</p><h2>1. 수집하는 정보</h2><p>회원 가입이 없고 이름·연락처를 받지 않습니다. 투표와 반응 버튼을 누르면 '어떤 질문에 어느 쪽을 골랐는지'만 숫자로 집계합니다.</p>"
           "<h2>2. 중복 투표 방지</h2><p>같은 사람의 중복 투표를 막기 위해 접속 IP 주소를 비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 최대 2일 동안 보관한 뒤 자동 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 이용자의 브라우저에는 이미 투표한 질문 목록이 저장됩니다(브라우저에서 언제든 삭제 가능).</p>"
-          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 홈에 입력한 도전 코드, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 순위에서는 바로 사라지고 나머지는 실수로 지운 경우를 위해 30일 동안 보관한 뒤 완전히 삭제됩니다(복구 코드 원문은 저장하지 않으며, 같은 코드가 다시 쓰이지 않게 되돌릴 수 없는 해시값만 남깁니다). 기록이 잘못 바뀌었을 때 되돌리려고 프로필 내용의 사본을 하루 한 벌씩 최대 60일 보관합니다. 1년 동안 쓰지 않은 프로필(에잇섬 기록이 있으면 3년)은 같은 절차로 자동 삭제됩니다. 브라우저가 저장 내용을 스스로 지웠을 때 기록을 되살리기 위해 이용자의 브라우저에 복구 코드 또는 에잇섬 기록을 담은 쿠키를 하나 저장하며(이 사이트의 기록 복구에만 쓰고 광고나 추적에는 쓰지 않음), 프로필 화면의 ‘이 기기에서 코드 지우기’로 지울 수 있습니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p><p>게시판에 글이나 댓글을 쓰면 별명·내용·시각을 글을 지울 때까지 보관하고, 운영자가 빨리 답하도록 새 글의 번호·별명·제목·내용 일부를 운영자의 텔레그램으로 보냅니다(비밀글은 번호와 별명만). 에잇섬 버그 신고는 이용자가 끄지 않으면 보내기 전에 보여 드린 기기 정보(운영체제·브라우저·화면 크기·메모리·그래픽 장치 이름·마지막 판의 빠르기)를 글에 붙이며, 쓴 사람과 운영자만 볼 수 있습니다. 사고에 대비한 전체 백업은 암호화해 매일 만들고 90일 뒤 지웁니다.</p>"
+          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 순위에서는 바로 사라지고 나머지는 실수로 지운 경우를 위해 30일 동안 보관한 뒤 완전히 삭제됩니다(복구 코드 원문은 저장하지 않으며, 같은 코드가 다시 쓰이지 않게 되돌릴 수 없는 해시값만 남깁니다). 기록이 잘못 바뀌었을 때 되돌리려고 프로필 내용의 사본을 하루 한 벌씩 최대 60일 보관합니다. 1년 동안 쓰지 않은 프로필(에잇섬 기록이 있으면 3년)은 같은 절차로 자동 삭제됩니다. 브라우저가 저장 내용을 스스로 지웠을 때 기록을 되살리기 위해 이용자의 브라우저에 복구 코드 또는 에잇섬 기록을 담은 쿠키를 하나 저장하며(이 사이트의 기록 복구에만 쓰고 광고나 추적에는 쓰지 않음), 프로필 화면의 ‘이 기기에서 코드 지우기’로 지울 수 있습니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p><p>게시판에 글이나 댓글을 쓰면 별명·내용·시각을 글을 지울 때까지 보관하고, 운영자가 빨리 답하도록 새 글의 번호·별명·제목·내용 일부를 운영자의 텔레그램으로 보냅니다(비밀글은 번호와 별명만). 에잇섬 버그 신고는 이용자가 끄지 않으면 보내기 전에 보여 드린 기기 정보(운영체제·브라우저·화면 크기·메모리·그래픽 장치 이름·마지막 판의 빠르기)를 글에 붙이며, 쓴 사람과 운영자만 볼 수 있습니다. 사고에 대비한 전체 백업은 암호화해 매일 만들고 90일 뒤 지웁니다.</p>"
           "<h2>4. 광고와 쿠키</h2><p>이 사이트는 Google 애드센스, 카카오 애드핏 등 제3자 광고를 게재할 수 있으며, 광고 영역에는 ‘광고’라고 표시합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재합니다. "
           "맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google 광고 설정</a>에서 끌 수 있고, <a href=\"https://www.aboutads.info\" rel=\"nofollow\">aboutads.info</a>에서 제3자 쿠키 사용을 거부할 수 있습니다.</p>"
           f"<h2>5. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a></p>")
