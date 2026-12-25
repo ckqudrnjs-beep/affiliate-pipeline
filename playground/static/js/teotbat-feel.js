@@ -2,7 +2,7 @@
 /* 할머니 텃밭 — 손놀이의 '딱 맞는 때' 단계: 간 보기(요리) · 지지기(파전) · 떡살 누르기 · 뻥튀기 돌리기, 그리고 먹는 사람 얼굴 한 장.
    규칙은 하나: 누르고 있으면 차오르고, 떼면 멈춘다. 눈금 대신 얼굴·떡·바늘이 때를 알려 준다. 넘쳐도 벌이 없고 다른 웃긴 말이 나올 뿐.
    단계 = {tip,down(x,y),move(x,y),up(),upd(dt),draw(U),bot(dt)} · K = teotbat-play.js 가 주는 연장(화면 크기·소리·조각·끝내기)
-   새 그림 자리: ART.itemC('pop_kid') 'pop_kid_ear' 'pop_bonggu' 'pop_bonggu_yell' 이 있으면 뻥튀기 사람을 그 그림으로 바꿔 그린다(발이 그림 맨 아래 가운데) */
+   뻥튀기 사람은 화가의 FarmArt3.popCrew(귀 막은 도윤·손잡이 돌리는 봉구)를 쓰고, 없으면 있는 인물로 그린다 */
 (function(){'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,q)=>a+(b-a)*q,rnd=(a,b)=>a+Math.random()*(b-a),INK='#3d2027',CREAM='#fff7e2';
 const rn=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
@@ -38,9 +38,9 @@ const KERN=[[[0,1,6,3],[1,0,3,5]],[[0,0,4,4],[2,2,4,3]],[[1,0,4,3],[0,2,6,3],[2,
 const kern=(g,x,y,i,k)=>{const s=KERN[i%3];x=Math.round(x);y=Math.round(y);g.fillStyle='#c98f4e';for(const [a,b,w,h] of s)g.fillRect(x+a,y+b+1,w,h);g.fillStyle=k||(i%4?CREAM:'#ffe9b0');for(const [a,b,w,h] of s)g.fillRect(x+a,y+b,w,h);g.fillStyle='#ffffff';g.fillRect(x+1,y+1,2,1)};
 
 // ───────── 얼굴
-const mood={normal:'normal',near:'normal',ok:'smile',low:'sad',over:'wow'};
+const mood={normal:'normal',near:'near',ok:'glad',low:'sad',over:'wow'};   // near 숟가락을 기다리며 다가오는 얼굴 · glad 두 손 번쩍
 function bust(w,m,t,o){const Q=window.Portraits;try{const b=Q&&Q.bustAt&&Q.bustAt(w,m,t,o||{});return b&&b.c?b:null}catch(e){return null}}
-function warmFaces(w){const L=[[w,'normal'],[w,'smile'],[w,'sad'],[w,'wow']];let n=0;const f=()=>{const Q=window.Portraits;if(!Q||!Q.bustPrep||n++>90)return;try{if(!Q.bustPrep(L,5))setTimeout(f,40)}catch(e){}};setTimeout(f,120)}
+function warmFaces(w){const L=[[w,'normal'],[w,'smile'],[w,'sad'],[w,'wow'],[w,'near'],[w,'glad'],[w,'laugh']];let n=0;const f=()=>{const Q=window.Portraits;if(!Q||!Q.bustPrep||n++>200)return;try{if(!Q.bustPrep(L,5))setTimeout(f,40)}catch(e){}};setTimeout(f,120)}
 function bubble(U,s,x,y,w,px){const F=U.L.f,ls=U.wrap(s,F.m,w-20),W=Math.min(w,Math.max(...ls.map(q=>U.tw(q,F.m)))+20),h=Math.round(ls.length*F.m*1.32+12);if(px==='c')x=Math.round(x-W/2);U.panel(x,y,W,h,'paper');ls.forEach((q,i)=>U.tx(q,x+W/2,y+6+i*F.m*1.32,F.m,INK,'center'));return h}
 // 맛보는 사람: 요리하는 동안 곁에서 들여다본다
 function side(U,K,S,w){const {g,L}=U,P2=K.P2,m=mood[S.face],b=bust(w,m,U.clock,{talking:S.chew>0,since:U.calm?9:S.ft}),pw=P2?150:148,ph=P2?142:126,near=S.face==='near'?1:0,x=P2?14:L.W-pw-12,y=P2?96:50,sh=U.calm?0:S.face==='over'?Math.round(Math.sin(U.clock*46)*2):0;
@@ -50,7 +50,7 @@ function side(U,K,S,w){const {g,L}=U,P2=K.P2,m=mood[S.face],b=bust(w,m,U.clock,{
 // 끝: 먹은 사람 얼굴 한 장
 function react(U,K,r){const {g,L}=U,P2=K.P2,k=P2?1.5:1,e=clamp(r.t/.22,0,1),b=bust(r.w,r.m,U.clock,{talking:r.t<1.1,since:U.calm?9:r.t}),fw=(P2?224:190),fh=(P2?264:176),x=Math.round((L.W-fw)/2),y=Math.round(L.H*(P2?.17:.09)+(1-e)*(U.calm?0:14));g.globalAlpha=.34*e;g.fillStyle='#2b1440';g.fillRect(0,0,L.W,L.H);g.globalAlpha=1;
  const X=x+fw/2,Y=y+fh/2;g.fillStyle=r.best?'#ffe486':CREAM;for(let i=0;i<16;i++){const a=i*.3927+(U.calm?0:U.clock*.25),r1=fw*.56,r2=r1+(i%2?14:26)*e;for(let q=r1;q<r2;q+=5)g.fillRect(Math.round(X+Math.cos(a)*q*1.06)-2,Math.round(Y+Math.sin(a)*q)-2,5,5)}
- U.panel(x,y,fw,fh,'paper');g.save();g.beginPath();g.rect(x+5,y+5,fw-10,fh-10);g.clip();g.fillStyle=r.m==='smile'?'#ffe9a8':'#cfe3d0';g.fillRect(x,y,fw,fh);if(b)g.drawImage(b.c,Math.round(X-b.c.width*k/2),Math.round(y+fh-Math.min(b.c.height,172)*k+(U.calm?0:b.dy)),b.c.width*k,b.c.height*k);else ART().face(g,r.w,X-60,y+30,120);g.restore();
+ U.panel(x,y,fw,fh,'paper');g.save();g.beginPath();g.rect(x+5,y+5,fw-10,fh-10);g.clip();g.fillStyle='#ffe9a8';g.fillRect(x,y,fw,fh);if(b)g.drawImage(b.c,Math.round(X-b.c.width*k/2),Math.round(y+fh-Math.min(b.c.height,172)*k+(U.calm?0:b.dy)),b.c.width*k,b.c.height*k);else ART().face(g,r.w,X-60,y+30,120);g.restore();
  if(r.top)r.top(g,X,y,fw,fh);bubble(U,r.line,X,y+fh+8,Math.min(L.W-24,P2?320:360),'c')}
 
 // ───────── 1. 간 보기 · 지지기
@@ -59,9 +59,9 @@ function taste(id,K){const C=EAT[id];if(!C)return null;const j=rn(K.day||1,id.le
  const drop=n=>{const b=B(),x=clamp(S.x,b.x-70,b.x+70);for(let i=0;i<n;i++)S.bits.push([x+rnd(-26,26),q0()+rnd(-20,14),C.c[Math.random()*3|0]]);if(S.bits.length>190)S.bits.splice(0,S.bits.length-190)};S.bits=[];warmFaces(C.w);
  const pinch=()=>{const b=B(),x=clamp(S.x,b.x-70,b.x+70);if(C.how==='pour'){K.snd('drop');K.burst(x,q0(),3,C.c,50,40)}else if(C.how==='fry'){K.snd('sim',.5+S.lv*.5);if(Math.random()<.6)K.snd('sizzle');K.burst(b.x+rnd(-110,110),b.y+rnd(-20,40),3,C.c,70,60)}else{K.snd(C.how==='scoop'?'bubble2':'brush',.3+S.lv*.4);drop(C.how==='scoop'?3:6);K.burst(x,q0()-34,3,C.c,26,-30)}K.bump(.22+S.lv*.2)};
  const judge=()=>{if(S.end||S.lv<=0)return;const d=S.lv-T;if(d<-z()){S.low++;face('low');S.back=1;talk(C.low[(S.low-1)%3]);K.snd('near');return}
-  if(d<=z()){const best=Math.abs(d)<z()*.55;face('ok');S.end=1;S.hold=.42;S.best=best;K.snd('spoon');K.snd(best?'nice':'note',4);K.bump(1);const b=B();K.stars(b.x,b.y-20,best?14:8);S.res={w:C.w,m:'smile',line:C.ok[best?0:1],best};return}
+  if(d<=z()){const best=Math.abs(d)<z()*.55;face('ok');S.end=1;S.hold=.42;S.best=best;K.snd('spoon');K.snd(best?'nice':'note',4);K.bump(1);const b=B();K.stars(b.x,b.y-20,best?14:8);S.res={w:C.w,m:best?'glad':'laugh',line:C.ok[best?0:1],best};return}
   over()};
- const over=()=>{S.on=0;face('over');S.end=2;S.hold=1.25;talk(C.over,1.5);K.snd('nope');K.bump(1);S.res={w:C.w,m:'smile',line:C.fix,best:0}};
+ const over=()=>{S.on=0;face('over');S.end=2;S.hold=1.25;talk(C.over,1.5);K.snd('nope');K.bump(1);S.res={w:C.w,m:'laugh',line:C.fix,best:0}};
  return {S,tip:C.tip,T,down(x){if(S.end)return;S.on=1;S.x=x;S.lv+=.012;S.tk=.1;pinch();if(S.face==='low')face('normal');S.lt=Math.min(S.lt,.2)},move(x){S.x=x},up(){if(!S.on)return;S.on=0;judge()},
   bot(){if(S.end)return;if(!S.on&&S.lv<T)this.down(K.cx);else if(S.on&&S.lv>=T)this.up()},
   upd(dt){S.age+=dt;S.ft+=dt;S.lt-=dt;S.chew-=dt;if(S.age<.05)talk(C.how==='fry'?'이제 지진다!':C.w==='jeongho'?'맛 좀 보겠습니다.':'간 보자.',1.4);
@@ -89,7 +89,7 @@ function tteok(K){const {cx,cy,P2}=K,gap=P2?112:138,y0=cy+(P2?8:4),r0=(K.day||5)
   q.d=1;q.o=d>z(q)?1:0;const best=Math.abs(d)<z(q)*.55;if(q.o){S.over++;K.say(['어, 웃는다!','납작해도 떡이다!','호떡 아니고 떡!'][S.i],1.2);K.snd('bounce')}else{if(best)S.best++;K.say(best?'꽃이 앉았다!':'예쁘다!',1.1);K.snd('flip2');K.snd('note',2+S.i*2);if(best)K.snd('nice')}K.bump(best?1:.7);K.ring(q.x,q.y,'#ffe486',44);K.burst(q.x,q.y-6,q.o?12:18,['#ffffff',CREAM,['#f3e6cf','#ffd3da','#d0e8a4'][q.col]],90);if(!q.o)K.stars(q.x,q.y-10,best?10:6);next()};
  return {S,L3,tip:null,down(){const q=cur();if(!q||S.wait>0||S.end)return;S.on=1;q.lv=Math.max(q.lv,.03)+.02;K.snd('plant');K.bump(.4);K.burst(q.x,q.y+10,5,['#ffffff',CREAM],50)},move(){},up(){rel()},bot(){const q=cur();if(!q||S.wait>0)return;if(!S.on)this.down();else if(q.lv>=q.T)rel()},
   upd(dt){for(const q of L3)q.lift=lerp(q.lift,S.on&&q===cur()?0:1,Math.min(1,dt*(S.on?22:12)));
-   if(S.wait>0){S.wait-=dt;if(S.wait<=0&&++S.i>=3){S.end=1;const n=S.over;K.finish({w:'sunja',m:'smile',best:S.best>=2,line:n===0?'꽃이 아까워서 못 먹겠네. …하나만.':n===1?'이 웃는 놈은 내 거다.':n===2?'얘네는 왜 날 보고 웃어?':'떡이 다 웃네. 잔칫집 떡 맞다.'})}return}
+   if(S.wait>0){S.wait-=dt;if(S.wait<=0&&++S.i>=3){S.end=1;const n=S.over;K.finish({w:'sunja',m:n?'laugh':S.best>=2?'glad':'smile',best:S.best>=2,line:n===0?'꽃이 아까워서 못 먹겠네. …하나만.':n===1?'이 웃는 놈은 내 거다.':n===2?'얘네는 왜 날 보고 웃어?':'떡이 다 웃네. 잔칫집 떡 맞다.'})}return}
    if(S.on){const q=cur();q.lv+=q.v*dt*(1.1-.35*q.lv);S.tk=(S.tk||0)-dt;if(S.tk<=0){S.tk=.15;K.snd('root',clamp(q.lv/q.T*.8,0,1))}if(q.lv>=q.T-z(q)&&!q.sg){q.sg=1;K.snd('ready');K.burst(q.x,q.y+12,6,['#ffffff',CREAM],60)}if(q.lv>q.T+.3)rel()}},
   draw(U){const {g,clock}=U;const A=FA(),bw=gap*2+(P2?104:150),brd=A&&A._?mem('brd'+bw,()=>{const {Px,P}=A,{rr,vn}=A._,s=new Px(bw+4,122);s.part(rr(1,14,bw,104,14),P.wood,{r:4,base:.22});s.part(rr(1,1,bw,104,14),P.wood,{r:4,base:.6,fn:(x,y)=>(vn(x/40,y/4,5)>.62?-.16:0)});return s.outline().cv()}):null;blob(g,cx+8,y0+64,bw*.5,14,'rgba(43,20,64,.3)');if(brd)g.drawImage(brd,Math.round(cx-bw/2-2),Math.round(y0-46));
    L3.forEach((q,i)=>{const me=i===S.i&&!S.end,r=q.lv/q.T,zz=z(q),inn=me&&S.on&&q.lv>=q.T-zz&&q.lv<=q.T+zz,wob=S.on&&me&&!U.calm?Math.sin(clock*30)*(inn?2:.6):0,rx=32+Math.min(1.5,r)*(q.o?15:10)+(inn?3:0)+wob,ry=18+Math.min(1.5,r)*3,hgt=1-Math.min(1.5,r)*.42,c=cake(P2?rx*.98:rx*1.14,ry,q.col),lift=q.d||!me?0:1;
@@ -102,7 +102,7 @@ function tteok(K){const {cx,cy,P2}=K,gap=P2?112:138,y0=cy+(P2?8:4),r0=(K.day||5)
 const EARS=[[-23,-2,-15,-11],[23,-2,15,-11]],POSE={kid:(k,s)=>({k,turn:1,legs:'stand',mood:['smile','tense','laugh','oh'][s],arms:s===1?EARS:s===2?'up':'down'}),bonggu:(k,s,q)=>{const a=q/6*6.283;return {k,turn:-1,legs:'stand',mood:['smile','oh','smile','laugh'][s],arms:s===1||s===2?EARS:s===3?'hips':[[-20,9,-27,Math.round(8+Math.sin(a)*5)],[18,12,10,Math.round(16+Math.sin(a)*4)]]}}};
 // 장면이 시작될 때 조금씩 구워 둔다(누르는 순간 멈칫하지 않게)
 const DONE={};function warm(id,P2){if(DONE[id+P2])return;DONE[id+P2]=1;const J=[],k=P2?1.2:1.3,fg=(n,q)=>J.push(()=>{const A=FA();if(!A||!A.fig)return 1;A.fig(n,q)});
- if(id==='popcorn'){warmFaces('doyun');for(const s of [0,3,1,2])fg('kid',POSE.kid(k,s));for(let q=0;q<6;q++)fg('bonggu',POSE.bonggu(k,0,q));for(const s of [1,2,3])fg('bonggu',POSE.bonggu(k,s,0))}
+ if(id==='popcorn'){warmFaces('doyun');J.push(()=>{const A=FA();if(!A||!A.fig)return 1;if(!A.popCrew)return;const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');J.push(...[[0,0,0],[.4,0,0],[0,.9,0],[.4,.9,0],[0,0,1],[.25,0,1]].map(([t,m,hit])=>()=>{A.popCrew(g,0,0,640,t,{m,hit,phone:P2?1:0})}));return});if(!(FA()||{}).popCrew)for(const s of [0,3,1,2])fg('kid',POSE.kid(k,s));for(let q=0;q<6;q++)fg('bonggu',POSE.bonggu(k,0,q));for(const s of [1,2,3])fg('bonggu',POSE.bonggu(k,s,0))}
  else if(id==='tteok'){warmFaces('sunja');J.push(stamp)}else if(EAT[id]){warmFaces(EAT[id].w);if(EAT[id].how==='fry')J.push(turner);else for(const o of [0,1])J.push(()=>{tool(EAT[id].how,HEAP[id],o)})}
  let n=0;const f=()=>{if(!J.length||n++>120)return;try{if(J[0]()!==1)J.shift()}catch(e){J.shift()}setTimeout(f,60)};setTimeout(f,150)}
 
@@ -122,12 +122,12 @@ function popcorn(K){const {cx,cy,P2,W,H}=K,S={a:0,w:0,heat:0,on:0,mv:0,ev:0,evn:
     if(!S.warn&&S.heat>=T){S.warn=1;S.wt=0;K.snd('whistle');K.snd('ready')}
     if(S.warn){S.heat=Math.max(S.heat,T);S.wt+=dt;if(!S.on){S.st='hush';S.t=0;S.cov=1;K.snd('catch')}else if(S.wt>1.5)bang(0)}}
    else if(S.st==='hush'){S.w=0;if(S.t>.55)bang(1)}
-   else if(S.st==='boom'&&S.t>1.5&&!S.fin){S.fin=1;K.finish({w:'doyun',m:'smile',best:S.best,line:!S.cov?'귀 안 막았죠! 머리에 튀밥 앉았어요!':S.best?'하늘에서 밥이 와요! 엄청 와요!':'와, 하나도 안 무서웠어요. 진짜로요.',top:(g,x,y,w)=>{for(let i=0;i<(S.cov?5:12);i++)kern(g,x-w*.3+rn(i,3)*w*.6,y+10+rn(i,4)*22,i)}})}},
+   else if(S.st==='boom'&&S.t>1.5&&!S.fin){S.fin=1;K.finish({w:'doyun',m:S.cov?'glad':'laugh',best:S.best,line:!S.cov?'귀 안 막았죠! 머리에 튀밥 앉았어요!':S.best?'하늘에서 밥이 와요! 엄청 와요!':'와, 하나도 안 무서웠어요. 진짜로요.',top:(g,x,y,w)=>{for(let i=0;i<(S.cov?5:12);i++)kern(g,x-w*.3+rn(i,3)*w*.6,y+10+rn(i,4)*22,i)}})}},
   draw(U){const {g,clock}=U,A=FA(),h=S.heat,calm=U.calm,hot=S.warn&&S.st==='spin',sh=calm||S.st==='boom'?0:Math.round(Math.sin(clock*(hot?70:44))*(hot?3:S.w/CAP*1.6*h)),dy=S.st==='hush'?3:0,x=cx+sh-(P2?8:0),y=cy+6+dy;
-   const fig=(n,q)=>{try{return A&&A.fig?A.fig(n,q):null}catch(e){return null}},who=(slot,n,q,X,Y)=>{blob(g,X+5,Y,28,7,'rgba(43,20,64,.34)');const c=ART().itemC&&ART().itemC(slot);if(c){g.drawImage(c,Math.round(X-c.width/2),Math.round(Y-c.height));return}const f=fig(n,q);if(f&&f.c)g.drawImage(f.c,Math.round(X-(f.cx||f.c.width/2)),Math.round(Y-(f.foot||f.c.height)))};
-   const ear=hot||S.st==='hush'||S.st==='boom'&&S.t<.7,joy=S.st==='boom'&&S.t>=.7,k=P2?1.2:1.3,q8=Math.floor(((S.a%6.283)+6.283)%6.283/6.283*6),kx=P2?cx-W*.37:cx-W*.27,bx=P2?cx+W*.36:cx+W*.226,jp=joy&&!calm?Math.abs(Math.sin(clock*9))*8:0;
-   who(ear?'pop_kid_ear':'pop_kid','kid',POSE.kid(k,ear?1:joy?2:h>.45?3:0),kx,gy+6-jp);
-   const yell=hot||S.st==='hush';who(yell?'pop_bonggu_yell':'pop_bonggu','bonggu',POSE.bonggu(k,yell?1:S.st==='boom'?joy?3:2:0,q8),bx,gy+2);
+   const fig=(n,q)=>{try{return A&&A.fig?A.fig(n,q):null}catch(e){return null}},who=(n,q,X,Y)=>{blob(g,X+5,Y,28,7,'rgba(43,20,64,.34)');const f=fig(n,q);if(f&&f.c)g.drawImage(f.c,Math.round(X-(f.cx||f.c.width/2)),Math.round(Y-(f.foot||f.c.height)))};
+   const joy=S.st==='boom'&&S.t>=.35,k=P2?1.2:1.3,bx=cx+(A&&A.popCrew?P2?134:168:P2?W*.36:W*.226),yell=hot||S.st==='hush'||S.st==='boom'&&!joy;
+   if(A&&A.popCrew)A.popCrew(g,x,cy,W,S.st==='spin'?(S.a/6.283)*2/3+(S.on?0:clock*.05):clock,{m:yell?.9:h*.62,hit:joy?1:0,phone:P2?1:0,hx:P2?92:97});
+   else{who('kid',POSE.kid(k,yell?1:joy?2:h>.45?3:0),P2?cx-W*.37:cx-W*.27,gy+6);who('bonggu',POSE.bonggu(k,yell?1:joy?3:0,Math.floor(((S.a%6.283)+6.283)%6.283/6.283*6)),bx,gy+2)}
    blob(g,cx+6,cy+76,96,12,'rgba(43,20,64,.34)');g.fillStyle='#5c3330';for(let i=0;i<5;i++)g.fillRect(Math.round(cx-42+i*17),cy+66-(i%2)*4,22,7);
    if(S.st!=='boom')for(let i=0;i<11;i++){const f=(9+h*16)*(1+.5*Math.sin(clock*9+i*2.3))+(S.on&&S.r<.4?6:0),X=cx-44+i*8;g.fillStyle='#ea4a2c';g.fillRect(X,Math.round(cy+66-f),7,Math.round(f));g.fillStyle='#ffc94e';g.fillRect(X+2,Math.round(cy+66-f*.55),4,Math.round(f*.55))}
    g.fillStyle=INK;for(const d of [-68,58]){g.fillRect(x+d,y+22,10,52);}g.fillStyle='#6f6478';for(const d of [-66,60])g.fillRect(x+d,y+22,3,52);
