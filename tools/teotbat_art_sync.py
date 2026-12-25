@@ -82,6 +82,9 @@ for n in ('figures','places','moments'):
         t=pt(t,"return c ? S : undefined; }); }), wx, wy);","return c ? S : undefined; }); if (o.sil) o.sil(s, ww, wh, S); }), wx, wy);")
         t=pt(t,"Z.who(pose(stand, 'me', { back: 1 }), ph ? 200 : 372, fl + (ph ? 120 : 38), .6);","if (!o.sil) Z.who(pose(stand, 'me', { back: 1 }), ph ? 200 : 372, fl + (ph ? 120 : 38), .6);")
         t=pt(t,"top(g, t) { F.petals(g, W, H, t, 12); }, ui","top(g, t) { if (!o.cold) F.petals(g, W, H, t, 12); }, ui")
+    if n=='moments':
+        # 첫날 버스는 눈 덮인 옛 그림, 24일은 할머니가 내리는 새 그림
+        t=pt(t,"SC.bus = (kind, o = {}) => stage(","const bus0 = SC.bus; SC.bus = (kind, o = {}) => o.snow ? bus0(kind, o) : stage(")
     q+=t+'\n'
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 for n,x in OUT.items():

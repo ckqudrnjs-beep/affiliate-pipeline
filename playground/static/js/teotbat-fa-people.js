@@ -8,7 +8,7 @@ CAST.me = { ...CAST.clerk, mood: 0, mouth: 'smile', armL: null, armR: null };
 CAST.sunja = { ...CAST.granny, mood: 0, eyes: 'smile', mouth: 'smile', armL: null, armR: null };
 const kid0 = CAST.kid; CAST.doyun = { ...kid0, hat: { k: 'knit', c: 'sky', p: 'white', st: 1 }, pack: 'navy', leg: 7, armL: null, armR: null };
 Object.assign(CAST, {
-halmoni: { hair: 'silver', hs: 'bun', pin: 'must', top: 'leaf', zip: 1, bottom: 'purple', print: 'pink', glass: 'gold', old: 1, pant: 3.4, cuff: 2.4, shoe: 'white', leg: 7, tor: 13, turn: 1, eyes: 'smile' },
+halmoni: { hair: 'silver', hs: 'bun', pin: 'must', top: 'pink', vest: 'leaf', sleeve: 'leaf', bottom: 'purple', print: 'pink', old: 1, pant: 3.4, cuff: 2.4, shoe: 'white', leg: 7, tor: 13, turn: 1, eyes: 'smile' },
   boss:  { skin: 'tan', hair: 'black', hat: { k: 'towel', c: 'white' }, top: 'navy', apron: 'white', bottom: 'brown', wd: 9, tor: 15, stache: 'black', turn: -1, mouth: 'grin' },
   mom:   { hair: 'brown', hs: 'tail', top: 'red', coat: 4, scarf: 'cream', bottom: 'black', turn: 1, wd: 6, leg: 10 },
   v1:    { hair: 'brown', hs: 'perm', top: 'red', coat: 3, bottom: 'black', turn: -1 },
@@ -34,7 +34,7 @@ halmoni: { hair: 'silver', hs: 'bun', pin: 'must', top: 'leaf', zip: 1, bottom: 
   bonggu: { skin: 'tan', hair: 'black', hat: { k: 'towel', c: 'must' }, top: 'purple', vest: 'brown', bottom: 'navy', wd: 8, turn: 1, stache: 'black', mouth: 'grin' },
   mikyung: { skin: 'tan', hair: 'black', hs: 'perm', top: 'navy', apron: 'coral', bottom: 'navy', shoe: 'red', mouth: 'grin', eyes: 'smile', wd: 8, turn: -1 },
   junho:  { skin: 'tan', hair: 'black', hs: 'short', hat: { k: 'cap2', c: 'green' }, top: 'red', vest: 'sky', bottom: 'sky', shoe: 'must', wd: 7, leg: 10, tor: 15, turn: -1, mouth: 'open' },
-  jeongho: { hair: 'brown', hat: { k: 'cap2', c: 'navy' }, top: 'sky', vest: 'navy', scarf: null, bottom: 'navy', shoe: 'black', wd: 8, leg: 9, tor: 15, turn: 1, old: 1, brow: 'silver', eyes: 'smile' },
+  jeongho: { hair: 'silver', hat: { k: 'cap2', c: 'navy' }, top: 'sky', vest: 'navy', scarf: null, bottom: 'navy', shoe: 'black', wd: 8, leg: 9, tor: 15, turn: 1, old: 1, brow: 'silver', eyes: 'smile' },
   bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'pink', scarf: 'white', bottom: 'cream', coat: 4, flare: 3, turn: -1, wd: 6 },
 });
 CAST.gran = CAST.halmoni;
