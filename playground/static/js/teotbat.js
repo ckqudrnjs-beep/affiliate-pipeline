@@ -170,12 +170,18 @@ const ENT=[],ent=(y,draw)=>ENT.push({y,draw});
 const seen=(x,y,mx,mt)=>x>VIEW.x-mx&&x<VIEW.x+L.W+mx&&y>VIEW.y-20&&y<VIEW.y+L.H+(mt||180);
 const CARRY={mikyung:'carry_rglove',junho:'carry_tag',jiyoung:'carry_tub',mom:'carry_tub'};
 function person(k,x,y,dir,fr,pose,flip){if(S&&S.day===18&&S.scene==='market'&&CARRY[k]&&ST()&&(ST().OPT||{}).lost)ent(y+.2,()=>ART.fit(lx,CARRY[k],x+(k==='junho'?2:11),y-(k==='junho'?20:16),k==='junho'?12:20,k==='junho'?12:20));ent(y,()=>ART.who(lx,k,x,y,dir,fr,pose,{flip}))}
+// 파 옆자리(10일부터): 쪽파와 바로 옆(같은 줄 왼쪽·오른쪽) 열무·상추가 짝. 자람·값은 그대로, 잎이 서로 기울고 다 컸으면 함께 뽑힌다. 저장하는 것 없이 밭에서 바로 읽는다
+const PAIRW={yeolmu:1,sangchu:1},colsAt=i=>FM().beds[i<12?0:1].cols;
+function pairs(P,day,cols){const m={};if(day<10)return m;const ok=j=>P[j]&&P[j].s===2&&m[j]==null,row=j=>(j<12?0:100)+Math.floor((j<12?j:j-12)/cols(j));
+ for(let i=0;i<P.length;i++)if(P[i].s===2&&P[i].c==='jjokpa')for(const j of [i-1,i+1])if(j>=0&&ok(j)&&m[i]==null&&PAIRW[P[j].c]&&(i<12)===(j<12)&&row(i)===row(j)){m[i]=j;m[j]=i}
+ return m}
+const mateOf=i=>pairs(S.plots,S.day,colsAt)[i];
 // 밭: 칸 상태를 그림 모듈이 받는 모양으로(st 자람 0~3, mode 1 목마름 2 서리, dx·lift 꾹 누를 때 흔들림)
-function plotView(p,i){if(p.pop>0)p.pop-=STEP;if(p.s!==2)return {s:p.s,h:p.h};const h=ptr.hold&&ptr.hold.k==='plot'&&ptr.hold.i===i?ptr.hold:null;let ox=0,sq=0;
+function plotView(p,i){if(p.pop>0)p.pop-=STEP;if(p.s!==2)return {s:p.s,h:p.h};const mt=mateOf(i),hi=ptr.hold&&ptr.hold.k==='plot'?ptr.hold.i:-1,h=hi===i||hi>=0&&hi===mt&&mature(p)?ptr.hold:null;let ox=0,sq=0;
  if(h&&h.t>0){const a=Math.min(1,h.t/HOLD);ox=Math.sin(clock*40)*a*2.5;sq=a}
  if(p.wig>0){ox+=Math.sin(p.wig*30)*2.2;p.wig-=STEP}
  else if(!h&&mature(p)&&p.c!=='gamja'){const ph=(clock*.45+i*.37)%1;if(ph<.16)ox+=Math.round(Math.sin(ph/.16*Math.PI*3)*2)}// 다 큰 작물은 가끔 살랑: 눌러 보고 싶게
- return {s:2,c:p.c,st:stage(p),wet:p.w,mode:p.fr?2:p.th&&!p.w?1:0,cover:p.cv,sparkle:mature(p),dx:Math.round(ox),lift:Math.round(sq*4)}}
+ return {s:2,c:p.c,st:stage(p),wet:p.w,mode:p.fr?2:p.th&&!p.w?1:0,cover:p.cv,sparkle:mature(p),lean:mt==null?0:mt>i?1:-1,dx:Math.round(ox),lift:Math.round(sq*4)}}
 function ngView(){return [0,1,2].map(k=>{const h=ptr.hold&&ptr.hold.k==='ng'&&ptr.hold.i===k?ptr.hold:null,a=h?Math.min(1,h.t/HOLD):0;return a?[Math.round(Math.sin(clock*40)*a*2.5),Math.round(a*4)]:[0,0]})}
 function drawScene(){ENT.length=0;const M=mapNow(),v=sp(),dusk=ending();drawFarm(M,v,dusk)}
 function drawMag(){ent(mg.y+50,()=>{const fl=mg.st==='fly'||mg.st==='out'||mg.st==='in';ART.magpie(lx,mg.x,mg.y,fl?(Math.floor(clock*12)%2?'fly0':'fly1'):(mg.st==='peck'&&Math.floor(clock*6)%2?'sit1':'sit0'),mg.vx<0);if(mg.hat)ART.hat(lx,mg.x+(mg.vx<0?-8:8),mg.y-6,S.eq.hat,false)})}
@@ -510,6 +516,7 @@ function mustGo(s){modal=null;SND.sfx('ui');if(s.wait){const k=KDOOR();walkTo((k
 const mkEnd=()=>nx({slot:'mk2'},(k,e)=>e.s!=='mk2'||e.at!=='soupshop')||ST().next(S,{slot:'mk2'}),mkMid=then=>{const s=nx({slot:'mk2'},(k,e)=>e.d===13&&e.s==='mk2'&&e.id!=='d13_bonggu');if(!s)return false;runScene(s,{then});return true};
 function pump(dt){const Q=ST();if(!Q||zz||!idle())return;pumpT-=dt;if(pumpT>0)return;pumpT=.2;if(noSv===1&&S.scene!=='title'){noSv=2;modal={k:'nosave',t0:clock};SND.sfx('nope');return}lampSet();const sc=S.scene,d=S.day,ev=S.ev;let s=null;
  if(sc==='field'||sc==='dawn'){if(ev.mo!==d){s=nx({slot:'morning'},k=>k!=='K');const nw=ev.nw!==d?Q.day(S).news:null;if(nw)ev.nw=d;if(s){if(nw)s.steps.unshift(nw)}else{ev.mo=d;save();if(nw){runSteps([nw]);return}}}
+  else if(d>=10&&d<=20&&!ev.pa&&sc==='field'){ev.pa=1;save();runSteps(['>할 파는 혼자 두지 말 것.','순: 옆에 누굴 심어 봐. 파가 말이 많아서 심심하질 않아.'].map(t=>Q._.line(t)));return}
   else if(fenceReply()||movedNow())return;
   else if(sc==='field'){seedBag();if(!ptr.hold&&!ptr.down&&(!plyr||plyr.tx==null&&!(plyr.act>0))&&lostFind())return;if(callNow()){callNP();return}marksUp();if(satD()||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;if(!satD())return;s=nx({slot:'eve'},k=>k!=='C');if(!s&&(ev.eve===d||ev.sd===d)){ev.eve=d;eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;if(d===24&&!ev.sq&&(ev.sc||[]).includes(2404)&&BY()){ev.sq=1;save();if(buySay('seat'))return}s=nx({slot:'day',f:S.f},k=>k!=='K');const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
@@ -720,14 +727,17 @@ function plotAct(i){const p=S.plots[i],c=PLOT(i),cx2=c.cx,cy2=c.cy+6,pl=plyr;pl.
    pop(cx2,cy2-34,wasT?'살아났다!':'촉촉',P.vinyl,6);p.pop=.4;if(S.tut===3){S.tut=4}save();
    if(mature(p))pop(cx2,cy2-56,'다 컸다!',P.coin,6);return}
   const dl=CR[p.c].d-p.g;pop(cx2,cy2-34,fe?'비닐을 덮어 줄까요?':dl<=1?'내일이면 다 커요':'물 줬어요 · 내일 또 커요',P.white,5)}}
-function doPull(i){const p=S.plots[i],c=PLOT(i),cx2=c.cx,cy2=c.cy;if(!mature(p))return;const t=p.c,q=p.q;
- addInv(t,q);S.today.push(t);if(S.scene!=='dawn')spend(1);
- if(t==='sangchu'&&(p.lc||0)<1){p.lc=(p.lc||0)+1;p.g=CR[t].d-1;p.w=0}else Object.assign(p,{s:1,c:'',g:0,w:0,q:3,fr:0,th:0,tq:0,cv:0,lc:0});
- plyr.act=.42;plyr.actK='pull';plyr.veg=t;plyr.sq=1;shake=.18;SND.sfx('pull');rhythm('pull',cx2,cy2,i);SND.sfx('crumble');impact(cx2,cy2,.09);clods(cx2,cy2+6,q>=3?18:12);FX.push({k:'flash',x:c.x,y:c.y,w:c.w,h:c.h,life:.06,max:.06});puff(cx2,cy2+8,18,[P.soilL,P.soil,P.soilD,P.leafL],34,22);
- pop(cx2,cy2-34,'쑥!',P.coin,9);if(q>=3)setTimeout(()=>pop(cx2,cy2-62,'실하다!',P.leafL,5),180);
- fly(t,cx2,cy2,basketPos().x,basketPos().y,()=>{SND.sfx('ui');basketBump=.25});
+// 뽑기: 짝도 다 컸으면 한 번에 딸려 온다(기운은 한 번만 쓴다). 밭과 바구니는 바로 바뀌고, 소리와 흙은 한 박자 뒤
+function doPull(i){if(!mature(S.plots[i]))return;const j=mateOf(i),two=j!=null&&mature(S.plots[j]);if(S.scene!=='dawn')spend(1);const a=takePlot(i),b=two?takePlot(j):null;pullFx(i,a);
+ if(b)setTimeout(()=>{if(!S||!ov)return;const c=PLOT(j);SND.sfx('pull');SND.sfx('crumble');rhythm('pull',c.cx,c.cy,j);clods(c.cx,c.cy+6,12);puff(c.cx,c.cy+8,14,[P.soilL,P.soil,P.leafL],28,18);pop(c.cx,c.cy-34,'쑥쑥!',P.leafL,8);fly(b.t,c.cx,c.cy,basketPos().x,basketPos().y,()=>{SND.sfx('ui');basketBump=.25})},botOn?0:170);
  if(S.tut===0){S.tut=1;S.tutI=4}
  save()}
+function takePlot(i){const p=S.plots[i],t=p.c,q=p.q;addInv(t,q);S.today.push(t);
+ if(t==='sangchu'&&(p.lc||0)<1){p.lc=(p.lc||0)+1;p.g=CR[t].d-1;p.w=0}else Object.assign(p,{s:1,c:'',g:0,w:0,q:3,fr:0,th:0,tq:0,cv:0,lc:0});return {t,q}}
+function pullFx(i,{t,q}){const c=PLOT(i),cx2=c.cx,cy2=c.cy;
+ plyr.act=.42;plyr.actK='pull';plyr.veg=t;plyr.sq=1;shake=.18;SND.sfx('pull');rhythm('pull',cx2,cy2,i);SND.sfx('crumble');impact(cx2,cy2,.09);clods(cx2,cy2+6,q>=3?18:12);FX.push({k:'flash',x:c.x,y:c.y,w:c.w,h:c.h,life:.06,max:.06});puff(cx2,cy2+8,18,[P.soilL,P.soil,P.soilD,P.leafL],34,22);
+ pop(cx2,cy2-34,'쑥!',P.coin,9);if(q>=3)setTimeout(()=>pop(cx2,cy2-62,'실하다!',P.leafL,5),180);
+ fly(t,cx2,cy2,basketPos().x,basketPos().y,()=>{SND.sfx('ui');basketBump=.25})}
 // 이어서 일하면 리듬이 붙는다: 소리가 한 음씩 오르고, 흙·물방울이 더 튀고, 옆 채소가 같이 살랑인다. 글자도 숫자도 없고, 쉬면 조용히 처음으로
 const RH={n:-1,t:-9};function rhythm(k,x,y,i){RH.n=clock-RH.t<3.4?Math.min(8,RH.n+1):0;RH.t=clock;const n=RH.n;SND.sfx('tune',n+({water:10,pull:20,hoe:30}[k]||0));if(!n)return;
  const C=k==='water'?[P.vinyl,P.white,P.blue]:[P.soilL,P.soil,k==='hoe'?P.soilD:P.leafL];for(let q=0;q<4+n*2;q++){const a=Math.PI*(1.08+.84*(q+.5)/(4+n*2)),v=70+n*9+Math.random()*34;FX.push({x:x+Math.cos(a)*14,y:y+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v*1.25,life:.42+n*.02,max:.6,c:C[q%3],s:q%3?2:3,g:330})}
@@ -1396,7 +1406,7 @@ function bot(dt){if(botHuman&&S.scene==='market'&&S.mk&&S.mk.ph==='sell'&&!DLG.l
  if(sc==='dawn'){goMarket();return}
  if(FROST(S.day)&&S.ev[S.day+'f']&&S.vinyl>0){const ci=S.plots.findIndex(p=>p.s===2&&!mature(p)&&!p.cv&&p.w&&p.c!=='gamja');if(ci>=0)return go(ci)}
  const needW=S.plots.findIndex(p=>p.s===2&&!p.w&&!mature(p)&&p.c!=='gamja');if(needW>=0){if(S.can<=0){walkTo(FM().spot.pump.x,FM().spot.pump.y,{k:'pump'});return}return go(needW)}
- const ti=S.plots.findIndex(p=>p.s===1);if(ti>=0&&SEEDS.some(k=>S.seeds[k]>0))return go(ti);
+ const ti=S.plots.findIndex(p=>p.s===1);if(ti>=0&&SEEDS.some(k=>S.seeds[k]>0)){if(S.day>=10){const w=[ti-1,ti+1].map(j=>S.plots[j]).filter(p=>p&&p.s===2).map(p=>p.c);S.sel=w.includes('jjokpa')&&S.seeds.yeolmu>0?'yeolmu':w.length&&S.seeds.jjokpa>0?'jjokpa':S.sel}return go(ti)}
  const hi=S.plots.findIndex(p=>p.s===0);if(hi>=0&&S.en>4)return go(hi);
  if(S.ev.eve!==S.day)endDayAsk()}
 const botBuy=()=>{if(!BY()||S.day<8)return false;const o=[['bench','seat','lamp'],['seat','lamp','bench'],['lamp','bench','seat']][botPick-1]||[],q=o.concat('tofu','oil','tteok').find(id=>!own1(id)&&S.coins>=BY().ALL.find(x=>x.id===id).p&&(BY().bigs(S).some(x=>x.id===id)||BY().foods(S).some(x=>x.id===id)));if(q&&buyIt(q)){if(modal)modal.got=1;return true}return false};
@@ -1435,5 +1445,5 @@ function expose(){window.__tb={G:()=>S,call:()=>callNow(),marks:()=>MARKS,shopNo
   S.inv={spinach:[0,0,1,3],naengi:[0,0,0,2]};S.ev.mo=S.ev.nw=5;S.ev.sc=ST()?ST()._.SC.filter(e=>e.d===5).map(e=>e.n):[];syncHere();const st=standFor(1);plyr.x=st.x;plyr.y=st.y;plyr.dir=1;ptr.hold={k:'plot',i:1,t:.36,arr:true};
   const ps=FM().spot.persimmon;magpieIn({x:ps.x,y:ps.y-96,k:'gift'});mg.st='sit';mg.x=ps.x;mg.y=ps.y-96;mg.t=-999;mg.target={k:'none'};setInterval(()=>{if(ptr.hold)ptr.hold.t=.36;puff(st.x,st.y-14,3,[P.soilL,P.soil],16,10)},300)}}}
 
-window.TeotbatGame={boot,_test:{fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale,tagOf,resumeHere}};
+window.TeotbatGame={boot,_test:{fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale,pairs,pull:i=>takePlot(i),tagOf,resumeHere}};
 })();
