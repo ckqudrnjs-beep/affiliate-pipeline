@@ -1712,7 +1712,7 @@ const picked=(S,e)=>!e.pick?0:(e.pick.to==='multi'?S.pick[e.d]:getv(S,slotKey(e)
 function cont(S,e,i){return vis((e.pick.to==='multi'?[]:e.pick.opts[i-1].body).concat(e.post),S)}
 function view(S,e){const p=picked(S,e);let steps;
  if(e.pick&&p)steps=cont(S,e,p);
- else{steps=vis(e.pre,S);if(e.pick){const k={k:'pick',q:e.pick.q,opts:e.pick.opts.map((o,i)=>{const r={i:i+1,t:o.t};for(const x of ['item','f','to','how'])if(o[x]!=null)r[x]=o[x];return r})};if(e.pick.ui)k.ui=e.pick.ui;if(e.pick.seed)k.seed=e.pick.seed;if(e.pick.to==='multi')k.multi=3;steps.push(k)}}
+ else{steps=vis(e.pre,S);if(e.pick){const k={k:'pick',q:e.pick.q,opts:e.pick.opts.map((o,i)=>{const r={i:i+1,t:o.t};for(const x of ['item','f','to','how'])if(o[x]!=null)r[x]=o[x];return r})};if(e.pick.ui)k.ui=e.pick.ui;if(e.pick.seed)k.seed=e.pick.seed;if(e.pick.to==='multi'){k.multi=3;k.ui='multi'};steps.push(k)}}
  const r={id:e.id,at:e.at,who:[...new Set(steps.filter(s=>s.k==='say'&&s.w!=='me').map(s=>s.w))],steps,done:!!(e.pick&&p)};if(e.wait)r.wait=1;if(e.nk)r.night=e.nk;return r}
 // 지금 할 수 있는 장면들. 앞 때의 꼭 볼 장면이 남았으면 그것부터(놓치지 않음)
 function cand(S,ctx){const c=ctx||{},d=S.day,sl=SLOTS(d),at=sl.indexOf(c.slot);if(at<0)return[];

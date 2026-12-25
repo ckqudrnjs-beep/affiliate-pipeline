@@ -52,6 +52,8 @@ s=ed(src('field'),
 s=ed(s,
  ('add(yf, g => { if (sw) {','add(yf, g => { if (p.lean && p.st > 0) lean(g, q.c, x - 5 + DX, yf - 37 - UP, p.lean * (p.st * 4 + sw)); else if (sw) {'),
  ('    st.plots.forEach((p, i) => { const [x, y] = cellAt(L, i), DX','    const lean = (g, c, x, y, d) => { for (let v = 0; v < 40; v += 4) { const k = Math.max(0, (36 - v) / 36), h = Math.min(4, c.height - v); if (h > 0) g.drawImage(c, 0, v, c.width, h, x + Math.round(d * k * k ** .3), y + v, c.width, h); } };   // 파 옆자리: 뿌리는 그대로, 위로 갈수록 짝 쪽으로\n    st.plots.forEach((p, i) => { const [x, y] = cellAt(L, i), DX'))
+for a_,b_ in (('F.stars(g, W, L.g0 * .75, t, (x, y) => y < s.top(x) - 3 && !(x > hx0 - 4', "const sky1 = (x, y) => y < s.top(x) - 1 && !(x > hx0 - 4 && x < hx0 + 230 && y > hy0 - 2); if (+day === 12) g.drawImage(memo('nc' + kind, () => F.nightCloud(g, W, L.g0, sky1, Math.round(W * .68), Math.round(L.g0 * .3) + 22)), 0, 0); else { F.stars(g, W, L.g0 * .75, t, (x, y) => y < s.top(x) - 3 && !(x > hx0 - 4"),
+  ('Math.round(L.g0 * .3) + 11); }', 'Math.round(L.g0 * .3) + 11); } }'),): s=s.replace(a_,b_)   # 12일 밤은 달 대신 먹구름
 put('teotbat-fa-field.js',B+s)
 # 덩어리 칠하기(Px.part) 빠르게: 그림은 한 점도 안 바뀐다(tools/teotbat_part_check.js 로 확인). 모양마다 테두리 네모(f.b)를 달아 그 안만 훑고, 둘레 기울기는 누적 합으로 센다
 def quick(q,bb=1):
@@ -83,6 +85,9 @@ for n in ('season','art','people','light','items','ui','screens','talk'):
           ("g2:    { hair: 'silver', top: 'brown', coat: 4, bottom: 'black', stache: 'silver', brow: 'silver', old: 1, eyes: 'smile', turn: -1 },","g2:    { skin: 'tan', hair: 'silver', top: 'red', quilt: 1, sleeve: 'cream', scarf: 'cream', bottom: 'brown', brow: 'silver', old: 1, eyes: 'smile', turn: -1 },"),
           ("bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'pink', scarf: 'white', bottom: 'cream', coat: 4, flare: 3, turn: -1, wd: 6 },","bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'straw', scarf: 'red', bottom: 'navy', shoe: 'red', coat: 4, flare: 3, turn: -1, wd: 6 },"),
         ): t=t.replace(x,y)
+    if n=='light':
+        for a_,b_ in (('const lampGlow = (g, lamps', '/* 달을 가린 밤 구름. ok(x, y) 인 자리에만 */\nconst nightCloud = (g, W, h, ok, mx, my) => paint(W, h, (x, y) => { if (!ok(x, y)) return; const B = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]][y & 3][x & 3] / 16 * .05, d = vn(x / 44, y / 11, 4) * .68 + vn(x / 15, y / 6, 9) * .32 + Math.max(0, 1 - Math.hypot(x - mx, (y - my) * 1.5) / 30) * .2 + B; return d > .74 ? [116, 128, 164, 255] : d > .62 ? [82, 93, 134, 255] : d > .5 ? [60, 70, 110, 255] : d > .38 ? [44, 53, 92, 255] : [34, 42, 78, 255]; });\nconst lampGlow = (g, lamps'),
+          ('moonC, stars, lampGlow', 'moonC, stars, nightCloud, lampGlow'),): t=t.replace(a_,b_)   # 먹구름
     put('teotbat-fa-%s.js'%n,B+t)
 # 장터 장면을 게임이 몰 수 있게 끼우는 몇 줄(opt.game). 원본 값은 그대로고, 게임일 때만 다르게 움직인다. 연결은 teotbat-mkskin.js
 def mkGame(q):
@@ -243,6 +248,12 @@ for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4','s
         t=pt(t,"if (ppl && day > 23) Z.who(pose(stand, 'halmoni', { turn: -1, mood: 'smile', arms: 'one' }), sx + 244, sy + 14, .8);","if (ppl) (o.who || []).slice(0, 2).forEach((n, i) => Z.who(pose(stand, n, { turn: -1, mood: 'smile', arms: 'one' }), sx + 244 + i * 44, sy + 14 + i * 8, .8, i * .3));")
     q+=t+'\n'
 q+=ed(src('props-3'),("wrap('alley', o => yes(o.lamp), (kind, o) => { const q = lampOn(kind, 'alley'), b = A.BALL[kind]; return +o.lamp > 1 ?","/* lamp: 3 = 막차 타러 뛰던 지영 씨가 등 밑을 걸어간다 */\nconst stroll = kind => { const ph = kind === 'phone', k = ph ? .95 : 1.15, y = A.BALL[kind][1] + 6, st = [0, 1].map(i => fig('jiyoung', { k, legs: 'stand', turn: 1, arms: 'rest', mood: 'smile', bob: i })), x0 = ph ? 70 : 150, x1 = ph ? 380 : 620; return (g, t) => { const u = Math.min(1, t / 9), x = x0 + (x1 - x0) * u, s = Math.floor(t * 3.4) % 2, f = st[s], up = s ? 2 : 0, L = Math.round(x), sw = u < 1 ? (s ? 1 : -1) : 0; g.globalAlpha = .4; g.fillStyle = '#2f2c66'; g.fillRect(Math.round(x - 16 * k), y - 2, Math.round(34 * k), 4); g.globalAlpha = 1; const h = f.c.height, cut = Math.round(f.foot - 26 * k), dx = L - f.cx, dy = Math.round(y - f.foot) - up; g.drawImage(f.c, 0, 0, f.c.width, cut, dx, dy, f.c.width, cut); /* 다리 둘을 번갈아 내딛는다 */ const m = Math.round(f.cx), n = h - cut; g.drawImage(f.c, 0, cut, m, n, dx + sw * 4, dy + cut + (sw > 0 ? 0 : up), m, n); g.drawImage(f.c, m, cut, f.c.width - m, n, dx + m - sw * 4, dy + cut + (sw < 0 ? 0 : up), f.c.width - m, n); }; };\nwrap('alley', o => yes(o.lamp), (kind, o) => { const q = lampOn(kind, 'alley'), b = A.BALL[kind]; return +o.lamp === 3 ? { ...q, move: stroll(kind) } : +o.lamp > 1 ?")).rstrip()+'\n'                                       # 동전으로 산 것들(3회차): 그대로
+for a_,b_ in (("wx: (o && o.wx) || T.wx || '' }; };", "wx: (o && o.wx) || T.wx || (k === 'night' && +(o && o.day) === 12 ? 'cloud' : '') }; };   // 12일 밤은 먹구름"),
+  ('const mx = Math.round(w * .74), my = Math.round(h * .22); ', "const mx = Math.round(w * .74), my = Math.round(h * .22); if (wx === 'cloud') g.drawImage(F.nightCloud(g, w, hz, () => 1, mx, my), 0, 0); "),
+  ('return (g, t) => { if (moon) {', "const cl = T.wx === 'cloud' ? F.nightCloud(null, W, Math.max(1, Math.ceil(ymax)), (x, y) => (d[(y * W + x) * 4 + 3] ?? 255) < 40 && y < Z.top(x) - 1, mx, my) : null; return (g, t) => { if (cl) g.drawImage(cl, 0, 0); if (moon) {"),
+  ("btn = o.v === 'button', hz = ph ? 262 : 118; yard(Z, 'day', hz,", "btn = o.v === 'button', hz = ph ? 262 : 118; yard(Z, btn ? 'day' : 'dusk', hz,"),
+  ("return { shade: .32, mood: 'day', near: 5, light(M) { M.fill(5.3).edge = 1.8;", "return { shade: .32, mood: btn ? 'day' : 'dusk', near: 5, light(M) { M.fill(btn ? 5.3 : 4.6).edge = 1.8;"),
+  ("mood: 'day', near: 6, light(M) { M.fill(5.5).edge = 1.5;", "mood: 'dusk', near: 5.4, light(M) { M.fill(5.5).edge = 1.5;"),): q=q.replace(a_,b_)   # 12일 밤 먹구름, 24일 저녁상과 얼굴 그림은 노을 빛
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
 for n,x in OUT.items():
