@@ -1105,7 +1105,7 @@ sc(2007,'beomuri',{f:.65,at:'kitchen',wait:1},`
  >할 쑥버무리. 김 오르면.
  나: 김 오르면 뭐요? 왜 말을 하다 말아요, 우리 할머니는.
  순: 적다가 냄비 끓어서 갔나 보지.
- 순: 김이 확 올라왔다가 좀 얌전해져. 그때 뚜껑을 덮어.
+ 순: 김이 확 올라왔다가 좀 얌전해져. 그때 뚜껑을 열어.
  !cook beomuri
  ? 지영네 몫은 | cook.beomuri
  1) 포슬포슬하게 @d21_beomuri
@@ -1573,7 +1573,7 @@ const COOK={
  dallae:{i:2,n:'달래장',hand:'rub',need:{dallae:1},vague:'밥은 그 사람 먹는 만큼.',word:'달래는 맨 나중에. 먼저 넣으면 숨죽는다.',from:'jeongho',a:'장을 넉넉히',b:'밥을 꾹꾹',tip:'좌우로 비벼요. 흰밥이 안 보이면 달래를 얹어요.',lend:'정: 달래요? 정류장 옆에 났길래 좀 캐 왔습니다. 쉬는 시간에요.'},
  soup:{i:3,n:'냉이된장국',hand:'boil',need:{naengi:1},vague:'끓으면 뚜껑.',word:'넘칠락 말락 할 때 열고, 열었으면 들여다보지 말 것.',from:'manseok',a:'맑게',b:'된장을 더 풀어서',tip:'거품이 뚜껑을 밀어 올릴 때 톡 열어요.',lend:'만: 냉이가 없어? 괜찮아. 내가 늘 품에 한 줌 넣고 다녀.'},
  pajeon:{i:4,n:'파전',hand:'flip',need:{jjokpa:1},vague:'뒤집는 건 한 번.',word:'지글지글하던 소리가 작아질 때, 딱 한 번.',from:'mikyung',a:'바삭하게',b:'두툼하게',tip:'소리가 작아지면 위로 휙. 찢어지면 겹쳐서 먹어요.',lend:'미: 쪽파가 없으면 없다고 해! 생선 묶으려던 거 있어, 이거 써!'},
- beomuri:{i:5,n:'쑥버무리',hand:'steam',need:{ssuk:1},vague:'김 오르면.',word:'김이 확 올랐다가 얌전해지면 뚜껑.',from:'sunja',a:'포슬포슬하게',b:'쫀득하게',tip:'김을 보고 있다가 얌전해지면 덮어요.',lend:'순: 쑥은 내가 새벽에 뜯어 놨지. 배나무 밑에서.'},
+ beomuri:{i:5,n:'쑥버무리',hand:'steam',need:{ssuk:1},vague:'김 오르면.',word:'김이 확 올랐다가 얌전해지면 뚜껑.',from:'sunja',a:'포슬포슬하게',b:'쫀득하게',tip:'김이 확 올랐다가 얌전해지면 뚜껑을 열어요.',lend:'순: 쑥은 내가 새벽에 뜯어 놨지. 배나무 밑에서.'},
  geotjeori:{i:6,n:'열무겉절이',hand:'toss',need:{yeolmu:1},vague:'살살.',word:'자는 애 이불 덮어 주는 만큼.',from:'bonggu',a:'아침에 바로',b:'하룻밤 재워서',tip:'손가락을 천천히 움직여요. 빠르면 풋내가 나요.',lend:'봉: 열무? 트럭에 있다. 뻥튀기랑 같이 실려서 좀 고소해.'}};
 for(const k in COOK){COOK[k].id=k;COOK[k].lend=line(COOK[k].lend)}
 const DISH=['','namul','dallae','soup','pajeon','beomuri','geotjeori'];

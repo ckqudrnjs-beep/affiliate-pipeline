@@ -76,9 +76,13 @@ ART.wild=function(g,k,x,y,dx,up){const c=ART.herb(k);if(c)g.drawImage(c,Math.rou
 // ── 곳 한 장면. 마지막 셋만 들고 있는다. 1초에 열두 번만 새로 그린다
 const ST=new Map();let pc=null,pk='',pt=-1;
 ART.placeReady=()=>!!(F()&&F().SCREENS.room);
-function stageOf(id,kind,o){const k=id+kind+JSON.stringify(o||{},(a,b)=>typeof b==='function'?'f':b)+(o&&o.key||'');let s=ST.get(k);if(!s){const A=F();s=A.SCREENS[id](kind,o||{});ST.set(k,s);if(ST.size>3)ST.delete(ST.keys().next().value)}return [s,k]}
-ART.placePrep=(id,o,phone)=>{if(ART.placeReady())try{stageOf(id,phone?'phone':'pc',o)}catch(e){}};
-ART.place=function(g,id,o,t,w,h,phone){if(!ART.placeReady()){ART.loadPlaces();g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);return false}
+function stageOf(id,kind,o){const k=id+kind+JSON.stringify(o||{},(a,b)=>typeof b==='function'?'f':b)+(o&&o.key||'');let s=ST.get(k);if(!s){const A=F();if(o&&o.sn!=null)o=Object.assign({},o,{sil:o.sn?ART.silhouette(o.sn):()=>{}});s=A.SCREENS[id](kind,o||{});ST.set(k,s);if(ST.size>3)ST.delete(ST.keys().next().value)}return [s,k]}
+// 일꾼(TBBake)이 있으면 장면은 일꾼이 그려 보낸 한 장을 받아 깐다. 첫 장이 오기 전엔 어두운 판, 오면 스르르 밝아진다
+const DIM={phone:[440,940],pc:[800,450]},bk=()=>window.TBBake&&TBBake.on?TBBake:null;let vw=0,vh=0;ART.placeView=(w,h)=>{vw=w;vh=h};
+const ask=(b,id,o,t,w,h,phone)=>{const kind=phone?'phone':'pc',[sw,sh]=DIM[kind],q=Math.max(1,w/sw,h/sh),W=Math.ceil(w/q),H=Math.ceil(h/q),key=id+'|'+kind+JSON.stringify(o||{});return {key,W,H,bmp:b.frame(key,id,kind,o||{},t,W,H)}},SEEN={};
+ART.placePrep=(id,o,phone)=>{const b=bk();if(b){if(vw)ask(b,id,o,0,vw,vh,phone);return}if(ART.placeReady())try{stageOf(id,phone?'phone':'pc',o)}catch(e){}};
+ART.place=function(g,id,o,t,w,h,phone){const b=bk();if(b){const r=ask(b,id,o,t,w,h,phone);if(!b.bad(r.key)){g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);if(!r.bmp){delete SEEN[r.key];return false}const n=performance.now(),a=Math.min(1,(n-(SEEN[r.key]||(SEEN[r.key]=n-60)))/220),ga=g.globalAlpha;g.globalAlpha=ga*a;g.drawImage(r.bmp,0,0,r.bmp.width,r.bmp.height,0,0,w,h);g.globalAlpha=ga;return true}}
+ if(!ART.placeReady()){ART.loadPlaces();g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);return false}
  const [s,k]=stageOf(id,phone?'phone':'pc',o),q=Math.max(1,w/s.W,h/s.H),W=Math.ceil(w/q),H=Math.ceil(h/q),tt=Math.floor(t*12);if(!pc)pc=document.createElement('canvas');
  if(pk!==k+W+'x'+H||pt!==tt){if(pc.width!==W||pc.height!==H){pc.width=W;pc.height=H}pk=k+W+'x'+H;pt=tt;const c=pc.getContext('2d');c.setTransform(1,0,0,1,0,0);s.draw(c,t,W,H)}
  g.drawImage(pc,0,0,W,H,0,0,w,h);return true};

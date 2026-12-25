@@ -71,19 +71,18 @@ class Px {
   dots(a, c, l) { for (const [x, y] of a) this.set(Math.round(x), Math.round(y), c, l); return this; }
   box(x, y, w, h, c, l) { x = Math.round(x); y = Math.round(y); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x + i, y + j, c, l); return this; }
   /* 덩어리 하나: 부풀린 높이에서 기울기를 뽑아 왼쪽 위 빛으로 몇 단계만 칠한다 */
-  part(f, ramp, o = {}) {
-    const { w, h } = this, r = o.r ?? 3, k = o.k ?? 1.5, base = o.base ?? .5, n = ramp.c.length, m = new Uint8Array(w * h); let any = 0;
-    let X0 = w, Y0 = h, X1 = 0, Y1 = 0;
-    const B = f.b || [0, 0, w, h], bx0 = Math.max(0, Math.floor(B[0])), by0 = Math.max(0, Math.floor(B[1])), bx1 = Math.min(w, Math.ceil(B[2]) + 1), by1 = Math.min(h, Math.ceil(B[3]) + 1);
-    for (let y = by0; y < by1; y++) for (let x = bx0; x < bx1; x++) if (f(x, y)) { m[y * w + x] = 1; any = 1; if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
-    if (!any) return this;
-    const at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : m[y * w + x];
-    if (o.line !== false) for (let y = Math.max(0, Y0 - 1); y <= Math.min(h - 1, Y1 + 1); y++) for (let x = Math.max(0, X0 - 1); x <= Math.min(w - 1, X1 + 1); x++) { const i = y * w + x; if (!m[i] && this.p[i] && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) this.p[i] = o.lc || ramp.l; }
-    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { if (!m[y * w + x]) continue;
-      let gx = 0, gy = 0, g = 0;
-      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const v = at(x + i, y + j); gx += v * Math.sign(i); gy += v * Math.sign(j); g++; }
-      const l = base + k * (gx * .55 + gy * .85) / g * .8 + (o.fn ? o.fn(x, y) : 0);
-      const i = y * w + x; this.p[i] = ramp.c[Math.max(0, Math.min(n - 1, Math.floor(l * n)))]; this.o[i] = ramp.l; }
+  /* 빠른 굽기 */ part(f, ramp, o = {}) {
+    const { w, h, p: pp, o: po } = this, r = o.r ?? 3, k = o.k ?? 1.5, base = o.base ?? .5, C_ = ramp.c, n = C_.length, B = f.b && f.b.every(Number.isFinite) ? f.b : [0, 0, w, h];
+    const bx0 = Math.max(0, Math.floor(B[0])), by0 = Math.max(0, Math.floor(B[1])), bx1 = Math.min(w, Math.ceil(B[2]) + 1), by1 = Math.min(h, Math.ceil(B[3]) + 1); if (bx1 <= bx0 || by1 <= by0) return this;
+    const R = Math.max(1, Math.ceil(r)), mw = bx1 - bx0 + R * 2 + 2, mh = by1 - by0 + R * 2 + 2, ax = bx0 - R - 1, ay = by0 - R - 1, m = new Uint8Array(mw * mh); let X0 = w, Y0 = h, X1 = -1, Y1 = -1;
+    for (let y = by0; y < by1; y++) for (let x = bx0, i = (y - ay) * mw + bx0 - ax; x < bx1; x++, i++) if (f(x, y)) { m[i] = 1; if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
+    if (X1 < 0) return this;
+    if (o.line !== false) for (let y = Math.max(0, Y0 - 1); y <= Math.min(h - 1, Y1 + 1); y++) for (let x = Math.max(0, X0 - 1); x <= Math.min(w - 1, X1 + 1); x++) { const i = y * w + x, j = (y - ay) * mw + x - ax; if (!m[j] && pp[i] && (m[j - 1] || m[j + 1] || m[j - mw] || m[j + mw])) pp[i] = o.lc || ramp.l; }
+    const S = new Int32Array(mw * mh), fn = o.fn, whole = Number.isInteger(r) && r > 0, g = whole ? (2 * r + 1) ** 2 : 0; if (whole) for (let y = 1; y < mh; y++) { let s = 0; for (let x = 1, i = y * mw + 1; x < mw; x++, i++) S[i] = S[i - mw] + (s += m[i]); }
+    for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { const j = (y - ay) * mw + x - ax; if (!m[j]) continue; let gx = 0, gy = 0, gg = g;
+      if (whole) { const a = j - (r + 1) * mw, b = j + r * mw, L0 = -r - 1, l = S[b - 1] - S[a - 1] - S[b + L0] + S[a + L0], q = S[b + r] - S[a + r] - S[b] + S[a], t = S[j - mw + r] - S[a + r] - S[j - mw + L0] + S[a + L0], u = S[b + r] - S[j + r] - S[b + L0] + S[j + L0]; gx = q - l; gy = u - t; }
+      else for (let c = -r; c <= r; c++) for (let i = -r; i <= r; i++) { const v = m[j + c * mw + i]; gx += v * Math.sign(i); gy += v * Math.sign(c); gg++; }
+      const l = base + k * (gx * .55 + gy * .85) / gg * .8 + (fn ? fn(x, y) : 0), i = y * w + x; pp[i] = C_[Math.max(0, Math.min(n - 1, Math.floor(l * n)))]; po[i] = ramp.l; }
     return this;
   }
   outline(over) { const q = this.p.slice(), { w, h } = this; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (q[i]) continue; let c = 0; if (y + 1 < h && q[i + w]) c = this.o[i + w]; else if (x + 1 < w && q[i + 1]) c = this.o[i + 1]; else if (x && q[i - 1]) c = this.o[i - 1]; else if (y && q[i - w]) c = this.o[i - w]; if (c) this.p[i] = over || c; } return this; }
@@ -840,7 +839,7 @@ function* marketG(kind, opt = {}) {
   yield;
   const amb = un(hexN(D.amb)), air = un(hexN(D.air)), ss = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); }, away = (x, y) => ss((Math.hypot((x - mx) / (mw * (phone ? .74 : .86)), (y - (my + 122)) / (phone ? 150 : 132)) - .72) / .75);
   yield;
-  const map = function* (f) { const c = mk(W, H), g = c.getContext('2d'), d = g.createImageData(W, H); for (let y = 0, i = 0; y < H; y++, y % 6 || (yield)) for (let x = 0; x < W; x++, i += 4) { const v = f(x, y); d.data[i] = v[0]; d.data[i + 1] = v[1]; d.data[i + 2] = v[2]; d.data[i + 3] = v[3] * 255; } g.putImageData(d, 0, 0); return c; };
+  const map = function* (f) { const c = mk(W, H), g = c.getContext('2d'), d = g.createImageData(W, H); for (let y = 0, i = 0; y < H; y++, y & 1 || (yield)) for (let x = 0; x < W; x++, i += 4) { const v = f(x, y); d.data[i] = v[0]; d.data[i + 1] = v[1]; d.data[i + 2] = v[2]; d.data[i + 3] = v[3] * 255; } g.putImageData(d, 0, 0); return c; };
   yield;
   const far = y => ss((my + 70 - y) / (phone ? 190 : 120));
   yield;
@@ -864,7 +863,7 @@ function* marketG(kind, opt = {}) {
     const LP = [[mx, my + 92, 128, 60, 6.2], [mx, my + 190, 168, 48, 4.6], ...BX.map(x => [mx + x, my + 56, 52, 40, 2.4]), [hX + 109, hY + 88, 112, 48, 4.6], [hX + 109, hY + 136, 124, 26, 3.4], [L.pot[0], L.pot[1] - 10, 60, 44, 4], [L.sweet[0], L.sweet[1] - 14, 62, 46, 4.6], ...(D.umb ? [] : [[L.popper[0], L.popper[1] - 8, 54, 40, 4]]), ...L.stalls.map(s => [s[0] + 49, s[1] + 52, 58, 34, 3])];
     const T = Array.from({ length: 45 }, (_, n) => { const lv = n / 4, i = Math.max(0, M.k.findIndex((q, i) => i === M.k.length - 1 || lv < M.k[i + 1][0])), a = M.k[i], b = M.k[Math.min(M.k.length - 1, i + 1)], q = b === a ? 0 : (lv - a[0]) / (b[0] - a[0]); return a[1].map((v, j) => v + (b[1][j] - v) * q); });
     const A = mk(W, H), C2 = mk(W, H), ga = A.getContext('2d'), gc = C2.getContext('2d'), da = ga.createImageData(W, H), dc = gc.createImageData(W, H);
-    for (let y = 0, i = 0; y < H; y++, y % 6 || (yield)) for (let x = 0; x < W; x++, i += 4) { let v = 0; for (const [X, Y, rx, ry, k] of LP) { const a = (x - X) / rx, b = (y - Y) / ry, d = a * a + b * b; if (d < 1) { const e = k * (1 - d) * (1 - d * .4); v = Math.max(v, e) + Math.min(v, e) * .35; } } let lv = M.base + M.side * (x / W - .5) * 2 + v * up; lv = Math.max(0, Math.min(11, lv)); const n = Math.min(44, (Math.floor(lv * 2 + (B[(y & 3) * 4 + (x & 3)] + .5) / 16)) * 2), c = T[n]; for (let j = 0; j < 3; j++) { da.data[i + j] = Math.min(1, c[j]) * 255; dc.data[i + j] = Math.max(0, c[j] - 1) * 120; } da.data[i + 3] = dc.data[i + 3] = 255; }
+    for (let y = 0, i = 0; y < H; y++, y & 1 || (yield)) for (let x = 0; x < W; x++, i += 4) { let v = 0; for (const [X, Y, rx, ry, k] of LP) { const a = (x - X) / rx, b = (y - Y) / ry, d = a * a + b * b; if (d < 1) { const e = k * (1 - d) * (1 - d * .4); v = Math.max(v, e) + Math.min(v, e) * .35; } } let lv = M.base + M.side * (x / W - .5) * 2 + v * up; lv = Math.max(0, Math.min(11, lv)); const n = Math.min(44, (Math.floor(lv * 2 + (B[(y & 3) * 4 + (x & 3)] + .5) / 16)) * 2), c = T[n]; for (let j = 0; j < 3; j++) { da.data[i + j] = Math.min(1, c[j]) * 255; dc.data[i + j] = Math.max(0, c[j] - 1) * 120; } da.data[i + 3] = dc.data[i + 3] = 255; }
     ga.putImageData(da, 0, 0); gc.putImageData(dc, 0, 0); return { mul: A, up: C2 }; };
   yield;
   if (MOODS[opt.time]) { S.time = opt.time; moods[opt.time] = yield* moodG(opt.time); }
