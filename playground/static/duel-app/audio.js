@@ -108,6 +108,7 @@ window.FPS_AUDIO = (() => {
     // 에잇섬 전투소총 '너울'(12/14): 파도보다 낮고 묵직하게(저음 쿵·짧은 금속 울림·긴 낮은 꼬리)
     heavy:    { crack: 0.7, crackMs: 0.8, blast: 1.15, bTau: 0.036, bFc: 1150, thump: 1.05, f0: 98, f1: 30, tTau: 0.062, ring: [[780, 0.08, 0.05]], mech: [[0.06, 1200, 0.24, 0.009], [0.088, 1750, 0.10, 0.006]], tail: 0.46, tlTau: 0.24, tlFc: 520, len: 0.85, vol: 0.7 },
   };
+  GUN.sniperIsle = Object.assign({}, GUN.sniper, { cyc: [] });   // 12/26 에잇섬 내 저격총: 총성만(노리쇠 소리는 boltIsle 이 손 그림 박자에 맞춰 냄)
   const gunBufs = {};
   let reverb = null, reverbIn = null, lastOwn = null;
   // 좌우(스테레오) 위치: -1 왼쪽 ~ 1 오른쪽
@@ -301,7 +302,42 @@ window.FPS_AUDIO = (() => {
     o.stop(t + safeDur + 0.005);
   }
 
+  // 12/26 에잇섬 저격총 노리쇠 '찰칵'(BK): 쇠 부품이 짧게 두 번 부딪는 소리 = 서로 안 맞는 울림 여러 개(3~18ms) + 부딪는 소음 + 미끄러지는 소음. 미리 만들어 둔 조각을 재생
+  // [부딪힘(시각 초, 세기, 밝기)], 미끄러짐(시작, 길이, 세기, 높이 처음→끝)
+  const BOLT_SND = [
+    { hit: [[0, 0.55, 1.15], [0.017, 0.8, 1]], sl: null, len: 0.12, vol: 0.5 },                       // 젖힘 '찰'
+    { hit: [[0.062, 1, 0.82], [0.076, 0.5, 1.2]], sl: [0, 0.064, 0.3, 1700, 2600], len: 0.2, vol: 0.62 },   // 끝까지 당김 '스칵'
+    { hit: [[0.058, 0.95, 0.92], [0.07, 0.45, 1.25]], sl: [0, 0.06, 0.28, 2500, 1700], len: 0.2, vol: 0.44 },   // 밀어 넣음 '스철'
+    { hit: [[0, 0.5, 1.2], [0.022, 1, 0.95]], sl: null, len: 0.16, vol: 0.5 },                           // 눌러 잠금 '철컥'
+  ];
+  const boltBufs = [];
+  function boltBuf(c, k) {
+    if (boltBufs[k]) return boltBufs[k];
+    const P = BOLT_SND[k], sr = c.sampleRate, n = Math.floor(sr * P.len), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    const M = [[430, 0.5, 0.016], [1180, 0.5, 0.011], [1870, 0.75, 0.012], [2790, 0.8, 0.009], [3960, 0.55, 0.007], [5480, 0.35, 0.005], [7350, 0.2, 0.0035]];
+    for (const [at, a, br] of P.hit) {
+      const s0 = Math.floor(at * sr), ph = M.map(() => Math.random() * 6.283), m = Math.min(n - s0, Math.floor(sr * 0.1));
+      let lp = 0;
+      for (let i = 0; i < m; i++) {
+        const t = i / sr, w = Math.random() * 2 - 1; let v = 0; lp += (w - lp) * 0.35;
+        for (let j = 0; j < M.length; j++) v += Math.sin(6.283 * M[j][0] * br * t + ph[j]) * M[j][1] * Math.exp(-t / M[j][2]);
+        v = v * 0.42 + (w - lp) * 1.1 * Math.exp(-t / 0.0022) + lp * 0.9 * Math.exp(-t / 0.007) + Math.sin(6.283 * 190 * t) * 0.35 * Math.exp(-t / 0.014);
+        d[s0 + i] += v * a * Math.min(1, i / 8);
+      }
+    }
+    if (P.sl) { const [st, dur, a, f0, f1] = P.sl, m = Math.floor(sr * dur), s0 = Math.floor(st * sr); let l = 0, b = 0;
+      for (let i = 0; i < m && s0 + i < n; i++) { const u = i / m, f = 2 * Math.sin(Math.PI * (f0 + (f1 - f0) * u) / sr), w = Math.random() * 2 - 1; l += f * b; const h = w - l - 0.9 * b; b += f * h; d[s0 + i] += b * a * Math.sin(Math.PI * Math.min(1, u * 1.05)) * (0.7 + 0.3 * Math.sin(u * 90)); } }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
+    const f = Math.floor(sr * 0.01); for (let i = 0; i < n; i++) d[i] *= 0.95 / (pk || 1) * (i > n - f ? (n - i) / f : 1);
+    return (boltBufs[k] = buf);
+  }
+  function playBolt(k, vol = 1) {
+    const c = ensure(); if (!c || !masterGain || !BOLT_SND[k]) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = boltBuf(c, k); s.playbackRate.value = 0.97 + Math.random() * 0.06; g.gain.value = BOLT_SND[k].vol * vol;
+    s.connect(g); g.connect(masterGain); s.start();
+  }
   return {
+    boltIsle: playBolt,
     // 12/17 에잇섬 BK '소리가 안 들려': 사파리 등은 손가락·클릭 처리 안에서 resume 해야 풀림 → 그때 부르는 함수(추가만)
     unlockAudio() { const c = ensure(); if (c && c.state !== "running") { try { c.resume().catch(() => {}); } catch (e) {} } try { if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) {} return c ? c.state : "none"; },
     toggle() { enabled = !enabled; if (!enabled && bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } return enabled; },
@@ -454,6 +490,7 @@ window.FPS_AUDIO = (() => {
     // shell 산탄 한 발 밀어 넣음 · pump 펌프 · cylOpen/cylClose 실린더 · brass 탄피 쏟아짐 · rounds 탄 눌러 넣음 · pin 수류탄 핀 · tape 붕대 감기 · reach 손 뻗기
     foley(k, vol = 1) {
       const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime + 0.005, m = masterGain, v = Math.max(0, Math.min(1.5, vol));
+      if (k[0] === "s" && k[1] === "b") { playBolt(+k[2], 0.9 * v); return; }   // 12/26 저격총 노리쇠(sb0~sb3)
       if (k === "magOut") { nb(c, m, t, 0.05, 2600, "bandpass", 2, 0.12 * v); nb(c, m, t + 0.03, 0.12, 1100, "bandpass", 1, 0.08 * v, 700); tone(c, m, t, 320, 170, 0.04, "triangle", 0.08 * v); }
       else if (k === "magIn") { nb(c, m, t, 0.06, 1500, "bandpass", 1.2, 0.07 * v, 2400); nb(c, m, t + 0.06, 0.04, 2400, "bandpass", 1.8, 0.18 * v); tone(c, m, t + 0.06, 260, 140, 0.04, "triangle", 0.13 * v); nb(c, m, t + 0.085, 0.025, 5200, "highpass", 0.8, 0.07 * v); }
       else if (k === "bolt") { nb(c, m, t, 0.07, 1500, "bandpass", 1, 0.09 * v, 2800); nb(c, m, t + 0.09, 0.035, 3100, "bandpass", 2.2, 0.17 * v); tone(c, m, t + 0.09, 190, 90, 0.05, "triangle", 0.12 * v); }
