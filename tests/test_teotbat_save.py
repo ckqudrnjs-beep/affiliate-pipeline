@@ -46,6 +46,8 @@ out.hands = [m.clean({ tb: hc }).tb.s === hs, m.mergeTb(hc, { v: 2, p: 11005, t:
 out.handsBad = [{ know: {} }, { hand: [] }, { hook: [1] }, { hook: "x" }, { hand: null }, { ex: [] }, { ex: 3 }].map(b => m.cleanTb({ v: 2, p: 1, t: 1, s: f2({ day: 12, ...b }) }) === undefined);
 const v1c = { v: 1, p: 8010, t: 1, s: full({ day: 8 }) }, v2c = { v: 2, p: 1003, t: 9, s: f2({ day: 1 }) }, mm = [m.mergeTb(v1c, v2c), m.mergeTb(v2c, v1c), m.mergeTb(m.mergeTb(v1c, v2c), { v: 2, p: 10005, t: 9, s: f2({ day: 10 }) })];
 out.v2merge = mm.map(x => [x.v, x.p, x.o && x.o.p]);
+const gA = { v: 2, p: 3005, t: 1, s: f2({ day: 3, gid: "aaa" }) }, gB = { v: 2, p: 20005, t: 9, s: f2({ day: 20, gid: "bbb" }) }, gA2 = { v: 2, p: 5005, t: 5, s: f2({ day: 5, gid: "aaa" }) };
+out.otherGarden = [m.mergeTb(gA, gB).p, m.mergeTb(gB, gA).p, m.mergeTb(gA, gA2).p, m.mergeTb(gA2, gA).p, m.mergeTb(v1c, gB).v, m.mergeTb(undefined, gB).p];
 const near = {}; for (let i = 0; i < 330; i++) near["d:game" + i + ":skinname" + i] = 1; const pad = o => f2({ ...o, zz: "x".repeat(4000) });
 const nz = m.clean({ coins: 5, own: near, tb: { v: 2, p: 1003, t: 9, s: pad({ day: 1 }), o: { p: 8010, t: 1, s: full({ day: 8, zz: "y".repeat(4000) }) } } });
 out.v2room = !!nz && !!nz.tb && nz.tb.v === 2 && nz.tb.o === undefined;
@@ -129,12 +131,21 @@ console.log(JSON.stringify(out));
 
 @unittest.skipUnless(shutil.which("node"), "node 없음")
 class T(unittest.TestCase):
+    def test_naengi_drawn_where_tapped(self):
+        # 냉이 그림이 누르는 자리(herbSpots)를 따라가야 한다: 셋 중 하나라도 ngp 를 안 넘기면 옛 자리에 그려진다
+        js = ROOT / "playground" / "static" / "js"
+        self.assertIn("ngp:g3.map", (js / "teotbat.js").read_text(encoding="utf-8"))
+        self.assertIn("ngp:o.ngp", (js / "teotbat-skin.js").read_text(encoding="utf-8"))
+        self.assertIn("(st.ngp || L.ng).forEach", (js / "teotbat-fa-field.js").read_text(encoding="utf-8"))
+
     def test_server_keeps_and_never_rewinds(self):
         r = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", SERVER_JS, (PG / "functions/api/profile.js").as_uri()], capture_output=True, text=True, check=True)
         o = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual(o["kept"]["p"], 5012)
         self.assertTrue(o["badStr"] and o["tooLong"] and o["arr"])
         self.assertTrue(o["bigOk"], "사본 때문에 프로필 저장이 거절되면 안 됨")
+        # 이름표(gid)가 다른 텃밭은 더 나아갔어도 서버에 있던 것을 덮지 못한다. 같은 텃밭은 나아간 쪽
+        self.assertEqual(o["otherGarden"], [3005, 20005, 5005, 5005, 2, 20005])
         self.assertEqual(o["merge"], 5012)
         self.assertTrue(o["mergeTie"])
         self.assertEqual(o["mergeBroken"], 3005, "깨진 사본이 좋은 사본을 이기면 안 됨")

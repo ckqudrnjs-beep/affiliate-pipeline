@@ -84,6 +84,9 @@ export function cleanTb(x) {
 export function mergeTb(a, b) {
   a = cleanTb(a); b = cleanTb(b);
   if (!a) return b; if (!b) return a;
+  // a = 서버에 있던 것. 24일판끼리 농장 이름표(gid)가 다르면 다른 텃밭이므로 있던 것을 그대로 둔다(다른 기기·다른 사람의 텃밭이 프로필 기록을 덮지 않게, 12/25)
+  const gid = (x) => { try { const g = JSON.parse(x.s).gid; return typeof g === "string" ? g : ""; } catch { return ""; } };
+  if (a.v === 2 && b.v === 2 && gid(a) && gid(b) && gid(a) !== gid(b)) return a;
   const newer = (x, y) => (!x ? y : !y ? x : y.p > x.p || (y.p === x.p && y.t >= x.t) ? y : x);
   if (a.v === 1 && b.v === 1) return newer(a, b);
   const old = (x) => (x.v === 1 ? { p: x.p, t: x.t, s: x.s } : x.o), o = newer(old(a), old(b)), m = a.v !== b.v ? (a.v === 2 ? a : b) : newer(a, b);

@@ -1,6 +1,6 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 /* 할머니 텃밭 1장(3월 1~24일) 이야기 자료 + 작은 해석기. 화면·소리·그림은 모른다: 상태 S 를 넣으면 다음 할 장면이 나오고, 바뀐 S 를 새로 돌려준다(넣은 S 는 안 고침).
-   붙이는 법·칸 설명: /mnt/project-files/5raksil-farm/이야기-자료-설명.md · 검사와 읽기: node tools/teotbat_story_check.js [--read]
+   검사와 읽기: node tools/teotbat_story_check.js [--read]
    대본 적는 법
      「순: 말」 이름 뒤에 붙이는 표: + 웃음 · - 속상함 · ~ 멀리서 · & 전화 · _ 천천히 · ! 빨리        「*지문」 「>할 종이 글」 「#신호」 「!cook id」 「!play id」
      「..」 점 수만큼 말 없이 멈춤(1~3) · 「<5=1>」 줄머리 조건 · 「^」 누르지 않아도 넘어가는 줄

@@ -35,7 +35,7 @@ ART.farm={lit:1,ready:()=>true,work(){const j=todo.shift();if(j)scene(j[0]).prep
   const key=M.kind+day+mood+(time==='night'?'n':'');if(key!==lk){if(lk.startsWith(M.kind+day)){og.globalCompositeOperation='copy';og.drawImage(wc,0,0);mixT=o.t}else mixT=-9;lk=key;scene(M.kind).keep([day,day+1]);if(b){b.keep(M.kind,[day,day+1]);const r=new RegExp('^(pc|phone)('+day+'|'+(day+1)+')[a-z]');b.forget(k=>!r.test(k))}}
   sun=F.SUN[mood]||F.SUN.day;sa=mood==='day'||mood==='morning'?.34:.22;const sw=o.swap,ents=o.ents.map(e=>({y:e.y,draw:q=>{const a=sw(q);try{e.draw()}finally{sw(a)}}}));
   const L0=bud?scene(M.kind).lights[lkOf(day,time,w,pl.length)]:null;if(L0){L0.due=performance.now()+9;L0.miss=0}
-  scene(M.kind).draw(wg,o.t,W,H,{day,time,weather:w,plots:o.plots,ng:o.ng,ngm:o.ngm,ents,noUI:1,cam:[0,0],view:[-m.e,-m.f,o.w,o.h],lamp:time==='night'&&o.lamp||null,glow:o.glow});
+  scene(M.kind).draw(wg,o.t,W,H,{day,time,weather:w,plots:o.plots,ng:o.ng,ngp:o.ngp,ngm:o.ngm,ents,noUI:1,cam:[0,0],view:[-m.e,-m.f,o.w,o.h],lamp:time==='night'&&o.lamp||null,glow:o.glow});
   if(L0){L0.due=0;if(L0.miss&&(L0.tries=(L0.tries||0)+1)<60){cur=was;if(was)scene(M.kind).warmed='';return was&&was[0]===M.kind&&was[1]===day?!!(g.drawImage(old,0,0),1):false}scene(M.kind).warmed=lkOf(day,time,w,pl.length)}
   const X=Math.max(0,-m.e),Y=Math.max(0,-m.f),w2=Math.min(W-X,o.w+4),h2=Math.min(H-Y,o.h+4);g.drawImage(wc,X,Y,w2,h2,X,Y,w2,h2);const q=(o.t-mixT)/1.6;if(q>=0&&q<1){g.globalAlpha=1-q;g.drawImage(old,X,Y,w2,h2,X,Y,w2,h2);g.globalAlpha=1}return true}};
 // ───────── 첫 화면 그림(초당 12장이면 넉넉하다)
