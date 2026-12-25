@@ -41,9 +41,9 @@ out.photoOk = !!m.cleanTb({ v: 1, p: 8010, t: 1, s: full({ day: 8, scene: "marke
 // (v2) 24일판
 const f2 = o => full({ v: 2, pick: {}, rel: {}, cook: {}, seat: {}, memo: [], due: [], sign: 0, ...o }), p18 = Array.from({ length: 18 }, () => ({ s: 0, g: 0, c: "" }));
 out.v2 = [f2({ day: 10 }), f2({ day: 24, plots: p18 }), f2({ day: 25 }), full({ day: 10 }), full({ day: 2, plots: p18 }), full({ v: 2, day: 2 }), full({ day: 8, scene: "rest" }), f2({ day: 8, scene: "rest" })].map(s => !!m.cleanTb({ v: 2, p: 1, t: 1, s }));
-const hk = { know: ["elder", "father"], hand: { 5: "naengi" }, hook: { d: 12, n: { junho: 2 }, q: [[13, "junho", 1]], f: 1 } }, hs = f2({ day: 12, ...hk }), hc = { v: 2, p: 12005, t: 5, s: hs };
+const hk = { know: ["elder", "father"], hand: { 5: "naengi" }, hook: { d: 12, n: { junho: 2 }, q: [[13, "junho", 1]], f: 1 }, ex: { tw: 1, sh: "hoe", lo: { tag: [14, "mikyung"] } } }, hs = f2({ day: 12, ...hk }), hc = { v: 2, p: 12005, t: 5, s: hs };
 out.hands = [m.clean({ tb: hc }).tb.s === hs, m.mergeTb(hc, { v: 2, p: 11005, t: 99, s: f2({ day: 11 }) }).s === hs, m.mergeTb({ v: 2, p: 11005, t: 99, s: f2({ day: 11 }) }, hc).s === hs];
-out.handsBad = [{ know: {} }, { hand: [] }, { hook: [1] }, { hook: "x" }, { hand: null }].map(b => m.cleanTb({ v: 2, p: 1, t: 1, s: f2({ day: 12, ...b }) }) === undefined);
+out.handsBad = [{ know: {} }, { hand: [] }, { hook: [1] }, { hook: "x" }, { hand: null }, { ex: [] }, { ex: 3 }].map(b => m.cleanTb({ v: 2, p: 1, t: 1, s: f2({ day: 12, ...b }) }) === undefined);
 const v1c = { v: 1, p: 8010, t: 1, s: full({ day: 8 }) }, v2c = { v: 2, p: 1003, t: 9, s: f2({ day: 1 }) }, mm = [m.mergeTb(v1c, v2c), m.mergeTb(v2c, v1c), m.mergeTb(m.mergeTb(v1c, v2c), { v: 2, p: 10005, t: 9, s: f2({ day: 10 }) })];
 out.v2merge = mm.map(x => [x.v, x.p, x.o && x.o.p]);
 const near = {}; for (let i = 0; i < 330; i++) near["d:game" + i + ":skinname" + i] = 1; const pad = o => f2({ ...o, zz: "x".repeat(4000) });
@@ -112,7 +112,7 @@ for (let k = 0; k < 8; k++) D.due.push([24, 100 + k]);
 D.photo = {}; for (const d of [3, 8, 13, 18, 23]) D.photo[d] = { f: Array(12).fill("grandpa"), w: Array(6).fill("sunja"), c: Array(8).fill("bride"), pk: "story" };
 for (const k of ["cred", "cblue", "cflower", "hknit", "hred", "fpaint", "fflower"]) D.own[k] = 1;
 for (const k of ["spinach", "naengi", "yeolmu", "sangchu", "jjokpa"]) D.inv[k] = [0, 9, 9, 9]; D.today = Array(20).fill("spinach");
-D.know = ['elder','baker','gramps','jeon','kid','father','stand','cough','guest','next']; D.hand = { 5: 'naengi', 20: 'ssuk' }; D.hook = { d: 21, f: 1, n: { jiyoung: 12, mikyung: 12, junho: 12 }, q: Array.from({ length: 12 }, () => [22, 'jiyoung', 3]) };
+D.know = ['elder','baker','gramps','jeon','kid','father','stand','cough','guest','next']; D.hand = { 5: 'naengi', 20: 'ssuk' }; D.ex = { tw: 3, sh: 'button', lo: { rglove: [14, 'junho'], tag: [15, 'junho'], tub: [16, 'mikyung'] } }; D.hook = { d: 21, f: 1, n: { jiyoung: 12, mikyung: 12, junho: 12 }, q: Array.from({ length: 5 }, () => [22, 'jiyoung', 3]) };
 T.set(D); T.tidyEv(); out.size = T.ser(D).length; out.same = JSON.stringify(T.parse(T.ser(D)).plots.map(p => [p.s, p.c, p.q, p.w, p.lc])) === JSON.stringify(D.plots.map(p => [p.s, p.c, p.q, p.w, p.lc]));
 // (v2) 8일판(v1) 기록: 지우지 않고, 동전과 꾸미기만 옮겨 첫째 날부터
 for (const k of Object.keys(store)) delete store[k];
@@ -146,7 +146,7 @@ class T(unittest.TestCase):
         self.assertTrue(o["photoOk"], "(시험관 3-1) 사진 단계 장터 사본도 받아야 함")
         self.assertEqual(o["v2"], [True, True, False, False, False, False, True, False])
         self.assertEqual(o["hands"], [True] * 3, "알아본 손님·창문 손·문고리 칸이 다른 기기로 옮길 때 사라지면 안 됨")
-        self.assertEqual(o["handsBad"], [True] * 5)
+        self.assertEqual(o["handsBad"], [True] * 7)
         self.assertEqual(o["v2merge"], [[2, 1003, 8010], [2, 1003, 8010], [2, 10005, 8010]], "v2 가 늘 이기고 8일판은 o 칸에 남음")
         self.assertTrue(o["v2room"], "자리가 모자라면 8일판 사본부터 빠지고 24일판은 남음")
         self.assertEqual(o["afterStale"], 5012, "옛 기기의 2일째 사본이 5일째 기록을 덮으면 안 됨")

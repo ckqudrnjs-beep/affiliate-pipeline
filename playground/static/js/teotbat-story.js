@@ -254,7 +254,10 @@ sc(503,'egg',{f:.3,due:1,rel:'sunja2'},`
 sc(504,'tteok',{f:.3,at:'gate',due:1},`
  *울타리에 봉지가 걸려 있다. 진짜로 돌떡이 왔다.
  >손 손주가 돌잡이로 실이랑 붓 다 밀어내고 시금치를 잡았어요.
- *떡이 아직 말랑하다. 순자 할머니가 어느새 옆에서 하나 집는다.`);
+ *떡이 아직 말랑하다. 순자 할머니가 어느새 떡살을 들고 옆에 와 있다.
+ 순: 말랑할 때 눌러야 꽃이 앉지.
+ !play tteok
+ *순자 할머니가 제일 큰 걸 집는다.`);
 sc(505,'ball',{f:.5,rel:'doyun1'},`
  *공이 담을 넘어와 열무 옆에 멈춘다. 뒤따라온 아이가 울타리 밖에 서 있다.
  도-: 싹은 제가 안 밟았어요. 공이 밟았어요.
@@ -461,6 +464,7 @@ sc(812,'night',{s:'night',at:'market',nk:'물건'},`
  *들어 보니 묵직하다. 안에서 숟가락이 달그락한다.`);
 // ═════════ 9일
 sc(901,'bojagi',{f:.08,at:'yard'},`
+ #bojagi_turn
  *보자기를 푼다. 도시락이다. 밥이 한 숟갈도 안 줄었다.
  순: 지영이네 거네. 도윤이 엄마. 매듭 봐라, 급하게 묶은 거.
  나: 뚜껑에 이름 붙어 있어요.
@@ -1577,7 +1581,7 @@ const COOK={
  geotjeori:{i:6,n:'열무겉절이',hand:'toss',need:{yeolmu:1},vague:'살살.',word:'자는 애 이불 덮어 주는 만큼.',from:'bonggu',a:'아침에 바로',b:'하룻밤 재워서',tip:'손가락을 천천히 움직여요. 빠르면 풋내가 나요.',lend:'봉: 열무? 트럭에 있다. 뻥튀기랑 같이 실려서 좀 고소해.'}};
 for(const k in COOK){COOK[k].id=k;COOK[k].lend=line(COOK[k].lend)}
 const DISH=['','namul','dallae','soup','pajeon','beomuri','geotjeori'];
-const PLAY={sprout:'씨감자를 볕 쪽으로 뒤집어요',ball:'굴러오는 공을 눌러 차요',popcorn:'터지기 직전에 귀를 막아요',vinyl:'날아가는 비닐 끝을 잡아요',ditch:'낮은 쪽으로 길게 그어요',fog:'소리 나는 쪽을 눌러요',table:'먼지를 문질러 닦아요',eyes:'눈이 하나씩 남게 잘라요',plant:'할머니가 가리키는 데에 심어요'};
+const PLAY={sprout:'씨감자를 볕 쪽으로 뒤집어요',ball:'굴러오는 공을 눌러 차요',popcorn:'빙빙 고르게 돌려요. "뻥이—" 하면 손을 떼요',tteok:'꾹 누르다가, 떡이 볼록해지면 떼요',vinyl:'날아가는 비닐 끝을 잡아요',ditch:'낮은 쪽으로 길게 그어요',fog:'소리 나는 쪽을 눌러요',table:'먼지를 문질러 닦아요',eyes:'눈이 하나씩 남게 잘라요',plant:'할머니가 가리키는 데에 심어요'};
 const ITEM={letter:'할머니 쪽지',hoe:'작은 호미',button:'파란 단추',glove:'왼손 장갑 한 켤레',photo:'젖은 사진',slips:'이름 없는 쪽지',strawberry:'첫 딸기 반쪽',ball:'도윤이 공',dish:'나물 접시',word:'들은 말',paper:'접힌 종이',apron:'앞치마 주머니',bowl:'국 한 그릇',rope:'천막 끈',slip:'쪽지',pencil:'몽당연필',invite:'초대장',bojagi:'반찬통 보자기'};
 
 // ═════════ 공책 24칸: 맛 기억 8 · 요리 6 · 들풀 5 · 장날 사진 5. [갈래, 이름, 글, 귀띔]
@@ -1624,7 +1628,7 @@ const ORDER=[
  {id:'next',w:'jiyoung',good:['spinach','dallae'],note:'>지 인사를 못 드려서요. 옆집 할머니 드릴 걸로 부탁드려요.',ok:'나: 순자 할머니는 시금치랑 달래만 보면 말이 많아지세요.',no:'나: 뭐든 좋아하실 거예요. 투덜거리면서요.'}];
 // ═════════ 새 손놀림 셋(기획-2판-방식.md 「점수 올리기 1」). 셋 다 안 해도 이야기에 구멍이 없다
 // 스위치: false 면 그 손놀림이 통째로 없는 것처럼 돈다
-const OPT={early:true,hand:true,hook:true};
+const OPT={early:true,hand:true,hook:true,swap:true,lost:true,corner:true};
 // ① 말하기 전에 내밀어서 맞았을 때 먼저 나오는 한 줄. 따로 없으면 '*'
 const EARLY={'*':'*벌린 입이 그대로 멈춘다.',elder:'손: …나 아직 말 안 했는데.',baker:'손: 야, 나 아직 지갑도 안 꺼냈다.',gramps:'*할아버지 입보다 코가 먼저 온다.',jeon:'손: 내가 소리 듣는 거, 보고 있었어?',kid:'손: 어, 저 손바닥 아직 안 보여 줬는데요.',
  stand:'미: 내가 뭐랬어? 아무 말도 안 했지?',guest:'*준호가 손을 내밀다 말고 뒤를 돌아본다. 아무도 없다.'};
@@ -1638,6 +1642,14 @@ const HANDL=['*창이 드르륵 열리고 손만 쑥 나온다.','*손이 들어
 const HOOK={from:10,to:21,last:22,homes:{jiyoung:['bag','box','eggroll','knot'],mikyung:['news','anchovy','bristle','fish'],junho:['screw','stones','sheet','petal']},
  wait:['d11_soup','d12_bowl','d14_fish','d14_towel','d16_plate'],l:['순~: 남은 거 있으면 저 집들 문고리에 걸어 놔. 여기선 다 그래.','*울타리에 뭐가 걸려 있다. 밤에 다녀간 모양이다.'].map(line)};
 Object.assign(ITEM,{candy:'사탕 두 알',pop:'뻥튀기 한 줌',marble:'유리구슬',mint:'박하사탕',bag:'곱게 접은 봉지',box:'봉지로 접은 상자',eggroll:'상자에 담은 달걀말이',knot:'공 모양 매듭',news:'비늘 묻은 신문지',anchovy:'멸치 한 줌',bristle:'빗자루 솔 한 가닥',fish:'조기 한 마리',screw:'나사 하나',stones:'크기대로 늘어놓은 돌',sheet:'빳빳하게 갠 비닐',petal:'딸기 꽃잎'});
+// ═════════ 장날 재미 2(기획-2판-방식.md). 저장은 S.ex 한 칸
+// 가) 바꾸러 온 손님: 3일 장 끝. 1 가지를 받음(마루 물컵) 2 그냥 줌(8일에 그 손님이 좌판 귀퉁이에 꽂아 줌)
+const SWAP={look:'마른 가지를 든 아주머니',l:['*바싹 마른 나뭇가지다. 아무리 봐도 땔감이다.','손: 시금치랑 이거랑 바꿀래요? 물에 꽂아 놔 봐요.'].map(line),opts:['가지를 받는다','시금치만 준다'],back:line('*가지 들고 왔던 손님이다. 좌판 귀퉁이에 가지를 꽂고 간다.')};
+// 나) 누구 거지: 14일 물길을 트면 나온다. 14~16일 저녁 문고리에. w 는 임자(화면에 띄우지 말 것)
+const LOST={from:14,to:16,own:{rglove:'mikyung',tag:'junho',tub:'jiyoung'},l:['*물이 빠진 자리에 뭐가 셋 걸려 있다. 비에 떠내려온 거다.','순~: 임자 있는 물건이네. 문고리에 걸어 놓으면 알아서들 해.','*어젯밤에 건 것이 다른 집 문고리에 가 있다.'].map(line)};
+// 다) 안 파는 것 하나: 8일 좌판 귀퉁이
+const CORNER={hoe:line('*할아버지가 호미를 말없이 집어 간다. 한참 뒤에 날을 갈아서 도로 놓는다.'),button:line('*까치가 단추 옆에 앉아서 안 간다. 아이들이 그걸 보러 몰려온다.')};
+Object.assign(ITEM,{twig:'마른 나뭇가지',rglove:'고무장갑 한 짝',tag:'모종 이름표',tub:'젓가락 통'});
 for(const g of RAIN){g.say=[line(g.say)];g.ok=[line(g.ok)];g.no=[line(g.no)]}
 // 쓴 사람은 화면에 띄우지 않는다: 쪽지 step 은 모두 guest + anon. 누군지는 w 에(건넨 뒤 얼굴)
 for(const g of ORDER){g.note=line(g.note);g.note.w='guest';g.note.anon=1;g.ok=[line(g.ok)];g.no=[line(g.no)]}
@@ -1677,7 +1689,7 @@ const DATES=['','초하루','초이틀','초사흘','초나흘','초닷새','초
 const isM=d=>d%5===3,LAST=24;
 const cp=o=>JSON.parse(JSON.stringify(o));
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
-function fresh(){return {ch:1,day:1,pick:{},rel:{},memo:[],cook:{},seat:{},sign:0,due:[],know:[],hand:{},hook:{n:{},q:[]},ev:{sc:[]}}}
+function fresh(){return {ch:1,day:1,pick:{},rel:{},memo:[],cook:{},seat:{},sign:0,due:[],know:[],hand:{},hook:{n:{},q:[]},ex:{},ev:{sc:[]}}}
 function getv(S,k){if(/^\d+$/.test(k))return S.pick[k];const [a,b]=k.split('.');return b?(S[a]||{})[b]:S[a]}
 const slotKey=e=>e.pick.to.replace(/^pick\./,'');
 // 조건: 「5=1」 「cook.namul=2」 · & 그리고 · | 또는 · ! 아님
@@ -1686,7 +1698,7 @@ const seen=(S,n)=>!!S.ev&&Array.isArray(S.ev.sc)&&S.ev.sc.includes(n);
 const dueOf=(S,n)=>S.due.find(x=>x[1]===n);
 const SLOTS=d=>isM(d)?['morning','mk0','mk1','mk2','night']:['morning','day','eve','night'];
 function live(S,e){if(seen(S,e.n))return false;const q=dueOf(S,e.n);if(e.due)return !!q&&q[0]<=S.day;return e.d===S.day||(!!q&&q[0]<=S.day)}
-function vis(ls,S){return ls.filter(s=>ok(s.if,S)).map(s=>{const o=cp(s);delete o.if;if(o.k==='cook'){const c=COOK[o.id];o.hand=c.hand;o.need=cp(c.need);o.lend=cp(c.lend)}if(o.k==='play')o.t=PLAY[o.id];return o})}
+function vis(ls,S){return ls.filter(s=>ok(s.if,S)&&(OPT.lost||s.id!=='bojagi_turn')).map(s=>{const o=cp(s);delete o.if;if(o.k==='cook'){const c=COOK[o.id];o.hand=c.hand;o.need=cp(c.need);o.lend=cp(c.lend)}if(o.k==='play')o.t=PLAY[o.id];return o})}
 const picked=(S,e)=>!e.pick?0:(e.pick.to==='multi'?S.pick[e.d]:getv(S,slotKey(e)))||0;
 function cont(S,e,i){return vis((e.pick.to==='multi'?[]:e.pick.opts[i-1].body).concat(e.post),S)}
 function view(S,e){const p=picked(S,e);let steps;
@@ -1745,6 +1757,8 @@ function market(S){const m=MARKET[S.day];if(!m)return null;const r=Object.assign
  // 새 손놀림이 붙이는 칸(그림만): early 먼저 내밀어도 됨 · hint 처음 한 번 순자가 턱으로 바구니를 · again 지난번에 알아본 손님이 말없이 손만 · holds 창으로 쥐여 준 것 · bring 문고리에 걸어 준 집이 들고 오는 그릇
  if(OPT.early&&(gs.length||r.kind==='order')){r.early=1;if(!(S.know||[]).length)r.hint='chin';r.again=RAIN.filter(g=>g.d<S.day&&(S.know||[]).includes(g.id)).map(g=>g.id)}
  const h=OPT.hand&&(S.hand||{})[S.day===8?5:S.day===23?20:0];if(h)r.holds=h;
+ if(OPT.lost&&OPT.hook&&S.day===18){r.carry={};for(const k in LOST.own)r.carry[LOST.own[k]]=k}
+ if(OPT.corner&&S.day===8&&ex(S).sh)r.corner=ex(S).sh;
  if(OPT.hook&&r.kind==='feast'){r.bring={};const n=(S.hook||{}).n||{};for(const w in n)r.bring[w]=HOOK.homes[w][n[w]>1?1:0]}
  if(r.kind==='feast'){r.guests=Object.keys(TS);r.dishes=dishes(S)}return r}
 function bark(S,name,n){const b=BK[name];return b?Object.assign({},b[(n|0)%b.length]):null}
@@ -1764,9 +1778,30 @@ function give(S,c){const k=knock(S);if(!k||!CROP[c])return {S,steps:[],fx:[]};co
 // ② 문고리. hooks: 오늘 저녁 걸 수 있는 집(없으면 null) · hang: 하나 걸기 · reply: 아침에 울타리에 걸린 것(없으면 null)
 const hk=S=>{const h=S.hook||{};return {n:h.n||{},q:h.q||[],d:h.d||0,f:h.f||0}};
 function hooks(S){if(!OPT.hook||S.day<HOOK.from||S.day>HOOK.to||hk(S).d===S.day)return null;return {homes:Object.keys(HOOK.homes),steps:S.day===HOOK.from?[cp(HOOK.l[0])]:[]}}
-function hang(S,w,c){const o=hooks(S);if(!o||!HOOK.homes[w]||!CROP[c])return {S,fx:[]};const r=cp(S),h=r.hook=cp(hk(S));h.d=S.day;h.n[w]=(h.n[w]||0)+1;h.q.push([S.day+1,w,(h.n[w]-1)%4]);return {S:r,fx:[{k:'take',c,n:1}]}}
+// c 는 채소, 또는 lost(S).left 에 있는 물건. 임자 집이면 채소를 건 것과 똑같이 다음 날 답이 오고, 아니면 답 대신 moved(S)
+function hang(S,w,c){const o=hooks(S),L=o&&lost(S),x=!!L&&L.left.includes(c);if(!o||!HOOK.homes[w]||!(CROP[c]||x))return {S,fx:[]};const r=cp(S),h=r.hook=cp(hk(S));h.d=S.day;
+ if(x){r.ex=cp(ex(S));(r.ex.lo=r.ex.lo||{})[c]=[S.day,w];if(LOST.own[c]!==w)return {S:r,fx:[{k:'gave',id:c}]}}
+h.n[w]=(h.n[w]||0)+1;h.q.push([S.day+1,w,(h.n[w]-1)%4]);return {S:r,fx:[x?{k:'gave',id:c}:{k:'take',c,n:1}]}}
 function reply(S){if(!OPT.hook||S.day>HOOK.last)return null;const h=hk(S),x=h.q[0];if(!x||x[0]>S.day||HOOK.wait.some(id=>{const e=BY[id];return e.d===S.day&&(live(S,e)||seen(S,e.n))}))return null;
  const r=cp(S),q=r.hook=cp(h);q.q.shift();for(const y of q.q)if(y[0]<=S.day)y[0]=S.day+1;const first=!q.f;q.f=1;return {S:r,w:x[1],item:HOOK.homes[x[1]][x[2]],steps:first?[cp(HOOK.l[1])]:[],fx:[{k:'item',id:HOOK.homes[x[1]][x[2]],n:1}]}}
+// ── 장날 재미 2
+const ex=S=>S.ex||{},setx=(S,o)=>{const r=cp(S);r.ex=Object.assign(cp(ex(S)),o);return r};
+// 가) swap: 3일 mk2 에 서 있는 손님(없으면 null) · swapPick: 1 받음 2 그냥 줌 · swapBack: 8일에 가지를 꽂아 주는 손님
+function swap(S){return OPT.swap&&S.day===3&&!ex(S).tw?{look:SWAP.look,steps:cp(SWAP.l).concat({k:'pick',q:'',ui:'hand',opts:SWAP.opts.map((t,i)=>({i:i+1,t,item:i?'spinach':'twig'}))})}:null}
+function swapPick(S,i){return swap(S)?{S:setx(S,{tw:i===2?2:1}),fx:[{k:'take',c:'spinach',n:1}].concat(i===2?[]:{k:'item',id:'twig',n:1})}:{S,fx:[]}}
+function swapBack(S){return OPT.swap&&S.day===8&&ex(S).tw===2?{S:setx(S,{tw:3}),look:SWAP.look,steps:[cp(SWAP.back)]}:null}
+// 나) lost: 주운 것 가운데 아직 안 건 것(없으면 null) · moved: 어젯밤 잘못 건 것이 오늘 아침 가 있는 집
+function lost(S){if(!OPT.lost||!OPT.hook||S.day<LOST.from||S.day>LOST.to||!since(S,'d14_ditch'))return null;const lo=ex(S).lo||{},left=Object.keys(LOST.own).filter(k=>!lo[k]);
+ return left.length?{left,items:left.map(id=>({id,front:id+'_f',back:id+'_b'})),steps:S.day===LOST.from?[cp(LOST.l[0])]:[],eve:S.day===LOST.from?[cp(LOST.l[1])]:[]}:null}
+function moved(S){const lo=ex(S).lo||{},k=OPT.lost&&OPT.hook&&Object.keys(lo).find(k=>lo[k][0]===S.day-1&&lo[k][1]!==LOST.own[k]);return k?{id:k,from:lo[k][1],to:LOST.own[k],steps:[cp(LOST.l[2])]}:null}
+// 다) corner: 8일 좌판 귀퉁이에 올릴 수 있는 것(없으면 null) · cornerPut: 올림 · visit: 그 장 안에 멈춘 사람
+function corner(S){return OPT.corner&&S.day===8&&!ex(S).sh?{items:Object.keys(CORNER)}:null}
+const cornerPut=(S,id)=>corner(S)&&CORNER[id]?setx(S,{sh:id}):S;
+const visit=S=>OPT.corner&&S.day===8&&CORNER[ex(S).sh]?{id:ex(S).sh,steps:[cp(CORNER[ex(S).sh])]}:null;
+// 그림만 바뀌는 것: 가지가 있는 데와 단계(0 마름 1 눈 2 노란 끝 3 활짝), 반짝이는 호미, 까치
+function props(S){const r={},d=S.day,x=ex(S);
+ if(OPT.swap&&((x.tw===1&&d>3)||x.tw===3||(x.tw===2&&d>8)))r.twig={at:x.tw===1?(d>=23?'table':'cup'):'stall',stage:d<8?0:d<18?1:d<23?2:3};
+ if(OPT.corner&&d>8&&x.sh==='hoe')r.hoe='shine';if(OPT.corner&&(d===9||d===23)&&x.sh==='button')r.magpie='fence';return r}
 // 한 사람 한 그릇. dish 를 안 넣으면 그 사람과 얽힌 요리(상에 있을 때)로
 function taste(S,who,dish){const t=TS[who];if(!t)return [];const ds=dishes(S),d=dish||(ds.includes(t.dish)?t.dish:ds[0]);return vis(t.dish==='*'||d===t.dish?t.say:t.act,S)}
 function table(S){return {seat:S.seat.m||0,sign:S.sign,dishes:dishes(S),spoon:S.pick['23']||0,cloth:S.pick['19']===2,cook:cp(S.cook),people:Object.keys(TS),away:['jeongho','halmae'],row:S.pick['12']||0,friends:S.pick['5']===1}}
@@ -1781,9 +1816,10 @@ function valid(S){try{return isO(S)&&int(S.ch,1,9)&&int(S.day,1,LAST)&&isO(S.pic
  &&Array.isArray(S.due)&&S.due.length<40&&S.due.every(x=>Array.isArray(x)&&int(x[0],1,LAST)&&!!NO[x[1]])&&isO(S.ev)&&Array.isArray(S.ev.sc)&&S.ev.sc.every(x=>!!NO[x])
  // 새 손놀림 칸은 없어도 된다(옛 저장)
  &&(S.know===undefined||Array.isArray(S.know)&&S.know.length<=13&&S.know.every(x=>RAIN.some(g=>g.id===x)||ORDER.some(g=>g.id===x)))&&(S.hand===undefined||isO(S.hand)&&Object.entries(S.hand).every(([k,v])=>!!HAND[k]&&!!CROP[v]))
- &&(S.hook===undefined||isO(S.hook)&&isO(hk(S).n)&&Object.entries(hk(S).n).every(([k,v])=>!!HOOK.homes[k]&&int(v,1,12))&&Array.isArray(hk(S).q)&&hk(S).q.length<=12&&hk(S).q.every(x=>Array.isArray(x)&&int(x[0],1,LAST)&&!!HOOK.homes[x[1]]&&int(x[2],0,3))&&int(hk(S).d,0,LAST)&&int(hk(S).f,0,1))}catch(e){return false}}
+ &&(S.hook===undefined||isO(S.hook)&&isO(hk(S).n)&&Object.entries(hk(S).n).every(([k,v])=>!!HOOK.homes[k]&&int(v,1,12))&&Array.isArray(hk(S).q)&&hk(S).q.length<=12&&hk(S).q.every(x=>Array.isArray(x)&&int(x[0],1,LAST)&&!!HOOK.homes[x[1]]&&int(x[2],0,3))&&int(hk(S).d,0,LAST)&&int(hk(S).f,0,1))
+ &&(S.ex===undefined||isO(S.ex)&&(S.ex.tw===undefined||int(S.ex.tw,1,3))&&(S.ex.sh===undefined||!!CORNER[S.ex.sh])&&(S.ex.lo===undefined||isO(S.ex.lo)&&Object.entries(S.ex.lo).every(([k,v])=>!!LOST.own[k]&&Array.isArray(v)&&int(v[0],LOST.from,LOST.to)&&!!HOOK.homes[v[1]])))}catch(e){return false}}
 
-const API={LAST,NAME,RELN,CALL,COOK,DISH,PLAY,ITEM,MEMO,CROP,BARK:BK,fresh,day,todo,next,scene,choose,finish,nextDay,talk,here,market,orders,line:bark,heard,rain,order,offer,knock,give,hooks,hang,reply,OPT,taste,table,notebook,ifs,ask,rest,valid,isMarket:isM,
- _:{SC,BY,NO,TALKS,TS,RAIN,ORDER,NEWS,REST,IFS,OPEN,TITLE,TALK_END,ok,line,SLOTS,WAITT,EARLY,HAND,HANDL,HOOK,ASK}};
+const API={LAST,NAME,RELN,CALL,COOK,DISH,PLAY,ITEM,MEMO,CROP,BARK:BK,fresh,day,todo,next,scene,choose,finish,nextDay,talk,here,market,orders,line:bark,heard,rain,order,offer,knock,give,hooks,hang,reply,swap,swapPick,swapBack,lost,moved,corner,cornerPut,visit,props,OPT,taste,table,notebook,ifs,ask,rest,valid,isMarket:isM,
+ _:{SC,BY,NO,TALKS,TS,RAIN,ORDER,NEWS,REST,IFS,OPEN,TITLE,TALK_END,ok,line,SLOTS,WAITT,EARLY,HAND,HANDL,HOOK,ASK,SWAP,LOST,CORNER}};
 root.TBStory=API;if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);

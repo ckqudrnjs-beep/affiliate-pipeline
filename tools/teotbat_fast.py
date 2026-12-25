@@ -40,8 +40,8 @@ PART=MARK+""" part(f, ramp, o = {}) {
     return this;
   }
 """
-# 붓: 새 빛으로 처음 물들일 때 한 장에 쓸 시간(M.bud)을 넘기면 나머지는 다음 장으로 미룬다(M.miss)
-BRUSH=("if (!e) { if (!c._px) c._px","if (!e) { if (M.bud) { if (performance.now() > M.bud) { M.miss = 1; return; } } if (!c._px) c._px")
+# 붓: 새 빛으로 처음 물들일 때 한 장에 쓸 시간(M.due)을 넘기면 나머지는 다음 장으로 미룬다(M.miss)
+BRUSH=("if (!e) { if (!c._px) c._px","if (!e) { if (M.due) { if (performance.now() > M.due) { M.miss = 1; return; } } if (!c._px) c._px")
 CV=("new Uint32Array(d.data.buffer).set(this.p.map(snap));",
     "{ const q = new Uint32Array(d.data.buffer), s = this.p; let a = 0, b = 0; for (let i = 0; i < s.length; i++) { const v = s[i]; if (v !== a) { a = v; b = snap(v); } q[i] = b; } if (s.length <= 12000) c._px = q; }")
 # 눕힌 그림자: 점마다 fillRect 를 부르지 않고 한 장에 모아 한 번에 찍는다
@@ -103,7 +103,8 @@ def part(s):
     i=s.index('  part(f, ramp, o = {}) {'); j=s.index('  outline(over)',i); return s[:i]+'  '+PART+s[j:]
 def fast(n,s):
     if n=='art':
-        for a,b in SHAPE: s=one(s,a,b)
+        if 'const ell0 = ' not in s:               # art_sync 의 quick() 이 모양 네모를 이미 달았으면 건너뛴다
+            for a,b in SHAPE: s=one(s,a,b)
         s=one(part(s),*CV); s=one(s,*CAST1)
         assert "const SH = '#2f2c66'" in s
     if n=='light':
