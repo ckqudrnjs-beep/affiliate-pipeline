@@ -254,7 +254,10 @@ sc(503,'egg',{f:.3,due:1,rel:'sunja2'},`
 sc(504,'tteok',{f:.3,at:'gate',due:1},`
  *울타리에 봉지가 걸려 있다. 진짜로 돌떡이 왔다.
  >손 손주가 돌잡이로 실이랑 붓 다 밀어내고 시금치를 잡았어요.
- *떡이 아직 말랑하다. 순자 할머니가 어느새 옆에서 하나 집는다.`);
+ *떡이 아직 말랑하다. 순자 할머니가 어느새 떡살을 들고 옆에 와 있다.
+ 순: 말랑할 때 눌러야 꽃이 앉지.
+ !play tteok
+ *순자 할머니가 제일 큰 걸 집는다.`);
 sc(505,'ball',{f:.5,rel:'doyun1'},`
  *공이 담을 넘어와 열무 옆에 멈춘다. 뒤따라온 아이가 울타리 밖에 서 있다.
  도-: 싹은 제가 안 밟았어요. 공이 밟았어요.
@@ -1578,7 +1581,7 @@ const COOK={
  geotjeori:{i:6,n:'열무겉절이',hand:'toss',need:{yeolmu:1},vague:'살살.',word:'자는 애 이불 덮어 주는 만큼.',from:'bonggu',a:'아침에 바로',b:'하룻밤 재워서',tip:'손가락을 천천히 움직여요. 빠르면 풋내가 나요.',lend:'봉: 열무? 트럭에 있다. 뻥튀기랑 같이 실려서 좀 고소해.'}};
 for(const k in COOK){COOK[k].id=k;COOK[k].lend=line(COOK[k].lend)}
 const DISH=['','namul','dallae','soup','pajeon','beomuri','geotjeori'];
-const PLAY={sprout:'씨감자를 볕 쪽으로 뒤집어요',ball:'굴러오는 공을 눌러 차요',popcorn:'터지기 직전에 귀를 막아요',vinyl:'날아가는 비닐 끝을 잡아요',ditch:'낮은 쪽으로 길게 그어요',fog:'소리 나는 쪽을 눌러요',table:'먼지를 문질러 닦아요',eyes:'눈이 하나씩 남게 잘라요',plant:'할머니가 가리키는 데에 심어요'};
+const PLAY={sprout:'씨감자를 볕 쪽으로 뒤집어요',ball:'굴러오는 공을 눌러 차요',popcorn:'빙빙 고르게 돌려요. "뻥이—" 하면 손을 떼요',tteok:'꾹 누르다가, 떡이 볼록해지면 떼요',vinyl:'날아가는 비닐 끝을 잡아요',ditch:'낮은 쪽으로 길게 그어요',fog:'소리 나는 쪽을 눌러요',table:'먼지를 문질러 닦아요',eyes:'눈이 하나씩 남게 잘라요',plant:'할머니가 가리키는 데에 심어요'};
 const ITEM={letter:'할머니 쪽지',hoe:'작은 호미',button:'파란 단추',glove:'왼손 장갑 한 켤레',photo:'젖은 사진',slips:'이름 없는 쪽지',strawberry:'첫 딸기 반쪽',ball:'도윤이 공',dish:'나물 접시',word:'들은 말',paper:'접힌 종이',apron:'앞치마 주머니',bowl:'국 한 그릇',rope:'천막 끈',slip:'쪽지',pencil:'몽당연필',invite:'초대장',bojagi:'반찬통 보자기'};
 
 // ═════════ 공책 24칸: 맛 기억 8 · 요리 6 · 들풀 5 · 장날 사진 5. [갈래, 이름, 글, 귀띔]
