@@ -2,7 +2,7 @@
 /* 할머니 텃밭 — 손놀이 둘째 묶음(teotbat-feel.js 다음에 읽는다. 단계 모양·연장 K 는 그 파일과 같다)
    bury 7일 준호와 비닐 끝 묻기: 풀이 누우면 꾹, 바람이 자면 떼고 한 걸음 옆으로. 못 밟으면 준호가 엎드려 막는다
    root 12일 마른 뿌리 번갈아 뽑기: 준호가 당기면 쉬고, 준호가 숨 쉬면 꾹. 어긋나면 둘 다 엉덩방아. 뿌리는 어차피 뽑힌다
-   dry  14일 젖은 사진 눌러 말리기 · pack 6일 버스 창에서 짐 받기
+   dry  14일 젖은 사진 눌러 말리기 · pack 6일 버스 창에서 짐 받기 · plant 24일 할머니와 감자 심기
    지는 일이 없다. 때는 눈금이 아니라 풀·바람 소리·사람 몸짓이 알려 준다 */
 (function(){'use strict';
 const FE=window.TBFeel;if(!FE||!FE.kit)return;
@@ -185,4 +185,59 @@ FE.pack=K=>{const {cx,cy,P2,W}=K,gy=cy+(P2?92:86),kv=kp(P2),mx=P2?W*.3:W*.29,bx=
 }}}
    if(fall&&Math.abs(S.t-T[i])<=win()&&ART().ring)ART().ring(g,mx+4,ty,34,1,true);if(fall&&S.t>T[i]-.5&&ART().icon)ART().icon(g,'hand',mx-52*kv,ty-20+Math.sin(t*12)*4,2);
    if(!calm)for(let j=0;j<26;j++){const v=26+rn(j,3)*30,y=(rn(j,4)*K.H+t*v)%K.H,x=(rn(j,5)*W+Math.sin(t+j)*14+W)%W;g.fillStyle='#ffffff';g.globalAlpha=.85;g.fillRect(Math.round(x),Math.round(y),2+j%2,2+j%2)}g.globalAlpha=1}}};
+
+// ───────── 24일. 할머니와 감자 심기: 가리키는 손 → 씨감자 받기 → 눈을 위로 → 흙 덮기. 다섯 번이 저마다 다르다
+//   0 "거기 말고 옆에" 손이 옮겨 간다 · 1 할머니가 톡톡 다독인다 · 2 두 손을 포개 같이 누른다 · 3 할머니가 먼저 흙을 모아 준다 · 4 할머니는 손을 거두고 내가 자리를 고른다
+const kl=P2=>P2?1.35:1.4,LB=P=>[[-17,8,-6,16],[9,6,5,10]],LM=P=>[[-9,6,-5,10],[17,8,6,16]],PH={look:P=>({k:kl(P),turn:1,legs:'squat',mood:'smile',arms:LB(P)}),laugh:P=>({k:kl(P),turn:1,legs:'squat',mood:'laugh',arms:LB(P)}),rest:P=>({k:kl(P),turn:1,legs:'squat',mood:'smile',arms:'lap'}),glad:P=>({k:kl(P),turn:1,legs:'squat',mood:'laugh',arms:'lap'})},
+ PN={look:P=>({k:kl(P),turn:-1,legs:'squat',mood:'smile',arms:LM(P)}),firm:P=>({k:kl(P),turn:-1,legs:'squat',mood:'firm',arms:LM(P)}),laugh:P=>({k:kl(P),turn:-1,legs:'squat',mood:'laugh',arms:LM(P)})};
+// 큰 손: 손목이 위, 손끝이 아래. old 는 마디가 굵고 주름진 할머니 손
+const hand=(old,k)=>px('plhand'+old+k,64,70,(s,P,{ell,cap,or})=>{const S0=P.skin,f=(a,b,c,d,r)=>s.part(cap(a,b,c,d,r,r*.86),S0,{r:3,k:1.6,base:old?.5:.64}),n=old?5.2:4.6,ln=(a,b,c,d)=>s.part(cap(a,b,c,d,.8,.8),S0,{r:1,base:.18,line:false}),nail=(x,y)=>s.part(ell(x,y,2,2.3),S0,{r:1,base:.95,line:false});
+ if(k==='point'){f(20,24,12,34,n);f(41,28,41,37,n);f(35,30,35,41,n);s.part(ell(31,20,14,13),S0,{r:5,k:1.6,base:old?.52:.64});f(26,27,24,56,n);nail(24,56)}
+ else if(k==='open'){f(16,20,6,30,n);for(const [x,X,y] of [[20,17,46],[28,27,50],[36,37,49],[43,46,43]])f(x,26,X,y,n);s.part(ell(31,20,17,13),S0,{r:6,k:1.5,base:old?.56:.7});s.part(ell(31,21,9,6),S0,{r:3,k:-1,base:.42,line:false})}
+ else{f(15,18,7,32,n);for(const [x,X,y] of [[21,19,50],[29,28,54],[37,37,53],[44,46,47]]){f(x,24,X,y,n);nail(X,y+1)}s.part(ell(32,18,17,13),S0,{r:5,k:1.6,base:old?.52:.64})}
+ if(old){for(const [a,b] of k==='point'?[[27,18],[34,17],[24,42]]:k==='open'?[[24,14],[36,15]]:[[21,28],[29,29],[37,28],[44,27],[27,14],[36,15]])ln(a-3,b,a+3,b+1);if(k!=='open')for(const x of [26,34])ln(x,8,x+1,17)}});
+const spud=()=>px('plspud',52,46,(s,P,{ell,cap,or})=>{for(const [x,y,X,Y] of [[19,14,16,6],[27,12,28,3],[35,15,38,8]]){s.part(cap(x,y,X,Y,2.6,2),P.white,{r:2,k:1.4,base:.6});s.part(ell(X,Y,2.3,2.3),P.lime,{r:1,base:.7,line:false})}s.part(or(ell(24,27,18,14),ell(33,28,14,12)),P.wood,{r:7,k:1.7,base:.74});for(const [x,y] of [[14,28],[24,34],[36,33],[40,25]])s.part(ell(x,y,1.8,1.2),P.wood,{r:1,base:.3,line:false});for(const x of [19,27,35])s.part(ell(x,17,3,1.6),P.wood,{r:1,base:.35,line:false})});
+const pit=()=>px('plpit',78,34,(s,P,{ell})=>{s.part(ell(39,17,34,13),P.soil,{r:3,k:1.6,base:.85});s.part(ell(39,17,28,9),P.soil,{r:5,k:-1.6,base:.12,line:false})});
+const heapS=i=>px('plheap'+i,60,34,(s,P,{ell,or})=>{s.part(or(ell(30,21,24,10),ell(i?37:23,14,14,9)),P.soil,{r:5,k:1.7,base:.68});for(const [x,y] of [[16,20],[30,11],[43,20]])s.part(ell(x,y,3.6,2.4),P.soil,{r:1,base:.92})});
+// 덮은 자리: 손자국 하나(k 1 이면 큰 손자국이 포개져 있다)
+const done1=k=>px('pldone'+k,88,40,(s,P,{ell,cap,or})=>{s.part(or(ell(44,24,38,12),ell(44,18,28,11)),P.soil,{r:6,k:1.7,base:.72});const pr=(x,y,q)=>{for(const [a,b] of [[-7,6],[-2.4,8],[2.4,8],[7,6]])s.part(cap(x+a*q,y,x+a*1.15*q,y+b*q,1.7*q,1.4*q),P.soil,{r:1,k:-1,base:.3,line:false});s.part(ell(x,y-2*q,8*q,4.4*q),P.soil,{r:2,k:-1,base:.3,line:false})};if(k){pr(36,17,1.05);pr(52,17,.9)}else pr(44,17,1)});
+WARM.plant=P2=>{const J=figJobs([...['look','laugh','rest','glad'].map(m=>['halmoni',PH[m](P2)]),...['look','firm','laugh'].map(m=>['me',PN[m](P2)])]);for(const o of [1,0])for(const k of o?['point','open','press']:['open','press'])J.push(()=>{if(!hand(o,k))return 1});J.push(()=>{spud()},()=>{pit()},()=>{heapS(0)},()=>{heapS(1)},()=>{done1(0)},()=>{done1(1)});return J};
+const sleeve=(g,x0,y0,x1,y1,b,w,c)=>{const n=26,at=u=>{const v=1-u;return [v*v*x0+2*v*u*((x0+x1)/2+b)+u*u*x1,v*v*y0+2*v*u*((y0+y1)/2-4)+u*u*y1]};for(const [d,col] of [[2,INK],[0,c[0]],[-w*.34,c[1]]])for(let i=0;i<=n;i++){const [x,y]=at(i/n),r=w+d;blob(g,x-(d<0?w*.28:0),y-(d<0?1:0),r,r,i>n-3&&d>=0&&d<2?c[2]:col)}};
+FE.plant=K=>{const {cx,cy,P2,W}=K,hs=P2?1:1.1,gap=P2?W*.148:62,gy=cy+(P2?116:82),py=cy+(P2?30:14),X=i=>cx+(i-2.5)*gap,fy=gy-26,dg=P2?84:104,G0=x=>clamp(x-dg,P2?44:60,W-(P2?44:60)-dg*2+(P2?20:0)),SEQ=[2,3,4,0,-1],S={st:'point',i:0,t:0,age:0,on:0,at:X(1),a:0,p:0,id:0,ng:0,tp:0,gx:G0(X(1)),hx:X(1)-40,hy:gy-70,qx:X(1)+60,qy:gy-60,d:[],line:'',lt:0,pick:-1,sx:0,sy:0,fin:0},
+  go=st=>{S.st=st;S.t=0;S.id=0},say=(s,t)=>{S.line=s;S.lt=t||1.6},tgt=()=>S.at,rot0=[2.3,-1.9,1.6,3.1,-2.6],idle=()=>S.tp?2.6:S.i?1.15:1.7;
+ const choose=x=>{const F=[1,5];let b=1,bd=1e9;for(const k of F){const d=Math.abs(x-X(k));if(d<bd){bd=d;b=k}}S.pick=b;S.at=X(b);K.snd('plant');K.snd('note',4);K.burst(S.at,gy,8,['#e8b878','#a9643f'],60);K.bump(.4);say(b===1?'거기? …그래, 거기도 되겠다.':'그래, 거기.',1.9);go('give')},
+  take=()=>{K.snd('give');K.bump(.3);S.a=rot0[S.i];go('turn')},press=()=>{if(S.st==='cover'){K.snd('root',.4+S.p*.5);K.burst(tgt()+rnd(-24,24),gy-4,5,['#a9643f','#e8b878','#8a5340'],50);K.bump(.35)}};
+ return {S,tip:null,down(x,y){if(x!=null)S.tp=1;S.id=0;S.on=1;if(S.st==='pick'){choose(x==null?X(1):x);S.on=0}else if(S.st==='give'&&S.t>.35)take();else if(S.st==='turn'){S.sp=.3;K.snd('rub',.4)}else if(S.st==='cover'){S.p=Math.min(1,S.p+.16);press()}else K.snd('press')},move(){},up(){S.on=0;S.id=0},
+  bot(){S.on=1;S.b=1;if(S.st==='give'&&S.t>.4)take();else if(S.st==='pick'&&S.t>.8)choose(X(1))},
+  upd(dt){S.t+=dt;S.age+=dt;S.lt-=dt;S.sp=Math.max(0,(S.sp||0)-dt);if(!S.on)S.id+=dt;const i=S.i,au=S.id>idle(),st=S.st;
+   if(st==='point'){if(i===0&&S.t>1.35&&!S.mv){S.mv=1;say('거기 말고, 옆에.',1.9);K.snd('near')}if(i===0&&S.mv)S.at=lerp(S.at,X(2),Math.min(1,dt*3.4));else if(i)S.at=X(SEQ[i]);if(S.t>(i?.85:2.7)){S.at=X(SEQ[i]);K.snd('plant');K.burst(S.at,gy,7,['#e8b878','#a9643f'],50);if(i===3)say('눈이 두 개다. 잘 놔.',1.6);go('give')}}
+   else if(st==='away'){if(S.t>.8)go('pick')}
+   else if(st==='pick'){if(au)choose(X(1))}
+   else if(st==='give'){if(au&&S.t>.6)take()}
+   else if(st==='turn'){if(S.on||S.sp>0||au){const v=Math.min(Math.abs(S.a),dt*3.6);S.a-=Math.sign(S.a)*v;S.tk=(S.tk||0)-dt;if(S.tk<=0){S.tk=.16;K.snd('rub',.35)}}if(Math.abs(S.a)<.02){S.a=0;K.snd('ready');K.snd('note',i+2);K.stars(tgt(),gy-54,5);go('set')}}
+   else if(st==='set'){if(S.t>.5){K.snd('thunk');K.bump(.4);S.p=i===3?.35:0;if(i===2)say('같이.',1.4);go('cover')}}
+   else if(st==='cover'){if(S.on||au){S.p=Math.min(1,S.p+dt*(i===2?.95:.78));S.tk=(S.tk||0)-dt;if(S.tk<=0){S.tk=.24;press()}}if(S.p>=1){S.d.push({x:tgt(),k:i===2?1:0});K.snd('plant');K.snd('thunk');K.bump(.7);K.burst(tgt(),gy,14,['#a9643f','#e8b878','#8a5340'],70);if(i===4)say('…잘 심네.',2);go('pat')}}
+   else if(st==='pat'){if((i===1||i===3)&&S.t>.25+.3*(S.pt||0)&&(S.pt||0)<2){S.pt=(S.pt||0)+1;K.snd('plant');K.bump(.2)}if(S.t>(i===4?1.7:i===1||i===3?1.05:.6)&&!S.fin){S.pt=0;if(i===4){S.fin=1;K.done('다섯 알, 다 묻었다',P2?gy+60:gy+44,1)}else{S.i++;S.p=0;if(S.i===4){say('이번엔 네가 골라.',2.4);go('away')}else go('point')}}}
+   // 손이 가는 데
+   const x=tgt(),n=S.i,T=S.st;if(n<4||S.pick>=0){const v=G0(n===0?X(2):x)-S.gx;S.gx+=clamp(v,-dt*150,dt*150);S.mvx=Math.abs(v)>2}const gx=S.gx,mx=gx+dg*2-(P2?20:0);let hx=gx+30,hy=gy-46,mxx=mx-32,myy=gy-46;
+   if(T==='point'){hx=x;hy=gy-62+Math.sin(S.age*6)*3}else if(T==='give'){hx=x-26;hy=gy-74;mxx=x+46;myy=gy-60}else if(T==='turn'||T==='set'){hx=n===4?gx+30:x-62;hy=n===4?gy-46:gy-56;mxx=x+4;myy=gy-84+(T==='set'?Math.min(1,S.t/.4)*26:0)}
+   else if(T==='cover'){const q=Math.sin(S.p*19)*5*(1-S.p);mxx=x+(n===2?10:4);myy=gy-60+S.p*14+(S.on||au?4+q:0);if(n===2){hx=x-6;hy=myy-8}else if(n===3){hx=x-54+S.p*20;hy=gy-52}else{hx=n===4?gx+30:x-62;hy=n===4?gy-46:gy-56}}
+   else if(T==='pat'){mxx=x+52;myy=gy-70;if(n===1||n===3){hx=x;hy=gy-52+Math.abs(Math.sin(S.t*10))*-12}else if(n===2){hx=x-34;hy=gy-70}}
+   const e=Math.min(1,dt*11);S.hx=lerp(S.hx,hx,e);S.hy=lerp(S.hy,hy,e);S.qx=lerp(S.qx,mxx,e);S.qy=lerp(S.qy,myy,e)},
+  draw(U){const {g,clock:t,tx,L}=U,calm=U.calm,i=S.i,gx=S.gx,mx=gx+dg*2-(P2?20:0),jog=S.mvx&&!calm?Math.abs(Math.sin(t*9))*4:0,x=tgt(),T=S.st,pt=pit(),sp=spud(),put=(c,X0,Y0,k,r,al)=>{if(!c)return;k=k||1;g.save();if(al!=null)g.globalAlpha=al;g.translate(Math.round(X0),Math.round(Y0));if(r)g.rotate(r);g.drawImage(c,-Math.round(c.width*k/2),-Math.round(c.height*k/2),Math.round(c.width*k),Math.round(c.height*k));g.restore()};
+   const rest=i===4&&T!=='point'&&T!=='give',gm=S.lt>0||T==='pat'?(rest?PH.glad:PH.laugh):rest?PH.rest:PH.look;man(g,'halmoni',gm(P2),gx,fy,{sw:34,dy:jog});man(g,'me',(T==='cover'&&(S.on||S.id>idle())?PN.firm:T==='pat'?PN.laugh:PN.look)(P2),mx,fy,{sw:34,dy:jog});
+   for(const q of S.d){blob(g,q.x+4,gy+10,40,9,'rgba(43,20,64,.25)');put(done1(q.k),q.x,gy,.74)}
+   // 처음 말한 자리와 고를 수 있는 자리는 흙에 손끝 자국만
+   const dot=(X0,a)=>{blob(g,X0,gy+2,11,5,'rgba(61,32,39,'+a+')');blob(g,X0,gy+1,6,2.4,'rgba(43,20,64,'+a+')')};if(i>0&&S.pick<0||S.mv&&i===0)dot(X(1),.55);if(T==='pick'){dot(X(5),.55);if(ART().mark)for(const k of [1,5])ART().mark(g,Math.round(X(k)-28),gy-20,56,40,.45+.35*Math.sin(t*5))}
+   if(T==='give'||T==='turn'||T==='set'||T==='cover'){put(pt,x,gy,.85);if(T==='cover'){put(sp,x,gy-9,.95,0,1);const q=S.p;put(heapS(0),x-38*(1-q),gy-2+q*2,.8+.15*q);put(heapS(1),x+38*(1-q),gy-2+q*2,.8+.15*q)}else for(const s of [0,1])put(heapS(s),x+(s?38:-38),gy-2,.8)}
+   else if(T==='point')dot(x,.3+.1*Math.sin(t*6));
+   const held=T==='give'&&S.t>.12;
+   const arm=(o,X0,Y0,k)=>{const m=o?-1:1,c=hand(o?1:0,k);if(!c)return;const sx=o?gx+17:mx-17,sy=fy-41,w=8,ro=(k==='point'?.42:.75)*(o?-1:1);sleeve(g,sx,sy,X0+24*hs*Math.sin(ro),Y0-24*hs*Math.cos(ro),0,w,o?['#6fae4e','#a8d47a','#d6ea9c']:['#f3ead6','#ffffff','#e6b23c']);g.save();g.translate(Math.round(X0),Math.round(Y0));g.rotate(ro);g.scale(m*-hs,hs);g.drawImage(c,-31,-26);g.restore()};
+   const me=T!=='point'&&T!=='away'&&T!=='pick',gr=!rest||T==='give';
+   if(T==='turn'||T==='set'){put(sp,x,T==='set'?lerp(gy-52,gy-9,Math.min(1,S.t/.4)):gy-52+(calm?0:Math.sin(t*4)*1.5),1.15,S.a);if(T==='turn'&&ART().mark&&!S.on)ART().mark(g,Math.round(x-34),gy-84,68,62,.4+.3*Math.sin(t*5))}
+   if(gr&&T==='cover'&&i===2){if(me)arm(0,S.qx,S.qy,'press');arm(1,S.hx,S.hy,'press')}
+   else{if(gr)arm(1,S.hx,S.hy,T==='point'?'point':T==='give'?'open':T==='cover'||T==='pat'?'press':'open');if(held)put(sp,S.hx,S.hy-6,1.05,rot0[i]);if(me)arm(0,S.qx,S.qy,T==='give'?'open':'press')}
+   if(T==='give'&&ART().mark&&S.t>.3)ART().mark(g,Math.round(S.hx-32),Math.round(S.hy-26),64,58,.4+.35*Math.sin(t*5));
+   if(T==='cover'&&!S.on&&ART().mark)ART().mark(g,Math.round(x-52),gy-26,104,52,.4+.3*Math.sin(t*5));
+   if(S.lt>0&&U.panel){const f=L.f.m,w=U.tw(S.line,f)+22,h=Math.round(f*1.5+10),bx=Math.max(8,Math.min(W-w-8,gx-w*.35)),by=Math.round(fy-(P2?118:118)-f);U.panel(Math.round(bx),by,Math.round(w),h,'paper');tx(S.line,bx+w/2,by+6,f,'#3d2027','center')}}}};
 })();
