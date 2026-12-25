@@ -67,6 +67,8 @@ const GAP={ui:.05,step:.09,shake:.07,rub:.075,coin:.06,root:.06,drop:.04,crumble
  nice(){[784,988,1175,1568].forEach((f,i)=>{T(f,.3,'triangle',.1,null,i*.045);T(f*2,.16,'sine',.025,null,i*.045)})},
  near(){T(392,.07,'triangle',.09,440);T(494,.09,'triangle',.07,523,.06)},
  note(i){const f=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568][Math.min(8,i|0)];T(f,.24,'triangle',.13);T(f*2,.12,'sine',.03)},
+ // 밭일 리듬: 이어서 할수록 한 음씩 오른다. 십의 자리 0 심기 1 물 2 뽑기 3 괭이
+ tune(q){const n=q%10,k=q/10|0,f=[392,440,523.3,587.3,659.3,784,880,1046.5,1174.7][Math.min(8,n)],v=.07+n*.006;if(k===1){T(f*1.5,.16,'sine',v*1.3,f*2);T(f*3,.07,'sine',.03,null,.05)}else if(k===2){T(f,.2,'triangle',v*1.3);T(f*1.5,.2,'triangle',v*.8,null,.06)}else if(k===3)T(f*.5,.16,'triangle',v*1.5);else{T(f,.16,'triangle',v);T(f*2,.08,'sine',.03)}},
  flip2(){T(260,.09,'sine',.16,520);N(.07,.14,900,'bandpass',.02,1);T(120,.09,'sine',.26,75,.15)},
  sim(q){N(.42,.045*q+.012,5000,'bandpass',0,.6,null,4200,.06);if(q>.6)N(.012,.06,rnd(3500,6500),'bandpass',rnd(0,.3),2)},
  bubble2(q){for(let i=0;i<1+q*3;i++)T(rnd(220,360),.06,'sine',.035+.03*q,rnd(460,640),i*.09)},
