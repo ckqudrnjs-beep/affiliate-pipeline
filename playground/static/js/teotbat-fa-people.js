@@ -6,7 +6,7 @@ const F = G.FarmArt, { P, C, Px, person, CAST, Goods } = F, { ell, rect, rr, cap
 /* ───────── 1. 인물표 ───────── */
 CAST.me = { ...CAST.clerk, mood: 0, mouth: 'smile', armL: null, armR: null };
 CAST.sunja = { ...CAST.granny, mood: 0, eyes: 'smile', mouth: 'smile', armL: null, armR: null };
-const kid0 = CAST.kid; CAST.doyun = { ...kid0, hat: { k: 'knit', c: 'sky', p: 'white', st: 1 }, pack: 'navy', leg: 7, armL: null, armR: null };
+const kid0 = CAST.kid; CAST.doyun = { ...kid0, hat: { k: 'knit', c: 'sky', p: 'white', st: 1 }, pack: 'navy', leg: 7, armL: null, armR: null }; /* 도윤이는 어느 이름으로 불러도 하늘 줄무늬 모자에 흰 방울 */ CAST.kid = { ...kid0, hat: { ...CAST.doyun.hat } };
 Object.assign(CAST, {
 halmoni: { hair: 'silver', hs: 'bun', pin: 'must', top: 'pink', vest: 'leaf', sleeve: 'leaf', bottom: 'purple', print: 'pink', old: 1, pant: 3.4, cuff: 2.4, shoe: 'white', leg: 7, tor: 13, turn: 1, eyes: 'smile' },
   boss:  { skin: 'tan', hair: 'black', hat: { k: 'towel', c: 'white' }, top: 'navy', apron: 'white', bottom: 'brown', wd: 9, tor: 15, stache: 'black', turn: -1, mouth: 'grin' },

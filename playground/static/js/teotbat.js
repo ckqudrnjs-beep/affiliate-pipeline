@@ -170,9 +170,27 @@ function traces(M){const d=S.day,p=S.pick||{},it=S.it||{},ph=M.name==='farmP',O=
 let trK='',trV=[];const tracesNow=()=>{const k=FM().name+S.day+'|'+Object.keys(S.it||{}).join()+'|'+JSON.stringify(S.pick)+JSON.stringify(S.ex||0)+S.ev.sc.length+ART.ready3();if(k!==trK){trK=k;trV=traces(FM())}return trV};
 function drawTraces(M){for(const o of tracesNow())ent(o.h?M.house.y+3:o.y+2,()=>{if(o.f){lx.fillStyle=P.ink;lx.fillRect(o.x-2,o.y-14,4,18);lx.fillStyle=P.soilL;lx.fillRect(o.x-1,o.y-13,2,16);ART.panel(lx,o.x-13,o.y-36,26,25,'paper');const c=window.Portraits&&window.Portraits.tile(o.f,'smile',0);if(c){lx.save();lx.imageSmoothingEnabled=true;lx.drawImage(c,14,6,76,76,o.x-10,o.y-34,20,20);lx.restore()}return}if(o.pp!==undefined){ART.prop(lx,o.id,o.mg?(Math.floor(clock*1.5)%5===0?1:Math.floor(clock*3)%7===0?2:0):o.pp,o.x,o.y,o.k);return}if(o.id==='hoe'&&PR().hoe){const nl=S.pick[2]===2;ART.prop(lx,'hoe_shine',{p:nl?'nail':'hand',f:[0,1,2,3][Math.floor(clock*7)%28]||0},o.x,o.y+(nl?6:2),nl?.5:.42);return}if(o.lo){ART.fit(lx,o.id+'_f',o.x,o.y-8,24,24);return}ART.item(lx,o.id,o.x,o.y-6,o.k)})}
 function tapTrace(wx,wy){const o=tracesNow().find(o=>!o.f&&o.pp===undefined&&Math.abs(wx-o.x)<13&&Math.abs(wy-o.y+6)<13);if(!o)return false;if(o.lo)return lostOpen(o.id);if(!(ST().ITEM||{})[o.id])return false;const h=ST()._.HOOK.homes,w=Object.keys(h).find(w=>h[w].includes(o.id));giftCard(o.id,w||'',null);return true}
+// ───────── 한산한 날의 작은 답: 고른 것·준 것이 찾아온다. 글도 숫자도 없고, 안 눌러도 그만이다(그날 저녁이면 그냥 간다)
+// 6일 심은 말(4일)을 들은 사람들이 담 너머로 시금치를 들여다본다 · 12일 도윤이한테 준 상추 모종(6일)이 화분째 물 마시러 온다 · 17일 쑥 자리(16일)를 안 아이들이 쑥을 나눠 주러 온다
+let rt={d:0};
+function retNow(){const d=S&&S.day,p=S&&S.pick||{};if(!S||S.scene!=='field'||S.f<.2||S.f>=1||!(d===6&&p[4]||d===12&&p[6]||d===17&&p[16]))return null;if(rt.d!==d)rt={d,n:0,t:clock,hit:-9,done:S.ev.rt===d?clock-99:0,q:[-9,-9,-9]};if((RUN||modal||DLG.length)&&!rt.n&&!rt.done)rt.t=clock;return rt}
+const PEEK={1:['h1','g1','h2'],2:['v3','uncle','v6']};let pkC=null;
+function peekAt(M,i){const f=M.fence[0];return [f[0]+f[2]*(.2+i*.3),f[1]-(M.name==='farmP'?16:18)]}
+const potAt=M=>[M.spot.pump.x+(M.name==='farmP'?46:44),M.spot.pump.y+16];
+function kidsAt(M,q){const all=S.pick[16]===1,n=all?4:1,u=q.done?q.at+(clock-q.done)*.16:Math.min(.5,(clock-q.t)*(all?.09:.05)),ph=M.name==='farmP',x0=ph?60:210,w=ph?300:420,y=M.spot.home.y+(ph?30:26);return [...Array(n)].map((_,i)=>{const g=u-i*.09;return {k:['kid','b1','b2','s2'][i],x:x0+w*(q.done?g:Math.max(-.1,g)),y:y+(i%2)*4,go:q.done||u<.5,on:g>-.05&&g<1.05}})}
+function drawRet(M){const q=retNow();if(!q)return;const T=clock-q.t,gone=q.done?clock-q.done:0;
+ if(q.d===6){if(gone>3)return;(PEEK[S.pick[4]]||PEEK[1]).forEach((w,i)=>{const [x,y]=peekAt(M,i),dk=clock-q.q[i],up=q.done?(gone<2.2?1:Math.max(0,1-(gone-2.2)*2)):dk<1.3?(dk<.1?1-dk*10:0):Math.min(1,(dk-1.3)*5)*Math.min(1,Math.max(0,T-i*.7)*3),bob=q.done&&gone<2.2?Math.abs(Math.sin(gone*8+i))*8:Math.sin(clock*1.6+i*2)>.4?3:0,h=Math.round(30*up+bob);if(h<2)return;ent(M.fence[0][1]-1,()=>{if(!pkC){pkC=document.createElement('canvas');pkC.width=48;pkC.height=64}const g=pkC.getContext('2d');g.clearRect(0,0,48,64);ART.who(g,w,24,58,0,0,null,{noShadow:1});lx.drawImage(pkC,0,4,48,h,Math.round(x-24),Math.round(y-h),48,h)})});return}
+ if(q.d===12){const c=ART.pot&&ART.pot(Math.min(3,q.n)),[x,y]=potAt(M);if(!c)return;ent(y,()=>{const a=clock-q.hit,sq=a<.3?Math.round(Math.sin(a/.3*Math.PI)*4):0;lx.fillStyle=P.ink;lx.fillRect(x+15,y-20,3,20);ART.panel(lx,x+6,y-40,22,22,'paper');const f=window.Portraits&&window.Portraits.tile('doyun',q.n>2?'glad':'normal',0);if(f)lx.drawImage(f,14,6,76,76,x+8,y-38,18,18);lx.drawImage(c,Math.round(x-26),Math.round(y-46+sq),44,46-sq);if(q.n>2){const b=clock*1.3,X=Math.round(x-4+Math.cos(b)*16),Y=Math.round(y-48+Math.sin(b*2)*5),o=Math.floor(clock*8)%2;lx.fillStyle=P.white;lx.fillRect(X-(o?3:2),Y-2,o?3:2,4);lx.fillRect(X+1,Y-2,o?3:2,4);lx.fillStyle=P.ink;lx.fillRect(X,Y-2,1,4)}});return}
+ for(const p of kidsAt(M,q))if(p.on)ent(p.y,()=>{const hop=q.done&&gone<.9?Math.abs(Math.sin(gone*10))*6:0,c=ART.herb('ssuk');ART.who(lx,p.k,p.x,p.y-hop,p.go?2:0,p.go?Math.floor(clock*6)%2:0,null,{});if(c&&(!q.done||S.pick[16]===1&&p.k!=='kid'))lx.drawImage(c,Math.round(p.x-c.width/2),Math.round(p.y-52-c.height/2-hop))})}
+function retHint(M){const q=retNow();if(!q||q.done||RUN||modal||clock-q.t<1.5)return;let a=null;if(q.d===6)a=clock-q.q[1]>2?peekAt(M,1).map((v,i)=>i?v-30:v):null;else if(q.d===12){a=potAt(M);a=[a[0]-4,a[1]-52]}else{const p=kidsAt(M,q)[0];if(!p.go)a=[p.x+16,p.y-58]}if(a)ART.icon(lx,'hand',Math.round(a[0]),Math.round(a[1])-Math.round(Math.abs(Math.sin(clock*3))*4),1)}
+function retEnd(q){q.done=clock;S.ev.rt=S.day;save()}
+function tapRet(wx,wy){const q=retNow(),M=FM(),R=L.phone?26:20;if(!q||q.done)return false;
+ if(q.d===6){const i=[0,1,2].find(i=>{const [x,y]=peekAt(M,i);return clock-q.q[i]>1.3&&Math.abs(wx-x)<R&&Math.abs(wy-y+12)<R});if(i==null)return false;q.q[i]=clock;q.n++;const [x,y]=peekAt(M,i);puff(x,y-6,6,[P.leaf,P.lime],14,10);SND.sfx('plant');if(q.n>2){retEnd(q);SND.sfx('happy')}return true}
+ if(q.d===12){const [x,y]=potAt(M);if(Math.abs(wx-x)>R+4||Math.abs(wy-y+22)>R+8)return false;q.n++;q.hit=clock;puff(x-4,y-30,10,[P.sky||'#8fd0f0',P.white],16,14);SND.sfx('water');if(q.n>2){retEnd(q);SND.sfx('happy')}return true}
+ const k=kidsAt(M,q),p=k.find(p=>Math.abs(wx-p.x)<R&&wy>p.y-70&&wy<p.y+12);if(!p||clock-q.t<1)return false;q.at=Math.min(.5,(clock-q.t)*(S.pick[16]===1?.09:.05));addInv('ssuk',3);puff(p.x,p.y-44,10,[P.leaf,P.lime,P.white],20,16);retEnd(q);SND.sfx('happy');return true}
 // 장날 새벽: 캄캄한 마당에 손전등 빛 동그라미(나, 마중 온 사람). 빛은 바라보는 쪽 발 앞에 떨어진다
 function torches(){const o=[],put=(x,y,d,q)=>{const w=Math.sin(clock*2.3+q)*4,X=x+(d===3?-22:d===2?22:w*2),Y=y+(d===1?-26:d===0?14:2)+w;o.push([x,y-22,40,4],[X,Y,64,6.4])};if(plyr)put(plyr.x,plyr.y,plyr.dir,0);for(const p of NP)put(p.x,p.y,p.dir,p.x);return o}
-function drawFarm(M,v,dusk){const sp2=M.spot;if(S.scene!=='title')drawTraces(M);if(useP&&clock-useP.t<2&&clock>=useP.t)ent(9999,useBubble);
+function drawFarm(M,v,dusk){const sp2=M.spot;if(S.scene!=='title'){drawTraces(M);drawRet(M)}if(useP&&clock-useP.t<2&&clock>=useP.t)ent(9999,useBubble);
  for(const [x,y,n] of M.fence)ent(y,()=>ART.fence(lx,x,y,n,S.eq.fence||''));
  ent(sp2.scare.y,()=>ART.scare(lx,sp2.scare.x,sp2.scare.y,{t:clock,wob:S.ev.scw>0,hat:(mg&&mg.hat)||S.ev.d5hat==='lost'?'none':S.eq.hat||''}));
  if(S.scene!=='title'&&S.scene!=='end')drawNP();
@@ -250,15 +268,16 @@ function loadLog(){LOG.length=0;try{const o=JSON.parse(lsg('tb_log')||'null');if
 let skyD=-1,skyV='';SND.vox=OPT.vox|0;SND.scene=()=>{if(!S)return null;if(skyD!==S.day){skyD=S.day;skyV=ST()?ST().day(S).sky:''}return {mode:S.scene==='night'||S.scene==='market'?S.scene:'field',sky:skyV,f:S.f||0,hush:!!(RUN&&RUN.bgm)}};
 // ── 사람: 이름·얼굴·말소리(낮고 둥글게 ~ 빠르고 높게)
 const OLDN={note:'할머니 공책',boss:'만석 아저씨',kid:'도윤',mom:'지영'},NM=w=>(ST()&&ST().NAME[w])||OLDN[w]||'손님';
-const GF={twig:'party',d3_magpie:'hatgp',d3_who:'party',d8_elder:'hatgp',d8_baker:'uncle',d8_who:'bride',d8_late:'hatgp',d8_hen:'uncle',elder:'hatgp',baker:'uncle',mom:'bride',gramps:'hatgp',jeon:'party',spring:'yawn',kid:'doyun',daughter:'party',father:'uncle',cough:'doyun',guest:'junho',next:'jiyoung',stand:'mikyung'};   // '손님'의 얼굴: 장면·손님 이름 → 얼굴
+const GF={twig:'party',d3_magpie:'hatgp',d3_who:'party',d8_elder:'hatgp',d8_baker:'uncle',d8_who:'bride',d8_late:'hatgp',d8_hen:'uncle',elder:'hatgp',baker:'uncle',mom:'bride',gramps:'hatgp',jeon:'party',d23_elders:'hatgp',d23_town:'party',spring:'yawn',kid:'doyun',daughter:'party',father:'uncle',cough:'doyun',guest:'junho',next:'jiyoung',stand:'mikyung'};   // '손님'의 얼굴: 장면·손님 이름 → 얼굴
+const hasFace=w=>{const Q=window.Portraits;return !!Q&&!!(Q.WHO[w]||Q.ALIAS[w])},gface=id=>{const f=GF[id];return f==='yawn'&&!hasFace(f)?'sweet':f};   // 하품하는 청년: 새 얼굴(yawn)이 오기 전에는 옛 얼굴
 // 표정 번호: 이야기 글은 0~2, 나머지는 화면이 고른다(24일 할머니, 내밀 때)
-const MOOD=['normal','smile','sad','laugh','wow','teary','hold','gruff','wait','near','glad','shy'],MN=Object.fromEntries(MOOD.map((m,i)=>[m,i])),mdOf=f=>MOOD[f]||'normal';
+const MOOD=['normal','smile','sad','laugh','wow','teary','hold','gruff','wait','near','glad','shy'],MN=Object.fromEntries(MOOD.map((m,i)=>[m,i])),mdOf=f=>typeof f==='string'?f:MOOD[f]||'normal';
 // 전화기 든 얼굴은 전화로 하는 말에서만
 const onTel=()=>{const d=DLG[0];return d&&d.k==='say'?!!d.tel:!!(RUN&&RUN.tl)};
 // 24일: 할머니 표정(대사 앞머리로 찾고, 글이 바뀌어 못 찾으면 이야기 글의 표정 그대로)
 const HM24=[['아이고, 내 시금치','wow'],['잘했다','laugh'],['그날은 못','gruff'],['그걸 여태','wow'],['어제?','wow'],['아이고. 안 보고도','hold'],['그럼 됐다','hold'],['심지도 않고','gruff'],['거기 말고','gruff'],['…감자는 유월','hold'],['이게 왜 여기서','wow'],['삼 년을','laugh'],['싱겁네','gruff']];
 const toneOf=d=>{if(d.who==='halmae'&&S&&S.day>=24&&d.t){const q=HM24.find(q=>d.t.startsWith(q[0]));if(q)return MN[q[1]]}return d.f||0};
-const faceOf=(w,id)=>w==='halmae'&&onTel()&&window.Portraits&&window.Portraits.WHO.halmae_phone?'halmae_phone':w==='guest'||!w?GF[id]||GF[RUN&&(RUN.gid||RUN.sc&&RUN.sc.id)]||'uncle':({boss:'manseok',kid:'doyun',mom:'jiyoung',g3:'hatgp'}[w]||w),hasFace=w=>{const Q=window.Portraits;return !!Q&&!!(Q.WHO[w]||Q.ALIAS[w])};
+const faceOf=(w,id)=>w==='halmae'&&onTel()&&window.Portraits&&window.Portraits.WHO.halmae_phone?'halmae_phone':w==='guest'||!w?gface(id)||gface(RUN&&(RUN.gid||RUN.sc&&RUN.sc.id))||'uncle':({boss:'manseok',kid:'doyun',mom:'jiyoung',g3:'hatgp'}[w]||w);
 const spriteOf=w=>w==='guest'?({hatgp:'g1',party:'party',bride:'bride',sweet:'sweet',yawn:'yawn',uncle:'uncle',jiyoung:'v1',doyun:'b1'}[faceOf('guest')]||'v3'):w;
 const VOICE={sunja:[196,'triangle',.11],halmae:[233,'triangle',.1],manseok:[131,'triangle',.17],mikyung:[330,'triangle',.12],bonggu:[156,'sawtooth',.035],doyun:[587,'triangle',.08],jiyoung:[392,'sine',.09],junho:[277,'triangle',.09],jeongho:[185,'sine',.13],me:[330,'sine',.08],guest:[262,'triangle',.08]};
 const voice=(w,far,ch)=>{if(SND.voice)return SND.voice(w,far,ch);const v=VOICE[w]||VOICE.guest;if(!SND.muted)SND.tone(v[0]*(.93+Math.random()*.15),w==='doyun'?.035:.055,v[1],v[2]*(far?.4:1),v[0]*.9)};
@@ -290,16 +309,16 @@ const tile=(who,f,x,y,o)=>{o=o||{};if(!hasFace(who)){ART.face(lx,who,x,y,104);re
 function drawDlg(dt){const d=DLG[0];L.dlg=null;const T=ART.talk;if(T)T.prep([...DLG.slice(0,4),...(RUN&&RUN.q||[]).slice(0,8)].filter(s=>s.k==='say').map(s=>[(s.who||s.w)==='halmae'?s.tel?'halmae_phone':'halmae':faceOf(s.who||s.w),toneOf({who:s.who||s.w,t:s.t,f:s.f})]));if(!d)return;if(dlgSh>0)dlgSh-=dt;const F=L.f,P2=L.mode==='P',n=shownN(d),sh=dlgSh>0?Math.round(Math.sin(clock*70)*3):0,more=()=>Math.floor(clock*3)%2&&done1(d);
  hits.push({x:0,y:0,w:L.W,h:L.H,fn:advance,id:'dlg',all:1});
  if(d.k==='cue'){if(!ART.cueCard(lx,d.id,L.W/2,L.H*.44,da,{sign:S.sign})&&d.cap)tx(d.cap,L.W/2,L.H*.6,F.l,P.white,'center',{ol:P.ink});return}
- if(d.k==='act'){if(RUN&&RUN.win)drawWin(RUN.win);if(RUN&&RUN.door)drawDoor(RUN.door);if(RUN&&RUN.kn)stunned(RUN.kn);const sz=TF(),w0=Math.min(L.W-24,P2?L.W:430),ls=wrap(d.t,sz,w0-24),w=Math.round(Math.max(...ls.map(s=>tw(s,sz)))+28),h=Math.round(ls.length*LH(sz)+13),x=Math.round((L.W-w)/2)+sh,y=placeNow()?(P2?L.ui.btn.y+L.ui.btn.h+12:12):L.H-h-(P2?70:26);L.dlg={x,y,w,h};panel(x,y,w,h,'dark');let k=n;ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+14,y+7+i*LH(sz),sz,P.wall)});if(more())ART.dot(lx,L.W/2-2,y+h+3,4,P.straw);return}
+ if(d.k==='act'){if(RUN&&RUN.win)drawWin(RUN.win);if(RUN&&RUN.door)drawDoor(RUN.door);if(RUN&&RUN.kn&&hasFace(RUN.kn))stunned(RUN.kn);const sz=TF(),w0=Math.min(L.W-24,P2?L.W:430),ls=wrap(d.t,sz,w0-24),w=Math.round(Math.max(...ls.map(s=>tw(s,sz)))+28),h=Math.round(ls.length*LH(sz)+13),x=Math.round((L.W-w)/2)+sh,pn=placeNow(),y=pn&&!(RUN&&RUN.door)?(P2?L.ui.btn.y+L.ui.btn.h+12:pn.id==='room'?Math.max(12,Math.round(L.H*60/450-h/2)):12):L.H-h-(P2?70:26);L.dlg={x,y,w,h};panel(x,y,w,h,'dark');let k=n;ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+14,y+7+i*LH(sz),sz,P.wall)});if(more())ART.dot(lx,L.W/2-2,y+h+3,4,P.straw);return}
  if(d.k==='note'){const sz=TF(),w=Math.min(L.W-24,P2?L.W:330),ls=wrap(d.t,sz,w-44),h=Math.round(Math.max(P2?96:76,ls.length*LH(sz)+38)),x=Math.round((L.W-w)/2)+sh,y=Math.round(L.H*(P2?.42:.4)-h/2);L.dlg={x,y,w,h};occlude(x,y,w,h);area(w,h);ART.panel(lx,x,y,w,h,'paper');lx.fillStyle='#dcc4a4';for(let i=0;i<Math.floor((h-24)/LH(sz));i++)lx.fillRect(x+16,Math.round(y+15+(i+1)*LH(sz)),w-32,1);
   let k=n;ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+20,y+16+i*LH(sz),sz,P.blueD||'#34467f')});if(more())ART.icon(lx,'arrow',x+w-24,y+h-22,1);return}
  // 말: 얼굴 96×96(틀까지 104). 휴대폰은 창 위 왼쪽, 넓은 화면은 창 안 왼쪽. 얼굴이 글보다 0.2초 먼저 바뀐다
  const beat=d.k==='beat',R=RUN,who=beat?(R&&R.last)||'me':d.who,fw=faceOf(who),nm=beat?NM(who):(R&&R.nm&&who==='guest'?R.nm:NM(who))+(d.tel?' · 전화':''),sz=TF()*(d.far?.9:1),ff=beat?(R&&R.lf)||0:toneOf(d);if(!beat&&R){R.last=who;R.lf=ff;R.tl=d.tel?1:0}
- const solo=T&&R&&R.place&&/^(bus|potato|sibs)$/.test(R.place.id),big=!!T,bs=!solo&&T&&T.has(fw);
- if(big){const w=Math.min(L.W-12,OPT.big?540:480),ls=beat?[]:wrap(d.t,sz,w-40),lh=LH(sz),h=Math.round(Math.max(2,ls.length)*lh+30),x=Math.round((L.W-w)/2)+sh,y=L.H-h-(P2?14:8),rt=who==='me';L.dlg={x,y,w,h};
-  if(!solo&&!bs){const X=rt?x+w-110:x+6;tile(fw,ff,X,y-96,{a:d.far?.6:0});hits.push({x:X,y:y-96,w:104,h:96,fn:()=>openNote('log'),id:'face'})}else if(!solo){const X=T.draw(lx,fw,ff,clock,x,y,w,{right:rt,talking:!beat&&!done1(d)&&n>0,calm:OPT.calm,a:d.far?.6:0});hits.push({x:X+20,y:y-150,w:130,h:150,fn:()=>openNote('log'),id:'face'})}
-  panel(x,y,w,h,'paper');const tg=Math.round(tw(nm,F.s)+14);tag(rt&&!solo?x+w-14-tg:!solo&&!bs?x+116:x+14,y-9,nm,rt?'green':'red');let k=n;const Y=Math.round(y+(h-Math.max(2,ls.length)*lh)/2+3);ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+20,Y+i*lh,sz,d.far?P.soil:P.ink)});
-  if(beat)tx('……'.slice(0,1+Math.floor(da*3)%3),x+20,Y,sz,P.soil);else if(done1(d))T.next(lx,x+w-26,y+h-21+Math.floor(clock*3)%2);return}
+ const solo=T&&R&&R.place&&/^(bus|potato|sibs)$/.test(R.place.id),big=!!T,crowd=!solo&&/^(feast|kitchen)$/.test((placeNow()||{}).id||'')&&hasFace(fw),bs=!solo&&!crowd&&T&&T.has(fw);
+ if(big){const top1=crowd&&(placeNow().id==='feast'||!P2&&L.H<330),cs=P2||L.H>330?70:54,B1=L.ui.btn,w=Math.min(L.W-12-(top1&&!P2?B1.r+2*(B1.w+B1.gap)+B1.w+8:0),OPT.big?540:480),ls=beat?[]:wrap(d.t,sz,w-(crowd?cs+46:40)),lh=LH(sz),h=Math.round(Math.max(crowd?cs+14:0,Math.max(2,ls.length)*lh+30)),x=Math.round(Math.min((L.W-w)/2,top1&&!P2?L.W-w-B1.r-2*(B1.w+B1.gap)-B1.w-8:L.W))+sh,y=top1?(P2?B1.y+B1.h+16:12):L.H-h-(P2?14:8),rt=who==='me';L.dlg={x,y,w,h};
+  if(!solo&&!bs&&!crowd){const X=rt?x+w-110:x+6;tile(fw,ff,X,y-96,{a:d.far?.6:0});hits.push({x:X,y:y-96,w:104,h:96,fn:()=>openNote('log'),id:'face'})}else if(!solo&&!crowd){const X=T.draw(lx,fw,ff,clock,x,y,w,{right:rt,talking:!beat&&!done1(d)&&n>0,calm:OPT.calm,a:d.far?.6:0});hits.push({x:X+20,y:y-150,w:130,h:150,fn:()=>openNote('log'),id:'face'})}
+  panel(x,y,w,h,'paper');const tx1=x+(crowd?cs+22:20);if(crowd){ART.face(lx,fw,x+8,y+Math.round((h-cs)/2),cs,mdOf(ff));hits.push({x:x+6,y,w:76,h,fn:()=>openNote('log'),id:'face'})}const tg=Math.round(tw(nm,F.s)+14);tag(crowd?x+cs+20:rt&&!solo?x+w-14-tg:!solo&&!bs?x+116:x+14,y-9,nm,rt?'green':'red');let k=n;const Y=Math.round(y+(h-Math.max(2,ls.length)*lh)/2+3);ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,tx1,Y+i*lh,sz,d.far?P.soil:P.ink)});
+  if(beat)tx('……'.slice(0,1+Math.floor(da*3)%3),tx1,Y,sz,P.soil);else if(done1(d))T.next(lx,x+w-26,y+h-21+Math.floor(clock*3)%2);return}
  const w=P2?L.W-12:Math.min(L.W-20,OPT.big?540:480),ls=beat?[]:wrap(d.t,sz,P2?w-28:w-138),h=Math.round(P2?Math.max(84,24+Math.max(OPT.big?2:3,ls.length)*LH(sz)):Math.max(112,30+ls.length*LH(sz))),x=Math.round((L.W-w)/2)+sh,y=L.H-h-(P2?10:8);L.dlg={x,y,w,h};
  panel(x,y,w,h,'paper');const fx=P2?x+6:x+4,fy=P2?y-96:y+4,bu=BUST(fw,ff,n<d.t?.length);if(bu){lx.globalAlpha=d.far?.6:1;lx.drawImage(bu,fx,Math.round(P2?y+3-bu.height:y+h-4-bu.height));lx.globalAlpha=1}else tile(fw,ff,fx,fy,{a:d.far?.6:0});if(S.scene==='market'&&who!=='me'&&R&&R.sc&&/^d23_(elders|kids|town)$/.test(R.sc.id)){const hd=(ST().market(S)||{}).holds;if(hd)ART.bundle(lx,hd,fx+74,fy+66,2)}tag(P2?fx+108:x+114,P2?y-10:y-9,nm,who==='me'?'green':'red');
  let k=n;const X=P2?x+14:x+116,Y=y+(P2?18:19);ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,X,Y+i*LH(sz),sz,d.far?P.soil:P.ink)});
@@ -315,19 +334,22 @@ const CAP={slipper:'(찰박, 찰박)',frog:'(개굴, 개굴)',knock:'(똑똑)',s
 const inMk=()=>S.scene==='market',viewMk=()=>!!(RUN&&RUN.mk&&!inMk());
 // 23일 마당: 빈 상(문 앞) → 다 모인 상 → 첫 숟갈 뒤. 앉은 자리는 21일에 정한 대로
 const yardNow=()=>{const m=S.mk||{},sib=S.seat&&S.seat.m===2?'across':'side';return {id:'feast',o:m.fe>=2?{v:'eat',sib}:m.fe===1?{v:'before',sib}:{v:'before',n:-1}}};
+// 밤의 내 방: 밤 이야기가 끝나고 공책을 쓰는 동안(sit), 하루를 접으면 이불 속(bed). 날이 갈수록 물건이 찬다
+let zz=0;const roomAt=v=>({id:'room',o:{day:S.day,v}}),roomOn=()=>S.scene==='night'&&S.ev.ni===S.day&&ART.placeReady();
 const ALO={},ALLEY=()=>!!(ART.hasPlace&&ART.hasPlace('alley'));
-const placeNow=()=>modal&&(modal.k==='hook'||modal.k==='lost'&&modal.go)&&ALLEY()||RUN&&RUN.door&&ALLEY()?{id:'alley',o:ALO,dy:alleyDy()}:RUN&&RUN.place||(S.scene==='market'&&S.mk&&S.mk.fe?yardNow():S.scene==='end'&&!S.ev.endShown?{id:'sunset',o:{}}:null);
+const placeNow=()=>modal&&(modal.k==='hook'||modal.k==='lost'&&modal.go)&&ALLEY()||RUN&&RUN.door&&ALLEY()?{id:'alley',o:ALO,dy:alleyDy()}:RUN&&RUN.place||(roomOn()?roomAt(zz?'bed':'sit'):S.scene==='market'&&S.mk&&S.mk.fe?yardNow():S.scene==='end'&&!S.ev.endShown?{id:'sunset',o:{}}:null);
 // 그 장면에서 말하는 사람 모두(고른 뒤에 말하는 사람도). 배경 그림에 미리 앉혀 둔다
 function whoAll(sc){const Q=ST(),e=Q&&Q._&&Q._.BY[sc.id];if(!e)return sc.who;const a=e.pre.concat(e.post||[],...((e.pick&&e.pick.opts)||[]).map(o=>o.body||[])).filter(s=>s.k==='say'&&s.w!=='me'&&!s.far&&!s.tel&&(!Q._.ok||Q._.ok(s.if,S))).map(s=>s.w);return [...new Set(sc.who.concat(a))]}
 const NEWPL={d1_box:['shed',{v:'stuck'}],d23_side:['sibs',{v:'day'}],d24_button:['deck',{v:'button'}],d24_lunch:['deck',{v:'meal'}]};   // 큰 장면 그림
 // 처음 굽는 데 0.3~3초: 바로 앞 장면이 어둡게 넘어가는 동안 미리
-const AHEAD={d1_bus:['shed',{v:'stuck'}],d23_side:['sibs',{v:'near'}],d24_bus:['deck',{v:'button'}],d24_plant:['deck',{v:'meal'}]};
+const AHEAD={d1_bus:['shed',{v:'stuck'}],d23_side:['sibs',{v:'near'}],d23_elders:['sibs',{v:'day'}],d23_night:['bus',{}],d24_bus:['deck',{v:'button'}],d24_button:['potato',{}],d24_plant:['deck',{v:'meal'}],d24_lunch:['sunset',{}]};
+const bgOf=id=>({window:['mywindow',{},2.6],stare:['stare',{},8.2],photo_old:['oldphoto',{v:S.day===21?'jeogori':'feast'},3.6],two_shadow:['two_shadow',{},3.6]})[id];
 function ahead(a){if(a&&ART.placePrep)setTimeout(()=>{if(S&&ART.hasPlace(a[0]))ART.placePrep(a[0],a[1],L.mode==='P')},40)}
-function placeOf(sc){const np=NEWPL[sc.id];if(np&&ART.hasPlace&&ART.hasPlace(np[0]))return {id:np[0],o:np[1]};const at=sc.at,ph=L.mode==='P',w=whoAll(sc).filter(k=>k!=='guest'&&k!=='halmae');if(at==='bus')return {id:'bus',o:{snow:S.day<9?1:0}};if(at==='kitchen')return {id:'kitchen',o:{who:w.map(k=>({manseok:'boss'}[k]||k))}};if(at==='room'&&S.day<23)return {id:'room',o:{}};
+function placeOf(sc){const np=NEWPL[sc.id];if(np&&ART.hasPlace&&ART.hasPlace(np[0]))return {id:np[0],o:np[1]};const at=sc.at,ph=L.mode==='P',w=whoAll(sc).filter(k=>k!=='guest'&&k!=='halmae');if(at==='bus')return {id:'bus',o:{snow:S.day<9?1:0}};if(at==='kitchen')return {id:'kitchen',o:{who:w.map(k=>({manseok:'boss'}[k]||k))}};if(at==='room'&&S.day<23)return roomAt(S.scene==='night'?'sit':'empty');
  if(at==='window')return {id:'mywindow',o:{cold:1,sn:/_s$|c$/.test(sc.id)?6:2,key:sc.id}};if(at==='jihouse')return {id:'mywindow',o:{cold:1,sn:0,key:'j'}};
  if(at==='room'&&S.day===23)return {id:'feast',o:{v:'evening'}};if(at==='yard'&&S.day===23)return yardNow();if(sc.id==='d24_bus')return {id:'bus',o:{}};if(sc.id==='d24_plant')return {id:'potato',o:{}};
  if(at==='porch'&&S.scene==='night'&&(sc.who.includes('halmae')||/call|fit/.test(sc.id)))return {id:'maru',o:{}};return null}
-function runScene(sc,o){o=o||{};if(window.TBPlay&&TBPlay.prep)for(const q of sc.steps)if(q.k==='cook'||q.k==='play')TBPlay.prep(q.id,q.k==='cook',L,{snow:S.day<9});RUN={sc,q:sc.steps.slice(),then:o.then,onPick:o.onPick,place:placeOf(sc),mk:['market','soupshop','fishshop'].includes(sc.at),t:0,last:null};if(plyr){plyr.tx=null;plyr.path=null;plyr.next=null}ptr.hold=null;ahead(AHEAD[sc.id]);
+function runScene(sc,o){o=o||{};if(window.TBPlay&&TBPlay.prep)for(const q of sc.steps)if(q.k==='cook'||q.k==='play')TBPlay.prep(q.id,q.k==='cook',L,{snow:S.day<9});RUN={sc,q:sc.steps.slice(),then:o.then,onPick:o.onPick,place:placeOf(sc),mk:['market','soupshop','fishshop'].includes(sc.at),t:0,last:null};if(plyr){plyr.tx=null;plyr.path=null;plyr.next=null}ptr.hold=null;{const c=sc.steps.find(q=>q.k==='cue'&&bgOf(q.id));if(c)ahead(bgOf(c.id));ahead(AHEAD[sc.id]);if(/_night$/.test(sc.id)&&ALLEY())ahead(['alley',ALO])};
  if(RUN.place||viewMk()){fade=1;VIEW.k=''}modal={k:'hush'};if(!RUN.place)bringActors(sc);RUN.wait=RUN.place?.35:NP.some(p=>p.call&&p.path)?1.5:.12;if(botOn)RUN.wait=Math.min(RUN.wait,.1)}
 function runSteps(steps,then,nm,gid){RUN={sc:null,gid,q:steps.slice(),then,t:0,last:null,nm};feed()}
 function updRun(dt){const R=RUN;if(modal&&['guest','order','hand','hook','lost'].includes(modal.k)&&(modal.sel||modal.w))modal.ft+=dt;/* 이야기 밖에서 연 손님 창에서도 얼굴이 바뀌게 */if(!R)return;R.t+=dt;if(R.wait>0){R.wait-=dt;if(R.wait<=0||(!R.place&&!NP.some(p=>p.call&&p.path&&p.path.length))){R.wait=0;feed()}}
@@ -337,7 +359,7 @@ function feed(){const R=RUN;if(!R)return;modal=null;if(R.kn&&R.last0)R.kn=0;R.la
  if(s.k==='pick'){keepSeen();if(R.onPick){R.onPick(s);return}modal={k:'choose',s,t0:clock,sel:-1,ft:0,who:R.last&&R.last!=='me'?R.last:(R.sc&&R.sc.who[0])||'me'};if(s.ui==='hand'&&R.sc)handWho(modal,R.sc.id);return}
  if(s.k==='cook'||s.k==='play'){const Q=ST();if(s.k==='cook'&&s.lend&&!s.lent&&Object.keys(s.need||{}).some(c=>inv(c)<=0)){s.lent=1;R.q.unshift(s);push(s.lend,feed);return}
   const G=window.TBPlay&&window.TBPlay.open(s.id,s.k==='cook',s.k==='cook'?Q.COOK[s.id].tip:Q.PLAY[s.id],L,{snow:S.day<9,day:S.day});if(!G){feed();return}modal={k:'play',P:G};return}
- if(s.k==='cue'){if(s.id==='bgm_off'||s.id==='bgm_on'){R.bgm=s.id==='bgm_off'?1:0;if(SND.tick)SND.tick();else SND.bgm(!R.bgm&&!SND.muted,SND.mode);feed();return}const BG={window:['mywindow',{},2.6],stare:['stare',{},8.2],photo_old:['oldphoto',{v:S.day===21?'jeogori':'feast'},3.6],two_shadow:['two_shadow',{},3.6]}[s.id];
+ if(s.k==='cue'){if(s.id==='bgm_off'||s.id==='bgm_on'){R.bgm=s.id==='bgm_off'?1:0;if(SND.tick)SND.tick();else SND.bgm(!R.bgm&&!SND.muted,SND.mode);feed();return}const BG=bgOf(s.id);
   if(s.id==='bojagi_turn'){modal={k:'turn',sd:0,fl:-9,t0:clock,then:feed};return}
   if(s.id==='chapter_end'){S.ev.chEnd=1;feed();return}
   if(BG){R.bg0=R.bg0===undefined&&s.id==='photo_old'?R.place||null:R.bg0;R.place={id:BG[0],o:BG[1],t0:clock};fade=1;tale(s.id);push({k:'cue',id:'bg',dur:BG[2]},()=>{if(R.bg0!==undefined&&s.id==='photo_old'){R.place=R.bg0;delete R.bg0;fade=1;VIEW.k=''}feed()});return}
@@ -355,7 +377,7 @@ function endRun(){const R=RUN;RUN=null;modal=null;keepSeen();if(R.bgm&&!SND.tick
  pumpT=.45;if(R.then)R.then()}
 // 심은 말에 물 주기: 불 켜진 창을 본 밤에만. 두드리면 손이 쑥 나오고, 하나 쥐여 주면 답을 쥐고 나온다. 그냥 가도 된다
 function knockAsk(R){const Q=ST(),k=Q&&Q.knock&&Q.knock(S);if(!k||!SELL.some(t=>inv(t)>0))return false;const back=()=>{RUN=null;modal=null;fade=1;VIEW.k='';syncHere(1);pumpT=.45;if(R.then)R.then()},run=(st,then)=>{RUN={sc:null,gid:'win',q:st.slice(),then,t:0,last:null,place:R.place,win:k};feed()};
- RUN={sc:null,q:[],t:0,last:null,place:R.place};modal={k:'choose',s:{opts:[{i:1,t:'창문을 똑똑 두드린다'},{i:2,t:'그냥 지나간다'}]},t0:clock,sel:-1,ft:0,who:'me',cb:i=>{if(i!==1){back();return}tale('knock');run(k.steps,()=>{RUN={sc:null,q:[],t:0,last:null,place:R.place,win:k};modal={k:'hand',sel:'',ft:0,t0:clock,cb:t=>{if(!t){back();return}const g=Q.give(S,t);adopt(g);applyFx(g.fx);SND.sfx('happy');save();k.hold=k.gift;k.t0=0;run(g.steps,()=>giftCard(k.gift,'',back))}}})}};return true}
+ RUN={sc:null,q:[],t:0,last:null,place:R.place};modal={k:'choose',s:{opts:[{i:1,t:'창문을 똑똑 두드린다'},{i:2,t:'그냥 지나간다'}]},t0:clock,sel:-1,ft:0,who:'me',cb:i=>{if(i!==1){back();return}tale('knock');run(k.steps,()=>{RUN={sc:null,q:[],t:0,last:null,place:R.place,win:k};modal={k:'hand',sel:'',ft:0,t0:clock,cb:t=>{if(!t){back();return}const g=Q.give(S,t);adopt(g);applyFx(g.fx);SND.sfx('happy');save();k.hold=k.gift;k.t0=0;run(g.steps,()=>{RUN={sc:null,q:[],t:0,last:null,place:R.place};fade=0;giftCard(k.gift,'',back)})}}})}};return true}
 function drawWin(k,near){const P2=L.mode==='P',z=P2?1.6:1.15,w=164*z,h=112*z,x=Math.round((L.W-w)/2),y=Math.round(L.H*(P2?.312:.255)),c=ART.itemC('litwin'),a=ART.itemC('arm_'+k.at);if(!c||!a)return;occlude(x,y,w,h);tint(.35,P.ink);lx.drawImage(c,x,y,w,h);const T=near?1:Math.min(1,Math.max(0,(clock-(k.t0||(k.t0=clock))-.5)/.35)),ax=x+w*.42,ay=y+h*.42+Math.round(Math.sin(clock*2.2)*1.5);lx.save();lx.beginPath();lx.rect(ax+12*z,0,L.W,L.H);lx.clip();lx.drawImage(a,Math.round(ax-(1-T)*92*z),ay,92*z,56*z);lx.restore();k.px=ax+66*z;k.py=ay+34*z;if(k.hold&&T>=1)ART.item(lx,k.hold,k.px,k.py-8,1)}
 function handUI2(m){const F=L.f,P2=L.mode==='P',lock=clock-m.t0<.3,k=RUN&&RUN.win;if(k)drawWin(k,1);if(m.sel&&!lock)hits.push({x:0,y:0,w:L.W,h:L.H,fn:()=>{m.sel='';SND.sfx('ui')},id:'out'});if(m.sel&&k&&k.px)ART.bundle(lx,m.sel,k.px-14,k.py-26,2);cropRow(m,lock,t=>m.cb(t));const bw=L.phone?Math.ceil(84*L.c):70;btn(L.W-bw-8,L.H-(P2?250:158),bw,BH(),'그냥 가기',()=>m.cb(''),{st:'cream',col:P.ink,size:F.s,id:'skip'});strip1(m.sel?'한 번 더 누르면 쥐여 줘요':'손에 무엇을 쥐여 줄까',L.W/2,L.H-F.s-(P2?34:10),F.s)}
 // 받은 것 하나: 그림이 크게, 이름 한 줄. 누르면 닫힌다
@@ -445,12 +467,12 @@ function frostTold(){const d=S.day;S.ev[d+'f']=1;if(!S.ev.vin){S.ev.vin=1;S.viny
 const idle=()=>!DLG.length&&!modal&&!RUN;
 // 지금 그 자리에 가면 시작하는 장면(부엌). 없으면 null
 const waitScene=()=>{const Q=ST();if(!Q||S.scene!=='field'||S.ev.eve===S.day)return null;const s=Q.next(S,{slot:'day',f:S.f,at:'kitchen'});return s&&s.wait?s:null};
-function pump(dt){const Q=ST();if(!Q||!idle())return;pumpT-=dt;if(pumpT>0)return;pumpT=.2;const sc=S.scene,d=S.day,ev=S.ev;let s=null;
+function pump(dt){const Q=ST();if(!Q||zz||!idle())return;pumpT-=dt;if(pumpT>0)return;pumpT=.2;const sc=S.scene,d=S.day,ev=S.ev;let s=null;
  if(sc==='field'||sc==='dawn'){if(ev.mo!==d){s=Q.next(S,{slot:'morning'});const nw=ev.nw!==d?Q.day(S).news:null;if(nw)ev.nw=d;if(s){if(nw)s.steps.unshift(nw)}else{ev.mo=d;save();if(nw){runSteps([nw]);return}}}
   else if(fenceReply()||movedNow())return;
   else if(sc==='field'){seedBag();if(!ptr.hold&&!ptr.down&&(!plyr||plyr.tx==null&&!(plyr.act>0))&&lostFind())return;if(callNow()){callNP();return}if(ev.eve===d||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;s=Q.next(S,{slot:'eve'});if(!s&&(ev.eve===d||ev.sd===d)){ev.eve=d;eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;s=Q.next(S,{slot:'day',f:S.f});const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
- else if(sc==='night'){if(ev.ni!==d){s=Q.next(S,{slot:'night'});if(!s)ev.ni=d}else if(lostEve())return;else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
+ else if(sc==='night'){if(ev.ni!==d){s=Q.next(S,{slot:'night'});if(!s){ev.ni=d;fade=1;VIEW.k='';setTimeout(()=>{if(S&&S.scene==='night'&&!zz)ART.placePrep('room',roomAt('bed').o,L.mode==='P')},1500)}}else if(lostEve())return;else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
  else if(sc==='market'&&S.mk){const m=S.mk;if(m.ph==='prep'){if(!m.k0||m.kind==='feast'){s=Q.next(S,{slot:'mk0'});if(!s){if(swapBackNow(m)||carryNow(m))return;m.k0=1;save();if(m.kind==='feast'){feastGo();return}}}}else if(m.ph==='after'&&m.a2){if(swapNow(m))return;s=Q.next(S,{slot:'mk2'});if(!s){if(m.kind==='feast'){endMarket();return}m.ph='shop';modal={k:'shop',t0:clock};save()}}}
  if(s&&sc==='field'&&ev.mo===d&&ev.eve!==d&&callOut(s))return;
  if(s){if(s.id==='d7_button')magpieIn({x:FM().spot.gift.x,y:FM().spot.gift.y,k:'gift'});runScene(s)}}
@@ -532,7 +554,7 @@ function guestUI(m){const W3=window.FarmArt3&&window.FarmArt3.Win,g=m.g,F=L.f,P2
  if(m.md!==mood){m.md=mood;m.mt=clock}if(si<0){if(!m.open)B.push('들어 보기');if(g.heard)B.push('들은 말')}
  const sz=L.phone?Math.max(TF(),16*L.c):Math.max(F.m,TF()),bt=(q,x,y,w,i)=>btn(x,y,w,34,q,q==='들어 보기'?()=>guestTalk(m):()=>{m.hint=m.hint?0:1;SND.sfx('ui')},{st:q==='들은 말'&&!m.hint&&Math.floor(clock*2.5)%2?'green':'cream',col:q==='들은 말'&&!m.hint&&Math.floor(clock*2.5)%2?P.white:P.ink,size:sz,id:q==='들어 보기'?'listen':'heard'});
  occlude(0,56,L.W,L.H);if(si>=0&&!lock)hits.push({x:0,y:0,w:L.W,h:L.H,fn:()=>{m.sel='';m.ft=0;SND.sfx('ui')},id:'out'});
- const H=W3.guest(lx,clock,L.W,L.H,{who:GF[g.id]||'uncle',name:g.look||'손님',mood,moodT:m.mt,text:m.open?g.say[0].t:'……',clue:hq?'“'+hq.t+'”':g.clue,items:have.map(k=>({k:GVEG[k]||k,name:CR[k].n})),sel:si,offer:si,btns:B,t0:m.t0,
+ const H=W3.guest(lx,clock,L.W,L.H,{who:gface(g.id)||'uncle',name:g.look||'손님',mood,moodT:m.mt,text:m.open?g.say[0].t:'……',clue:hq?'“'+hq.t+'”':g.clue,items:have.map(k=>({k:GVEG[k]||k,name:CR[k].n})),sel:si,offer:si,btns:B,t0:m.t0,
   ui:{lh:Math.round(sz*1.36),lc:Math.round(sz*1.3),wrap:(s,w)=>wrap(s,sz,w),say:(g,s,x,y)=>tx(s,x,y+1.5,sz,P.ink),tag:(g,s,x,y)=>{const w=Math.round(tw(s,sz)+16);ART.panel(lx,x,y-3,w,Math.round(sz+8),'red');tx(s,x+w/2,y+.6,sz,P.white,'center')},btn:(g,q,x,y,w,i)=>bt(q,x,y,w,i),
    sign:(g,s,x,y,on,board)=>{if(P2&&si>=0&&Math.abs(x-142)<96)return false;const b=board(on?1:0);g.drawImage(b,x-(b.width>>1),y);tx(s,x,y+14.5-sz/2,sz,on?P.white:P.ink,'center');return true}}});
  const at=id=>H.find(h=>h.id===id),fc=at('face');if((g.id==='elder'||g.id==='baker')&&si<0){const d=ART.emptyDish&&ART.emptyDish();if(d)lx.drawImage(d,fc.x+66,fc.y+116)}
@@ -547,7 +569,7 @@ function cropRow(m,lock,give2){const F=L.f,P2=L.mode==='P',cx2=L.W/2,have=SELL.f
 function offerGuest(m,t){const r=ST().offer(S,m.g.id,t);if(r.ok){adopt(r);known(m.g.id);giveGuest(m,t,r.steps);return}modal={k:'hush'};SND.sfx('plant');runSteps(r.steps,()=>guestCard(m.g,m.then,1),m.g.look,m.g.id)}
 // 알아봤을 때: 온 장이 한 박자 멈추고(노래가 끊기고) 반짝
 function known(id){S.ev.kn=id;SND.sfx('happy');shake=.12;const c=cust.find(c=>c.st==='visit');if(c){c.hop=.6;puff(c.x,c.y-ART.PH-6,14,[P.coin,P.white],20,14)}}
-function giveGuest(m,t,st){const r=st?{steps:st}:ST().rain(S,m.g.id,t);takeInv(t);const mm=S.mk;if(mm){mm.gh=0;mm.st.served++;mm.served++;mm.faces.push(guestSpr(m.g.id))}const v=CR[t].pr;S.coins+=v;if(mm)mm.earned+=v;SND.sfx('happy');coinBump=.3;save();runSteps(r.steps,m.then,m.g.look,m.g.id);if(st&&RUN)RUN.kn=GF[m.g.id]||'uncle'}
+function giveGuest(m,t,st){const r=st?{steps:st}:ST().rain(S,m.g.id,t);takeInv(t);const mm=S.mk;if(mm){mm.gh=0;mm.st.served++;mm.served++;mm.faces.push(guestSpr(m.g.id))}const v=CR[t].pr;S.coins+=v;if(mm)mm.earned+=v;SND.sfx('happy');coinBump=.3;save();runSteps(r.steps,m.then,m.g.look,m.g.id);if(st&&RUN)RUN.kn=gface(m.g.id)||'uncle'}
 
 // ───────── 공책: 24칸 · 동네 · 오늘 말 · 농사 · 설정
 let noteTab='day',noteSel=0,logPg=0;
@@ -581,14 +603,16 @@ function endDay(){modal=null;const d=S.day,fr=FROST(d),mk=MARKET(d);let frosted=
   if(!mk){if(p.w){if(p.g<d2)p.g=Math.min(d2,p.g+.66)}else if(p.g<d2&&p.c!=='gamja'){p.th=1;if(!p.tq){p.tq=1;p.q=Math.max(1,p.q-1)}}}
   if(fr&&p.g<d2&&p.c!=='gamja'){if(p.cv){saved++}else{p.fr=1;p.q=Math.max(1,p.q-1);frosted++}}
   p.w=0;if(p.cv){p.cv=0;S.vinyl++}}
- S.night={fr,frosted,saved,tomorrow:tomorrow()};S.scene='night';if(S.day>=10&&S.day<=21)ahead(['alley',ALO]);RUN=null;pumpT=.9;syncHere();fade=1;setTimeout(()=>{if(S&&S.scene==='night')prepFarm(sp(S.day+1),S.day+1)},900);S.f=1;try{if(window.nrPlay)nrPlay('teotbat',d)}catch(e){}
+ S.night={fr,frosted,saved,tomorrow:tomorrow()};S.scene='night';ahead(['room',roomAt('sit').o]);if(S.day>=10&&S.day<=21)ahead(['alley',ALO]);RUN=null;pumpT=.9;syncHere();fade=1;setTimeout(()=>{if(S&&S.scene==='night')prepFarm(sp(S.day+1),S.day+1)},900);S.f=1;try{if(window.nrPlay)nrPlay('teotbat',d)}catch(e){}
  if(d===1&&window.Bonus){try{Bonus.played('teotbat')}catch(e){}}
  if(d>=LAST()){S.night.end=1;chapterEnd();return}
  save();mirror();SND.bgm(!SND.muted,'night');if(fr)SND.sfx('frost')}
 function tomorrow(){const out=[];for(const p of S.plots)if(p.s===2&&!mature(p)&&p.c!=='gamja'&&p.g+(MARKET(S.day+1)?0:1)>=CR[p.c].d-0.01&&!out.includes(p.c))out.push(p.c);return out}
 // 해는 시계가 아니라 한 일만큼 기운다. 노을에서 멈추고, 마루에 앉아야 하루가 끝난다. 말하기·구경·공책은 해를 움직이지 않는다
 let sunV=0;function spend(n){S.en=Math.max(0,S.en-n);S.f=Math.max(S.f,Math.min(1,1-S.en/ENM()))}
-function nextDay(){if(S.night&&S.night.end){chapterEnd();return}
+// 하루 끝: 이불 속에 눕고 나서 아침. 누르면 바로 넘어간다
+function sleep(){if(zz)return;if(!roomOn()||botOn){nextDay();return}zz=clock;fade=.7;hits=[]}
+function nextDay(){zz=0;if(S.night&&S.night.end){chapterEnd();return}
  if(ST())adopt(ST().nextDay(S));else S.day++;S.night=null;fade=1;startDay();SND.bgm(!SND.muted,'day')}
 function chapterEnd(){DLG.length=0;S.scene='end';S.night=null;S.ev.endT=0;const i=S.plots.findIndex(p=>p.s<2);const k=i>=0?i:11;Object.assign(S.plots[k],{s:2,c:'gamja',g:.5,w:0,q:3,fr:0,th:0});NP.length=0;
  S.ev.endShown=0;save();mirror();SND.bgm(!SND.muted,'day')}
@@ -617,7 +641,7 @@ function tapWorld(wx,wy,down){if(busyBlocked())return;const sc=S.scene;
  if(sc==='field'||sc==='dawn'){const p=NP.find(p=>!p.temp&&!p.dead&&Math.abs(wx-p.x)<(L.phone?30:22)&&wy>p.y-60&&wy<p.y+10);if(p){talkTo(p);return}}
  if(sc==='night')return;const goScare=()=>walkTo(sp2.scare.x-30,sp2.scare.y+3,{k:'scare'});
  if(sc==='end'){if(inZ(Z.scare,wx,wy))goScare();else walkTo(wx,wy+6,null);return}
- const pi=plotAt(wx,wy),ni=ngAt(wx,wy);if(down&&pi<0&&ni<0&&sc==='field'&&tapTrace(wx,wy))return;
+ if(down&&sc==='field'&&tapRet(wx,wy))return;const pi=plotAt(wx,wy),ni=ngAt(wx,wy);if(down&&pi<0&&ni<0&&sc==='field'&&tapTrace(wx,wy))return;
  if(pi>=0){const c=PLOT(pi),p=S.plots[pi],st=standFor(pi);pressFx(c.x,c.y,c.w,c.h);if(mature(p)&&down){ptr.hold={k:'plot',i:pi,t:0,arr:false}}walkTo(st.x,st.y,{k:'plot',i:pi,hold:mature(p)});return}
  if(ni>=0){const n=NG(ni),st=standNg(ni);pressFx(n.x-24,n.y-24,48);const sp3=ngCrop(ni)==='ssuk';if(ngReady(ni)&&down&&!sp3)ptr.hold={k:'ng',i:ni,t:0,arr:false};walkTo(st.x,st.y,{k:'ng',i:ni,hold:ngReady(ni)&&!sp3});return}
  // 부엌 문(할 일이 있을 때만) · 마루(하루 마치기)
@@ -715,7 +739,7 @@ function openMarket(){const m=S.mk;if(m.kind){openSlow();return}m.ph='sell';m.t=
  SND.sfx('happy');save();
  const gs=ST()&&S.day===8?(ST().market(S)||{}).guests:null;if(S.day===3)mk1('first');else if(gs)mk1('seed',()=>{if(gs[0]&&m.gh)guestCard(gs[0],()=>{m.gh=0})});else m.gh=0}
 // ── 천천히 여는 장(13일 비 · 18일 부탁 보따리 · 23일 한 상): 시계도 참을성도 없다. 한 사람씩 온다
-const guestSpr=id=>({hatgp:'g1',party:'party',bride:'bride',sweet:'sweet',yawn:'yawn',uncle:'uncle',doyun:'b1'}[GF[id]]||'v3');
+const guestSpr=id=>({hatgp:'g1',party:'party',bride:'bride',sweet:'sweet',yawn:'yawn',uncle:'uncle',doyun:'b1'}[gface(id)]||'v3');
 let mkWait=null;
 function openSlow(){const m=S.mk;mkWait=null;m.ag=0;m.ph='sell';m.t=0;m.q=[];m.groups={};m.pend=[];m.faces=[];m.dumW=[];m.clapW=[];m.resv=m.cres=null;m.mag=null;m.magDone=1;m.gh=0;m.n=0;m.od=[];m.st={served:0};SND.sfx('happy');save();if(m.kind==='rain')rainNext();else if(m.kind==='order')orderNext()}
 function visit(who,then){cust.length=0;cust.push({who,x:VIEW.x-24,y:MK.counter.y,hand:0,dir:2,moving:true,st:'visit',vx:MX(68),cb:then,pat:99,want:''})}
@@ -735,7 +759,7 @@ function orderNext(){const m=S.mk,O=ST().market(S).orders,k=m.od.length;if(k>=2&
  modal={k:'order',O,i:O.findIndex(o=>!m.od.includes(o.id)),sel:'',ft:0,t0:clock}}
 function orderCard(O,p,fix){modal={k:'order',O,p,i:fix,fix:fix>=0?1:0,sel:'',ft:0,t0:clock}}
 function orderOffer(md,t){const p=md.p,m=S.mk,O=md.O,r=md.fix?null:ST().offer(S,p.id,O[md.i].id,[t]);if(r&&!r.ok){modal={k:'hush'};SND.sfx('plant');runSteps(r.steps,()=>orderCard(O,p,O.indexOf(p)),null,p.id);return}
- if(r){adopt(r);known(p.id)}const st=r?r.steps:ST().order(S,p.id,[t]).steps,w=p.w==='guest'?guestSpr(p.id):p.w;takeInv(t);modal={k:'hush'};SND.sfx('happy');m.od.push(p.id);m.served++;m.st.served++;m.faces.push(w);S.coins+=CR[t].pr+1;m.earned+=CR[t].pr+1;coinBump=.3;save();runSteps(st,()=>{visitOut();save();mkWait=[.4,orderNext]},null,p.id);if(r&&RUN)RUN.kn=p.w==='guest'?GF[p.id]||'uncle':p.w}
+ if(r){adopt(r);known(p.id)}const st=r?r.steps:ST().order(S,p.id,[t]).steps,w=p.w==='guest'?guestSpr(p.id):p.w;takeInv(t);modal={k:'hush'};SND.sfx('happy');m.od.push(p.id);m.served++;m.st.served++;m.faces.push(w);S.coins+=CR[t].pr+1;m.earned+=CR[t].pr+1;coinBump=.3;save();runSteps(st,()=>{visitOut();save();mkWait=[.4,orderNext]},null,p.id);if(r&&RUN)RUN.kn=p.w==='guest'?gface(p.id)||'uncle':p.w}
 const CLUE={father:'lens2',stand:'rice',cough:'medicine',guest:'chili',next:'apron2'};
 function orderGive(md,t){const o=md.O[md.i],r=ST().order(S,o.id,[t]),m=S.mk,w=o.w==='guest'?guestSpr(o.id):o.w;takeInv(t);modal={k:'hush'};SND.sfx('happy');m.od.push(o.id);m.served++;m.st.served++;m.faces.push(w);S.coins+=CR[t].pr+1;m.earned+=CR[t].pr+1;coinBump=.3;save();visit(w,()=>{runSteps(r.steps,()=>{visitOut();save();orderNext()},null,o.id)})}
 function orderUI(m){if(m.p){orderUI2(m);return}const F=L.f,P2=L.mode==='P',cx2=L.W/2,lock=clock-m.t0<.4,n=m.O.length,gw=Math.min(76,Math.floor((L.W-16)/n)),sh=P2?64:54,y=P2?Math.round(L.H*.12):52,o=m.O[m.i],sz=TF();tint(.4,P.ink);
@@ -743,7 +767,7 @@ function orderUI(m){if(m.p){orderUI2(m);return}const F=L.f,P2=L.mode==='P',cx2=L
  m.O.forEach((q,i)=>{const X=Math.round(cx2-gw*n/2+i*gw),dn=S.mk.od.includes(q.id);ART.slot(lx,X+2,y,gw-4,sh,i===m.i);if(dn)ART.face(lx,q.w==='guest'?guestSpr(q.id):q.w,X+gw/2-20,y+(sh-40)/2,40);else{ART.item(lx,'paper',X+gw/2,y+sh/2-2+(i===m.i?Math.sin(clock*4)*2:0),gw>70?1:.8);if(!lock)hits.push({x:X,y:y-4,w:gw,h:sh+8,fn:()=>{m.i=i;m.sel='';SND.sfx('plant')},id:'od'+i})}});
  const w=Math.min(L.W-24,330),ls=wrap(o.note.t,sz,w-44),h=Math.round(Math.max(P2?120:84,ls.length*LH(sz)+40)),x=Math.round((L.W-w)/2),Y=y+sh+(P2?22:12);occlude(x,Y,w,h);area(w,h);ART.panel(lx,x,Y,w,h,'paper');lx.fillStyle='#dcc4a4';for(let i=0;i<Math.floor((h-24)/LH(sz));i++)lx.fillRect(x+16,Math.round(Y+15+(i+1)*LH(sz)),w-32,1);ls.forEach((t,i)=>tx(t,x+20,Y+16+i*LH(sz),sz,P.blueD||'#34467f'));
  cropRow(m,lock,t=>orderGive(m,t));tx(m.sel?'한 번 더 누르면 묶어서 건네요':'쪽지를 읽고, 맞을 것 같은 걸 묶어요',cx2,L.H-F.s-(P2?34:10),F.s,P.white,'center',{ol:P.ink})}
-function orderUI2(m){const F=L.f,P2=L.mode==='P',cx2=L.W/2,lock=clock-m.t0<.5,n=m.O.length,p=m.p,id=p.id,who=p.w==='guest'?GF[id]||'uncle':p.w,k=P2?2:1,fs=104*k,fx=Math.round(P2?cx2-(fs+70)/2:cx2-232),fy=P2?Math.round(L.H*.085):14,sz=TF();tint(.4,P.ink);
+function orderUI2(m){const F=L.f,P2=L.mode==='P',cx2=L.W/2,lock=clock-m.t0<.5,n=m.O.length,p=m.p,id=p.id,who=p.w==='guest'?gface(id)||'uncle':p.w,k=P2?2:1,fs=104*k,fx=Math.round(P2?cx2-(fs+70)/2:cx2-232),fy=P2?Math.round(L.H*.085):14,sz=TF();tint(.4,P.ink);
  if(m.sel&&!lock)hits.push({x:0,y:0,w:L.W,h:L.H,fn:()=>{m.sel='';m.ft=0;SND.sfx('ui')},id:'out'});
  const good=m.sel&&m.ft>.3&&m.fix&&p.good.includes(m.sel),c=window.Portraits&&window.Portraits.tile(who,good?'smile':'normal',!good&&clock%3.9<.13);occlude(fx,fy,fs,fs);if(c)lx.drawImage(c,fx,fy,fs,fs);
  // 단서는 손에 든 물건 그림으로만(글로 풀지 않는다)
@@ -951,10 +975,10 @@ function updPlayer(dt,paused){const p=plyr;if(p.sl&&(p.sl.t+=dt/.12)>=1)p.sl=nul
 // ───────── 그리기 순서: 바닥 → 두둑 → 물건·사람 → 효과 → 시간 빛깔 → UI
 function render(dt){hits=[];uiA=0;if(window.TBBake){TBBake.tick(4);if(ART.farm.work)ART.farm.work()}if(ART.placeView)ART.placeView(L.W,L.H);NK.tick();camera(dt);const shk=shake>0?Math.round((Math.random()-.5)*3):0,farm=S.scene!=='market'&&!viewMk(),dusk=ending(),pl=placeNow();if(OPT.calm){shake=0;cam.x=cam.y=0}
  if(modal&&modal.k==='play'){modalUI();cornerBtns();fadeOver();L.uiShare=0;if(stale)staleUI();return}   // 손놀이는 화면을 다 덮는다: 뒤의 밭은 그리지 않는다
- if(pl){lx.fillStyle=P.ink;lx.fillRect(0,0,L.W,L.H);if(pl.dy){lx.save();lx.translate(0,-Math.round(pl.dy))}ART.place(lx,pl.id,pl.o,pl.t0?clock-pl.t0:clock,L.W,L.H,L.mode==='P');if(pl.dy)lx.restore();if(pl.id==='feast')feastTwig(pl);if(fogEve())fogOver();uiAll(dt,false);return}
+ if(pl){lx.fillStyle=P.ink;lx.fillRect(0,0,L.W,L.H);if(pl.dy){lx.save();lx.translate(0,-Math.round(pl.dy))}ART.place(lx,pl.id,pl.o,pl.t0?clock-pl.t0:clock,L.W,L.H,L.mode==='P');if(pl.dy)lx.restore();if(pl.id==='feast')feastTwig(pl);if(fogEve()&&pl.id!=='room')fogOver();uiAll(dt,false);return}
  lx.fillStyle=P.ink;lx.fillRect(0,0,L.W,L.H);lx.save();lx.translate(shk+Math.round(cam.x),Math.round(cam.y));if(!farm)NK.draw(lx,shk+Math.round(cam.x),Math.round(cam.y),dt);
  lx.translate(-VIEW.x,-VIEW.y);
- if(farm){if(drawScene()===false){lx.restore();coverUI();return}if(cover){cover=0;fade=1}if(S.scene!=='title'&&!dusk)hintsWorld();if(S.scene!=='title')ambient(dt)}
+ if(farm){if(drawScene()===false){lx.restore();coverUI();return}if(cover){cover=0;fade=1}if(S.scene!=='title'&&!dusk){hintsWorld();if(S.scene==='field')retHint(FM())}if(S.scene!=='title')ambient(dt)}
  drawFX(hitStop>0?0:dt);lx.restore();grade(dusk);
   lx.save();lx.translate(-VIEW.x,-VIEW.y);if(S.scene==='night'&&!dusk&&!LIT())nightGlow();if(!farm){NK.world(lx);mkExtras()}lx.restore();
   if(farm&&!LIT())vignette();if(S.scene==='title'){titleUI();return}
@@ -964,7 +988,7 @@ function render(dt){hits=[];uiA=0;if(window.TBBake){TBBake.tick(4);if(ART.farm.w
 const fogEve=()=>S.day===19&&(S.scene==='night'||S.scene==='field'&&S.f>=.7);
 function fogOver(){const A=window.FarmArt;if(!A||!A.fogBands)return;const W=Math.ceil(L.W),H=L.H,k=S.scene==='night'?.75:Math.min(1,(S.f-.7)*4+.25);tint(.1*k,'#c9d3e6');A.fogBands(lx,W,clock,[[H*.18,H*.3,5,.5*k],[H*.42,H*.34,-7,.62*k],[H*.68,H*.34,9,.8*k]])}
 function uiAll(dt,dusk){const pl=placeNow();if(!pl)hudUI(dusk);else cornerBtns(S.scene!=='end');
- if(pl&&S.scene!=='end'){if(S.scene==='market'&&S.mk&&S.mk.ph==='photo'&&!DLG.length&&phO(S.day))photoCard(S.mk)}else if(S.scene==='night')nightUI();else if(S.scene==='end')endUI();
+ if(pl&&S.scene!=='end'&&!roomOn()){if(S.scene==='market'&&S.mk&&S.mk.ph==='photo'&&!DLG.length&&phO(S.day))photoCard(S.mk)}else if(S.scene==='night')nightUI();else if(S.scene==='end')endUI();
  else if(S.scene==='dawn')dawnUI();else if(S.scene==='market')marketUI();
  if(banner>0)bannerUI();if(modal)modalUI();
  if(!(modal&&modal.k==='note'))drawDlg(dt);fadeOver();L.uiShare=uiA/(L.W*L.H);if(stale)staleUI()}
@@ -975,7 +999,7 @@ const hush1=()=>!!placeNow()||!!modal&&modal.k!=='note';   // 큰 장면·놀이
 function bannerUI(){const Q=ST();if(!Q||hush1()||S.scene==='night'||S.scene==='end'||S.scene==='market')return;const D=Q.day(S),F=L.f,a=Math.min(1,banner*1.6,(3.4-banner)*3+.01),y=Math.round(L.H*(L.mode==='P'?.2:.2));titleCard(D.name,'「'+D.title+'」',L.W/2,y,a)}
 function titleCard(s1,s2,cx,y,a){const F=L.f,w=Math.round(Math.max(tw(s2,F.l),tw(s1,F.s))+34),h=Math.round(LH(F.s)+LH(F.l)+13);lx.globalAlpha=a;panel(Math.round(cx-w/2),y-8,w,h,'dark');lx.globalAlpha=1;tx(s1,cx,y,F.s,P.wall,'center',{a});tx(s2,cx,y+LH(F.s),F.l,P.coin,'center',{a})}
 // 가운데 창 틀: 크기를 넘으면 화면에 맞춘다
-function frame(w,h,st,dy){w=Math.min(L.W-16,Math.round(w));h=Math.min(L.H-12,Math.round(h));const x=Math.round((L.W-w)/2),y=Math.round((L.H-h)/2+(dy||0));panel(x,y,w,h,st||'paper');return {x,y,w,h,cx:x+w/2}}
+function frame(w,h,st,dy,dx){w=Math.min(L.W-16,Math.round(w));h=Math.min(L.H-12,Math.round(h));const x=Math.round((L.W-w)/2+(dx||0)),y=Math.round((L.H-h)/2+(dy||0));panel(x,y,w,h,st||'paper');return {x,y,w,h,cx:x+w/2}}
 // 다른 창에서 더 앞선 기록을 쓰는 중: 이 창은 저장을 멈추고 부드럽게 알린다(기록이 뒤로 가지 않게)
 function staleUI(){texts.length=0;hits=[];tint(.93,P.ink);const F=L.f,b=frame(E(180),E(64));ART.icon(lx,'note',b.x+8,b.y+9,L.k);
  const X=b.x+14+13*L.k;tx('다른 창에서 이어 하고 있어요',X,b.y+9,F.m,P.redD);tx('기록은 그대로 지켜져요',X,b.y+9+LH(F.m),F.s,P.soil);btn(b.cx-E(50),b.y+b.h-E(24),E(100),E(18),'여기서 이어 하기',()=>{SND.sfx('ui');resumeHere()},{st:'green',id:'resume'});cornerBtns(false)}
@@ -1104,16 +1128,17 @@ const walkOn=()=>S.day>=4&&S.day<=8&&S.pick&&S.pick[4]>0;
 const RUMOR=()=>walkOn()&&ART.hasProp&&ART.hasProp('rumor');
 function rumorAt(cx,y){ART.prop(lx,'rumor',{n:S.day-3},Math.round(cx),y+132,1)}
 function nightUI(){const n=S.night||{},F=L.f;if(DLG.length||RUN||modal||ST()&&S.ev.ni!==S.day)return;
- if(n.fr&&Math.random()<.5)FX.push({x:VIEW.x+Math.random()*L.W,y:VIEW.y-4,vx:-5,vy:26,life:14,max:14,c:P.snow,s:2,g:0,k:'amb'});
+ if(zz){hits.push({x:0,y:0,w:L.W,h:L.H,fn:()=>{if(clock-zz>.5)nextDay()},id:'zz',all:1});if(clock-zz>2.4)nextDay();return}
+ if(n.fr&&!roomOn()&&Math.random()<.5)FX.push({x:VIEW.x+Math.random()*L.W,y:VIEW.y-4,vx:-5,vy:26,life:14,max:14,c:P.snow,s:2,g:0,k:'amb'});
  // 오늘 그림 하나(고른 일·만난 얼굴, 장날은 장 사진) · 오늘 거둔 것 · 적어 둔 한 줄 · 내일 물음 하나
- const Q=ST(),cnt={};(S.today||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1);const ks=Object.keys(cnt),ph=MARKET(S.day)&&S.photo&&S.photo[S.day],pic=[S.ev.pic,S.ev.pw].find(p=>p&&p.d===S.day)||{w:'me'},P2=L.mode==='P',ru=RUMOR(),bw=P2?L.W-20:Math.min(L.W-30,ru?570:430),x0=P2?0:ru?252:122,W=bw-28-x0,rs=wrap(Q?Q.rest(S).t:'여기까지 적어 뒀다. 쉬어도 그대로 있다.',F.m,W),q=askLine(),qs=q?wrap(q,F.m,W-16):[],crop=n.tomorrow&&n.tomorrow.length?'내일은 '+JO(n.tomorrow.map(t=>CR[t].n).join('·'),'이','가')+' 다 커요':n.frosted?'서리 맞은 칸은 물 주면 살아나요':n.fr&&n.saved?'비닐 덕에 서리를 피했어요':'',bh=BH(),ph1=ph?46:34;
- const H=Math.round(LH(F.l)+16+(P2?ru?144:116:0)+ph1+8+rs.length*LH(F.m)+(crop?LH(F.s):0)+(q?qs.length*LH(F.m)+8:0)+bh+20),b=frame(bw,Math.max(H,P2?0:176)),ex=pic.d?1:0;
- tx(dayName()+(Q?' · 「'+Q.day(S).title+'」':''),b.x+14,b.y+10,F.m,P.redD);const fx=P2?Math.round(b.cx-52):b.x+14,fy=Math.round(b.y+14+LH(F.l));if(ru)rumorAt(P2?b.cx:b.x+14+119,fy);else{tile(pic.w,ex,fx,fy);if(pic.it)ART.item(lx,pic.it,fx+98,fy+88,1.2)}
- const X=b.x+14+x0;let y=fy+(P2?ru?144:116:0);if(ph)ART.photo(lx,X,y,Math.min(W,374),46,ph,clock);else{ks.slice(0,6).forEach((t,i)=>{ART.bundle(lx,t,X+i*38,y,2);const c=Math.min(8,cnt[t]);ART.pips(lx,X+i*38,y+31,c,c,'leaf','wall',1)});if(!ks.length)tx('(오늘은 쉬엄쉬엄)',X,y+8,F.s,P.soilL)}
+ const Q=ST(),cnt={};(S.today||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1);const ks=Object.keys(cnt),ph=MARKET(S.day)&&S.photo&&S.photo[S.day],pic=[S.ev.pic,S.ev.pw].find(p=>p&&p.d===S.day)||{w:'me'},P2=L.mode==='P',ru=RUMOR(),rm=roomOn(),rq=Math.max(L.W/800,L.H/450),solo=rm&&!ru&&pic.w==='me'&&!pic.it,top=P2||rm&&ru&&L.H>=350,bw=P2?L.W-20:Math.min(L.W-30,ru&&!top?570:430,rm&&(!ru||top)?Math.max(300,Math.round(L.W/2+34*rq-8)):600),x0=top||solo?0:ru?252:122,W=bw-28-x0,rs=wrap(Q?Q.rest(S).t:'여기까지 적어 뒀다. 쉬어도 그대로 있다.',F.m,W),q=askLine(),qs=q?wrap(q,F.m,W-16):[],crop=n.tomorrow&&n.tomorrow.length?'내일은 '+JO(n.tomorrow.map(t=>CR[t].n).join('·'),'이','가')+' 다 커요':n.frosted?'서리 맞은 칸은 물 주면 살아나요':n.fr&&n.saved?'비닐 덕에 서리를 피했어요':'',bh=BH(),ph1=ph?46:34;
+ const H=Math.round(LH(F.l)+16+(solo?0:top?ru?144:116:0)+ph1+8+rs.length*LH(F.m)+(crop?LH(F.s):0)+(q?qs.length*LH(F.m)+8:0)+bh+20),fh=Math.max(H,P2||solo?0:176),b=frame(bw,fh,0,rm?(t0=>P2?L.ui.btn.y+L.ui.btn.h+12-t0:Math.max(0,Math.min(t0-4,L.ui.btn.y+L.ui.btn.h+6-t0)))(Math.round((L.H-Math.min(L.H-12,fh))/2)):0,rm&&!P2?Math.round((L.W-bw)/2)-8:0),ex=pic.d?1:0;
+ tx(dayName()+(Q?' · 「'+Q.day(S).title+'」':''),b.x+14,b.y+10,F.m,P.redD);const fx=P2?Math.round(b.cx-52):b.x+14,fy=Math.round(b.y+14+LH(F.l));if(ru)rumorAt(top?b.cx:b.x+14+119,fy);else if(!solo){tile(pic.w,ex,fx,fy);if(pic.it)ART.item(lx,pic.it,fx+98,fy+88,1.2)}
+ const X=b.x+14+x0;let y=fy+(solo?0:top?ru?144:116:0);if(ph)ART.photo(lx,X,y,Math.min(W,374),46,ph,clock);else{ks.slice(0,6).forEach((t,i)=>{ART.bundle(lx,t,X+i*38,y,2);const c=Math.min(8,cnt[t]);ART.pips(lx,X+i*38,y+31,c,c,'leaf','wall',1)});if(!ks.length)tx('(오늘은 쉬엄쉬엄)',X,y+8,F.s,P.soilL)}
  y+=ph1+8;if(q){lx.fillStyle='#c9b08c';lx.fillRect(X+2,Math.round(y+3),2,qs.length*LH(F.m)-6);qs.forEach(t=>{tx(t,X+12,y,F.m,'#6b3a26');y+=LH(F.m)});y+=8}   // 연필로 적은 한 줄(물음)이 먼저, 쉬어 가는 말이 늘 마지막
  if(crop){tx(crop,X,y,F.s,P.leafD);y+=LH(F.s)}rs.forEach(t=>{tx(t,X,y,F.m,P.ink);y+=LH(F.m)});
  const hk=hooksNow(),hw=L.phone?Math.ceil(92*L.c):84,nw=hk?Math.min(E(100),b.w-hw-30):E(100),nx=hk?b.x+b.w-nw-12:ru&&!P2?X+W/2-nw/2:b.cx-nw/2;if(hk){btn(b.x+12,b.y+b.h-bh-9,hw,bh,'문고리에',()=>{if(lostOpen(0,hk))return;modal={k:'hook',h:hk,w:'',sel:'',ft:0,t0:clock};SND.sfx('ui')},{st:'cream',col:P.ink,size:F.s,id:'hook'})}
- btn(nx,b.y+b.h-bh-9,nw,bh,n.end?'첫째 이야기 끝':'다음 날 아침',()=>{SND.sfx('ui');nextDay()},{st:'green',id:'next'})}
+ btn(nx,b.y+b.h-bh-9,nw,bh,n.end?'첫째 이야기 끝':'다음 날 아침',()=>{SND.sfx('ui');sleep()},{st:'green',id:'next'})}
 // 하루 끝 물음: 전화·쪽지로 조용해진 11일과 23일은 비워 둔다
 const ASKOFF=[11,23];
 function askLine(){const Q=ST(),a=Q&&Q.ask&&!ASKOFF.includes(S.day)&&Q.ask(S);return a?a.t||'':''}
@@ -1303,7 +1328,7 @@ function simDay(){// fast(): 그날 할 일을 바로 끝낸 것으로(물·심�
  for(const p of S.plots){if(p.s===2&&!mature(p)&&p.c!=='gamja'){p.w=1;p.th=0;p.fr=0;p.g=Math.min(CR[p.c].d,p.g+.34);if(FROST(d)){p.cv=1}}}
  if(FROST(d)&&!S.ev.vin){S.ev.vin=1;S.vinyl+=8}S.tut=4;S.ev[d+'m']=S.ev[d+'f']=1;endDay()}
 if(NK.bind)NK.bind({SELL,NP,WALK,DLG,HP,VIEW,cust,tx,inv,viewMk,spriteOf,area,first:counterCust,bump:()=>basketBump,get S(){return S},get L(){return L},get RUN(){return RUN},get modal(){return modal},get plyr(){return plyr},get clock(){return clock}});
-function expose(){window.__tb={G:()=>S,call:()=>callNow(),map:()=>FM(),free,herbs:()=>herbSpots(),watch(f){TBW=f},ready:()=>!!(S&&running&&L),L:()=>L,view:()=>({x:VIEW.x,y:VIEW.y,w:L.W,h:L.H}),ui:()=>L.uiShare,hits:()=>hits.map(h=>({id:h.id,x:h.x,y:h.y,w:h.w,h:h.h})),
+function expose(){window.__tb={G:()=>S,call:()=>callNow(),map:()=>FM(),ret:()=>retNow()&&Object.assign({p:rt.d===6?peekAt(FM(),1):rt.d===12?potAt(FM()):kidsAt(FM(),rt)[0]},rt),tapRet,free,herbs:()=>herbSpots(),watch(f){TBW=f},ready:()=>!!(S&&running&&L),L:()=>L,view:()=>({x:VIEW.x,y:VIEW.y,w:L.W,h:L.H}),ui:()=>L.uiShare,hits:()=>hits.map(h=>({id:h.id,x:h.x,y:h.y,w:h.w,h:h.h})),
  // 시험용: 이름 → 누를 화면 좌표(CSS 픽셀)
  css:(x,y)=>({x:x*L.s/dpr,y:y*L.s/dpr}),at(k,i){const M=mapNow(),q=k==='plot'?{x:PLOT(i).cx,y:PLOT(i).cy}:k==='ng'?NG(i):k==='front'?{x:M.front[i].x,y:M.front[i].y-14}:k==='back'?{x:M.back.x,y:M.back.y-14}:k==='mag'?S.mk.mag:k==='zone'?{x:(M.zone[i][0]+M.zone[i][2])/2,y:(M.zone[i][1]+M.zone[i][3])/2}:k==='me'?plyr:k==='call'&&callNow()?(p=>({x:p.x,y:p.y-24}))(callNP()):null;if(k==='hit'){const h=hits.find(h=>h.id===i);return h&&this.css(h.x+h.w/2,h.y+h.h/2)}return q&&this.css(q.x-VIEW.x,q.y-VIEW.y)},
  start(){if(S&&S.scene==='title')startGame()},bot(on,o){botOn=on!==false;botHuman=!!(o&&o.human);botSlow=!!(o&&o.slow);botDum=!!(o&&o.dum);botMiss=o&&o.miss?o.miss:0;if(S&&S.scene==='title')startGame()},speed(k){speed=k||1},nocap(){},
