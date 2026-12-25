@@ -14,7 +14,7 @@ function got(e){const m=e.data;if(m.k==='ready'){if(++up===1)B.on=1;return}if(m.
 if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&me&&!/tbnoworker/.test(location.hash))try{const mk=h=>{const x=new Worker(me.replace('teotbat-bake.js','teotbat-bake-w.js')+h);x.onmessage=got;x.onerror=e=>{if(e.preventDefault)e.preventDefault();die()};return x};w=mk('#f');v=mk('#b')}catch(e){die()}else B.dead=1;
 B.tick=ms=>{const t0=performance.now();while(Q.length&&performance.now()-t0<ms){const m=Q.shift();B.n.got++;
   if(m.k==='c'){const c=cacheOf(m.ns);if(!c){if(Q.length<999)Q.push(m);break}if(!(m.key in c)){const v=c[m.key]=rev(m.v,m.ns>2?window.FarmArt2:NS[m.ns]());if(m.v&&m.v.$p&&/^K:/.test(m.key)){const q=v.cv();v.cv=()=>q}}}
-  else if(m.k==='L')B.LT[m.key]=m;else if(m.k==='done'){const j=FJ[m.key];if(j){j.ok=1;j.t1=performance.now();if(j.cb)j.cb()}}}
+  else if(m.k==='L')B.LT[m.key]=m;else if(m.k==='wd'){const j=WJ.get(m.key);if(j)j.ok=1}else if(m.k==='done'){const j=FJ[m.key];if(j){j.ok=1;j.t1=performance.now();if(j.cb)j.cb()}}}
  B.n.ms=Math.max(B.n.ms,performance.now()-t0)};
 B.frame=(key,id,kind,o,t,W,H,rate)=>{if(!w)return null;let q=FR.get(key);if(!q){q={tt:-1,busy:0,bmp:null,t0:performance.now()};FR.set(key,q);if(FR.size>5){const k=FR.keys().next().value,z=FR.get(k);FR.delete(k);if(z.bmp)z.bmp.close();w.postMessage({k:'drop',key:k})}}else if(FR.size>1){FR.delete(key);FR.set(key,q)}
  if(q.bad)return null;const tt=Math.floor(t*(rate||12));if(!q.busy&&(q.tt!==tt||q.W!==W||q.H!==H)){q.busy=1;q.W=W;q.H=H;w.postMessage({k:'f',key,id,kind,o,t,tt,W,H,iw:innerWidth,ih:innerHeight})}return q.bmp};
@@ -23,5 +23,7 @@ B.bad=key=>{const q=FR.get(key);return !w||!!(q&&(q.bad||!q.bmp&&performance.now
 B.field=(key,job,cb)=>{let j=FJ[key];if(j){if(cb)if(j.ok)cb();else j.cb=cb;return j}if(!v)return null;j=FJ[key]={t0:performance.now(),ok:0,cb};v.postMessage(Object.assign({k:'field',key},job));return j};
 B.hurry=key=>{if(v)v.postMessage({k:'hurry',key})};B.fieldState=key=>FJ[key]||null;B.forget=f=>{for(const k in FJ)if(f(k)){delete FJ[k];delete B.LT[k]}};
 B.keep=(kind,days)=>{if(v)v.postMessage({k:'keep',kind,days})};
+// 큰 종이 창(공책·장 사진·새끼줄…)에 들어갈 그림을 일꾼이 먼저 굽는다. 다 오면 ok. o 는 글과 숫자만(함수·그림 넣지 않기)
+const WJ=new Map();B.win=(name,o,W,H)=>{const key=name+W+'x'+H+JSON.stringify(o);let j=WJ.get(key);if(!j&&w){j={ok:0,t0:performance.now()};WJ.set(key,j);if(WJ.size>60)WJ.delete(WJ.keys().next().value);w.postMessage({k:'win',key,name,o,W,H})}return j||{ok:1,t0:0}};
 B.warm=(l,ns)=>{if(v)v.postMessage({k:'warm',l,ns:ns||1})};B.first=j=>{if(v)v.postMessage({k:'warm',l:[j],ns:1,now:1})};B.idle=()=>!Q.length;
 })();

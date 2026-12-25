@@ -168,7 +168,7 @@ const oldFeast = SC.feast,""")
   const SB = ph ? (across ? { boss: [86, 450, M1(1), 1], mikyung: [342, 452, M2(-1), 1], bonggu: up(70, 376, 1), junho: up(372, 376, -1) } : { boss: [80, 450, M1(0), 1], mikyung: [132, 452, M2(0), 1], bonggu: up(322, 374, -1), jiyoung: up(376, 376, -1) }) : across ? { boss: [604, 336, M1(1), 1], mikyung: [674, 336, M2(-1), 1], h1: up(690, 218, -1), mom: up(112, 214, 1) } : { boss: [618, 336, M1(0), 1], mikyung: [666, 338, M2(0), 1], h1: up(700, 220, -1), mom: up(656, 216, -1) };
   if (ph) { const y1 = 446; sit('bonggu'""")
     return t
-for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotbat_cook_sync.py 가 따로
+for n in ('figures','places','moments','props2','scenes2','scenes3'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
@@ -204,6 +204,20 @@ for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotba
         # 첫날 버스는 눈 덮인 옛 그림, 24일은 할머니가 내리는 새 그림
         t=feastq(t)
         t=pt(t,"SC.bus = (kind, o = {}) => stage(","const bus0 = SC.bus; SC.bus = (kind, o = {}) => o.snow ? bus0(kind, o) : stage(")
+    if n=='scenes3':
+        # 공책·장 끝 사진·끝판: 글자와 단추는 게임이 쓴다(o.ui: w·wrap·say·btn·lh). 없으면 화가 글자 그대로
+        import re
+        t=pt(t,"const say = (g, str, x, y, col = C.ink) => F.sayAt(","let U3 = null; const LN = () => U3 ? U3.lh : 18, Tw = s => U3 ? U3.w(s) : T(s).w, BT = (g, s, x, y, w, hot, id) => U3 ? U3.btn(g, s, x, y, w, hot, id) : g.drawImage(F.btnT(s, w, hot), x, y);\nconst say = (g, str, x, y, col = C.ink) => U3 ? U3.say(g, str, Math.round(x), Math.round(y), col) : F.sayAt(")
+        i=t.index("const bal = (str, w)");h,w=t[:i],t[i:]
+        h=pt(h,"x - T(str).w / 2","x - Tw(str) / 2")
+        w=w.replace("F.wrapT(","WR(");w="const WR = (s, w) => U3 ? U3.wrap(s, w) : F.wrapT(s, w);\n"+w
+        w=re.sub(r"\bT\(([\w.]+)\)\.w",r"Tw(\1)",w)
+        w,k=re.subn(r"g\.drawImage\(F\.btnT\(([\w.]+), (\w+), ([\w.]+)\), ([^,]+), (\w+)\)",lambda m:"BT(g, %s, %s, %s, %s, %s, '%s')"%(m[1],m[4],m[5],m[2],m[3],{'next':'next','hook':'hook','btn':'endok'}.get(m[1],'')),w);assert k==4,('못 찾음',k,'단추')
+        w=pt(w,"low = ph && vh < 760","low = 0");w=pt(w,"(low ? 10 : 34)","46")   # 휴대폰: 제목판이 소리·닫기 단추 아래로
+        w=pt(w,"b.hot, '')","b.hot, b.id)")
+        for a,b in (("Rl.length * 18","Rl.length * LN()"),("A.length * 18","A.length * LN()"),("(crop ? 18 : 0)","(crop ? LN() : 0)"),("P.leaf.c[0]); y += 18;","P.leaf.c[0]); y += LN();"),("P.brown.c[1]); y += 18;","P.brown.c[1]); y += LN();"),("INK2); y += 18; });","INK2); y += LN(); });"),("44 + PH + L.length * 18","44 + PH + L.length * LN()"),("PH + i * 18, INK2","PH + i * LN(), INK2"),("r.length * 18 + 8, 0)","r.length * LN() + 8, 0)"),("ty + j * 18","ty + j * LN()"),("ty += r.length * 18 + 8","ty += r.length * LN() + 8")): w=pt(w,a,b)
+        w=pt(w,"/* ───────── 보기 화면 ───────── */","for (const k of ['notebook', 'photo', 'dayrope', 'dayCard', 'roads']) { const f = F.Win[k]; F.Win[k] = (g, t, vw, vh, o = {}) => { U3 = o.ui || null; try { return f(g, t, vw, vh, o); } finally { U3 = null; } }; }\n/* 뒤에서 미리 굽는 일꾼이 부른다 */ F.photoSize = photoSize;\n/* ───────── 보기 화면 ───────── */")
+        t=h+w
     q+=t+'\n'
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
