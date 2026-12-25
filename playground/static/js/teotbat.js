@@ -575,7 +575,7 @@ function pump(dt){const Q=ST();if(!Q||zz||!idle())return;pumpT-=dt;if(pumpT>0)re
  if(sc==='field'||sc==='dawn'){if(ev.mo!==d){s=nx({slot:'morning'},(k,e)=>k!=='K'&&!(sc==='dawn'&&e.at==='road'));const nw=ev.nw!==d?Q.day(S).news:null;if(nw)ev.nw=d;if(s){if(nw)s.steps.unshift(nw)}else{ev.mo=d;save();if(d===24)syncHere(1);if(nw){runSteps([nw]);return}}}
   else if(d>=10&&d<=20&&!ev.pa&&sc==='field'){ev.pa=1;save();runSteps(['>할 쪽파는 혼자 두지 말 것.','나: 쪽파를 왜 혼자 두지 말래요?','순: 말이 많거든. 옆에 열무나 상추를 심어 줘 봐.'].map(t=>Q._.line(t)));return}
   else if(sc==='field'&&d>=22&&d<LAST()&&!MARKET(d)&&ownB('lamp')&&!ev.by_lamp){ev.by_lamp=1;save();runSteps([Q._.line('*간밤에 골목 등이 환했다. 막차 타러 뛰던 지영 씨가 어제는 걸어갔다고 한다.')]);return}
-  else if(sc==='field'&&d>=11&&d<=22&&!ev.lw){ev.lw=1;save();runSteps(['순: 이거 네 할머니 긴 물뿌리개다. 헛간에 처박혀 있더라.','순: 한 번 기울이면 한 줄이 다 젖어. 허리 좀 펴고 살아.'].map(t=>Q._.line(t)));return}
+  else if(sc==='field'&&d>=11&&d<=22&&!ev.lw){ev.lw=1;save();runSteps(['순: 이거 네 할머니 긴 물뿌리개다. 창고에 처박혀 있더라.','순: 한 번 기울이면 한 줄이 다 젖어. 허리 좀 펴고 살아.'].map(t=>Q._.line(t)));return}
   else if(fenceReply()||movedNow())return;
   else if(sc==='field'){seedBag();if(!ptr.hold&&!ptr.down&&(!plyr||plyr.tx==null&&!(plyr.act>0))&&lostFind())return;if(callNow()){callNP();return}marksUp();if(satD()||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;if(!satD())return;s=nx({slot:'eve'},k=>k!=='C');if(!s&&(ev.eve===d||ev.sd===d)){ev.eve=d;eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;if(d===24&&!ev.sq&&(ev.sc||[]).includes(2404)&&BY()){ev.sq=1;save();if(buySay('seat'))return}s=nx({slot:'day',f:S.f},k=>k!=='K');const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
@@ -1175,12 +1175,12 @@ function tint(a,c){lx.globalAlpha=a;lx.fillStyle=c;lx.fillRect(0,0,L.W,L.H);lx.g
 // 첫날 안내: 화살표와 글이 이 값 하나를 함께 읽는다(할 일 판은 첫날 안 뜬다). 밭을 보고 정하니 순서대로 안 해도 어긋나지 않는다
 function guide1(){if(!S||S.day!==1||S.scene!=='field'||tipOn())return null;const F=S.plots,G=(i,t)=>{const c=PLOT(i);return {a:[c.x,c.y,c.w,c.h],t}},pick=ok=>S.tutI!=null&&F[S.tutI]&&ok(F[S.tutI])?S.tutI:F.findIndex(ok);
  if(callNow()||S.f>=1&&MARKS.length)return {t:'손짓하는 사람을 눌러요'};if(waitScene()){const z=KDOOR();return {a:[z[0]+4,z[1]+4,z[2]-z[0]-8,z[3]-z[1]-8],t:'집 오른쪽 부엌 문을 눌러요'}}if(mg&&mg.st!=='out')return {t:'까치를 눌러 쫓아요'};
- let i=F.findIndex(mature);if(i>=0)return G(i,S.tut===0?'반짝이는 시금치를 꾹 눌렀다가 떼요':'다 큰 작물은 꾹 눌렀다가 떼면 쑥!');if(S.en<=0)return {t:'마루를 누르면 하루를 마쳐요'};
- i=pick(p=>p.s===2&&!p.w&&!mature(p)&&p.c!=='gamja');if(i>=0){if(S.can<=0){const z=FM().zone.pump;return {a:[z[0]+8,z[1]+12,48,48],t:'물뿌리개가 비었어요. 펌프를 눌러 물을 받아요'}}return G(i,'심은 칸을 누르면 물을 줘요')}
- i=pick(p=>p.s===1);if(i>=0&&SEEDS.some(k=>S.seeds[k]>0))return G(i,'고른 흙을 누르면 씨를 심어요');
+ let i=F.findIndex(mature);if(i>=0)return G(i,S.tut===0?'반짝이는 시금치를 꾹 눌렀다가 떼요':'다 큰 작물은 꾹 눌렀다가 떼면 쑥 뽑혀요');if(S.en<=0)return {t:'마루를 눌러 하루를 마쳐요'};
+ i=pick(p=>p.s===2&&!p.w&&!mature(p)&&p.c!=='gamja');if(i>=0){if(S.can<=0){const z=FM().zone.pump;return {a:[z[0]+8,z[1]+12,48,48],t:'물뿌리개가 비었어요. 펌프를 눌러 물을 받아요'}}return G(i,'심은 칸을 눌러 물을 줘요')}
+ i=pick(p=>p.s===1);if(i>=0&&SEEDS.some(k=>S.seeds[k]>0))return G(i,'고른 흙을 눌러 씨를 심어요');
  if(S.tut<4){i=F.findIndex(p=>p.s===0&&p.h>0);if(i<0)i=pick(p=>p.s===0);if(i>=0)return G(i,'굳은 흙을 눌러 부드럽게 골라요')}
  i=[0,1,2].find(ngReady);if(i!=null){const n=NG(i);return {a:[n.x-22,n.y-34,44,44],t:'들에 난 '+CR[ngCrop(i)].n+', 꾹 눌렀다가 떼요'}}
- return {t:'마루를 누르면 하루를 마쳐요'}}
+ return {t:'마루를 눌러 하루를 마쳐요'}}
 function hintsWorld(){if(callNow()||S.scene==='night'||S.scene==='end'||RUN||viewMk())return;const bob=Math.round(Math.sin(clock*5)*3),M=FM();
  const mark=(x,y,w,h)=>{ART.mark(lx,x,y,w,h||w,.6+.35*Math.sin(clock*6));ART.icon(lx,'arrow',x+w/2-9,y-20+bob,2)};
  if(S.day===1&&S.scene==='field'){const q=guide1();if(q&&q.a&&!modal&&!DLG.length)mark(...q.a)}
@@ -1241,9 +1241,9 @@ function tips(){if(S.day!==1||S.ev.tipDone||S.tut<4||S.scene!=='field'||DLG.leng
 function hintText(){if(S.day===1&&S.scene==='field'){const q=guide1();return q?q.t:''}if(callNow()||S.f>=1&&MARKS.length)return '손짓하는 사람을 눌러요';if(waitScene())return '집 오른쪽 부엌 문을 눌러요';if(S.scene==='dawn')return '다 큰 것을 뽑고 [장터로 가기]';if(S.scene!=='field')return '';
  if(FROST(S.day)&&S.ev[S.day+'f']&&S.plots.some(p=>p.s===2&&!mature(p)&&!p.cv&&p.c!=='gamja')&&S.vinyl>0)return '서리 예보! 어린 싹을 눌러 비닐을 덮어요';
  if(mg&&mg.st!=='out')return '까치를 눌러 쫓아요';
- if(S.plots.some(mature))return '다 큰 작물은 꾹 눌렀다가 떼면 쑥!';if(S.can===0&&S.plots.some(p=>p.s===2&&!p.w&&!mature(p)))return '펌프를 눌러 물을 받아요';
+ if(S.plots.some(mature))return '다 큰 작물은 꾹 눌렀다가 떼면 쑥 뽑혀요';if(S.can===0&&S.plots.some(p=>p.s===2&&!p.w&&!mature(p)))return '펌프를 눌러 물을 받아요';
  if(S.plots.some(p=>p.s===2&&!p.w&&!mature(p)&&p.c!=='gamja'))return '물방울 칸에 물을 줘요';if(S.plots.some(p=>p.s===1)&&SEEDS.some(k=>S.seeds[k]>0))return '고른 흙에 씨를 심어요';
- if(S.en>3&&S.plots.some(p=>p.s===0))return '굳은 흙을 골라 둘 수 있어요';return '마루를 누르면 하루를 마쳐요'}
+ if(S.en>3&&S.plots.some(p=>p.s===0))return '굳은 흙을 골라 둘 수 있어요';return '마루를 눌러 하루를 마쳐요'}
 function gukbap(){// 냉이된장국 한 그릇: 둥근 뚝배기 그림을 가운데 크게
  const F=L.f,b=frame(E(150),150+LH(F.m),'paper',-24);tx('냉이된장국',b.cx,b.y+9,F.m,P.redD,'center');ART.stew(lx,b.cx,b.y+b.h-72,clock)}
 function dawnUI(){if(DLG.length||modal||RUN||S.ev.mo!==S.day)return;const w=E(96),h=E(22),y=L.H-8-dockH()-(L.f.s+9)-12-h;btn((L.W-w)/2,y,w,h,'장터로 가기',()=>{SND.sfx('ui');goMarket()},{st:'red',size:L.f.l,id:'gomarket'})}
