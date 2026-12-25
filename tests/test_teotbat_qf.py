@@ -52,6 +52,13 @@ class Source(unittest.TestCase):
         self.assertIn("o.down(h[0],h[1])", play)
 
 
+    def test_shop_waits_for_market_picture(self):
+        # 저장에서 가게로 바로 열 때: 장터 그림이 올 때까지 가게 창을 안 띄우고(창 뒤에 밭이 보이던 것), 오면 pump 가 연다
+        self.assertIn("if(ph==='shop'){if(!shopWait())modal=shopM()}", SRC)
+        self.assertIn("else if(m.ph==='shop'&&!shopWait())modal=shopM()", SRC)
+        self.assertIn("const shopWait=()=>!!(NK.wait&&NK.wait())", SRC)
+
+
 @unittest.skipUnless(shutil.which("node"), "node 없음")
 class Restore(unittest.TestCase):
     def test_feast_resume_keeps_yard(self):

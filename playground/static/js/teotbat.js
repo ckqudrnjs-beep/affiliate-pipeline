@@ -580,7 +580,7 @@ function pump(dt){const Q=ST();if(!Q||zz||!idle())return;pumpT-=dt;if(pumpT>0)re
   else if(sc==='field'){seedBag();if(!ptr.hold&&!ptr.down&&(!plyr||plyr.tx==null&&!(plyr.act>0))&&lostFind())return;if(callNow()){callNP();return}marksUp();if(satD()||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;if(!satD())return;s=nx({slot:'eve'},k=>k!=='C');if(!s&&(ev.eve===d||ev.sd===d)){ev.eve=d;eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;if(d===24&&!ev.sq&&(ev.sc||[]).includes(2404)&&BY()){ev.sq=1;save();if(buySay('seat'))return}s=nx({slot:'day',f:S.f},k=>k!=='K');const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
  else if(sc==='night'){if(ev.ni!==d){if(lampShow()&&buySay('lamp',null,null,{id:'alley',o:{lamp:3},t0:clock}))return;s=nx({slot:'night'},k=>k!=='C');if(!s){ev.ni=d;setTimeout(()=>{if(S&&S.scene==='night'&&!zz)ART.placePrep('room',roomAt('bed').o,L.mode==='P')},1500)}}else if(lostEve())return;else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
- else if(sc==='market'&&S.mk){const m=S.mk;if(m.ph==='prep'){if(!m.k0||m.kind==='feast'){s=Q.next(S,{slot:'mk0'});if(!s){if(swapBackNow(m)||carryNow(m))return;m.k0=1;save();if(m.kind==='feast'){feastGo();return}}}}else if(m.ph==='after'&&m.a2){if(swapNow(m))return;s=mkEnd();if(!s){if(m.kind==='feast'){endMarket();return}m.ph='shop';modal=shopM();save()}}}
+ else if(sc==='market'&&S.mk){const m=S.mk;if(m.ph==='prep'){if(!m.k0||m.kind==='feast'){s=Q.next(S,{slot:'mk0'});if(!s){if(swapBackNow(m)||carryNow(m))return;m.k0=1;save();if(m.kind==='feast'){feastGo();return}}}}else if(m.ph==='after'&&m.a2){if(swapNow(m))return;s=mkEnd();if(!s){if(m.kind==='feast'){endMarket();return}m.ph='shop';if(!shopWait())modal=shopM();save()}}else if(m.ph==='shop'&&!shopWait())modal=shopM()}
  if(s&&sc==='field'&&ev.mo===d&&ev.eve!==d&&callOut(s))return;
  if(s){if(s.id==='d7_button')magpieIn({x:FM().spot.gift.x,y:FM().spot.gift.y,k:'gift'});runScene(s)}}
 // 일을 빨리 끝내도 장면이 몰리지 않게: 손 쓴 일 없이 이어지는 장면은 둘까지. 그다음은 그 사람이 손짓하며 기다린다(누르면 시작, 놓치지 않음)
@@ -1070,7 +1070,7 @@ function shopBuy(it){if(it.k==='seed'||it.k==='tool'){if(S.coins<it.p){SND.sfx('
  if(S.coins<it.p){SND.sfx('nope');return}S.coins-=it.p;S.own[it.id]=1;S.eq[it.k]=it.id;SND.sfx('happy');pop(VIEW.x+L.W/2,VIEW.y+L.H/2-20,it.n+'!',P.coin,6);save();mirror()}
 // ───────── 동전 쓸 곳: 값과 글은 teotbat-buy.js. 여기는 창과 나타나는 자리만
 const BY=()=>window.TBBuy,own1=id=>!!(BY()&&BY().has(S,id)),ownB=id=>own1(id)&&S.day>BY().of(S)[id];   // ownB: 산 다음 날부터
-const shopM=()=>({k:'shop',t0:clock,tab:BY()&&S.day>=8&&(BY().bigs(S).some(x=>!own1(x.id))||BY().left(S).length)?1:0,sel:''});
+const shopWait=()=>!!(NK.wait&&NK.wait()),/* 저장에서 가게로 바로 열 때: 장터 그림이 올 때까지는 가게 창을 안 띄운다(창 뒤에 밭이 보이던 것) */shopM=()=>({k:'shop',t0:clock,tab:BY()&&S.day>=8&&(BY().bigs(S).some(x=>!own1(x.id))||BY().left(S).length)?1:0,sel:''});
 function buyIt(id){if(!BY().buy(S,id)){SND.sfx('nope');return false}SND.sfx('happy');pop(VIEW.x+L.W/2,VIEW.y+L.H/2-20,BY().ALL.find(x=>x.id===id).n+'!',P.coin,6);save();mirror();return true}
 function buyCard(it,X,Y,w,h,on,fn,big){const F=L.f,h1=own1(it.id),can=S.coins>=it.p,ah=h-LH(F.s)*2-12,k=Math.min(big?2:1.2,Math.max(.8,Math.floor(ah/44*4)/4),(w-10)/64);panel(X,Y,w,h,h1?'wood':on?'gold':'paper');if(on&&!h1){lx.strokeStyle=P.coin;lx.lineWidth=3;lx.strokeRect(X+4.5,Y+4.5,w-9,h-9)}BY().shop(lx,it.id,X+w/2,Y+5+Math.max(0,(ah-44*k)/2),k);if(big&&BY().of(S).hold===it.id)BY().knot(lx,X+w-16,Y+13);
  tx(it.n,X+w/2,Y+h-LH(F.s)*2-5,F.s,h1?P.white:P.ink,'center');if(h1)tx('우리 것',X+w/2,Y+h-LH(F.s)-5,F.s,P.coin,'center');else{ART.price(lx,it.p,X+w/2,Y+h-LH(F.s)-5,F.s,can?P.ink:P.red,'center',tx);hits.push({x:X-2,y:Y-2,w:w+4,h:h+4,fn,id:'buy-'+it.id})}}
@@ -1384,7 +1384,7 @@ function startGame(){if(!guard()||diskNewer())resumeHere();SND.resume();SND.sfx(
  const sc0=S.scene;S.scene='field';const hm=FM().spot.home,rx=hm.x+(+S.px-HB[0]),ry=hm.y+(+S.py-HB[1]),okp=isN(S.px)&&isN(S.py)&&free(rx,ry);S.scene=sc0;plyr={x:okp?rx:hm.x,y:okp?ry:hm.y,tx:null,path:null,dir:0,wt:0,act:0,sq:0,pump:0,moving:false};RUN=null;modal=null;DLG.length=0;pumpT=.6;fade=1;loadLog();if(!lsg(BAK))backup();
  if(S.scene==='market'&&S.mk){const ph=S.mk.ph;
   if(ph==='after'||ph==='shop'||ph==='photo'){// 장을 다 판 뒤(가게)에 닫았으면 되돌리지 않고 가게부터 다시 연다(산 물건·동전 그대로)
-   meStall();cust.length=0;if(ph==='shop')modal=shopM();else{S.mk.ph='after';S.mk.a2=1}}   // 사진·장 끝 장면을 보던 중이면 그 장면부터
+   meStall();cust.length=0;if(ph==='shop'){if(!shopWait())modal=shopM()}else{S.mk.ph='after';S.mk.a2=1}}   // 사진·장 끝 장면을 보던 중이면 그 장면부터
   else{// 파는 도중에 닫았으면 장 시작 때 바구니로 돌려 처음부터(이때는 아직 아무것도 못 샀다)
    try{S.inv=JSON.parse(S.mk.inv0);S.coins=S.mk.c0;if(S.mk.dum0!=null)S.dum=JSON.parse(S.mk.dum0);if(S.mk.pk0!=null){if(S.mk.pk0)S.ev['pick'+S.day]=S.mk.pk0;else delete S.ev['pick'+S.day]}}catch(e){}S.mk.earned=0;S.mk.served=0;goMarketRestore(ph)}}// 장 도중 새로고침: 바구니·동전과 함께 그 판의 덤 기록·누구 줄까·판 수도 장 시작으로
  syncHere();if(!had||S.n<=1||S.ev.mo!==S.day)banner=3.4;morning();sunV=S.f;
