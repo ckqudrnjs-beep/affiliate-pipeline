@@ -94,7 +94,7 @@ let saveErr=0,lastT=0,stale=false;
 // 다른 창(탭)이 이 창보다 앞선 기록을 써 두었으면 그 기록(아니면 null). 기록은 절대 뒤로 가지 않는다(BK 12/24)
 function diskNewer(){const d=parse(lsg(KEY));return d&&d.t!==lastT&&S&&prog(d)>=prog(S)?d:null}
 function goStale(){if(stale)return;stale=true;modal=null}
-function save(){if(!S||S._title||stale)return;if(!guard()){goStale();return}if(lock){saveErr++;return}if(diskNewer()){goStale();return}S.t=Date.now();S.n=(S.n||0)+1;const str=ser(S);if(lss(KEY,str)){lastT=S.t;saveErr=0;noSv=0}else{saveErr++;if(!noSv)noSv=1}}
+function save(){if(!S||S._title||stale)return;if(!guard()){goStale();return}if(lock){saveErr++;if(!noSv)noSv=1;return}if(diskNewer()){goStale();return}S.t=Date.now();S.n=(S.n||0)+1;const str=ser(S);if(lss(KEY,str)){lastT=S.t;saveErr=0;noSv=0}else{saveErr++;if(!noSv)noSv=1}}
 // 다른 창에서 이어 하던 기록을 이 창으로 불러온다(제목 화면부터)
 function resumeHere(){const g=guard()&&S,r=loadSave();S=r.s||g||fresh();lastT=(parse(lsg(KEY))||{}).t||0;stale=false;modal=null;DLG.length=0;cust.length=0;S._scene=S.scene;S._title=1;S._has=!!(r.s||g);S.scene='title'}
 addEventListener('storage',e=>{if(!ov||!S||stale)return;if(e.key===KEY&&e.newValue){const d=parse(e.newValue);if(d&&d.t!==lastT&&prog(d)>(S._title?prog(Object.assign({},S,{scene:S._scene||S.scene})):prog(S))){if(S._title)resumeHere();else goStale()}}});
@@ -1371,11 +1371,13 @@ function startGame(){if(!guard()||diskNewer())resumeHere();SND.resume();SND.sfx(
  syncHere();if(!had||S.n<=1||S.ev.mo!==S.day)banner=3.4;morning();sunV=S.f;
  SND.bgm(!SND.muted,S.scene==='night'?'night':S.scene==='market'?'market':'day');
  save()}
-function goMarketRestore(){const fe=S.mk.kind==='feast'&&(S.ev.sc||[]).includes(2316)&&S.mk.fe;delete S.mk.fe;if(fe)S.mk.fe=fe;/* 23일 잔치: 문을 연 뒤였으면 마당 그대로(장터로 안 돌아감) */meStall();S.scene='market';seedWalkers();S.mk.ph='prep';S.mk.t=0;cust.length=0;S.mk.front=SELL.filter(t=>inv(t)>0).sort((a,b)=>inv(b)-inv(a)).slice(0,2)}
+function goMarketRestore(){for(const k of ['s3','sg','hf','hm','mo'])delete S.mk[k];/* 13·18일 장 이야기 표시도 장 처음으로(보다 만 이야기가 제때 다시 나오게) */const fe=S.mk.kind==='feast'&&(S.ev.sc||[]).includes(2316)&&S.mk.fe;delete S.mk.fe;if(fe)S.mk.fe=fe;/* 23일 잔치: 문을 연 뒤였으면 마당 그대로(장터로 안 돌아감) */meStall();S.scene='market';seedWalkers();S.mk.ph='prep';S.mk.t=0;cust.length=0;S.mk.front=SELL.filter(t=>inv(t)>0).sort((a,b)=>inv(b)-inv(a)).slice(0,2)}
+// 손놀이·요리 중에 화면을 돌리면(창 크기를 바꾸면) 새 크기로 그 놀이를 처음부터 다시 편다(끝나는 중이면 그대로 둔다)
+function playTurn(L0){const q=modal&&modal.k==='play'&&modal.P;if(!q||q.end||q.done||!window.TBPlay||L0&&L0.W===L.W&&L0.H===L.H&&L0.mode===L.mode)return;const c=!!q.cook,Q=ST(),G=TBPlay.open(q.id,c,c?Q.COOK[q.id].tip:Q.PLAY[q.id],L,{snow:S.day<9,day:S.day});if(G){modal.P=G;ptr.down=false}}
 function toggleMute(){SND.resume();SND.setMute(!SND.muted);lss(MUTE,SND.muted?'1':'0');if(!SND.muted)SND.bgm(true,SND.mode);else SND.bgm(false);SND.sfx('ui')}
 function storePos(){if(S&&plyr&&L&&S.scene!=='market'){const h=FM().spot.home;S.px=Math.round(plyr.x-h.x)+HB[0];S.py=Math.round(plyr.y-h.y)+HB[1]}}
 function close(){if(!ov)return;window.__toastHold=false;storePos();if(S&&!S._title)save();mirror();running=false;cancelAnimationFrame(raf);SND.bgm(false);try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
- ov.remove();ov=null;document.documentElement.style.overflow='';if(opts.onExit)opts.onExit({day:S&&S.day})}
+ {const o=ov;ov=null;o.textContent='';o.style.background='none';setTimeout(()=>o.remove(),450)}/* 휴대폰: 손 뗀 뒤 따라오는 click 이 밑의 사이트 링크로 안 떨어지게 빈 막을 잠깐 둔다 */document.documentElement.style.overflow='';if(opts.onExit)opts.onExit({day:S&&S.day})}
 function loop(t){if(!running)return;raf=requestAnimationFrame(loop);const now=t/1000;let dt=Math.min(.1,now-(last||now));last=now;acc+=cover&&!RUN&&!modal?0:dt*speed;let n=0;while(acc>=STEP&&n<240){if(hitStop>0){hitStop-=STEP;acc-=STEP;n++;continue}if(S.scene!=='title')update(STEP);else clock+=STEP;acc-=STEP;n++}
  cx.fillStyle=P.ink;cx.fillRect(0,0,L.Wd,L.Hd);render(dt*speed);cx.drawImage(lo,0,0,L.W,L.H,L.offX,L.offY,L.W*L.s,L.H*L.s);flushText()}
 function toInt(e){const r=cv.getBoundingClientRect();return {x:((e.clientX-r.left)*dpr-L.offX)/L.s,y:((e.clientY-r.top)*dpr-L.offY)/L.s}}
@@ -1437,7 +1439,7 @@ async function open(){if(ov)return;ov=document.createElement('div');ov.id='tb-ov
  if(!ov)return;prepFarm(sp());bakePeople();
  running=true;last=0;raf=requestAnimationFrame(loop);
  if(DEBUG)expose()}
-addEventListener('resize',()=>{if(!ov)return;const a=S&&S.scene==='market'?mkMap():null,f0=FM();layout();if(!a&&S&&FM()!==f0)farmTurn(f0);if(a){const b=mkMap();if(b!==a){const dx=b.tc-a.tc,dy=b.ty-a.ty;cust.forEach(c=>{c.x+=dx;c.y+=dy});const g=S.mk&&S.mk.mag;if(g){for(const k of ['x','tx'])g[k]+=dx;for(const k of ['y','ty'])g[k]+=dy}WALK.length=0;if(plyr){plyr.x+=dx;plyr.y+=dy}}}});   // 세상 좌표라 창 크기가 바뀌어도 자리는 그대로. 장터만 가로·세로 배치 표가 다르다
+addEventListener('resize',()=>{if(!ov)return;const a=S&&S.scene==='market'?mkMap():null,f0=FM(),L0=L;layout();playTurn(L0);if(!a&&S&&FM()!==f0)farmTurn(f0);if(a){const b=mkMap();if(b!==a){const dx=b.tc-a.tc,dy=b.ty-a.ty;cust.forEach(c=>{c.x+=dx;c.y+=dy});const g=S.mk&&S.mk.mag;if(g){for(const k of ['x','tx'])g[k]+=dx;for(const k of ['y','ty'])g[k]+=dy}WALK.length=0;if(plyr){plyr.x+=dx;plyr.y+=dy}}}});   // 세상 좌표라 창 크기가 바뀌어도 자리는 그대로. 장터만 가로·세로 배치 표가 다르다
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ov&&S&&!S._title){storePos();save();mirror()}});
 addEventListener('pagehide',()=>{if(ov&&S&&!S._title){storePos();save();mirror()}});

@@ -47,3 +47,22 @@ def test_feast_resume_keeps_yard():
     assert "fe" not in restore(dict(base, fe=1), [2301, 2315])
     # 다른 장날에는 fe 가 남지 않는다
     assert "fe" not in restore({"ph": "sell", "kind": "rain", "fe": 1, "front": []}, [2316])
+
+
+def test_market_story_marks_reset_on_resume():
+    # 13·18일: 장 이야기 표시(s3·sg·hf·hm·mo)도 장 처음으로 → 보다 만 이야기가 사진 뒤가 아니라 제때 다시 나온다
+    m = restore({"ph": "sell", "kind": "order", "s3": 1, "sg": 1, "hf": 1, "hm": 3, "mo": 1, "k0": 1, "front": []}, [])
+    assert not any(k in m for k in ("s3", "sg", "hf", "hm", "mo")) and m["k0"] == 1 and m["ph"] == "prep"
+
+
+def test_close_resize_and_blocked_save_in_source():
+    play = (JS / "teotbat-play.js").read_text(encoding="utf8")
+    # 휴대폰 X: 창을 바로 지우지 않고 빈 막을 잠깐 둔다(뒤따르는 click 이 사이트 링크로 안 떨어지게). 저장은 그 앞에서
+    c = fn("close") + SRC[SRC.index("function close()"):SRC.index("function loop(")]
+    assert "ov.remove()" not in c and "setTimeout(()=>o.remove()," in c and c.index("save()") < c.index("o.remove()")
+    # 손놀이 중 화면 돌리기: resize 때 새 크기로 다시 편다
+    assert "layout();playTurn(L0);" in SRC and "TBPlay.open(q.id,c," in fn("playTurn")
+    # 저장 자리가 없고 주인도 바뀐 때(lock)에도 저장 막힘 안내를 한 번 띄운다
+    assert "if(lock){saveErr++;if(!noSv)noSv=1;return}" in SRC
+    # 자리 펴는 동안 대고 있던 손가락은 놀이가 열리면 누른 것으로
+    assert "o.hd=[x,y];return}" in play and "o.down(h[0],h[1])" in play
