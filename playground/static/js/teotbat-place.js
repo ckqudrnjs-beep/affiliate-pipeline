@@ -88,7 +88,7 @@ ART.placeReady=()=>!!(F()&&okd);
 function stageOf(id,kind,o){const k=id+kind+JSON.stringify(o||{},(a,b)=>typeof b==='function'?'f':b)+(o&&o.key||'');let s=ST.get(k);if(!s){const A=F();if(o&&o.sn!=null)o=Object.assign({},o,{sil:o.sn?ART.silhouette(o.sn):()=>{}});s=A.SCREENS[id](kind,o||{});ST.set(k,s);if(ST.size>3)ST.delete(ST.keys().next().value)}return [s,k]}
 // 일꾼(TBBake)이 있으면 장면은 일꾼이 그려 보낸 한 장을 받아 깐다. 첫 장이 오기 전엔 어두운 판, 오면 스르르 밝아진다
 const DIM={phone:[440,940],pc:[800,450]},bk=()=>window.TBBake&&TBBake.on?TBBake:null;let vw=0,vh=0;ART.placeView=(w,h)=>{vw=w;vh=h};
-const ask=(b,id,o,t,w,h,phone)=>{const kind=phone?'phone':'pc',[sw,sh]=DIM[kind],q=Math.max(1,w/sw,h/sh),W=Math.ceil(w/q),H=Math.ceil(h/q),key=id+'|'+kind+(id==='alley'?'':JSON.stringify(o||{}));/* 골목은 값(고른 고리)이 매 장 바뀌는 한 장면 */return {key,W,H,bmp:b.frame(key,id,kind,o||{},t,W,H)}},SEEN={},PV={};
+const ask=(b,id,o,t,w,h,phone)=>{const kind=phone?'phone':'pc',[sw,sh]=DIM[kind],q=Math.max(1,w/sw,h/sh),W=Math.ceil(w/q),H=Math.ceil(h/q),key=id+'|'+kind+(id==='alley'?(o&&o.lamp?'L'+o.lamp:''):JSON.stringify(o||{}));/* 골목은 값(고른 고리)이 매 장 바뀌는 한 장면. 등은 지을 때 굽는 것이라 열쇠에 넣는다 */return {key,W,H,bmp:b.frame(key,id,kind,o||{},t,W,H)}},SEEN={},PV={};
 ART.placePrep=(id,o,phone)=>{const b=bk();if(b){if(vw)ask(b,id,o,0,vw,vh,phone);return}if(ART.placeReady())try{stageOf(id,phone?'phone':'pc',o)}catch(e){}};
 // 이 곳의 첫 장이 와 있나(없으면 부탁만 해 둔다)
 ART.placeHot=(id,o,phone)=>{const b=bk();if(!b)return true;if(!vw)return false;const r=ask(b,id,o,0,vw,vh,phone);return !!r.bmp||b.bad(r.key)};

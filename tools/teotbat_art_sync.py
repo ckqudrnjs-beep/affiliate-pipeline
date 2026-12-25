@@ -219,6 +219,7 @@ for n in ('figures','places','moments','props2','scenes2','scenes3'):   # 요리
         w=pt(w,"/* ───────── 보기 화면 ───────── */","for (const k of ['notebook', 'photo', 'dayrope', 'dayCard', 'roads']) { const f = F.Win[k]; F.Win[k] = (g, t, vw, vh, o = {}) => { U3 = o.ui || null; try { return f(g, t, vw, vh, o); } finally { U3 = null; } }; }\n/* 뒤에서 미리 굽는 일꾼이 부른다 */ F.photoSize = photoSize;\n/* ───────── 보기 화면 ───────── */")
         t=h+w
     q+=t+'\n'
+q+=src('props-3').rstrip()+'\n'                                       # 동전으로 산 것들(3회차): 그대로
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
 for n,x in OUT.items():
