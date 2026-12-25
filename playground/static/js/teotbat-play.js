@@ -5,8 +5,8 @@
    TBPlay.open(id,cook,tip,L,{snow,calm}) → {upd(dt),draw(U),down(x,y),move(x,y),up(x,y),auto(),done} · U={g,L,tx,ART,clock,panel,calm} · TBPlay.prep(id,cook,L,env) 그림 미리 굽기 */
 (function(){'use strict';
 const COOK={namul:['rub','namul'],dallae:['rub','bibim'],geotjeori:['rub','geot',1],soup:['gauge','soup',2],pajeon:['gauge','pajeon',1],beomuri:['gauge','ssuk',2]};
-const PLAY={sprout:'spots',eyes:'spots',plant:'spots',ditch:'spots',fog:'fog',ball:'feel',popcorn:'feel',tteok:'feel',vinyl:'vinyl',table:'rub',bury:'feel',root:'feel'};
-const BACK={sprout:'mat',eyes:'mat',plant:'soil',ditch:'soil',fog:'fog',ball:'yard',tteok:'mat',popcorn:'yard',vinyl:'wind',table:'yard',bury:'field',root:'field'};
+const PLAY={sprout:'spots',eyes:'spots',plant:'spots',ditch:'spots',fog:'fog',ball:'feel',popcorn:'feel',tteok:'feel',vinyl:'vinyl',table:'rub',bury:'feel',root:'feel',dry:'feel',pack:'feel'};
+const BACK={sprout:'mat',eyes:'mat',plant:'soil',ditch:'soil',fog:'fog',ball:'yard',tteok:'mat',popcorn:'yard',vinyl:'wind',table:'yard',bury:'field',root:'field',dry:'mat',pack:'field'};
 const lerp=(a,b,q)=>a+(b-a)*q,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ART=()=>window.TBDraw||{},snd=(n,q)=>{const S=window.TBArt&&window.TBArt.SND;if(S)S.sfx(n,q)};
 
 // ───────── 그림: 요리 2판(teotbat-fa-cook.js)과 작은 놀이의 바탕을 FarmArt3 에 붙인다
@@ -92,7 +92,7 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
   // 바탕(누르면 그릇을 가운데 두고 살짝 부풀었다 돌아온다. '흔들림 끄기'면 그대로)
   g.save();if(kk>.01){const s=1+.028*kk;g.translate(b.x,b.y);g.scale(s,s);g.translate(-b.x,-b.y)}
   let got=1;if(o.cook)got=ART.place(g,'cook',{k:o.cook},cookT(),W,H,P2);else{const ok=A&&A.SCREENS.play&&ART.placeReady&&ART.placeReady();if(ok)got=ART.place(g,'play',{k:BACK[id],snow:env.snow?1:0},clock%600,W,H,P2);else if(ART.backdrop)ART.backdrop(g,W,H);else{g.fillStyle='#6b4a34';g.fillRect(0,0,W,H)}}
-  if(got===false&&o.seen){const hz=Math.round(cy-(P2?110:66));g.fillStyle=o.cook||BACK[id]==='mat'?'#8a5340':'#ffe9c4';g.fillRect(0,0,W,H);if(!o.cook&&BACK[id]!=='mat'){g.fillStyle='#86b88a';for(let x=0;x<W;x+=8)g.fillRect(x,hz-26-Math.round(14*Math.sin(x*.013)+6*Math.sin(x*.05)),8,60);g.fillStyle='#a9643f';g.fillRect(0,hz,W,H-hz);g.fillStyle='#8a5340';for(let y=hz+10,h=4;y<H;y+=h*2.2,h+=2)g.fillRect(0,Math.round(y),W,h)}}   // 그래도 안 오면 밝은 밭 한 장으로
+  if(got===false&&o.seen){const hz=Math.round(cy-(P2?110:66));g.fillStyle=o.cook||BACK[id]==='mat'?'#8a5340':'#ffe9c4';g.fillRect(0,0,W,H);if(o.cook||BACK[id]==='mat')for(let y=0;y<H;y+=52){g.fillStyle='#6f4034';g.fillRect(0,y,W,3);g.fillStyle='#9c6248';g.fillRect(0,y+3,W,2);g.fillStyle='#7d4a3a';for(let i=0;i<3;i++)g.fillRect((y*7+i*260)%W,y+14+i*11,90,2)}if(!o.cook&&BACK[id]!=='mat'){g.fillStyle='#86b88a';for(let x=0;x<W;x+=8)g.fillRect(x,hz-26-Math.round(14*Math.sin(x*.013)+6*Math.sin(x*.05)),8,60);g.fillStyle='#a9643f';g.fillRect(0,hz,W,H-hz);g.fillStyle='#8a5340';for(let y=hz+10,h=4;y<H;y+=h*2.2,h+=2)g.fillRect(0,Math.round(y),W,h)}}   // 그래도 안 오면 밝은 밭 한 장으로
   g.restore();if(!o.seen){if(got===false&&(o.pw||0)<9){o.pw=(o.pw||0)+.0001;waitDraw(U);return}o.seen=1;o.pw=0}   // 바탕이 아직이면 어두운 판 대신 자리 펴는 그림(놀이도 멈춰 기다린다)
   if(id==='fog'){o.fg=(o.fg==null?.62:o.fg)+((o.end>0?.05:.62-o.n*.16)-(o.fg==null?.62:o.fg))*.06;g.globalAlpha=o.fg;g.fillStyle='#dbe8f4';g.fillRect(0,0,W,H);g.globalAlpha=1}   // 맞출 때마다 안개가 한 겹씩 걷힌다
   if(o.cook==='soup'&&A&&A.smoke)A.smoke(g,b.x-20,b.y-50,clock,2+o.m*2.4,8);else if(o.cook==='ssuk'&&A&&A.smoke&&(o.hit>0||o.m<.4||o.m>.7)&&!o.end)for(const d of [-60,0,60])A.smoke(g,b.x+d,b.y-60,clock+60+d,3,7);
