@@ -786,6 +786,9 @@ window.ISLE_SIM = (() => {
     return -1;
   }
   // 전투원 몸: 머리 구 + 몸통 원기둥
+  // 12/26 BK '세 부위로 나눠줘요': 머리(총마다 1.4~2.5배) · 몸통(그대로) · 다리(0.8배). 다리 = 허리띠 아래(발에서 legTop m 까지). 쓰러진 사람·탈것에 탄 사람은 다리를 따로 안 봄
+  const LEG_MUL = 0.8;
+  function legTop(c) { return c.downed || c.veh >= 0 ? 0 : c.crouch ? 0.55 : 0.88; }
   function rayBody(c, ox, oy, oz, dx, dy, dz, maxT) {
     const hgt = c.downed ? 0.8 : c.crouch ? 1.2 : 1.8;
     const ln = c.downed ? 0 : (c.lean || 0), lo = ln * 0.30;
@@ -800,7 +803,7 @@ window.ISLE_SIM = (() => {
     const body = { t: "cyl", x: c.x, z: c.z, r: 0.36, y0: c.y, y1: hgt - 0.38 + c.y };
     const tb = rayCollider(body, ox, oy, oz, dx, dy, dz, maxT);
     if (tb > 0 && (best < 0 || tb < best)) { best = tb; head = false; }
-    return best < 0 ? null : { t: best, head };
+    return best < 0 ? null : { t: best, head, leg: !head && oy + dy * best < c.y + legTop(c) };
   }
   function castRay(st, ox, oy, oz, dx, dy, dz, maxT, ignoreId, withBodies = true, skipA = null, skipB = null) {
     const w = st.world;
@@ -829,7 +832,7 @@ window.ISLE_SIM = (() => {
     if (withBodies) for (const c of st.fighters) {
       if (!c.alive || c.id === ignoreId) continue;
       const r = rayBody(c, ox, oy, oz, dx, dy, dz, bestT);
-      if (r && r.t < bestT) { bestT = r.t; hit = { kind: "fighter", target: c, head: r.head }; }
+      if (r && r.t < bestT) { bestT = r.t; hit = { kind: "fighter", target: c, head: r.head, leg: r.leg }; }
     }
     return { t: bestT, hit, x: ox + dx * bestT, y: oy + dy * bestT, z: oz + dz * bestT };
   }
@@ -2241,11 +2244,11 @@ window.ISLE_SIM = (() => {
     if (!opt.zone && dmg > 0) tgt.slowT = 0.3;   // 12/18 맞으면 0.3초 이동 감속(사람·봇 동일)
     if (att && att !== tgt && !opt.zone && dmg > 0) {
       const log = tgt.hitLog || (tgt.hitLog = {}), prev = log[att.id], fr = prev && st.time - prev.t < 20;
-      log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
+      log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), leg: (fr ? prev.leg || 0 : 0) + (opt.leg ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
     }
     if (att) att.dmgDone += dmg;
     if (tgt.healT > 0) tgt.healT = 0;   // 맞으면 붕대 끊김
-    st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
+    st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, leg: !!opt.leg, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
     if (tgt.ai && att && att !== tgt) { tgt.ai.threat = att.id; tgt.ai.threatT = st.time; }
     if (tgt.hp <= 0) {
       if (st.teamMode && !st.duel && !tgt.revivedOnce && st.fighters.some(o => o !== tgt && o.team === tgt.team && o.alive && !o.downed)) down(st, att, tgt, opt);
@@ -2260,7 +2263,7 @@ window.ISLE_SIM = (() => {
       att.dmgDone += dmg;
       if (!opt.zone && dmg > 0) {
         const log = tgt.hitLog || (tgt.hitLog = {}), prev = log[att.id], fr = prev && st.time - prev.t < 20;
-        log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
+        log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), leg: (fr ? prev.leg || 0 : 0) + (opt.leg ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
       }
     }
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, x: opt.x, y: opt.y, z: opt.z, armor: false, zone: !!opt.zone, down: true });
@@ -2285,12 +2288,12 @@ window.ISLE_SIM = (() => {
     tgt.killedBy = att ? att.id : null;
     const hRec = att && tgt.hitLog ? tgt.hitLog[att.id] : null;
     const hits = hRec && st.time - hRec.t < 25 ? hRec.n : (att && !opt.zone ? 1 : 0);
-    const heads = hRec && st.time - hRec.t < 25 ? hRec.head : (opt.head ? 1 : 0);
+    const heads = hRec && st.time - hRec.t < 25 ? hRec.head : (opt.head ? 1 : 0), legs = hRec && st.time - hRec.t < 25 ? hRec.leg || 0 : (opt.leg ? 1 : 0);
     const dist = att ? Math.round(Math.hypot(att.x - tgt.x, att.z - tgt.z)) : 0;
     const kw = opt.zone ? "zone" : (opt.w || (hRec ? hRec.w : null));
-    tgt.killInfo = { w: kw, dist, hits, heads, pen: !!opt.pen, ax: att ? Math.round(att.x * 10) / 10 : null, az: att ? Math.round(att.z * 10) / 10 : null };
+    tgt.killInfo = { w: kw, dist, hits, heads, legs, pen: !!opt.pen, ax: att ? Math.round(att.x * 10) / 10 : null, az: att ? Math.round(att.z * 10) / 10 : null };
     if (att && att !== tgt) att.kills++;
-    st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: kw, head: !!opt.head, pen: !!opt.pen, dist, hits, heads, ax: tgt.killInfo.ax, az: tgt.killInfo.az, place: tgt.placement });
+    st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: kw, head: !!opt.head, pen: !!opt.pen, dist, hits, heads, legs, ax: tgt.killInfo.ax, az: tgt.killInfo.az, place: tgt.placement });
     if (st.duel) return;   // 결투장: 줍는 물건 떨구지 않고 라운드 종료는 updateDuel 이 판정
     // 가진 물건을 그 자리에 떨굼
     const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz, tgt.y);
@@ -2705,9 +2708,9 @@ window.ISLE_SIM = (() => {
         if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, totT); vehDamage(st, r.hit.v, def.dmg * tierMul * m * penMul, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
         if (r.hit && r.hit.kind === "fighter") {
           const m = fallMul(def, totT);
-          const d = def.dmg * tierMul * m * penMul * (r.hit.head ? def.head : 1);
-          const e = dmgBy.get(r.hit.target) || { d: 0, head: false, pen: false, x: r.x, y: r.y, z: r.z };
-          e.d += d; e.head = e.head || r.hit.head; e.pen = e.pen || penN > 0; dmgBy.set(r.hit.target, e);
+          const d = def.dmg * tierMul * m * penMul * (r.hit.head ? def.head : r.hit.leg ? LEG_MUL : 1);
+          const e = dmgBy.get(r.hit.target) || { d: 0, head: false, leg: true, pen: false, x: r.x, y: r.y, z: r.z };
+          e.d += d; e.head = e.head || r.hit.head; e.leg = e.leg && r.hit.leg; e.pen = e.pen || penN > 0; dmgBy.set(r.hit.target, e);
         }
         break;
       }
@@ -2724,7 +2727,7 @@ window.ISLE_SIM = (() => {
       }
     }
     if (dmgBy.size > 0) f.shotsHit = (f.shotsHit || 0) + 1;
-    for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, pen: e.pen, w: def.id, x: e.x, y: e.y, z: e.z });
+    for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, leg: e.leg, pen: e.pen, w: def.id, x: e.x, y: e.y, z: e.z });
     // 총소리 듣기(봇)
     for (const o of st.fighters) if (o.ai && o !== f && o.alive && Math.hypot(o.x - f.x, o.z - f.z) < 90) { o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; }
   }
@@ -3993,7 +3996,7 @@ window.ISLE_SIM = (() => {
   }
 
   return {
-    WEAPONS, THROW, fragDmg, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
+    WEAPONS, LEG_MUL, legTop, THROW, fragDmg, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,

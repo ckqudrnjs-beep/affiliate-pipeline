@@ -515,8 +515,8 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261225_look23"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261225_look23"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261226_look24"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261226_look24"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -6331,7 +6331,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const slingOk = f => f.sprint && f.alive && !f.downed && !f.ads && !(f.reloadT > 0) && !(f.healT > 0) && f.veh < 0 && !(f.fallT > 0) && !(ACT.cycT >= 0 && f === player) && !(f.input && f.input.fire);
   const HANDGUN = { pistol: 1, revolver: 1 };
   // 뛰는 자세 [옮김 x·y·z(m), 돌림 x(-면 총구 아래)·y·z(rad), 발걸음 흔들림 옆·아래(m)] — 주무기, 권총
-  const RUN_POSE = [[-0.012, -0.02, 0.03, -0.05, 0.1, 0.02, 0.014, 0.012], [0, -0.022, 0.03, -0.05, 0.03, 0, 0.011, 0.012]];
+  // 12/26 BK '뛸 때 총을 왼쪽으로 아직 꺾는데': 남아 있던 옆 돌림 6도(권총 2도)를 없앰 → 뛰어도 총구의 좌우 자리는 서 있을 때와 같고, 아래로만 조금 내려감
+  const RUN_POSE = [[0.006, -0.026, 0.03, -0.06, -0.015, 0, 0.007, 0.012], [0.004, -0.024, 0.03, -0.055, -0.01, 0, 0.006, 0.012]];
   const GRIP_OFF = { revolver: [0, -0.012, 0.004] };
   const LEFT_AHEAD = { rifle: 0.2, carbine: 0.2, sniper: 0.26, shotgun: 0.3, smg: 0.13, battle: 0.22 };
   // 뒤 가늠자(ㄷ 모양 상자 3개) + 앞 가늠쇠 기둥 + 청록 빛나는 점. 조준하면 이 선이 화면 가운데에 옴
@@ -7679,8 +7680,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const wd = wid && S.WEAPONS[wid];
     const gun = isZone ? "밀물" : wd ? `${wd.name} (${wd.kind})` : wid ? wName(wid) : (isBleed ? "출혈" : "-");
     const gunStr = gun + (e.pen || ki.pen ? " · 관통" : "");
-    const hits = e.hits || ki.hits || 0, heads = e.heads || ki.heads || 0;
-    const hitStr = isZone ? "지속 피해" : hits > 0 ? `${hits}발 맞음${heads > 0 ? ` (머리 ${heads})` : ""}` : (e.head ? "머리 명중" : "1발 맞음");
+    const hits = e.hits || ki.hits || 0, heads = e.heads || ki.heads || 0, legs = e.legs || ki.legs || 0;
+    const hitStr = isZone ? "지속 피해" : hits > 0 ? `${hits}발 맞음${heads > 0 && legs > 0 ? ` (머리 ${heads} · 다리 ${legs})` : heads > 0 ? ` (머리 ${heads})` : legs > 0 ? ` (다리 ${legs})` : ""}` : (e.head ? "머리 명중" : "1발 맞음");
     $("dr-rows").innerHTML = `<div class="dr-item"><span>누가</span><b>${who}</b></div><div class="dr-item"><span>어디서</span><b>${where}</b></div><div class="dr-item"><span>무기</span><b>${gunStr}</b></div><div class="dr-item"><span>맞힌 발수</span><b>${hitStr}</b></div>`;
     $("dr-sec").textContent = "3.0초";
     $("dr-fill").style.width = "100%";
@@ -7837,8 +7838,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
             A && A.hitTickIsle && A.hitTickIsle(e.head, e.armor && !e.head, hitStreak);   // 12/21 손맛 2차: 둔한 '퍽' 위에 또렷한 '틱'을 겹침
             if (brk) { A && A.armorBreak && A.armorBreak(); if (e.x != null) spark(e.x, e.y, e.z, "#bfe6ff", MOBILE ? 8 : 12, 3.2, 0.07, 0.5, -8); }
             else if (e.armor && !e.head) A && A.armorHit && A.armorHit();
-            hitMarker(e.head ? "head" : brk ? "brk" : e.armor ? "ar" : "");
-            if (e.x != null) dmgNumber(e.x, e.y + 0.3, e.z, e.dmg, e.head ? "head" : e.armor || brk ? "ar" : "");
+            hitMarker(e.head ? "head" : brk ? "brk" : (e.armor ? "ar" : "") + (e.leg ? " leg" : ""));   // 12/26 다리: 표시와 숫자가 조금 작고 옅음
+            if (e.x != null) dmgNumber(e.x, e.y + 0.3, e.z, e.dmg, e.head ? "head" : (e.armor || brk ? "ar" : "") + (e.leg ? " leg" : ""));
           }
           if (e.tgt === ME) {
             hurtFlash = Math.min(1, hurtFlash + e.dmg / 40);
@@ -9399,7 +9400,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? 0 : -0.02) + (MOBILE ? (HANDGUN[vmId] ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15;
       vm.rotation.set(rcl(vmSpring.rx + Math.min(1.1, vmSnap) * 0.055, RA.rx) + reloadAnim * 0.5 + equipT * -0.6, rcl(vmSpring.ry, RA.rx * 0.4), rcl(vmSpring.rz, 0.03) + reloadAnim * 0.35);
       if (slk > 0) { vm.position.x += 0.3 * slk; vm.position.y += 0.04 * Math.sin(slk * Math.PI) - 0.2 * slk; vm.position.z += 0.32 * slk; vm.rotation.x += 1.25 * slk; vm.rotation.z += -0.35 * slk; }   // 총구를 세워 오른 어깨 뒤로 넘김
-      if (rk > 0) { vm.position.x += RP[0] * rk + stp * RP[6]; vm.position.y += RP[1] * rk - dip * RP[7]; vm.position.z += RP[2] * rk; vm.rotation.x += RP[3] * rk - dip * 0.02; vm.rotation.y += RP[4] * rk + stp * 0.022; vm.rotation.z += RP[5] * rk - stp * 0.025; }
+      if (rk > 0) { vm.position.x += RP[0] * rk + stp * RP[6]; vm.position.y += RP[1] * rk - dip * RP[7]; vm.position.z += RP[2] * rk; vm.rotation.x += RP[3] * rk - dip * 0.02; vm.rotation.y += RP[4] * rk + stp * 0.006; vm.rotation.z += RP[5] * rk - stp * 0.012; }
       vm.position.x += rcl(vmSpring.x, 0.002); vm.position.y += rcl(vmSpring.y + vmSnap * 0.012, 0.0025);   // 총 종류별 위로 튐·좌우 떨림(조준 중엔 덜)
       { const T = MOBILE ? HIP.ph : HIP.pc, h = T[vmId] || (vmId === "fist" ? HIP0 : T.d), k = 1 - adsAmt; vm.position.x += h[0] * k; vm.position.y += h[1] * k; vm.position.z += h[2] * k; vm.rotation.x += h[3] * k; vm.rotation.y += h[4] * k; vm.rotation.z += h[5] * k; }   // 12/22 허리 자세: 손이 화면 안에 보이게
       // 벽에 붙으면 총을 세워 당김(12/14 들어가는 집: 총구가 벽 속에 묻혀 안 보이던 것). 눈앞 1m 를 광선 하나로 봄
