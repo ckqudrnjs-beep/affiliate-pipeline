@@ -48,7 +48,7 @@ const puffs=ks=>{const J=[];for(const k of ks)for(let i=0;i<16;i++)J.push(()=>{c
 // ───────── 얼굴
 const mood={normal:'normal',near:'near',ok:'glad',low:'sad',over:'wow'};   // near 숟가락을 기다리며 다가오는 얼굴 · glad 두 손 번쩍
 function bust(w,m,t,o){const Q=window.Portraits;try{const b=Q&&Q.bustAt&&Q.bustAt(w,m,t,o||{});return b&&b.c?b:null}catch(e){return null}}
-const faceJobs=(w,ms)=>{const J=[];for(const op of [{},{talk:1},{talk:2},{blink:1}])for(const m of ms||['normal','near','glad','sad','wow','laugh'])J.push(()=>{const Q=window.Portraits;if(Q&&Q.bustPrep)Q.bust(w,m,op)});return J};
+const faceJobs=(w,ms)=>{const J=[];if(window.TBBake&&TBBake.on){TBBake.warm((ms||['normal','near','glad','sad','wow','laugh']).flatMap(m=>[{},{talk:1},{talk:2},{blink:1}].map(op=>['bust',w,m,op])),4);return J}for(const op of [{},{talk:1},{talk:2},{blink:1}])for(const m of ms||['normal','near','glad','sad','wow','laugh'])J.push(()=>{const Q=window.Portraits;if(Q&&Q.bustPrep)Q.bust(w,m,op)});return J};
 function bubble(U,s,x,y,w,px){const F=U.L.f,ls=U.wrap(s,F.m,w-20),W=Math.min(w,Math.max(...ls.map(q=>U.tw(q,F.m)))+20),h=Math.round(ls.length*F.m*1.32+12);if(px==='c')x=Math.round(x-W/2);U.panel(x,y,W,h,'paper');ls.forEach((q,i)=>U.tx(q,x+W/2,y+6+i*F.m*1.32,F.m,INK,'center'));return h}
 // 맛보는 사람: 요리하는 동안 곁에서 들여다본다
 function side(U,K,S,w,at){const {g,L}=U,P2=K.P2,m=mood[S.face]||S.face,b=bust(w,m,U.clock,{talking:S.chew>0,since:U.calm?9:S.ft}),pw=P2?150:148,ph=P2?142:126,near=S.face==='near'?1:0,x=at?at[0]:P2?14:L.W-pw-12,y=at?at[1]:P2?96:50,sh=U.calm?0:S.face==='over'?Math.round(Math.sin(U.clock*46)*2):0;
