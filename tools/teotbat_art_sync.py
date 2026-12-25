@@ -112,14 +112,14 @@ for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('
     assert '})(window);' in q
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+mkGame(q)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
-    else: q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
+    else: q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = { ...window.FarmArt, ...window.FarmArt._, ...G.FarmArt, ...G.FarmArt._ }');q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
     put('teotbat-fa-%s.js'%n,B+'(function(){\n'+q+'\n})();\n')
 
 # 이야기 장소 그림: 부엌·버스 정류장·마루의 밤·내 방 창·요리 여섯·옛 사진·물건. 밭 그림 도구(FarmArt)를 같이 쓰고, 무거워서 게임이 열린 뒤 뒤에서 불러온다
 q=''
 def pt(s,a,b,n=1):
     assert s.count(a)==n,('못 찾음',s.count(a),a[:70]); return s.replace(a,b)
-for n in ('figures','places','moments','props2'):   # 요리는 teotbat_cook_sync.py 가 따로
+for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
