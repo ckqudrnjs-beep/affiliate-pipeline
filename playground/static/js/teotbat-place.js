@@ -51,7 +51,7 @@ function setup(){const A=F();if(!A||A.SCREENS.room)return;const {Px,P,Items}=A,{
   sheet:()=>spr(42,34,s=>{for(let i=0;i<4;i++)s.part(rr(4,24-i*6,32,7,2),P.white,{r:1,base:.65+i*.08});s.box(9,8,8,1,P.white.c[3])}),
   petal:()=>spr(34,34,s=>{for(let i=0;i<5;i++){const a=i*1.257-1.57;s.part(ell(16+Math.cos(a)*7.5,16+Math.sin(a)*7.5,5,5),P.white,{r:2,base:.85})}s.part(ell(16,16,3.6,3.6),P.must,{r:1,base:.65})}),
   // 부탁한 사람을 알아보는 단서(18일)
-  lens2:()=>spr(48,38,s=>{for(const [x,y] of [[12,12],[26,25]]){for(const d of [0,14])s.part((a,b)=>{const q=Math.hypot(a-x-d,b-y);return q<7&&q>4.4},P.brown,{r:1,base:.5});s.part(cap(x+6,y,x+8,y,1,1),P.brown,{r:1})}}),
+  lens2:()=>spr(48,38,s=>{for(const [x,y] of [[12,12],[26,25]]){for(const d of [0,14])s.part(ell(x+d,y,5,5),P.sky,{r:1,base:.9,line:false});for(const d of [0,14])s.part((a,b)=>{const q=Math.hypot(a-x-d,b-y);return q<7&&q>4.4},P.brown,{r:1,base:.5});s.part(cap(x+6,y,x+8,y,1,1),P.brown,{r:1})}}),
   rice:()=>spr(46,36,s=>{s.part(ell(20,14,14,8),P.white,{r:3,base:.9});s.part(poly([[4,15],[36,15],[29,31],[11,31]]),P.sky,{r:3,base:.6});s.part(cap(34,4,24,14,1.3,1.1),P.straw,{r:1})}),
   medicine:()=>spr(30,42,s=>{s.part(rr(6,13,17,24,3),P.brown,{r:3,base:.6});s.part(rr(9,5,11,8,2),P.white,{r:1,base:.8});s.part(rr(8,20,13,9,1),P.cream,{r:1,base:.85})}),
   chili:()=>spr(40,42,s=>{s.part(rr(5,8,28,29,4),P.red,{r:4,base:.6});s.part(rr(5,8,28,5,2),P.white,{r:1,base:.8});s.part(rot(18,24,8,3,.6),P.coral,{r:1,base:.85});s.part(cap(24,18,28,15,1.2,1),P.leaf,{r:1})}),
