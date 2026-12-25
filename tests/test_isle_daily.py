@@ -181,7 +181,7 @@ out.window = (() => { const P = boot(""); return [P.inFirstTide(Date.parse("2026
   out.toIsleNone = "ft" in P.toIsle({ ...P.get(), ft: 0 });
 }
 const bsrc = fs.readFileSync(process.argv[2], "utf8");
-const MI = eval("(" + bsrc.match(/const MI=(.*?);\nlet t=0/s)[1] + ")");
+const MI = eval("(" + bsrc.match(/const MI=(.*?);\n\/\/ 5락실 꾸러미/s)[1] + ")");
 out.mi = [MI({ xp: 50, t: 9, ft: 1 }, { xp: 9000, t: 1 }).ft, MI({ xp: 9000, t: 1 }, { xp: 50, t: 9, ft: 1 }).ft, "ft" in MI({ xp: 1 }, { xp: 2 }), MI(undefined, { xp: 3, ft: 1 }).ft];
 console.log(JSON.stringify(out));
 """

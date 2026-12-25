@@ -88,90 +88,108 @@ def load_questions(cfg: dict, upto: date | None = None) -> list[dict]:
 CSS = """
 .shsheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:2147483646}.shsheet>div{background:#fff;color:#111;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:8px}.shsheet button{font:inherit;font-weight:700;padding:13px;border-radius:12px;border:0;background:#f1f1f4;color:#111;cursor:pointer}.shsheet button[data-k=k]{background:#fee500}
 .challenge{background:linear-gradient(90deg,#ff5a5f,#ff9f43);color:#fff;border-radius:14px;padding:12px 14px;margin:10px 0 14px;font-size:15px;line-height:1.5}.challenge b{font-size:17px}
-:root{--bg:#0c0620;--bg2:#160b33;--card:#1a1038;--card2:#22164a;--ink:#f4f0ff;--muted:#a99fc9;--line:#3a2b6e;--a:#ff3d7f;--b:#22d3ee;--y:#ffd23f;--g:#3ddc84;--soft:#2a1d58;--btn:#ffd23f;--btn-ink:#1a0f00;--px:"Press Start 2P",monospace;--hd:"Jua","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+:root{--bg:#0d0f14;--bg2:#161a25;--card:#141824;--card2:#181d2a;--ink:#eef0f6;--muted:#8d93a7;--line:#232838;--a:#ff4d6d;--b:#5cc8ff;--y:#ffd23f;--g:#3ddc84;--soft:#1c2131;--btn:#ffd23f;--btn-ink:#1a1300;--px:"Press Start 2P",monospace;--sans:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;--hd:var(--sans)}
 *{box-sizing:border-box}html{background:var(--bg)}
 main p b,main li b{font-weight:600}
-body{margin:0;word-break:keep-all;color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
-background:radial-gradient(1px 1px at 20% 30%,#fff8 50%,transparent 51%) 0 0/180px 180px,radial-gradient(1px 1px at 70% 80%,#fff6 50%,transparent 51%) 0 0/240px 240px,radial-gradient(1.5px 1.5px at 50% 50%,#ffd23f88 50%,transparent 51%) 0 0/320px 320px,radial-gradient(ellipse at 50% -10%,#3b1a7a 0%,transparent 60%),var(--bg);min-height:100vh}
+body{margin:0;word-break:keep-all;color:var(--ink);font:16px/1.65 var(--sans);background:var(--bg);min-height:100vh}
 [hidden]{display:none!important}
-a{color:var(--b)}.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-header{position:sticky;top:0;z-index:40;background:#0c0620e6;backdrop-filter:blur(8px);border-bottom:2px solid var(--line);box-shadow:0 2px 0 #ff3d7f33}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:10px}
-.logo{font-family:var(--hd);font-size:28px;text-decoration:none;color:var(--b);letter-spacing:0;line-height:1;text-shadow:0 0 6px #22d3eeaa,0 0 18px #22d3ee55;white-space:nowrap}
-.logo span{font-family:var(--px);font-size:22px;color:var(--a);margin-right:3px;text-shadow:0 0 6px #ff3d7fcc,0 0 20px #ff3d7f88;animation:flick 6s infinite}
-@keyframes flick{0%,92%,96%,100%{opacity:1}94%{opacity:.35}95%{opacity:.9}}
-nav{display:flex;gap:6px}nav a{text-decoration:none;color:var(--ink);font-size:13px;font-weight:700;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg2)}
-nav a:hover{border-color:var(--y);color:var(--y)}
-h1{font-family:var(--hd);font-weight:400;font-size:30px;line-height:1.25;margin:26px 0 8px;color:#fff;text-shadow:0 0 12px #ff3d7f66}
-h2{font-family:var(--hd);font-weight:400;font-size:22px;margin:36px 0 12px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font-weight:400}
+a{color:var(--b)}.wrap{max-width:760px;margin:0 auto;padding:0 16px}header .wrap,footer .wrap,main.wide{max-width:1240px;padding:0 24px}@media(max-width:600px){header .wrap,footer .wrap,main.wide{padding:0 16px}}
+header{position:sticky;top:0;z-index:40;background:#0d0f14e0;backdrop-filter:blur(12px);border-bottom:1px solid #1c2030}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:10px}
+.logo{font-family:var(--sans);font-weight:900;font-size:25px;text-decoration:none;color:#fff;letter-spacing:-.5px;line-height:1;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.logo span{font-size:28px;color:var(--a);margin-right:1px}
+nav{display:flex;gap:6px;align-items:center}nav a{text-decoration:none;color:#b3b9cb;font-size:14px;font-weight:600;padding:8px 12px;border:1px solid transparent;border-radius:10px;background:transparent}
+nav a:hover{color:#fff;background:#1a1e2b}
+h1{font-family:var(--hd);font-weight:800;font-size:30px;letter-spacing:-.5px;line-height:1.25;margin:26px 0 8px;color:#fff}
+h2{font-family:var(--hd);font-weight:800;font-size:22px;letter-spacing:-.4px;margin:36px 0 12px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .sec{display:flex;align-items:baseline;gap:10px;margin:38px 0 12px}.sec h2{margin:0}
-.tag{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0;color:var(--y);border:2px solid var(--y);padding:3px 10px;border-radius:999px;vertical-align:middle;text-shadow:0 0 6px #ffd23f88}
+.tag{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0;color:var(--muted);border:1px solid var(--line);padding:3px 10px;border-radius:999px;vertical-align:middle}
 .lead{color:var(--muted);margin:0 0 16px}.muted{color:var(--muted)}
-/* hero */
-.hero{position:relative;overflow:hidden;margin:20px 0 6px;padding:26px 20px 22px;border-radius:20px;border:3px solid var(--a);background:linear-gradient(180deg,#2a0f55 0%,#130a2e 70%);box-shadow:0 0 0 3px #0c0620,0 0 0 6px var(--b),0 0 34px #ff3d7f55,inset 0 0 40px #ff3d7f22;text-align:center}
-.hero:before{content:"";position:absolute;left:-20%;right:-20%;bottom:-40px;height:120px;background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,#22d3ee55 0 2px,transparent 2px 40px),repeating-linear-gradient(0deg,#22d3ee55 0 2px,transparent 2px 20px);transform:perspective(200px) rotateX(55deg);transform-origin:bottom;opacity:.7}
-.hero>*{position:relative}.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000002a 2px 3px)}
-.coin{font-family:var(--hd);font-size:14px;color:var(--y);letter-spacing:.5px;animation:blink 1.1s steps(1) infinite;margin:0 0 12px}
-@keyframes blink{50%{opacity:0}}
-.hero h1{margin:0;font-size:56px;line-height:1;color:#fff;text-shadow:0 0 4px #fff,0 0 14px var(--a),0 0 30px var(--a),4px 4px 0 #22d3ee88}
-.hero h1 b{font-family:var(--px);font-weight:400;font-size:46px;color:var(--y);text-shadow:0 0 6px var(--y),0 0 22px #ff9900,4px 4px 0 #ff3d7f}
-.hero p{margin:14px auto 18px;max-width:440px;color:#dcd3ff;font-size:15px}
+/* hero (2026-12-24 BK A안 게임 스토어형) */
+.hero{position:relative;margin:24px 0 0;border-radius:20px;overflow:hidden;min-height:440px;display:grid;grid-template-columns:1fr 300px;background:#12151d}
+.hero .hbg{position:absolute;inset:0;background-size:cover;background-position:center 35%}
+.hero .hbg:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,12,16,.92) 0%,rgba(10,12,16,.55) 45%,rgba(10,12,16,0) 72%),linear-gradient(0deg,rgba(10,12,16,.7),transparent 40%)}
+.hc{position:relative;padding:44px 48px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.hchips{display:flex;gap:8px;flex-wrap:wrap}.hchip{font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff}.hchip.new{background:var(--a)}
+.hero h1{margin:0;font-size:64px;font-weight:900;letter-spacing:-2px;line-height:1.05;color:#fff}
+.hero p{margin:0;max-width:460px;color:#d3d7e4;font-size:17px;line-height:1.55}
+.hbtn{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.hside{position:relative;padding:20px 20px 20px 0;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.hmini{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:rgba(14,16,22,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.07);color:#fff;text-decoration:none}
+.hmini:hover{border-color:rgba(255,255,255,.25)}.hmini img{width:96px;height:54px;object-fit:cover;border-radius:9px;flex:none}.hmini b{display:block;font-size:15px;font-weight:700}.hmini small{display:block;color:#9aa0b4;font-size:12px;line-height:1.4;margin-top:2px}
+.hero>*,.codebox>*{min-width:0}@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:16px;margin-top:12px}.hero .hbg{background-position:60% 30%}.hero .hbg:after{background:linear-gradient(0deg,rgba(10,12,16,.96) 32%,rgba(10,12,16,.1) 78%)}
+.hc{padding:190px 18px 16px}.hero h1{font-size:44px}.hero p{font-size:15px}.hbtn .btn{flex:1;justify-content:center;padding:12px 12px;font-size:15px;white-space:nowrap}.hside{flex-direction:row;justify-content:flex-start;overflow-x:auto;padding:0 18px 18px;gap:8px;scrollbar-width:none}.hmini{flex:0 0 auto}.hmini img{width:64px;height:36px}.hmini small{display:none}}
+/* 오늘 띠: 출석·미션·코인 */
+.todaybar{display:grid;grid-template-columns:auto 1fr minmax(220px,320px);gap:20px;align-items:center;margin:16px 0 0;padding:14px 18px;border-radius:16px;background:var(--card);border:1px solid #1e2333}.todaybar:empty{display:none}
+.tb-ck{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}.tb-ck small{color:var(--muted);font-size:12px}.tb-btn{padding:10px 18px;font-size:15px}.tb-ok{color:var(--g);font-weight:800}
+.tb-mis,.tb-coin{color:var(--ink);text-decoration:none;min-width:0;min-height:44px}.tb-h{font-weight:700;font-size:15px}.tb-h b{color:var(--y)}.tb-bar{display:block;height:6px;border-radius:99px;background:#232838;margin:7px 0;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--y);border-radius:99px}
+.tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px;display:inline-flex;align-items:flex-start;gap:5px}.tb-l .cb{width:16px;height:16px;margin-top:2px}
+nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+@media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:flex;margin:3px 0}.tb-ck{grid-column:1/-1;flex-direction:row;justify-content:space-between}.tb-btn{flex:1;justify-content:center}.tb-ck small{margin-left:10px}.tb-mis{grid-column:1/-1}}
+/* 오늘의 도전 */
+.secx{display:flex;align-items:baseline;gap:12px;margin:44px 0 16px}.secx h2{margin:0}.secx span{color:#747b90;font-size:14px}.secx a{margin-left:auto;color:#9aa0b4;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;margin-top:-12px;margin-bottom:-12px}
+.daily{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dc{display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;background:var(--card);border:1px solid #1e2333;color:var(--ink);text-decoration:none;min-width:0}.dc:hover{border-color:#353c52}
+.dc img{width:120px;height:68px;border-radius:10px;object-fit:cover;flex:none}.dc b{display:block;font-size:16px;font-weight:700}.dc .me{color:var(--muted);font-size:13px;margin-top:2px}.dc .top{margin-left:auto;text-align:right;flex:none}.dc .top em{font-style:normal;font-weight:900;font-size:19px;color:var(--y);display:block;line-height:1.2}.dc .top small{color:#6d7488;font-size:12px}.dc .top em.none{color:var(--muted);font-size:15px;font-weight:700}
+@media(max-width:760px){.daily{grid-template-columns:1fr;gap:10px}.dc img{width:88px;height:50px}.secx span{display:none}.secx{margin-top:34px}}
+.gtabs{display:flex;gap:8px;margin:0 0 18px;overflow-x:auto;scrollbar-width:none}.gtabs button{font:inherit;font-size:14px;font-weight:700;white-space:nowrap;min-height:44px;padding:8px 16px;border-radius:999px;background:var(--bg2);color:#9aa0b4;border:1px solid var(--line);cursor:pointer}.gtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.big,.btn{display:inline-block;font:inherit;font-family:var(--hd);font-size:18px;font-weight:400;text-decoration:none;border:0;border-radius:12px;padding:12px 20px 10px;background:var(--btn);color:var(--btn-ink);cursor:pointer;box-shadow:0 5px 0 #b8860b,0 0 18px #ffd23f55;transition:transform .08s,box-shadow .08s}
-.big:active,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
-.btn.ghost{background:transparent;color:var(--b);border:2px solid var(--b);box-shadow:0 4px 0 #0e7490,0 0 14px #22d3ee44}
-.ticker{overflow:hidden;white-space:nowrap;border:2px solid var(--line);border-radius:999px;background:#0c062099;margin:18px -4px 0;padding:7px 0;font-size:13px;color:var(--y)}
-.ticker div{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}.ticker i{font-style:normal;color:var(--a);margin:0 14px}
-@keyframes tick{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.ticker div{padding-left:0}}
-/* game cabinets */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.grid a{--c:var(--b);position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--card);border:3px solid var(--c);border-radius:16px 16px 10px 10px;padding:0;overflow:hidden;box-shadow:0 6px 0 #00000088,0 0 16px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .12s,box-shadow .12s}
-.grid a:hover{transform:translateY(-4px);box-shadow:0 10px 0 #00000088,0 0 28px color-mix(in srgb,var(--c) 60%,transparent)}
-.ui-i{vertical-align:-.32em;flex:none}.ui-p{vertical-align:-.12em}.grid a .scr.pic{overflow:hidden}.grid a .scr.pic img{width:100%;height:100%;object-fit:cover;display:block}.grid a .scr{display:flex;align-items:center;justify-content:center;height:92px;margin:10px 10px 0;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,#0c0620),#0a0518 75%);border:2px solid color-mix(in srgb,var(--c) 35%,#0c0620);box-shadow:inset 0 0 18px #0009}
-.ic{font-size:44px;display:block;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%,transparent))}
-.grid a b{display:block;font-family:var(--hd);font-weight:400;font-size:19px;line-height:1.25;margin:10px 12px 2px;color:#fff}
-.grid a small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin:0 12px;flex:1}
-.grid a .play{display:flex;justify-content:space-between;align-items:center;margin:12px 0 0;padding:8px 12px;background:var(--c);color:#0c0620;font-family:var(--hd);font-size:15px;line-height:1.2}
-.genre{font-family:var(--hd);font-weight:400;font-size:20px;margin:22px 0 10px;color:var(--y)}
-.grid a .rk{position:absolute;top:14px;right:14px;font-family:var(--hd);font-size:12px;line-height:1.2;background:var(--y);color:#1a0f00;padding:3px 9px;border-radius:999px;box-shadow:0 0 8px #ffd23f99}
+.big,.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-family:var(--hd);font-size:17px;font-weight:800;text-decoration:none;border:0;border-radius:14px;padding:13px 24px;background:var(--btn);color:var(--btn-ink);cursor:pointer;transition:transform .08s,filter .12s}.big:hover,.btn:hover{filter:brightness(1.06)}
+.big:active,.btn:active{transform:translateY(2px)}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* game cards (2026-12-24 A안: 큰 게임 사진 + 아래 이름, 색 테두리 없음) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 16px}
+.grid a{position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);min-width:0}
+.ui-i{vertical-align:-.32em;flex:none}.ui-p{vertical-align:-.12em}
+.grid a .scr{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#232a3d,#12151d 75%);transition:transform .15s,box-shadow .15s}
+.grid a:hover .scr{transform:translateY(-3px);box-shadow:0 10px 24px #0008}
+.grid a .scr.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ic{font-size:44px;display:block}
+.grid a b{display:block;font-family:var(--hd);font-weight:700;font-size:16px;line-height:1.3;margin:10px 0 2px;color:#fff}
+.grid a small{display:block;color:#80879b;font-size:13px;line-height:1.45}
+.grid a .play{display:none}
+.genre{font-family:var(--hd);font-weight:800;font-size:19px;margin:30px 0 14px;color:#fff}
+.grid a .rk{position:absolute;top:9px;left:9px;z-index:1;font-family:var(--sans);font-size:12px;font-weight:800;line-height:1.2;background:rgba(10,12,16,.78);color:var(--y);padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+@media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:16px 12px}.grid a b{font-size:15px}.grid a small{font-size:12px}}
 /* balance cards */
-.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:18px;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px}
-.q,.card{background:linear-gradient(180deg,var(--card2),var(--card));border:2px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 0 #00000066}
-.q .no{font-family:var(--hd);font-size:15px;color:var(--y);text-shadow:0 0 6px #ffd23f66}
+.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:17px;letter-spacing:2px;text-transform:uppercase;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px;font-size:18px}.codebox .btn{padding:10px 20px}main.wide>.codebox{margin-top:32px;display:grid;grid-template-columns:auto 1fr minmax(260px,420px);align-items:center;gap:6px 20px;padding:16px 20px}main.wide>.codebox h2,main.wide>.codebox p{margin:0}main.wide>.codebox form{margin:0}main.wide>.codebox #ccm{grid-column:1/-1}main.wide>.codebox #ccm:empty{display:none}@media(max-width:760px){main.wide>.codebox{grid-template-columns:minmax(0,1fr)}}
+.q,.card{background:var(--card);border:1px solid #1e2333;border-radius:18px;padding:18px;margin:14px 0}
+.q .no{font-family:var(--hd);font-weight:800;font-size:15px;color:var(--y)}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:12px 0}
-.vs button{font:inherit;font-family:var(--hd);font-size:18px;font-weight:400;line-height:1.35;border:3px solid;border-radius:14px;padding:16px 10px;cursor:pointer;min-height:92px;position:relative;overflow:hidden;color:#fff;transition:transform .08s,box-shadow .12s}
-.vs button.a{border-color:var(--a);background:linear-gradient(180deg,#ff3d7f33,#ff3d7f12);box-shadow:0 5px 0 #8a1240,0 0 14px #ff3d7f33}
-.vs button.b{border-color:var(--b);background:linear-gradient(180deg,#22d3ee33,#22d3ee12);box-shadow:0 5px 0 #0e6474,0 0 14px #22d3ee33}
+.vs button{font:inherit;font-family:var(--hd);font-size:18px;font-weight:700;line-height:1.35;border:2px solid;border-radius:14px;padding:16px 10px;cursor:pointer;min-height:92px;position:relative;overflow:hidden;color:#fff;transition:transform .08s,box-shadow .12s}
+.vs button.a{border-color:#ff4d6d88;background:#ff4d6d14}
+.vs button.b{border-color:#5cc8ff88;background:#5cc8ff14}
 .vs button:hover{transform:translateY(-2px)}.vs button:active{transform:translateY(3px)}
-.vs button.a:hover,.vs button.a.mine{box-shadow:0 5px 0 #8a1240,0 0 26px #ff3d7f99;background:#ff3d7f44}
-.vs button.b:hover,.vs button.b.mine{box-shadow:0 5px 0 #0e6474,0 0 26px #22d3ee99;background:#22d3ee44}
+.vs button.a:hover,.vs button.a.mine{border-color:var(--a);background:#ff4d6d33}
+.vs button.b:hover,.vs button.b.mine{border-color:var(--b);background:#5cc8ff33}
 .vs button.mine:after{content:"내 선택";position:absolute;top:4px;left:50%;transform:translateX(-50%);font-family:var(--hd);font-size:12px;line-height:1.2;white-space:nowrap;color:var(--y)}
-.vs .x{align-self:center;font-family:var(--hd);font-size:20px;color:var(--y);text-shadow:0 0 8px #ffd23f,2px 2px 0 #ff3d7f}
-.bar{display:none;height:14px;border-radius:4px;background:var(--b);overflow:hidden;margin-top:6px;border:2px solid #000;box-shadow:0 0 12px #22d3ee55}.bar i{display:block;height:100%;background:var(--a);transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
+.vs .x{align-self:center;font-family:var(--hd);font-weight:900;font-size:18px;color:var(--muted)}
+.bar{display:none;height:12px;border-radius:999px;background:var(--b);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--a);transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
 .done .bar{display:block}.pct{display:none;justify-content:space-between;font-family:var(--hd);font-size:16px;margin-top:8px}.done .pct{display:flex}.pct .pa{color:var(--a)}.pct .pb{color:var(--b)}
 .note{color:var(--muted);font-size:14px;margin:10px 0 0}.re{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.re button,.share{font:inherit;font-size:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.re button,.share{min-height:44px;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
 .re button:hover,.share:hover{border-color:var(--y)}
-.more{display:inline-block;margin:6px 0 0;font-weight:700;color:var(--b);text-decoration:none}
+.more{display:inline-flex;align-items:center;min-height:44px;margin:0;font-weight:700;color:var(--b);text-decoration:none}
 /* ads & stats */
-.ad{margin:30px 0;text-align:center}.ad>small{display:block;font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
-.stat{background:#0a0518;border:2px dashed var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:15px}.stat small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.ad{margin:30px 0;text-align:center}.ad>small{display:block;font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
+.stat{background:var(--card);border:1px solid #1e2333;border-radius:14px;padding:12px 14px;margin:14px 0;font-size:15px}.stat small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 .next{display:flex;justify-content:flex-end;margin:6px 0 0}
-.ytbox{border:2px dashed var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:15px}.ytbox a{font-weight:700}
+.ytbox{border:1px solid #1e2333;background:var(--card);border-radius:14px;padding:12px 16px;margin:14px 0;font-size:15px}.ytbox a{font-weight:700}
 /* in-game */
-input.ans{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--b);background:#0a0518;color:var(--ink);box-shadow:inset 0 0 10px #22d3ee33}
-input.ans:focus{outline:none;box-shadow:0 0 0 3px #22d3ee55}
-.cho{font-family:var(--hd);font-size:48px;letter-spacing:10px;text-align:center;margin:12px 0;color:var(--y);text-shadow:0 0 10px #ffd23f99,3px 3px 0 #ff3d7f}
-.pad{height:220px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:24px;cursor:pointer;user-select:none;background:#0a0518;border:3px solid var(--b);box-shadow:inset 0 0 30px #22d3ee33,0 0 14px #22d3ee33}
+input.ans{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}
+input.ans:focus{outline:none;border-color:var(--b);box-shadow:0 0 0 3px #5cc8ff33}
+.cho{font-family:var(--hd);font-weight:900;font-size:48px;letter-spacing:10px;text-align:center;margin:12px 0;color:var(--y)}
+.pad{height:220px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-weight:800;font-size:24px;cursor:pointer;user-select:none;background:var(--card);border:1px solid var(--line)}
 .spot{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}@media(min-width:700px){.spot{grid-template-columns:1fr 1fr}}
 .spot svg{border-radius:10px;border:2px solid #000}
 ul.list{padding-left:20px}ul.list li{margin:5px 0}ul.list li::marker{color:var(--a)}ol.list li::marker{font-family:var(--hd);font-size:15px;color:var(--y)}
-canvas{box-shadow:0 0 0 2px #000,0 0 18px #22d3ee44}
-footer{margin-top:56px;padding:24px 0 30px;border-top:2px solid var(--line);background:#07031399;color:var(--muted);font-size:13px}footer a{display:inline-block;margin:0 14px 6px 0;color:var(--ink)}@media (max-width:360px){header .wrap{height:auto;min-height:60px;padding-top:6px;padding-bottom:6px}nav{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}}
-footer .gameover{font-family:var(--hd);font-size:14px;color:var(--a);letter-spacing:.5px;margin:0 0 12px}
-@media (max-width:420px){.logo{font-size:24px}.logo span{font-size:18px}nav a{padding:5px 7px;font-size:12px}.hero h1{font-size:46px}.hero h1 b{font-size:38px}.vs button{font-size:16px}.grid{grid-template-columns:1fr 1fr;gap:10px}.grid a .scr{height:76px}.ic{font-size:38px}.grid a b{font-size:17px}}
+canvas{box-shadow:0 0 0 1px #000}
+footer{margin-top:64px;padding:28px 0 34px;border-top:1px solid #1c2030;background:#0a0c10;color:var(--muted);font-size:13px}footer a{display:inline-flex;align-items:center;min-height:44px;margin:0 14px 0 0;color:var(--ink)}@media (max-width:360px){header .wrap{height:auto;min-height:60px;padding-top:6px;padding-bottom:6px}nav{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}}
+footer .gameover{font-family:var(--sans);font-weight:900;font-size:18px;color:#fff;margin:0 0 12px}footer .gameover span{color:var(--a)}
+@media (max-width:420px){.logo{font-size:24px}.logo span{font-size:18px}nav a{padding:5px 7px;font-size:12px}.vs button{font-size:16px}}
 """
 
 VOTE_JS = """
@@ -226,7 +244,7 @@ def code_box():
     codes = load_codes()
     if not codes:
         return ""
-    return ("<div class=\"card codebox\" id=\"code\"><h2>🎯 쇼츠 도전 코드</h2><p class=\"muted\">유튜브 쇼츠 끝에 나온 코드를 넣으면 그 게임으로 바로 가요.</p>"
+    return ("<div class=\"card codebox\" id=\"code\"><h2>쇼츠 도전 코드</h2><p class=\"muted\">유튜브 쇼츠 끝에 나온 코드를 넣으면 그 게임으로 바로 가요.</p>"
             "<form id=\"ccf\"><input id=\"cci\" maxlength=\"10\" placeholder=\"예: DUEL\" autocomplete=\"off\" autocapitalize=\"characters\" aria-label=\"도전 코드\">"
             "<button class=\"btn\" type=\"submit\">도전!</button></form><p id=\"ccm\" class=\"muted\"></p></div>"
             "<script>(function(){const C=" + json.dumps(codes) + ",i=document.getElementById('cci'),m=document.getElementById('ccm');"
@@ -374,13 +392,18 @@ GUIDE_CSS = (".rk-i{display:none}@media (max-width:420px){.rk-i{display:inline}.
              ".gtip{border-left:4px solid var(--y);background:#ffd23f12;border-radius:8px;padding:10px 12px;margin:12px 0;line-height:1.7}"
              ".gtw{overflow-x:auto;margin:12px 0}.gt{border-collapse:collapse;width:100%;font-size:14px}.gt th,.gt td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.gt th{background:var(--bg2);color:var(--y);white-space:nowrap}"
              ".gplay{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}.glist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:0;list-style:none}"
-             ".glist a{display:block;height:100%;text-decoration:none;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:12px 14px}.glist a:hover{border-color:var(--y)}"
-             ".glist b{display:block;margin-bottom:4px}.glist small{color:var(--muted);line-height:1.5;display:block}.gcard{display:block;text-decoration:none;color:var(--ink);background:var(--bg2);border:2px solid var(--y);border-radius:12px;padding:12px 14px;margin:18px 0}.gcard b{color:var(--y)}")
+             ".glist a{display:block;height:100%;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid #1e2333;border-radius:14px;padding:14px 16px}.glist a:hover{border-color:#353c52}"
+             ".glist b{display:block;margin-bottom:4px}.glist .gimg{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:0 0 10px}.glist small{color:var(--muted);line-height:1.5;display:block}.gcard{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:18px 0}.gcard b{color:var(--y)}.gcard b{color:var(--y)}")
+
+
+def _gimg(slug) -> str:
+    src = _card_img(slug) if slug else ""
+    return f'<img class="gimg" src="{src}" alt="" width="1280" height="720" loading="lazy">' if src else ""
 
 
 def guide_cards(gs: list[dict], games_by: dict) -> str:
     return '<ul class="glist">' + "".join(
-        f'<li><a href="/guide/{g["slug"]}"><b>{(games_by[g["game"]].get("icon", "🎮") + " ") if g.get("game") in games_by else "📖 "}{esc(g["title"])}</b><small>{esc(g["description"])}</small></a></li>' for g in gs) + "</ul>"
+        f'<li><a href="/guide/{g["slug"]}">{_gimg(g.get("game")) if g.get("game") in games_by else ""}<b>{esc(g["title"])}</b><small>{esc(g["description"])}</small></a></li>' for g in gs) + "</ul>"
 
 
 def games_pick(listed: list[dict]) -> str:
@@ -408,14 +431,14 @@ def games_pick(listed: list[dict]) -> str:
 
 # 게임이 GENRE_MIN개 이상이면 홈·게임 목록을 장르별로 나눈다(BK 11/14). meta.json "genre" 값.
 GENRE_MIN = 15
-GENRES = [("action", "⚔️ 액션·슈팅"), ("brain", "🧩 퍼즐·두뇌"), ("timing", "🎵 타이밍·리듬")]
+GENRES = [("action", "액션·슈팅"), ("brain", "퍼즐·두뇌"), ("timing", "타이밍·리듬")]
 
 
 def game_grid(games: list[dict]) -> str:
     if len(games) >= GENRE_MIN:
         known = [k for k, _ in GENRES]
         out = ""
-        for k, label in GENRES + [("etc", "🎮 기타")]:
+        for k, label in GENRES + [("etc", "기타")]:
             part = [g for g in games if (g.get("genre") if g.get("genre") in known else "etc") == k]
             if part:
                 out += f'<h3 class="genre" id="g-{k}">{label}</h3>' + _grid(part)
@@ -472,10 +495,95 @@ def _card_pic(g: dict) -> str:
 
 
 def _grid(games: list[dict]) -> str:
-    colors = ["#ff3d7f", "#22d3ee", "#ffd23f", "#3ddc84", "#b06bff", "#ff8a3d"]
-    cards = "".join(f'<a href="/games/{g["slug"]}" style="--c:{colors[i % len(colors)]}">{"<span class=rk>RANK</span>" if g.get("ranked") else "<span class=rk style=background:#ffd23f;color:#000>BETA</span>" if g.get("beta") else ""}<span class="scr{" pic" if _card_img(g["slug"]) else ""}">{_card_pic(g)}</span><b>{esc(g["name"])}</b><small>{esc(g["short"])}</small><span class="play"><span>PLAY</span><span>▶</span></span></a>' for i, g in enumerate(games))
+    cards = "".join(f'<a href="/games/{g["slug"]}">{"<span class=rk>순위전</span>" if g.get("ranked") else "<span class=rk>체험판</span>" if g.get("beta") else ""}<span class="scr{" pic" if _card_img(g["slug"]) else ""}">{_card_pic(g)}</span><b>{esc(g["name"])}</b><small>{esc(g["short"])}</small><span class="play"><span>PLAY</span><span>▶</span></span></a>' for i, g in enumerate(games))
     return f'<div class="grid">{cards}</div>'
 
+
+
+def _hero_img(slug: str) -> str:
+    """첫 화면 큰 그림: 게임별 key 그림(img/<slug>-key.jpg)이 있으면 그것, 없으면 포스터·게임판 사진."""
+    rel = f"img/{slug}-key.jpg"
+    if (HERE / "static" / rel).is_file():
+        return f"/{rel}?v={static_ver(rel)}"
+    return _card_img(slug)
+
+
+def home_hero(cfg: dict, listed: list[dict]) -> str:
+    """홈 맨 위 대표 게임(2026-12-24 BK A안). config.json "featured": 첫 번째가 큰 그림, 나머지는 옆 목록.
+    글은 config 의 hero 문장 → 없으면 meta.json short. 목록에 없는 게임(내린·숨긴)은 건너뛴다."""
+    by = {g["slug"]: g for g in listed}
+    feat = [f for f in cfg.get("featured", []) if f.get("slug") in by and _hero_img(f["slug"])]
+    if not feat:
+        feat = [{"slug": g["slug"]} for g in listed if _hero_img(g["slug"])][:4]
+    if not feat:
+        return ""
+    f0, g0 = feat[0], by[feat[0]["slug"]]
+    chips = "".join(f'<span class="hchip{" new" if i == 0 and f0.get("new") else ""}">{esc(t)}</span>' for i, t in enumerate(f0.get("tags", [])))
+    side = "".join(f'<a class="hmini" href="/games/{f["slug"]}"><img src="{_card_img(f["slug"]) or _hero_img(f["slug"])}" alt="" width="1280" height="720" loading="lazy"><span><b>{esc(by[f["slug"]]["name"])}</b><small>{esc(f.get("text_short") or by[f["slug"]]["short"])}</small></span></a>'
+                   for f in feat[1:4])
+    share = (f'<a class="btn ghost" href="#" data-pre="1" data-u="/games/{g0["slug"]}" data-t="{esc("5락실 " + g0["name"])}" data-d="{esc(g0["short"] + " · 가입 없이 무료, 같이 해 볼래?")}">{UI_ICON["share"]} 친구에게 공유</a>')
+    return (f'<section class="hero"><div class="hbg" style="background-image:url({_hero_img(g0["slug"])})"></div>'
+            f'<div class="hc">{"<div class=hchips>" + chips + "</div>" if chips else ""}<h1>{esc(g0["name"])}</h1><p>{esc(f0.get("text") or g0["short"])}</p>'
+            f'<div class="hbtn"><a class="btn" href="/games/{g0["slug"]}">{UI_ICON["play"]} 바로 플레이</a>{share}</div></div>'
+            f'<div class="hside">{side}</div></section>')
+
+
+
+TODAY_JS = """(function(){var el=document.getElementById('todaybar');if(!el||!window.Bonus)return;
+function d(){var B=window.Bonus,st=B.state(),done=B.done(),m=B.mis(),ks=Object.keys(typeof MIS==='object'?MIS:{}),got=ks.filter(function(k){return m.got&&m.got[k]}).length,c=st.coins,own=st.own||{};
+var nx=null;try{(AVSHOP||[]).forEach(function(a){if(!own['a:'+a[1]]&&!a[3]&&(!nx||a[2]<nx[2]))nx=a})}catch(e){}
+var hint=nx?(c>=nx[2]?'지금 코인으로 '+nx[0]+' 아바타를 살 수 있어요':nx[2]-c+'개만 더 모으면 '+nx[0]+' 아바타'):'코인으로 스킨·이어하기를 살 수 있어요';if(B.goalHtml)try{hint=B.goalHtml()||hint}catch(e){}
+var ML=null;if(B.mlist&&B.mprog)try{ML=B.mlist().map(function(it){var p=B.mprog(it,m);return {t:it[1],ok:p[0]>=p[1]}})}catch(e){ML=null}
+if(!ML)ML=ks.map(function(k){return {t:MIS[k],ok:!!(m.got&&m.got[k])}});got=ML.filter(function(x){return x.ok}).length;
+el.innerHTML='<div class="tb-ck">'+(done?'<b class="tb-ok">출석 완료</b><small>연속 '+st.streak+'일</small>':'<button type="button" class="btn tb-btn">오늘 출석하기</button><small>코인 +1</small>')+'</div>'
++'<a class="tb-mis" href="/bonus"><span class="tb-h">오늘의 미션 <b>'+got+'/'+ML.length+'</b></span><span class="tb-bar"><i style="width:'+(ML.length?got/ML.length*100:0)+'%"></i></span><span class="tb-l">'+ML.map(function(x){return '<span class="tb-mi"><i class="cb'+(x.ok?' on':'')+'"></i>'+x.t+'</span>'}).join('')+'</span></a>'
++'<a class="tb-coin" href="/bonus"><b>'+COINI+' '+c+'</b><small>'+hint+'</small></a>';
+var b=el.querySelector('.tb-btn');if(b)b.onclick=function(){var g=B.checkin();B.toast(g>0?'출석 완료! 코인 +'+g:'코인이 가득 찼어요. 출석 일수는 올라가요!')}}
+d();addEventListener('bonus-save',function(){setTimeout(d,0)})})()"""
+
+
+def today_bar() -> str:
+    """홈 '오늘' 띠(2026-12-24, 코인 순환 계획 스레드 요청): 출석 + 오늘의 미션 진행(MIS 에서 읽음, 글자 고정 안 함) + 내 코인 + 다음 목표 한 줄."""
+    return '<div class="todaybar" id="todaybar"></div>'
+
+
+DAILY_JS = """(function(){var L=window.DAILY||[],el=document.getElementById('daily');if(!el||!L.length)return;
+var K=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),n=Math.floor(Date.parse(K)/864e5),pick=[];
+for(var i=0;i<Math.min(3,L.length);i++)pick.push(L[(n+i*Math.max(1,Math.floor(L.length/3)))%L.length]);
+var me='';try{me=(window.Profile&&Profile.nick&&Profile.nick())||localStorage.getItem('nr_nick')||''}catch(e){}
+el.innerHTML=pick.map(function(g,i){return '<a class="dc" href="/games/'+g.s+'"><img src="'+g.i+'" alt="" width="1280" height="720" loading="lazy"><span><b>'+g.n+'</b><span class="me" id="dm'+i+'">오늘 판 도전하기</span></span><span class="top"><em id="dt'+i+'">-</em><small>오늘 1위</small></span></a>'}).join('');
+pick.forEach(function(g,i){fetch('/api/score?game='+g.s+'&day='+K).then(function(r){return r.json()}).then(function(r){if(!Array.isArray(r))return;
+var t=document.getElementById('dt'+i),m=document.getElementById('dm'+i);if(!r.length){t.textContent='비어 있음';t.className='none';m.textContent='첫 1위가 되어 보세요';return}
+t.textContent=r[0].score.toLocaleString()+'점';var k=-1;r.forEach(function(x,j){if(k<0&&me&&x.nick===me)k=j});m.textContent=k>=0?'내 순위 '+(k+1)+'위':(r.length+'명 도전 중')}).catch(function(){})})})()"""
+
+
+def daily_box(listed: list[dict]) -> str:
+    """'오늘의 도전' 3칸(2026-12-24 A안). 순위 게임 중 날짜마다 3개를 돌아가며 보여 주고, 1위 점수는 /api/score 실제 기록만(없으면 '비어 있음')."""
+    ranked = [{"s": g["slug"], "n": g["name"], "i": _card_img(g["slug"])} for g in listed if g.get("ranked") and _card_img(g["slug"])]
+    if not ranked:
+        return ""
+    data = json.dumps(ranked, ensure_ascii=False).replace("</", "<\\/")
+    return ('<div class="secx"><h2>오늘의 도전</h2><span>매일 모두 같은 판 · 0시에 새로</span><a href="/rank">순위 전체 보기 ›</a></div>'
+            f'<div class="daily" id="daily"></div><script>window.DAILY={data};{DAILY_JS}</script>')
+
+
+TABS_JS = """(function(){var t=document.getElementById('gtabs');if(!t)return;t.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+t.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var k=b.dataset.k;
+document.querySelectorAll('#allg>a').forEach(function(a){a.hidden=!(k==='all'||a.dataset.g===k)})}})()"""
+
+
+def tab_grid(games: list[dict]) -> str:
+    """홈 '모든 게임': 장르 단추로 거르는 한 판 목록(2026-12-24 A안). 단추는 화면에서만 거르고 링크·글은 모두 HTML 에 있다."""
+    known = [k for k, _ in GENRES]
+    gk = lambda g: g.get("genre") if g.get("genre") in known else "etc"
+    tabs = [("all", "전체")] + [(k, l) for k, l in GENRES if any(gk(g) == k for g in games)]
+    if any(gk(g) == "etc" for g in games):
+        tabs.append(("etc", "기타"))
+    btn = "".join(f'<button type="button" data-k="{k}"{" class=on" if k == "all" else ""}>{esc(l)}</button>' for k, l in tabs)
+    grid = _grid(games).replace('<div class="grid">', '<div class="grid" id="allg">', 1)
+    for g in games:
+        grid = grid.replace(f'<a href="/games/{g["slug"]}"', f'<a href="/games/{g["slug"]}" data-g="{gk(g)}"', 1)
+    return f'<div class="gtabs" id="gtabs">{btn}</div>{grid}<script>{TABS_JS}</script>'
 
 # 서비스를 종료한 게임(BK 2026-12-13 "아예 오락실에서 삭제"): 게임·공략·그림 파일은 지웠다. 옛 주소 /games/<slug>(.html)·/guide/<slug> 가
 # 404 가 되지 않게 그 자리에 '서비스 종료' 공지 페이지만 만든다. noindex(= 광고 코드 없음, page() 규칙) → 사이트맵·RSS·IndexNow 에 안 들어간다.
@@ -494,7 +602,7 @@ def josa(word: str, a: str = "은", b: str = "는") -> str:
 
 def notice_body(icon: str, h1: str, text: str) -> str:
     """게임 대신 보여 주는 공지(서비스 종료·고치는 중). class gnotice = 게임 열림 집계(GAMEPLAY_JS)에서 빼는 표시."""
-    return (f'<div class="card gnotice" style="text-align:center;padding:30px 18px;margin-top:22px"><p style="font-size:46px;line-height:1;margin:0 0 6px" aria-hidden="true">{icon}</p>'
+    return (f'<div class="card gnotice" style="text-align:center;padding:30px 18px;margin-top:22px">'
             f'<h1 style="margin:8px 0 10px">{esc(h1)}</h1><p class="lead">{esc(text)}</p>'
             '<p style="margin:18px 0 4px"><a class="btn" href="/">▶ 다른 게임 하러 가기</a></p></div>')
 
@@ -544,7 +652,7 @@ COMMON_JS = (
     "function myNick(){let n=null;try{n=localStorage.getItem('nr_nick')}catch(e){}if(!n||!(/^\\S+ \\S+ \\d{1,2}$/.test(n)||profileNickOk(n))){n=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)]+' '+Math.floor(Math.random()*100);try{localStorage.setItem('nr_nick',n)}catch(e){}}return n}"
 )
 
-RANK_HTML = """<div class="card" id="rankbox"><h2 style="margin-top:0">🏆 도전 순위</h2><p class="muted">오늘은 모두 같은 판이에요. 내 별명: <b id="mynick"></b> <button class="share" type="button" id="renick">별명·프로필 설정</button></p><p class="re"><button class="share" type="button" data-w="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-w="1">최근 7일 (프로필)</button></p><ol id="rk" class="list"><li class="muted">불러오는 중…</li></ol><p class="muted rnote">📌 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>돼서 \'최근 7일\' 순위와 내 프로필에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</p><p><a href="/rank">전체 순위 보기 →</a></p><p class="mkp" hidden><a class="btn" href="/profile">✨ 별명 정하고 순위 올리기</a></p></div>"""
+RANK_HTML = """<div class="card" id="rankbox"><h2 style="margin-top:0">도전 순위</h2><p class="muted">오늘은 모두 같은 판이에요. 내 별명: <b id="mynick"></b> <button class="share" type="button" id="renick">별명·프로필 설정</button></p><p class="re"><button class="share" type="button" data-w="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-w="1">최근 7일 (프로필)</button></p><ol id="rk" class="list"><li class="muted">불러오는 중…</li></ol><p class="muted rnote">오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>돼서 \'최근 7일\' 순위와 내 프로필에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</p><p><a href="/rank">전체 순위 보기 →</a></p><p class="mkp" hidden><a class="btn" href="/profile">별명 정하고 순위 올리기</a></p></div>"""
 
 RANK_JS = """
 function ttl(id){const t=id&&TITLES.find(x=>x.id===id);return t?' <span class="ttl">「'+t.name+'」</span>':''}
@@ -712,9 +820,41 @@ DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "ton
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
 ACH["sc8"] = ["별사탕 합치기 무지개별 만들기", 3]  # 2026-11-14 별사탕 합치기
+ACH["prof"] = ["별명(프로필) 만들어 코인·기록 지키기", 3]  # 2026-12-24 기록 지키기(BK '기록을 최우선으로 보호')
 # 코인 쓰임 1단계(BK 2026-11-14 "코인을 모아야 하는 이유"): 오늘의 미션·첫 플레이 보너스·아바타 30종·칭호·출석 보호권·통통 이어하기
 # 하루에 버는 양 ≈ 출석 1 + 미션 3 + 다 깨면 1 = 🪙5. 쓰는 곳은 모두 꾸미기·편의(점수·능력 영향 없음).
-MISSIONS = {"p": "게임 2가지 해 보기", "v": "밸런스 질문 1개 투표하기", "r": "순위 게임에서 오늘 기록 남기기"}
+MISSIONS = {"p": "게임 2가지 해 보기", "v": "밸런스 질문 1개 투표하기", "r": "순위 게임에서 오늘 기록 남기기"}  # 옛 고정 미션(12/24 전). 아래 칸 나누기로 바뀜
+# 매일 바뀌는 오늘의 미션(BK 2026-12-24 '출석→미션→코인 순환', '사람들이 들어와서 재밌게 즐길 수 있는 사이트'):
+# 날짜로 자동으로 3개를 고른다(사람 손 0). 1칸 = 에잇섬(주력 게임), 2칸 = 사이트 활동, 3칸 = 게임 하나. 보상은 그대로 하나에 🪙1 + 셋 다 🪙1.
+# [id, 글, 종류, 대상, 횟수] 종류: g=그 게임 n판, k=서로 다른 게임 n가지, t=에잇섬 n등 안(결투 제외), v=투표, r=순위 기록. id 는 서버 profile.js 의 got 규칙과 맞춘다.
+MIS_ISLE = [["i1", "에잇섬 한 판 하기", "g", "eightsome", 1], ["i2", "에잇섬 두 판 하기", "g", "eightsome", 2]]
+# ["i3", "에잇섬에서 3등 안에 들기 (결투 빼고)", "t", "eightsome", 3] 은 에잇섬 game.js 가 판 끝에 Bonus.played('eightsome', {duel, place}) 를 넘기게 된 뒤에 넣는다(지금은 결과 없이 불러 절대 못 깸, 감독관 12/24).
+MIS_SITE = [["p", "게임 2가지 해 보기", "k", "", 2], ["q", "게임 3가지 해 보기", "k", "", 3], ["v", "밸런스 질문 1개 투표하기", "v", "", 1], ["r", "순위 게임에서 오늘 기록 남기기", "r", "", 1]]
+# 주의: 탑쌓기는 한 판에 played 가 두 번(game.js + submitScore) 불려 판 수가 2씩 오른다 → 게임 칸에 "n판" 미션을 넣기 전에 고칠 것
+MIS_GAMES = ["tower", "starcandy", "tongtong", "starlight", "dodge", "stop", "numpuzzle", "chosung", "spot", "lasso", "reaction", "majority"]  # 판 끝에 Bonus.played/submitScore 를 부르는 게임만
+
+
+def mission_pool(skip=frozenset()) -> dict:
+    games = []
+    for g in MIS_GAMES:
+        f = HERE / "games" / g / "meta.json"
+        if g in skip or not f.exists():
+            continue
+        m = json.loads(f.read_text(encoding="utf-8"))
+        if m.get("down") or m.get("hidden"):
+            continue
+        games.append(["g" + g, f"{m['name']} 한 판 하기", "g", g, 1])
+    return {"isle": MIS_ISLE, "site": MIS_SITE, "game": games}
+
+
+def game_names(skip=frozenset()) -> dict:
+    """스킨·테마가 있는 게임 이름(다음 목표 문구용)"""
+    out = {}
+    for g in {d["g"] for d in DESIGNS + THEMES} - set(skip):
+        f = HERE / "games" / g / "meta.json"
+        if f.exists():
+            out[g] = json.loads(f.read_text(encoding="utf-8"))["name"]
+    return out
 AV_SHOP = json.loads(re.sub(r",\s*]", "]", re.search(r"AV_SHOP = (\[.*?\n\]);", (HERE / "lib" / "nick.js").read_text(encoding="utf-8"), re.S).group(1)))
 AV_TIER = [[3, "일반"], [8, "희귀"], [20, "전설"]]
 TITLES = [  # 칭호: 프로필·최근 7일 순위에 이름 옆으로 보여요. p=코인, days=누적 출석 조건(무료)
@@ -877,7 +1017,7 @@ def bonus_data(skip=frozenset()) -> str:
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
         f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
-        f"MIS={json.dumps(MISSIONS, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
+        f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
         f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
 
@@ -901,16 +1041,21 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();B.render();return true},
  design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
  setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();B.render();return true},
- mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},v:0,r:0,got:{}};s.mis.p=s.mis.p||{};s.mis.got=s.mis.got||{};return s.mis},
- // 오늘의 미션: p=게임 2가지, v=투표, r=순위 기록. 하나에 🪙1, 셋 다 하면 🪙1 더
- mission(k){ld();const m=B.mis();if(k==='v')m.v=1;if(k==='r')m.r=1;const ok={p:Object.keys(m.p).length>=2,v:!!m.v,r:!!m.r};let g=0,t=[];
-  for(const q of Object.keys(MIS))if(ok[q]&&!m.got[q]){m.got[q]=1;g+=add(1);t.push(MIS[q])}
-  if(t.length&&ok.p&&ok.v&&ok.r&&!m.got.all){m.got.all=1;g+=add(1);t.push('오늘의 미션 모두 완료 보너스')}
+ mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},c:{},t:{},v:0,r:0,got:{}};const m=s.mis;m.p=m.p||{};m.c=m.c||{};m.t=m.t||{};m.got=m.got||{};return m},
+ // 오늘의 미션 3개(12/24): 날짜로 자동 선택(1칸 에잇섬·2칸 사이트·3칸 게임). 같은 날이면 어느 기기든 같은 3개
+ // 날짜 번호로 돌림: 에잇섬 3일, 사이트 4일, 게임 칸은 7칸씩 건너뛰며 모든 게임을 고르게(이틀 연속 같은 게임 없음)
+ mlist(d){const n=Math.floor(Date.parse((d||day())+'T00:00:00Z')/864e5),P=MISP,at=(L,i)=>L[((i%L.length)+L.length)%L.length];
+  return [at(P.isle,n),at(P.site,n),P.game.length?at(P.game,n*7):null].filter(Boolean)},
+ mprog(it,m){const [,,k,a,n]=it,v=k==='g'?(m.c[a]||0):k==='k'?Object.keys(m.p).length:k==='t'?(m.t[a]?1:0):k==='v'?(m.v?1:0):(m.r?1:0),mx=k==='t'?1:n;return [Math.min(v,mx),mx]},
+ // 하나에 🪙1, 셋 다 하면 🪙1 더. k='v' 투표, 'r' 순위 기록(옛 호출 그대로)
+ mission(k){ld();const m=B.mis();if(k==='v')m.v=1;if(k==='r')m.r=1;const L=B.mlist();let g=0,t=[],all=true;
+  for(const it of L){const [c,n]=B.mprog(it,m);if(c<n){all=false;continue}if(!m.got[it[0]]){m.got[it[0]]=1;g+=add(1);t.push(it[1])}}
+  if(t.length&&all&&!m.got.all){m.got.all=1;g+=add(1);t.push('오늘의 미션 모두 완료 보너스')}
   sv();if(t.length){B.toast('🎯 미션 완료! '+t.join(' · ')+(g?' 🪙 +'+g:' (코인이 가득 찼어요)'));B.render()}},
- // 게임 한 판이 끝날 때 부른다: 게임마다 첫 판 🪙1(한 번만) + 미션 '게임 2가지'
- played(g){g=String(g||location.pathname.split('/').pop()).replace(/[^a-z0-9]/g,'').slice(0,11);if(!g)return;ld();try{window.nrPlay&&nrPlay(g)}catch(e){}
-  if(!s.ach['f'+g]){s.ach['f'+g]=1;const n=add(1);sv();B.toast('🎮 이 게임 첫 플레이 보너스! 🪙 +'+n)}
-  B.mis().p[g]=1;sv();B.mission('p');B.cheer(g)},
+ // 게임 한 판이 끝날 때 부른다: 게임마다 첫 판 🪙1(한 번만) + 오늘의 미션 판 수. e = 에잇섬이 넘기는 판 결과 {duel, place, ...}
+ played(g,e){g=String(g||location.pathname.split('/').pop()).replace(/[^a-z0-9]/g,'').slice(0,11);if(!g)return;ld();try{window.nrPlay&&nrPlay(g)}catch(x){}
+  if(!s.ach['f'+g]){s.ach['f'+g]=1;const n=add(1);sv();B.toast('이 게임 첫 플레이 보너스! 🪙 +'+n);B.render()}
+  const m=B.mis();m.p[g]=1;m.c[g]=Math.min(99,(m.c[g]||0)+1);if(e&&!e.duel&&+e.place>=1&&+e.place<=3)m.t[g]=1;sv();B.mission('p');B.cheer(g)},
  buyShield(){ld();if(s.shield>=SHIELD[1]){B.toast('보호권은 '+SHIELD[1]+'개까지 가질 수 있어요');return false}if(s.coins<SHIELD[0]){B.toast('🪙 코인이 '+(SHIELD[0]-s.coins)+'개 모자라요');return false}
   s.coins-=SHIELD[0];s.shield++;sv();B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
  buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요'+(ACH[a[3]]?': '+ACH[a[3]][0]:''));return false}
@@ -952,41 +1097,57 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');let ok;
    if(key==='d')ok=B.setDesign(g,id);else if(key==='h')ok=B.setTheme(g,id);else if(key==='r')ok=B.pick(TRAILS,'r:','trail',id);else if(key==='s')ok=B.pick(SOUNDS,'s:','snd',id);else if(key==='c')ok=B.setSkin(id);else ok=B.setGitem(g,key.slice(2),id);
    if(ok)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},
+ // 코인 표시 하나로(디자인 A안 12/25): 글 속 🪙 이모지를 머리말과 같은 원 아이콘으로. 캔버스 안 글자는 못 바꿈
+ coinify(root){if(!root||!root.ownerDocument&&root!==document)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf('🪙')<0||/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?2:1}),L=[];while(w.nextNode())L.push(w.currentNode);
+  for(const n of L){const f=document.createDocumentFragment();n.nodeValue.split('🪙').forEach((t,i)=>{if(i){const sp=document.createElement('span');sp.className='coin-i';sp.innerHTML=COINI_B;f.appendChild(sp)}if(t)f.appendChild(document.createTextNode(t))});n.parentNode.replaceChild(f,n)}},
+ // 다음 목표(12/24): 아직 없는 꾸미기 중 가장 싼 것. [이름, 값] 또는 null
+ goal(){ld();const L=[],nk=window.Profile&&Profile.nick&&Profile.nick();if(!nk){DESIGNS.forEach(d=>{if(!s.own['d:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'스킨 '+d.name,d.p])});THEMES.forEach(d=>{if(!s.own['h:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'배경 '+d.name,d.p])})}
+  if(nk)AVSHOP.forEach(a=>{if(!s.own['a:'+a[1]]&&!(a[3]&&!s.ach[a[3]]))L.push(['아바타 '+a[0],a[2]])});if(nk)TITLES.forEach(t=>{if(t.p>0&&!t.by&&!s.own['t:'+t.id])L.push(['칭호 「'+t.name+'」',t.p])});
+  TRAILS.forEach(t=>{if(!s.own['r:'+t.id])L.push(['꼬리 효과 '+t.icon+' '+t.name,t.p])});if(nk)NCOLORS.forEach(t=>{if(!s.own['n:'+t.id])L.push(['별명 색 '+t.name,t.p])});
+  if(!L.length)return null;L.sort((a,b)=>a[1]-b[1]);const ok=L.filter(x=>x[1]<=s.coins);return ok.length?[ok[ok.length-1][0],ok[ok.length-1][1],1]:[L[0][0],L[0][1],0]},
+ goalHtml(){const g=B.goal();return g?(g[2]?`지금 바로 살 수 있어요: <b>${g[0]}</b> <span style="white-space:nowrap">(🪙 ${g[1]})</span>`:`🪙 <b>${g[1]-s.coins}</b>개만 더 모으면 <b>${g[0]}</b>`):''},
+ // 기록 지키기(12/24, BK '기록을 최우선으로 보호해야 돼'): 프로필 없이 코인 5개 넘게 모았거나 산 꾸미기가 있으면, 게임 밖 화면에서 한 번 안내(닫으면 7일 뒤 한 번 더, 최대 2번)
+ guard(){if(B._gd)return;const P=window.Profile;if(!P||!P.code)return;B._g0=B._g0||{c:s.coins,no:Object.keys(s.own).length};if(document.querySelector('.btoast')){clearTimeout(B._gt);B._gt=setTimeout(()=>B.guard(),3000);return}if(P.code()){B._gd=1;if(!s.ach.prof)B.ach('prof');return}
+  const g0=B._g0=B._g0||{c:s.coins,no:Object.keys(s.own).length},no=g0.no;if(g0.c<5&&!no){B._gd=1;return}/* 페이지를 처음 열 때만 본다: 이 화면에서 미션을 깨 5개를 넘는 순간 토스트와 겹치지 않게 */if(/^\/(games|profile|admin|en)(\/|$)/.test(location.pathname))return;
+  const pp=s.pp||{};if((pp.n||0)>=2||(pp.d&&Date.parse(day())-Date.parse(pp.d)<7*864e5))return;B._gd=1;
+  const d=document.createElement('div');d.className='bguard';d.setAttribute('role','dialog');
+  d.innerHTML=`<b>${no?'모은 코인과 꾸미기가':'모은 코인이'} 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
+  d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};document.body.appendChild(d);document.body.classList.add('has-bguard');try{B.coinify(d)}catch(e){}},
  buyLim(id){ld();const a=AVLIM.find(x=>x[1]===id);if(!a)return false;if(!s.own['a:'+id]&&a[3]!==B.month()){B.toast('이 한정 아바타는 '+a[3].slice(5).replace(/^0/,'')+'월에만 살 수 있어요');return false}const ok=B.buy('a:'+id,a[2],'한정 아바타 '+a[0]);if(ok)B.render();return ok},
  render(){ld();const done=s.last===day(),sk=B.skin();
   document.querySelectorAll('.att').forEach(a=>{a.classList.toggle('new',!done);a.querySelector('b').textContent=s.coins});
   document.querySelectorAll('.bonus-mini').forEach(el=>{const g=el.dataset.g,dd=g&&DESIGNS.find(x=>x.g===g&&x.id===B.design(g)),sw=el.dataset.skin?` · 스킨 ${dd?dd.icon+' '+dd.name:(DGAMES[g]?DGAMES[g][2]+' 기본':'')} <span class="sw" style="--c:${sk.c[1]}"></span> ${sk.name}`:'';
-   el.innerHTML=done?`✅ 오늘 출석 완료 · 🪙 <b>${s.coins}</b>개${sw} <a href="/bonus">미션·코인 상점 →</a>`
-   :`📅 오늘 출석하면 🪙 코인 +1 <small>(${el.dataset.use||'이어하기·스킨 사기에 써요'})</small> <button type="button" class="ck">출석하기</button>`;
+   el.innerHTML=done?`✅ 오늘 출석 완료 · 🪙 <b>${s.coins}</b>개${sw} <a href="/bonus">미션·코인 상점 →</a>${el.dataset.skin?'':'<br><small>'+B.goalHtml()+'</small>'}`
+   :`오늘 출석하면 🪙 코인 +1 <small>(${el.dataset.use||'이어하기·스킨 사기에 써요'})</small> <button type="button" class="ck">출석하기</button>`;
    const b=el.querySelector('.ck');if(b)b.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료! (연속 ${s.streak}일)`:'코인이 가득 찼어요(최대 '+BONUS_MAX+'개). 출석 일수는 올라가요!')}});
   document.querySelectorAll('.gshop').forEach(el=>B.gshop(el));
-  const pg=document.getElementById('bonuspage');if(pg)B.page(pg)},
- toast(t){if([...document.querySelectorAll('.btoast')].some(e=>e.textContent===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
+  const pg=document.getElementById('bonuspage');if(pg)B.page(pg);B.guard();try{B.coinify(document.querySelector('main')||document.body)}catch(e){}},
+ toast(t){if([...document.querySelectorAll('.btoast')].some(e=>(e.dataset.t||e.textContent)===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
   // 게임 전체 화면에서는 알림을 쌓지 않고 하나씩 차례로(게임 끝 제목·버튼 가림 방지, 탑쌓기 비평 라운드 3)
   const gm=document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden';
   // window.__toastHold=true 인 동안(판 진행 중)은 큐에만 쌓고, false 가 된 뒤 1.5초부터 하나씩(별똥별 비평 r1). __toastBottom=px 로 아래 여백(통통 r2)
   // 게임 중 알림은 1.5초 뒤에(죽음·결과 연출이 먼저 보이게), 화면 아래쪽(결과 제목·버튼 아래)에 하나씩. 통통 비평 r1 지적 6
   if(gm&&!B._tgo){(B._tq=B._tq||[]).push(t);B._tqRun();return}
-  const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+  const d=document.createElement('div');d.className='btoast';d.textContent=t;d.dataset.t=t;try{B.coinify(d)}catch(e){}const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  _tqRun(){if(B._tqT)return;let t0=Date.now();B._tqT=setInterval(()=>{if(window.__toastHold){t0=Date.now();return}if(Date.now()-t0<1500||document.querySelector('.btoast'))return;const n=(B._tq||[]).shift();if(n){B._tgo=1;B.toast(n);B._tgo=0}if(!(B._tq||[]).length){clearInterval(B._tqT);B._tqT=0}},150)},
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
-  let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' big':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
+  let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' d7':''}"><small>${i}일</small><span class="stc">${i<=pos?'✔':(i===7?'🪙2':'🪙')}</span></li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
-  pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b>`;
-  const ck=pg.querySelector('.bigck');ck.disabled=done;ck.textContent=done?'✅ 오늘 출석 완료! 내일 또 와요':'📅 오늘 출석하기';
+  pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b><br><small>${B.goalHtml()}</small>`;
+  const ck=pg.querySelector('.bigck');ck.disabled=done;ck.textContent=done?'오늘 출석 완료! 내일 또 와요':'오늘 출석하기';
   ck.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료!`:'코인이 가득 찼어요. 출석 일수는 올라가요!')};
   const tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;
   const cur=B.skin();pg.querySelector('.colors').innerHTML=SKINS.map(k=>{const ok=own('c:'+k.id,k.p);return `<button type="button" data-s="${k.id}" class="${k.id===cur.id?'sel':''}${ok?'':' lock'}"><span class="sw" style="--c:${k.c[1]}"></span><b>${k.name}</b><small>${tag(ok,k.id===cur.id,k.p)}</small></button>`}).join('');
   pg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(B.setSkin(b.dataset.s))B.toast('색을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.designs').innerHTML=Object.keys(DGAMES).map(g=>{const cur=B.design(g),[gn,bn,bi]=DGAMES[g];
-   return `<h3>${gn}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">${bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
+   return `<h3>${gn.replace(/^[^\p{L}\p{N}]+/u,'')}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">${bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
    +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di">${d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
-  const m=B.mis(),np=Object.keys(m.p).length,prog={p:Math.min(2,np)+'/2',v:m.v?'1/1':'0/1',r:m.r?'1/1':'0/1'},nd=Object.keys(MIS).filter(k=>m.got[k]).length;
-  pg.querySelector('.miss').innerHTML=Object.keys(MIS).map(k=>`<li class="${m.got[k]?'ok':''}"><i class="cb${m.got[k]?' on':''}"></i> ${MIS[k]} <small>${prog[k]}</small> <b>🪙 +1</b></li>`).join('')
-   +`<li class="${m.got.all?'ok':''}">${m.got.all?'🎉':'🎁'} 셋 다 하면 보너스 <small>${nd}/3</small> <b>🪙 +1</b></li>`;
-  const FP=window.FPG||{};const fp=pg.querySelector('.fps');if(fp)fp.innerHTML=Object.keys(FP).map(g=>`<a href="/games/${g}" class="${s.ach['f'+g]?'ok':''}">${s.ach['f'+g]?'✅':FP[g][1]} ${FP[g][0]}</a>`).join('');
+  const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/#vs':it[2]==='r'?'/rank':'/games';
+  pg.querySelector('.miss').innerHTML=ML.map(it=>{const [c,n]=B.mprog(it,m),ok=!!m.got[it[0]];return `<li class="${ok?'ok':''}"><i class="cb${ok?' on':''}"></i> ${ok?it[1]:`<a href="${mh(it)}">${it[1]}</a>`} <small>${c}/${n}</small> <b>🪙 +1</b></li>`}).join('')
+   +`<li class="${m.got.all?'ok':''}">셋 다 하면 보너스 <small>${nd}/${ML.length}</small> <b>🪙 +1</b></li>`;
+  const FP=window.FPG||{};const fp=pg.querySelector('.fps');if(fp)fp.innerHTML=Object.keys(FP).map(g=>`<a href="/games/${g}" class="${s.ach['f'+g]?'ok':''}">${FP[g][0]}</a>`).join('');
   const myAv=(window.Profile&&Profile.nick()||'').split(' ')[0],na=AVSHOP.filter(a=>s.own['a:'+a[1]]).length;
   pg.querySelector('.avn').textContent=na+' / '+AVSHOP.length;
   pg.querySelector('.avshop').innerHTML=AVTIER.map(([p,tn])=>`<h3>${tn} <small>🪙 ${p}</small></h3><div class="avg">`+AVSHOP.filter(a=>a[2]===p).map(a=>{const ok=!!s.own['a:'+a[1]],lk=a[3]&&!s.ach[a[3]];
@@ -1005,7 +1166,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   pg.querySelector('.trails').innerHTML=opt(TRAILS,'r:',B.trail(),'tr','💨');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{if(B.pick(TRAILS,'r:','trail',b.dataset.tr))B.toast(b.dataset.tr?'꼬리 효과를 달았어요! 별빛·통통에 보여요':'꼬리 효과를 껐어요')});
   pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(B.pick(SOUNDS,'s:','snd',b.dataset.sd))B.toast(b.dataset.sd?'사운드 팩을 켰어요! 별빛·통통 소리가 바뀌어요':'기본 소리로 돌렸어요')});
   const nc=B.ncolor();pg.querySelector('.ncols').innerHTML=opt(NCOLORS,'n:',nc&&nc.id,'nc','⚪');pg.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{if(B.pick(NCOLORS,'n:','nc',b.dataset.nc))B.toast(b.dataset.nc?'별명 색을 바꿨어요! 최근 7일 순위에 보여요':'별명 색을 껐어요')});
-  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].filter(g=>GN[g]).map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][1]+' '+GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
+  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].filter(g=>GN[g]).map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
@@ -1024,47 +1185,51 @@ return B})();
 BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
-.leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
-nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
-.bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
-.bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
-.sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
-.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1a1038;color:#fff;border:2px solid var(--y);border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 0 20px #ffd23f55;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.leg{border-color:#ffd23f88!important;border-style:solid!important;background:#221e12!important}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
+nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex;align-items:center;gap:5px;background:var(--bg2)}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
+.bonus-mini{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;border-radius:14px;background:var(--card);font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted);font-size:12px}
+.bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;min-height:44px;border-radius:10px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px}
+.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
+.stc{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}.stc .coin-i svg{width:.95em;height:.95em}
+.coin-i{display:inline-flex;vertical-align:-0.2em;line-height:0}.coin-i svg{width:1.05em;height:1.05em}
+.bguard{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#1c2131;color:#fff;border:1px solid #ffd23f88;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;word-break:keep-all}.bguard span{color:#d8d2f0;font-size:13px}.bguard .bg-b{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}.bguard a{background:var(--y);color:#1a0f00;font-weight:800;border-radius:9px;padding:7px 14px;text-decoration:none}.bguard button{font:inherit;background:none;border:1px solid #ffffff44;color:#ccc;border-radius:9px;padding:6px 12px;cursor:pointer}
 #bonuspage .stamps{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-#bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:2px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
-#bonuspage .stamps li small{font-size:11px;color:var(--muted)}#bonuspage .stamps li.on{border-color:var(--y);background:#ffd23f22;color:var(--y);box-shadow:0 0 10px #ffd23f55}#bonuspage .stamps li.big{border-color:#ff3d7f88}
-#bonuspage .bigck{display:block;width:100%;font:inherit;font-size:19px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--y);color:#1a0f00;box-shadow:0 5px 0 #b8860b,0 0 24px #ffd23f66;cursor:pointer}
+#bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
+#bonuspage .stamps li small{font-size:12px;color:var(--muted)}#bonuspage .stamps li.on{border-color:var(--y);background:#ffd23f1a;color:var(--y)}#bonuspage .stamps li.d7{border-color:#ff4d6d88;color:var(--y)}
+#bonuspage .bigck{display:block;width:100%;font:inherit;font-size:19px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
 #bonuspage .bigck:disabled{background:var(--soft);color:var(--muted);box-shadow:none;cursor:default}
 #bonuspage .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-#bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+#bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 #bonuspage .skins button .sw{grid-row:span 2;width:26px;height:26px}#bonuspage .skins button small{color:var(--muted);font-size:12px}
-#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:16px 0 8px;font-size:15px;color:var(--y)}
-#bonuspage .skins button.lock{border-style:dashed}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
-#bonuspage .skins button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
-#bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:2px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #6f5fb0;background:#0c062066;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-#bonuspage .fps{display:flex;flex-wrap:wrap;gap:6px}#bonuspage .fps a{font-size:13px;padding:5px 10px;border:2px dashed var(--line);border-radius:999px;color:var(--ink);text-decoration:none}#bonuspage .fps a.ok{border-style:solid;border-color:#3ddc8488;color:var(--muted)}
-#bonuspage .avg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#bonuspage .avg button{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-#bonuspage .avg button span{font-size:28px;line-height:1.2}#bonuspage .avg button small{font-size:11px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock{border-style:dashed}#bonuspage .avg button.lock span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}
-#bonuspage .titles button{grid-template-columns:1fr}#bonuspage .shield{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;width:100%;max-width:340px}#bonuspage .shield small{color:var(--muted);font-size:12px}#bonuspage .shield .pr{color:var(--y);font-weight:800}
+#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
+#bonuspage .skins button.lock{opacity:.72}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
+#bonuspage .skins button.sel{border-color:var(--y)}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
+#bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #4a5168;background:transparent;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#bonuspage .fps{display:flex;flex-wrap:wrap;gap:6px}#bonuspage .fps a{font-size:13px;padding:5px 12px;min-height:44px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none}#bonuspage .fps a.ok{border-style:solid;border-color:#3ddc8488;color:var(--muted)}
+#bonuspage .avg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#bonuspage .avg button{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+#bonuspage .avg button span{font-size:28px;line-height:1.2}#bonuspage .avg button small{font-size:12px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock{opacity:.8}#bonuspage .avg button.lock span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y);box-shadow:none}
+#bonuspage .titles button{grid-template-columns:1fr}#bonuspage .shield{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;width:100%;max-width:340px}#bonuspage .shield small{color:var(--muted);font-size:12px}#bonuspage .shield .pr{color:var(--y);font-weight:800}
 .ttl{font-size:.78em;color:var(--y);font-weight:700}
-.gshop{margin:12px 0;border:2px solid #ffd23f66;border-radius:14px;background:#ffd23f0a;padding:0 12px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;color:var(--y);list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400}
+.gshop{margin:12px 0;border:1px solid #1e2333;border-radius:14px;background:var(--card);padding:0 14px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;color:var(--y);list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400}
 .gshop h4{margin:10px 0 6px;font-size:14px;color:var(--ink)}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
-.gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
+.gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
 .gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
-.gshop .gsi button.lock{border-style:dashed}.gshop .gsi button.sel{border-color:var(--y);box-shadow:0 0 10px #ffd23f55}.gshop>.gsb>p{font-size:12.5px}
+.gshop .gsi button.lock{opacity:.72}.gshop .gsi button.sel{border-color:var(--y)}.gshop>.gsb>p{font-size:12.5px}
 .cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden}.cheer i{position:absolute;top:-30px;font-style:normal;animation:cheerfall 2.2s ease-in forwards}@keyframes cheerfall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
-#bonuspage .coll{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
-#bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
+#bonuspage .coll{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;background:var(--bg2);border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
+#bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
 """
 
-BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출석하고 오늘의 미션을 깨면 🪙 코인이 모여요(하루 최대 🪙 5개쯤). 코인으로 <b>아바타·칭호·스킨</b>을 모으고 이어하기·출석 보호권에 써요. <b>모든 게임은 코인 없이도 처음부터 끝까지 무료</b>예요.</p>
-<p><a href="/profile">👤 내 프로필·복구 코드 (다른 기기에서 이어 하기) →</a></p><div class="card" id="bonuspage"><p class="bst"></p><ol class="stamps"></ol><button type="button" class="bigck">📅 오늘 출석하기</button>
-<h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새로 시작해요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
-<h2>🎮 첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
+BONUS_BODY = f"""<h1>출석체크 · 코인 상점</h1><p class="lead">출석하고 오늘의 미션을 깨면 🪙 코인이 모여요(하루 최대 🪙 5개쯤). 코인으로 <b>아바타·칭호·스킨</b>을 모으고 이어하기·출석 보호권에 써요. <b>모든 게임은 코인 없이도 처음부터 끝까지 무료</b>예요.</p>
+<p><a href="/profile">내 프로필·복구 코드 (다른 기기에서 이어 하기) →</a></p><div class="card" id="bonuspage"><p class="bst"></p><ol class="stamps"></ol><button type="button" class="bigck">📅 오늘 출석하기</button>
+<h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새 미션 3개로 바뀌어요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
+<h2>첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
 <h2>🧑 아바타 수집 <small class="avn"></small></h2><p class="muted">순위·게시판에서 별명 앞에 보이는 아바타예요. 사면 계속 내 것이고, 누르면 바로 바꿔 써요(프로필 별명이 있어야 해요). 🪐⚡ 는 업적을 먼저 달성해야 살 수 있어요.</p><div class="avshop"></div>
 <h2>🗓️ 이달의 한정 아바타</h2><p class="muted">그 달에만 살 수 있어요. 한 번 사면 달이 바뀌어도 계속 내 것이에요.</p><div class="avg avlim"></div><p class="coll"></p>
 <h2>🏷️ 칭호</h2><p class="muted">프로필과 '최근 7일' 순위에서 별명 옆에 보여요. 하나만 달 수 있고 언제든 바꿀 수 있어요.</p><div class="skins titles"></div>
-<h2>🎮 게임별 꾸미기</h2><p class="muted">게임마다 어울리는 꾸미기예요. 각 게임 화면의 '🛒 이 게임 상점'에서도 사고 바꿀 수 있어요.</p><div class="gshops"></div>
+<h2>🎮 게임별 꾸미기</h2><p class="muted">게임마다 어울리는 꾸미기예요. 각 게임 화면의 '이 게임 상점'에서도 사고 바꿀 수 있어요.</p><div class="gshops"></div>
 <h2>🌌 게임 배경 테마</h2><p class="muted">게임 배경 분위기를 바꿔요. 장애물·적·총알은 그대로라 난이도는 같아요.</p><div class="themes"></div>
 <h2>💫 꼬리 효과</h2><p class="muted">별빛 요격대 우주선, 통통이, 네온 생존자 루미 뒤에 따라오는 효과예요.</p><div class="skins trails"></div>
 <h2>🎵 사운드 팩</h2><p class="muted">별빛 요격대·통통 네온런·네온 생존자의 효과음과 음악 음색이 옛날 오락기 소리로 바뀌어요.</p><div class="skins sounds"></div>
@@ -1077,32 +1242,107 @@ BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출�
 <h2>🏅 업적 보너스 코인</h2><p class="muted">한 번씩만 받아요.</p><ul class="list achs"></ul></div>
 <h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 둘(🪐⚡)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대는 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
 <h2>출석 규칙</h2><ul class="list"><li>한국 시간 0시가 지나면 다시 출석할 수 있어요. 하루 1번, 🪙 1개. <b>7일 연속</b>이면 그날은 🪙 2개.</li><li>코인은 최대 {BONUS_MAX_COINS}개까지 모여요. 하루 빠지면(보호권이 없으면) 연속 일수만 1일부터 다시 세요.</li><li>코인은 <b>돈으로 살 수 없고, 팔거나 현금·상품으로 바꾸거나 다른 사람에게 줄 수 없으며, 광고를 보거나 누르는 것과도 아무 관계가 없어요.</b> 출석·미션·업적·공유로만 생겨요.</li><li>기록(코인·산 물건)은 이 기기의 브라우저에 저장돼요. <a href="/profile">프로필 복구 코드</a>를 만들면 다른 폰·PC에서도 이어 써요. 코드 없이 브라우저 기록(사이트 데이터)을 지우면 처음부터예요.</li></ul>
-<p><a class="btn" href="/games">🕹️ 게임하러 가기</a></p>"""
+<p><a class="btn" href="/games">게임하러 가기</a></p>"""
+
+# 2026-12-24 A안(감독관): 소제목 앞 이모지는 빼고 보인다(내용·아바타 그림은 그대로).
+BONUS_BODY = re.sub(r"<h2>[^\w<가-힣]+\s", "<h2>", BONUS_BODY)
 
 # 가입 없는 프로필(2026-11-13 BK): 별명·아바타 + 복구 코드로 다른 기기에서 코인·스킨·출석·별명을 이어 쓴다. 개인정보 없음.
 NICK_JS = re.sub(r"^export ", "", (HERE / "lib" / "nick.js").read_text(encoding="utf-8"), flags=re.M)
 PROFILE_JS = NICK_JS + r"""
 window.Profile=(function(){const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
-const api=async b=>{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
+// keepalive: 판이 끝나자마자 창을 닫아도 저장 요청은 끝까지 간다(12/24)
+const api=async b=>{const r=await fetch('/api/profile',{method:'POST',credentials:'same-origin',keepalive:b.a==='put'||b.a==='guest',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
 const data=()=>{try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}')}catch(e){return {}}};
 // 에잇섬 기록(nr_bonus.isle) 합치기(2026-12-15 BK '데이터가 날아가면 망한다'): 경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것. 서버 profile.js mergeIsle 과 같은 규칙. 첫 물때 배지(ft, 12/21)는 한쪽에만 있어도 남음
 const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))return o(b)?b:undefined;if(!o(b))return a;const n=v=>+v||0,hi=n(b.xp)>n(a.xp)||(n(b.xp)===n(a.xp)&&n(b.t)>=n(a.t))?b:a,nw=n(b.t)>=n(a.t)?b:a;return Object.assign({},hi,{xp:Math.max(n(a.xp),n(b.xp)),lv:Math.max(n(a.lv),n(b.lv))||1,w:Math.max(n(a.w),n(b.w)),m:Math.max(n(a.m),n(b.m)),eq:Object.assign({},nw.eq||{}),t:Math.max(n(a.t),n(b.t))},a.ft||b.ft?{ft:1}:{})};
-let t=0,busy=false;
+// 5락실 꾸러미 합치기(2026-12-25): 두 기기가 엇갈려 저장하면(409) 전에는 서버 것으로 통째로 덮어 그 사이 받은 코인·산 꾸미기·미션이 사라졌다.
+// 세 갈래: L 이 기기, S 서버, B 마지막으로 서버와 맞춘 모습(nr_pbase). 산 것·업적은 이 기기에서 새로 얻은 것만 서버 것에 더하고(관리자가 뺀 것은 안 살아남), 코인·보호권은 이 기기에서 바뀐 만큼만 더한다. B 를 모르면 합집합·큰 쪽
+const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
+const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
+ for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
+  if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
+  else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
+  else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
+  else if(isO(l)){const m=o[k]=Object.assign({},s),q=isO(p)?p:{};for(const i in l)if(!same(l[i],q[i])&&(b||m[i]===undefined))m[i]=l[i]}
+  else if(b?!same(l,p):s===undefined)o[k]=l}
+ const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
+ const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
+const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
+// 보냈지만 답을 아직(또는 끝내) 못 받은 모습들(nr_ppend, 16개까지). 저장마다 짧은 이름(sid)을 붙이고 서버는 받아 적은 이름을 q 에 남긴다
+// → 서버 것이 어느 모습까지 담고 있는지 알 수 있어서, 답이 끊긴 저장의 코인이 두 번 더해지거나 두 번 빠지지 않는다
+const noq=x=>{const o=Object.assign({},x);delete o.q;return o};
+const baseOf=S=>{const w=J('nr_ppend'),W=Array.isArray(w)?w:[],q=Array.isArray(S.q)?S.q:[];for(let i=q.length;i--;){const m=W.find(x=>x&&x.i===q[i]);if(m)return m.d}
+ const z=LS('nr_psent');if(z){try{return JSON.parse(z.slice(z.indexOf('|')+1)||'{}')}catch(e){}}return J('nr_pbase')};   // nr_psent 먼저: 옛 화면(12/24 이전)을 연 탭은 nr_pbase 를 안 고친다
+const put=(c,n)=>{const d=data(),i=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(-6)+Math.random().toString(36).slice(2,6),w=J('nr_ppend');const l=(Array.isArray(w)?w:[]).concat({i,d});if(l.length>16)l.splice(1,1);/* 가장 오래된 것은 남긴다 */LS('nr_ppend',JSON.stringify(l));return {a:'put',code:c,nick:n,data:d,sid:i,rev:+LS('nr_prev')||0}};
+let t=0,tries=0,agn=0,chain=Promise.resolve();
+// 농장 게임 사본(nr_bonus.tb) 합치기(2026-12-25 시험관): 더 나아간 쪽, 24일판이 8일판을 늘 이기고 8일판은 o 칸에. 서버 profile.js mergeTb 와 같은 규칙. 다른 농장(gid)이 밀려나면 그 사본은 이 기기 tb_keep_ 칸에 남긴다
+const TBT=c=>{let h=5381;for(const x of String(c))h=(Math.imul(h,33)^x.charCodeAt(0))>>>0;return h.toString(36)},TBC=c=>TBT(String(c).toUpperCase().replace(/[^A-Z0-9]/g,'')),TBG=x=>{try{return JSON.parse(x.s).gid||''}catch(e){return ''}},TBK=x=>LS('tb_keep_'+TBT(x.s),JSON.stringify(x));
+const MT=(a,b)=>{const ok=x=>x&&typeof x==='object'&&typeof x.s==='string';if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,nw=(x,y)=>!x?y:!y?x:n(y.p)>n(x.p)||(n(y.p)===n(x.p)&&n(y.t)>=n(x.t))?y:x,m=n(a.v)!==n(b.v)?(n(a.v)>n(b.v)?a:b):nw(a,b);if(n(m.v)<2)return m;const od=x=>n(x.v)<2?{p:x.p,t:x.t,s:x.s}:x.o,o=nw(od(a),od(b)),r={v:m.v,p:m.p,t:m.t,s:m.s};if(o)r.o=o;return r};
+// 다른 사람 코드로 바꿔 불러올 때: 이 기기 농장 저장에 먼저 주인을 적고(tb_own, 게임이 열릴 때 따로 치움), 앞사람 사본은 남겨 두고 꾸러미에서 뺀다
+const TBM=c=>{if(c&&!LS('tb_own')&&(LS('tb_save_v2')||LS('tb_bak_v2')||LS('tb_save_v1')||LS('tb_bak_v1')))LS('tb_own',TBC(c))},TBO=(pv,c)=>{TBM(pv);const m=LS('tb_own');if(!((pv&&TBC(pv)!==TBC(c))||(m&&m!==TBC(c))))return;const d=data();if(d.tb){if(typeof d.tb.s==='string')TBK(d.tb);delete d.tb;LS('nr_bonus',JSON.stringify(d))}};
+const TBA=(l,S)=>{const m=MT(l,S.tb);if(!m)return false;if(l&&S.tb&&l.s!==S.tb.s&&TBG(l)!==TBG(S.tb))TBK(m.s===l.s?S.tb:l);const up=!S.tb||m.s!==S.tb.s||(!!m.o&&!S.tb.o);S.tb=m;return up};
+// 서버와 주고받는 일은 한 번에 하나만(12/25 감독관: 저장이 도는 중에 다른 사람 코드로 바꾸면 기록이 섞이던 것). 다른 탭과도 순서를 지키게 navigator.locks, 없는 브라우저는 이 창 안에서만
+const line=fn=>{const L=typeof navigator!=='undefined'&&navigator.locks;if(!L||typeof AbortController==='undefined'){const p=chain.then(fn,fn);chain=p.catch(()=>{});return p}
+ let on=0;const a=new AbortController(),k=setTimeout(()=>a.abort(),40000);return L.request('nr-prof',{signal:a.signal},()=>{on=1;clearTimeout(k);return fn()}).catch(e=>{if(on)throw e;return fn()})};
+const NET={error:'net',msg:'인터넷 연결을 확인하고 다시 해 주세요.'},job=fn=>line(fn).catch(()=>Object.assign({},NET));
+// 기록 보호(12/24 BK '기록을 최우선으로'): 저장이 실패하면 조금 뒤 다시(5·20·60·180초). 서버에 줄이 없어졌다고 코드를 버리지 않고 같은 코드로 다시 세운다(heal)
+const again=()=>{if(tries<4)P.sync([5000,20000,60000,180000][tries++])};
+const sent=sig=>{LS('nr_psent',sig);LS('nr_pbase',sig.slice(sig.indexOf('|')+1)||'{}');LS('nr_ppend',null)};
+const KEYS=['nr_pcode','nr_prev','nr_psent','nr_pgone','nr_pbase','nr_ppend'],drop=keep=>KEYS.forEach(k=>{if(!keep||!/base|pend/.test(k))LS(k,null)}),fmt=c=>{const x=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return x.slice(0,4)+'-'+x.slice(4,8)+'-'+x.slice(8)};
+const bye=async()=>{LS('nr_bye','1');try{const j=await api({a:'bye'});if(j.ok)LS('nr_bye',null)}catch(e){}};
+// 다른 기기에서 지운 프로필(deleted)·관리자가 새 코드를 준 프로필(moved). 이 기기의 기록이 마지막 한 벌일 수 있으니 말없이 버리지 않고 프로필 페이지에서 되살릴지 묻는다
+const gone=j=>{if(j.error==='deleted'&&j.back){if(!LS('nr_pgone')&&window.Bonus&&location.pathname!=='/profile')Bonus.toast('다른 기기에서 지운 프로필이에요. 프로필 페이지에서 되살릴 수 있어요');LS('nr_pgone',JSON.stringify(j.back))}
+ else if(j.error==='deleted'||j.error==='moved'){LS('nr_pown',j.to?'to:'+j.to:LS('nr_pcode'));TBM(LS('nr_pcode'));drop(!!j.to);bye();if(window.Bonus)Bonus.toast(j.msg)}else return false;P.render();return true};
+// 돌려주는 값: again 다시 세움 · gone · fail(조금 뒤 다시. 0.5초마다 되풀이하지 않게)
+const lost=async()=>{const n=P.nick(),c=P.code();if(!n||!c)return 'off';const raw=LS('nr_bonus')||'',j=await api({a:'heal',code:c,nick:n,data:data()});if(P.code()!==c)return 'off';if(j.rev){if(j.healed){LS('nr_nick',j.nick);LS('nr_prev',String(j.rev));sent(j.nick+'|'+raw);P.render()}else P.adopt(j);return 'again'}return gone(j)?'gone':'fail'};
+// 저장 한 번(줄 안에서만 부른다). 코드·별명·보낸 모습을 한 덩어리로 묶고, 답은 그 코드가 아직 이 기기의 코드일 때만 받아 적는다. ok 저장됨 · again 합쳤으니 한 번 더 · gone 서버에 없음 · off 코드 없음 · fail
+const send=async()=>{const c=P.code(),n=P.nick();if(!c)return 'off';if(!n||LS('nr_pgone')){const j=await api({a:'get',code:c});if(P.code()!==c)return 'off';if(j.data){P.adopt(j);if(P.nick())return 'again';clearTimeout(t);t=0;return 'bad'}return gone(j)?'gone':'fail'}   /* 별명만 없어졌거나, 지운 프로필을 다른 기기가 되살렸을 수 있음 */
+ const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return 'ok';
+ const j=await api(put(c,n));if(P.code()!==c)return 'off';
+ if(j.rev&&!j.data){LS('nr_prev',String(j.rev));sent(sig);return 'ok'}
+ if(j._s===409&&j.data){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요');return 'again'}
+ if(j.error==='nocode')return lost();
+ return gone(j)?'gone':j._s>=500||j._s===429?'fail':'bad'};
+// 다 올리고, 서버에 정말 있는지 다시 물어본다(코드를 지우거나 다른 코드로 바꾸기 전)
+const flush=async()=>{for(let i=0;;i++){const r=await send();if(r==='ok'||r==='off')break;if(r!=='again'||i>3)return r==='gone'?r:'fail'}
+ const c=P.code();if(!c)return 'gone';const j=await api({a:'get',code:c});if(j.data){if(!(j.rev<(+LS('nr_prev')||0)))return 'ok';P.adopt(j);for(let i=0;i<4;i++){const r=await send();if(r!=='again')return r==='ok'?r:'fail'}return 'fail'}if(j.error==='nocode'){const r=await lost();return r==='gone'?r:P.saved()?'ok':'fail'}return gone(j)?'gone':'fail'};
+const GONE={error:'gone',msg:'이 기기의 기록은 지금 서버에 없어요(지운 프로필이거나 복구 코드가 새로 나왔어요). 계속하면 이 기기의 기록이 완전히 사라져요.'};
+const leave=async force=>{if(!P.code())return null;const r=await flush().catch(()=>'fail');return r==='ok'||(r==='gone'&&force)?null:r==='gone'?Object.assign({},GONE):{error:'save',msg:'지금 기록을 서버에 저장하지 못해서 그대로 두었어요. 인터넷을 확인하고 다시 해 주세요.'}};
+// 이 기기 기록의 주인(nr_pown): 프로필을 지우거나 코드가 새로 나온 뒤에도 이 기기에 남은 기록이 누구 것인지. 다른 사람 코드를 불러오면 섞지 않고 비운다(비우기 전에 묻는다). 'to:…' = 새로 나온 코드의 프로필(id)과 같은 사람
+const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length)};
+const orphan=(c,id)=>{const o=LS('nr_pown');return !P.code()&&!!o&&o!==c&&o!=='to:'+id&&has()};
+const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me)LS('nr_bonus','{}')}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+const swap=(a,code,force)=>job(async()=>{clearTimeout(t);t=0;const c=fmt(code);if(P.code()!==c){const e=await leave(force);if(e){P.sync();return e}}const j=await api({a,code:c});if(!j.data){P.sync();return j}if(!force&&orphan(c,j.id)){await bye();return Object.assign({},GONE)}/* get 이 심은 그 사람 쿠키를 지운다. 안 그러면 취소 뒤 새로 만들 때 그 프로필에 붙는다 */own(c,j.id);P.adopt(j);return j});
+// 프로필이 없는 사람: 에잇섬 기록을 서버가 주는 쿠키에도 한 벌(사파리는 7일 안 오면 localStorage 를 지움)
+let gsent='';const guest=async()=>{if(P.code())return;const i=data().isle;if(!i||!(+i.xp>0))return;const g=JSON.stringify(i);if(g===gsent)return;gsent=g;try{await api({a:'guest',isle:i})}catch(e){gsent=''}};
 const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileNickOk(n)?n:null},
  setNick(av,name){const n=av+' '+name;if(!profileNickOk(n))return false;LS('nr_nick',n);P.sync(0);return true},
- adopt(j){let up=false;if(j.data){const si=j.data.isle,mi=MI(data().isle,si);if(mi){j.data.isle=mi;up=!si||(+mi.xp||0)>(+si.xp||0)||(+mi.t||0)>(+si.t||0)||(!!mi.ft&&!si.ft)}LS('nr_bonus',JSON.stringify(j.data))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,
- async create(){const n=P.nick();if(!n)return {error:'nick'};const j=await api({a:'new',nick:n,data:data()});if(j.code){LS('nr_pcode',j.code);LS('nr_prev',String(j.rev))}P.render();return j},
- async load(code){const j=await api({a:'get',code});if(j.data){const c=code.toUpperCase().trim(),pv=LS('nr_pcode');/* 다른 사람 코드로 바꿔 불러오면 이 기기의 에잇섬 기록을 섞지 않음 */if(pv&&pv!==c){try{const d=data();delete d.isle;LS('nr_bonus',JSON.stringify(d))}catch(e){}}LS('nr_pcode',c);P.adopt(j)}return j},
- async del(){const c=P.code();if(!c)return {};const j=await api({a:'del',code:c});if(j.ok||j.error==='nocode'){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null)}P.render();return j},
- forget(){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null);P.render()},
- sync(ms){const c=P.code(),n=P.nick();if(!c||!n)return;clearTimeout(t);t=setTimeout(async()=>{if(busy){P.sync(1000);return}const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return;busy=true;try{const j=await api({a:'put',code:c,nick:n,data:data(),rev:+LS('nr_prev')||0});
-  if(j.rev&&!j.data){LS('nr_prev',String(j.rev));LS('nr_psent',sig)}else if(j._s===409){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요')}else if(j.error==='nocode')P.forget()}catch(e){}busy=false},ms===undefined?1500:ms)},
- async pull(){const c=P.code();if(!c)return;let last=0;try{last=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-last<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
-  try{const j=await api({a:'get',code:c});if(j.rev&&j.rev>(+LS('nr_prev')||0))P.adopt(j);else if(j.error==='nocode')P.forget();else if(j.rev)P.sync(3000)}catch(e){}},
+ // 서버 rev 가 이 기기가 받은 것보다 낮으면 서버가 옛 백업으로 되돌려졌거나 다시 세워진 것: 맞춘 기준을 버리고 합집합·큰 쪽으로 합친다(덮지 않음. 그새 다른 기기가 산 것도 남게)
+ adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,mergeTb:MT,tbTag:TBC,
+ // 새로 만들기. 이 브라우저의 쿠키에 살아 있는 프로필이 있으면 서버가 그것을 돌려준다(have) → 새로 만들지 않고 이어 쓴다(back:true)
+ create(){if(!P.nick())return Promise.resolve({error:'nick'});clearTimeout(t);t=0;return job(async()=>{if(P.code()){P.sync(0);return {code:P.code(),nick:P.nick()}}if(LS('nr_bye')||LS('nr_pown')){await bye();if(LS('nr_bye'))return Object.assign({},NET)}const n=P.nick(),raw=LS('nr_bonus')||'',j=await api({a:'new',v:2,nick:n,data:data()});if(j.code){drop();LS('nr_pown',null);LS('nr_pcode',j.code);if(window.Bonus)setTimeout(()=>Bonus.ach('prof'),0);if(!j.have){LS('nr_prev',String(j.rev));sent(n+'|'+raw)}if(j.data)P.adopt(j);if(j.have)j.back=true}P.render();dispatchEvent(new Event('profile-saved'));return j})},
+ // 다른 코드로 바꾸기: 지금 기록을 서버에 올린 것을 확인한 뒤에만. error 'gone' 이면 이 기기의 기록이 마지막 한 벌이니 사람에게 묻고 force 로 다시 부른다
+ load(code,force){return swap('get',code,force)},
+ undel(code,force){return swap('undel',code,force)},
+ del(){return job(async()=>{const c=P.code();if(!c)return {};clearTimeout(t);t=0;const j=await api({a:'del',code:c});if(j.ok||/^(nocode|deleted|moved)$/.test(j.error)){TBM(c);drop();LS('nr_pown',c)}P.render();return j})},
+ // 이 기기에서 코드 지우기: 서버에 다 올린 것을 확인한 뒤, 다음 사람과 섞이지 않게 이 기기의 기록까지 비운다
+ forget(force){return job(async()=>{clearTimeout(t);t=0;const e=await leave(force);if(e){P.sync();return e}clearTimeout(t);t=0;TBM(P.code());drop();['nr_pown','nr_nick','isleProg','isleProgBak','isleDuelHist','isleTag'].forEach(k=>LS(k,null));LS('nr_bonus','{}');await bye();if(window.Bonus)Bonus.render();P.render();return {ok:true}})},
+ gone(){return P.code()?J('nr_pgone'):null},
+ saved(){return !!P.code()&&!!P.nick()&&P.nick()+'|'+(LS('nr_bonus')||'')===LS('nr_psent')},
+ sync(ms){clearTimeout(t);t=setTimeout(()=>{t=0;line(async()=>{if(!P.code())return guest();const r=await send();if(r==='ok')tries=0;else if(r==='fail')again();else if(r==='again'){if(++agn>5){agn=0;again()}else P.sync(500)}if(r!=='again')agn=0}).catch(again).then(()=>dispatchEvent(new Event('profile-saved')))},ms===undefined?1500:ms)},
+ // 코드가 없을 때: 이 브라우저에 서버가 둔 쿠키가 있으면 프로필(또는 프로필 없는 사람의 에잇섬 기록)을 되살린다. 에잇섬·프로필·출석·게시판 페이지에서 방문마다 한 번만 묻는다
+ back(){if(P.code()||!/^\/(games\/eightsome|profile|bonus|board)/.test(location.pathname))return;try{if(sessionStorage.getItem('nr_ck'))return;sessionStorage.setItem('nr_ck','1')}catch(e){}
+  return job(async()=>{if(P.code())return;if(LS('nr_bye'))return bye();const j=await api({a:'ck'});if(P.code())return;if(j.code&&j.data){if(orphan(j.code,''))return;own(j.code);P.adopt(j);if(window.Bonus)Bonus.toast('저장해 둔 기록을 되살렸어요 · '+j.nick)}
+   else if(j.isle){const d=data(),m=MI(d.isle,j.isle);if(m&&(!d.isle||(+m.xp||0)>(+d.isle.xp||0))){d.isle=m;LS('nr_bonus',JSON.stringify(d));if(window.Bonus)Bonus.toast('에잇섬 기록을 되살렸어요')}}})},
+ pull(){if(!P.code())return P.back();let l=0;try{l=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-l<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
+  return job(async()=>{const c=P.code();if(!c)return;const j=await api({a:'get',code:c});if(P.code()!==c)return;if(j.rev&&(j.rev!==(+LS('nr_prev')||0)||LS('nr_pgone')))P.adopt(j);else if(j.error==='nocode')await lost();else if(gone(j)){}else if(j.rev)P.sync(3000)})},
  render(){const n=P.nick();document.querySelectorAll('a.me').forEach(a=>{a.classList.toggle('new',!n);{const i=a.querySelector('i');if(n)i.textContent=n.split(' ')[0];else if(!i.querySelector('svg'))i.innerHTML=PERSON_SVG}a.querySelector('b').textContent=n?n.slice(n.indexOf(' ')+1):'프로필 만들기'});
   document.querySelectorAll('.mkp').forEach(e=>e.hidden=!!n);const pg=document.getElementById('profpage');if(pg&&P.page)P.page(pg)}};
 P.render();
 addEventListener('bonus-save',()=>P.sync());
+addEventListener('pagehide',()=>{if(t){clearTimeout(t);t=0;const c=P.code(),n=P.nick();if(c&&n){if(!LS('nr_pgone')&&n+'|'+(LS('nr_bonus')||'')!==LS('nr_psent'))api(put(c,n)).catch(()=>{})}else if(!c)guest()}});
+addEventListener('online',()=>{tries=0;P.sync(500)});
 document.addEventListener('DOMContentLoaded',()=>{P.pull();P.render()});
 return P})();
 """
@@ -1140,7 +1380,7 @@ ADMIN_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak');try{
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)$('am').textContent=j.msg||('오류 '+r.status);return r.ok?j:null};
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function stats(){if(!ak.value)return;const j=await api({a:'stats'});if(!j)return;visits();api({a:'devtoken'}).then(d=>{if(d&&d.t)try{localStorage.setItem('nr_dev',d.t);localStorage.removeItem('nr_tester')}catch(e){}});const w=(n,t)=>`<span${n?' class="warn"':''}>${t} <b>${n}</b></span>`;
- $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.help,'🛟 답변 안 한 문의·복구')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
+ $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.help,'🛟 답변 안 한 문의·복구')+w(j.isle||0,'에잇섬 게시판 답 기다림')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
 ak.onchange=()=>{try{sessionStorage.setItem('nr_admk',ak.value)}catch(e){}stats()};
 async function srcs(){const j=await api({a:'src'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 $('asrs').innerHTML=Object.entries(j.tot).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<span>'+e(k)+' <b>'+n+'</b></span>').join('')||'<span>아직 없음</span>';
@@ -1150,7 +1390,7 @@ async function funnel(){const j=await api({a:'skyfunnel'});if(!j)return;const e=
 for(const r of j.coh||[]){const k=r.cohort+' · '+r.src;(G[k]=G[k]||{})[r.step]=r.n}
 const ks=Object.keys(G).sort().reverse();$('afut').innerHTML=ks.length?'<table><tr><th>시작한 날 · 경로</th>'+S.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+ks.map(k=>'<tr><td>'+e(k)+'</td>'+S.map(x=>{const n=G[k][x]||0,b=G[k].start||0;return'<td>'+(n?n+(b&&x!=='start'?' <small>'+Math.round(n*100/b)+'%</small>':''):'')+'</td>'}).join('')+'</tr>').join('')+'</table>':'<p class="muted">아직 없음</p>';const P={};for(const r of j.perf||[]){const k=r.day+' · '+r.dv+' · '+r.kind;(P[k]=P[k]||{})[r.b]=r.n}const pk=Object.keys(P).sort().reverse(),PB=['lt30','30','45','55'];$('afup').innerHTML=pk.length?'<table><tr><th>날 · 기기 · 종류</th>'+PB.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+pk.map(k=>'<tr><td>'+e(k)+'</td>'+PB.map(x=>'<td>'+(P[k][x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="muted">프레임 기록 아직 없음</p>'}
 $('afun').onclick=funnel;
-async function isleperf(){const j=await api({a:'isleperf'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),B=['lt20','20','30','45','55'],P={},QQ={},qs={};for(const r of j.rows||[]){const k=r.dv+' · '+r.cl+' · '+r.gm+' · '+r.e,o=P[k]=P[k]||{};o[r.kind+r.b]=(o[r.kind+r.b]||0)+r.n;if(r.kind==='avg'){const k2=r.dv+' · '+r.cl,o2=QQ[k2]=QQ[k2]||{};o2[r.q]=(o2[r.q]||0)+r.n;qs[r.q]=1}}const pk=Object.keys(P).sort(),qk=Object.keys(QQ).sort(),ql=Object.keys(qs).sort();$('aipt').innerHTML=pk.length?'<table><tr><th>기기 · 급 · 맵 · 끝</th>'+B.map(x=>'<th>평균 '+x+'</th>').join('')+B.map(x=>'<th>느린1% '+x+'</th>').join('')+'</tr>'+pk.map(k=>'<tr><td>'+e(k)+'</td>'+B.map(x=>'<td>'+(P[k]['avg'+x]||'')+'</td>').join('')+B.map(x=>'<td>'+(P[k]['low'+x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="muted">아직 없음</p>';$('aipq').innerHTML=qk.length?'<table><tr><th>기기 · 급 / 끝난 화질</th>'+ql.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr>'+qk.map(k=>'<tr><td>'+e(k)+'</td>'+ql.map(x=>'<td>'+(QQ[k][x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':''}
+async function isleperf(){const j=await api({a:'isleperf'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),B=['lt20','20','30','45','55'],P={},QQ={},qs={},EV={},H=['0','025','1','3'],EN={'rz-gl':'그래픽이 끊겨 스스로 다시 엶','rz-load':'로딩에 갇혀 다시 엶','rz-raf':'그림이 안 넘어가 다시 엶','rz-err':'오류가 되풀이돼 다시 엶','rz-stall':'판 시간이 안 가 다시 엶','gl-1':'그래픽 끊김','dead-now':'굳은 채 닫고 3분 안에 다시 옴','dead-old':'굳은 채 닫음'};for(const r of j.rows||[]){if(/^(rz|gl|dead)$/.test(r.kind)){const k=r.day+' · '+r.dv+' · '+r.cl+' · '+r.gm+' · '+r.e+'판째부터 · '+(EN[r.kind+'-'+r.b]||r.kind);EV[k]=(EV[k]||0)+r.n;continue}const k=r.dv+' · '+r.cl+' · '+r.gm+' · '+r.e,o=P[k]=P[k]||{};o[r.kind+r.b]=(o[r.kind+r.b]||0)+r.n;if(r.kind==='avg'){const k2=r.dv+' · '+r.cl,o2=QQ[k2]=QQ[k2]||{};o2[r.q]=(o2[r.q]||0)+r.n;qs[r.q]=1}}const pk=Object.keys(P).sort(),qk=Object.keys(QQ).sort(),ql=Object.keys(qs).sort();$('aipt').innerHTML=pk.length?'<table><tr><th>기기 · 급 · 맵 · 끝</th>'+B.map(x=>'<th>평균 '+x+'</th>').join('')+B.map(x=>'<th>느린1% '+x+'</th>').join('')+H.map((x,i)=>'<th>가장 긴 멈춤 '+['0.25초 미만','1초 미만','3초 미만','3초 이상'][i]+'</th>').join('')+'</tr>'+pk.map(k=>'<tr><td>'+e(k)+'</td>'+B.map(x=>'<td>'+(P[k]['avg'+x]||'')+'</td>').join('')+B.map(x=>'<td>'+(P[k]['low'+x]||'')+'</td>').join('')+H.map(x=>'<td>'+(P[k]['hit'+x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="muted">아직 없음</p>';$('aipq').innerHTML=qk.length?'<table><tr><th>기기 · 급 / 끝난 화질</th>'+ql.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr>'+qk.map(k=>'<tr><td>'+e(k)+'</td>'+ql.map(x=>'<td>'+(QQ[k][x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'';const ek=Object.keys(EV).sort().reverse().slice(0,60);$('aipq').innerHTML+='<h4>멈춤·끊김</h4>'+(ek.length?'<table><tr><th>날짜 · 기기 · 급 · 맵 · 몇 판째 · 무슨 일</th><th>수</th></tr>'+ek.map(k=>'<tr><td>'+e(k)+'</td><td>'+EV[k]+'</td></tr>').join('')+'</table>':'<p class="muted">아직 없음</p>')}
 $('aipf').onclick=isleperf;
 async function visits(){if(!ak.value)return;visit1('','');games();pgames()}
 // 게임별 이용자(2026-12-05 BK): play.js gameStats 의 날짜·게임별 숫자를 기간별로 더해 표로. 게임 이름은 window.AGN(빌드 때 게임 목록)
@@ -1276,7 +1516,12 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>욕설·링크·개인정보는 글을 올릴 때 자동으로 막혀요.</li>
 <li>서로 다른 3명이 신고하면 글이 <b>자동으로 숨겨지고</b> 관리자가 확인해요.</li>
 <li>위반 정도에 따라 <b>글 숨김·삭제 → 7일 글쓰기 제한 → 영구 제한</b>. 심한 경우 바로 영구 제한해요.</li>
-<li>프로필 하나로 하루 5개까지 글을 쓸 수 있어요.</li></ul></div>
+<li>프로필 하나로 하루 5개까지 글을, 40개까지 댓글을 쓸 수 있어요. 같은 글을 두 번 올릴 수 없어요.</li></ul></div>
+<div class="card"><h2>에잇섬 게시판</h2><ul class="list">
+<li><a href="/board/eightsome">에잇섬 게시판</a>은 공지, 질문, 버그 신고, 건의 칸으로 나뉘어요. 공지는 운영자만 써요.</li>
+<li>댓글에도 위 규칙이 똑같이 적용돼요. 댓글도 서로 다른 3명이 신고하면 자동으로 숨겨져요.</li>
+<li>버그 신고의 기기 정보는 쓴 사람과 운영자만 볼 수 있고, 보내지 않아도 돼요.</li>
+<li>핵이나 버그 악용 방법을 적지 말고, 찾은 버그는 비밀글로 알려 주세요.</li></ul></div>
 <div class="card"><h2>🛟 문의·복구 칸</h2><ul class="list">
 <li>프로필·코인·기록이 이상할 때, 복구 코드를 잃어버렸을 때 쓰는 칸이에요. 이 칸의 글은 <b>모두 비밀글</b>(쓴 사람과 관리자만)이에요.</li>
 <li>별명, 게임, 언제쯤, 무슨 일이 있었는지 적어 주세요. 전화번호·이메일·진짜 이름·학교는 적지 마세요. <b>복구 코드는 글에 쓰지 마세요</b>. 관리자는 복구 코드를 절대 묻지 않아요.</li>
@@ -1288,6 +1533,7 @@ BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">공략 나누기·기록 
 <div class="card"><h2>📌 공지</h2><ul class="list"><li><b>12월 13일 게임 정리:</b> 봉투 꽉!·한 상 콤보·동전탑·네온 사격장은 서비스를 종료했어요. 남은 게임은 하나씩 더 좋게 고쳐 가고 있어요. 모아 둔 코인과 다른 게임 스킨은 그대로예요.</li><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
 <div class="card" id="bv" hidden></div>
 <div class="card" id="bw"><h2>✏️ 글쓰기</h2><div id="bwf"></div></div>
+<p><a class="btn" href="/board/eightsome">에잇섬 게시판 바로 가기</a></p>
 <div class="btabs" id="btabs"></div>
 <div id="bhelp" hidden><div class="card hguide"><h2>🛟 문의·복구 칸 안내</h2><ul class="list">
 <li>이 칸의 글은 <b>모두 비밀글</b>이에요. 쓴 사람과 관리자만 볼 수 있어요.</li>
@@ -1314,6 +1560,7 @@ BOARD_CSS = """.blist li{display:flex;gap:6px;flex-wrap:wrap;align-items:baselin
 .hok .hcode{display:inline-block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono",monospace;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--y);background:#0b0620;border-radius:10px;padding:8px 12px;margin:4px 0}.btabs button.hb{border-color:#ff8fb188}.btabs button.hb.on{border-color:var(--y)}"""
 BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const code=()=>window.Profile&&Profile.code(),post=async b=>{const r=await fetch('/api/board',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
+if(/^isle/.test(new URLSearchParams(location.search).get('c')||''))location.replace('/board/eightsome'+location.search);
 const CAT={help:'🛟 문의·복구','':'전체',guide:'📖 공략',brag:'🏆 뽐내기',make:'🛠️ 게임 만들기 팁',free:'💬 자유'};let cat=(new URLSearchParams(location.search).get('c')||'');if(!(cat in CAT))cat='';
 function tabs(){$('btabs').innerHTML=Object.keys(CAT).map(k=>`<button type="button" data-t="${k}" class="${k===cat?'on':''}${k==='help'?' hb':''}">${CAT[k]}</button>`).join('');$('bhelp').hidden=cat!=='help';$('btabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cat=b.dataset.t;history.replaceState(null,'',cat?'?c='+cat:'/board');tabs();list();const s=$('bc');if(s&&cat){s.value=cat;s.onchange&&s.onchange()}})}
 let pg=0;async function list(more){if(!more){pg=0;$('bl').innerHTML=''}try{const j=await (await fetch('/api/board?page='+pg+(cat?'&cat='+cat:''))).json();
@@ -1397,7 +1644,9 @@ let pg=0;async function load(more){if(!more){pg=0;$('hpa').innerHTML=''}const j=
   $('hpa').appendChild(el)})}
 $('hpl').onclick=()=>load();$('hpm').onclick=()=>load(true);if(ak.value)load()})();"""
 
-ADMIN_BOARD = """<div class="card"><h2>💬 게시판 관리</h2><p class="muted">자동 숨김(신고 3번) 글이 맨 위에 와요. 비밀글 내용도 여기서 보여요.</p><button class="share" type="button" id="bpl">불러오기</button><div id="bpa"></div><button class="share" type="button" id="bpm" hidden>더 보기</button></div>"""
+ADMIN_BOARD = """<div class="card" id="aisle"><h2>에잇섬 유저 현황</h2><p class="muted">병사 등록(프로필)을 하고 경험치가 있는 사람만 보여요. 등록 안 한 사람은 위 '게임별 이용자' 숫자에만 있어요. 별명의 '기록 사본'을 누르면 날짜별로 되돌릴 수 있어요(되돌리기 직전 모습도 남아요).</p><button class="share" type="button" id="iul">불러오기</button> <button class="share" type="button" id="iut">지운 프로필(30일)</button><div id="ius" class="ast"></div><div id="iua" class="agt"></div><button class="share" type="button" id="ium" hidden>더 보기</button><div id="iuh"></div></div>
+<div class="card" id="anote"><h2>에잇섬 공지 쓰기</h2><input id="ant" maxlength="40" placeholder="제목" style="width:100%;box-sizing:border-box;font:inherit;padding:9px;border-radius:9px;border:2px solid #ffffff33;background:#0b0620;color:#fff"><textarea id="anb" maxlength="2000" placeholder="내용" style="width:100%;box-sizing:border-box;min-height:90px;margin:6px 0;font:inherit;padding:9px;border-radius:9px;border:2px solid #ffffff33;background:#0b0620;color:#fff"></textarea><label><input type="checkbox" id="anp" checked> 맨 위에 고정</label> <button class="share" type="button" id="ang">올리기</button> <span id="anm" class="muted"></span></div>
+<div class="card"><h2>💬 게시판 관리</h2><p class="muted">자동 숨김(신고 3번) 글이 맨 위에 와요. 비밀글 내용도 여기서 보여요. 텔레그램에서 '게시판', '답 번호 내용'으로도 볼 수 있어요.</p><select id="bpg" style="font:inherit;padding:6px;border-radius:8px;background:#0b0620;color:#fff"><option value="isle1">에잇섬: 답 기다리는 글</option><option value="isle">에잇섬: 전체</option><option value="">5락실 전체</option></select> <button class="share" type="button" id="bpl">불러오기</button><div id="bpa"></div><button class="share" type="button" id="bpm" hidden>더 보기</button></div>"""
 ADMIN_Q = """<div class="card"><h2>💡 질문 제안</h2><p class="muted">사용자가 🪙10으로 제안한 밸런스 질문이에요. 채택하면 그 사람에게 칭호 「출제자」와 🪙10을 돌려줘요. 사이트에 올리는 건 질문 목록에 따로 넣어야 해요(채택한 질문을 알려 주시면 넣어 드려요).</p><button class="share" type="button" id="aql">불러오기</button><div id="aqa"></div></div>"""
 ADMIN_Q_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
@@ -1406,21 +1655,33 @@ async function load(){const j=await api({a:'qprops'});if(!j)return;$('aqa').inne
 $('aql').onclick=load})();"""
 ADMIN_BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
-let pg=0;const st=p=>p.hidden===2?'<span class="tag">신고로 자동 숨김</span>':p.hidden?'<span class="tag">숨김</span>':'';
-async function load(more){if(!more){pg=0;$('bpa').innerHTML=''}const j=await api({a:'posts',page:pg});if(!j)return;pg++;$('bpm').hidden=!j.more;
- j.list.forEach(p=>{const el=document.createElement('div');el.className='ap';el.innerHTML=`<h3>#${p.id} ${p.secret?'🔒 ':''}${esc(p.title)} ${st(p)}</h3><small class="muted">${esc(p.nick)} · ${esc(p.created)} · 신고 ${p.reports}${p.ban?' · <b>글쓰기 제한 ~'+esc(p.ban)+'</b>':''}</small><p class="bbody">${esc(p.body)}</p>
+const CN={isleq:'질문',islebug:'버그',isleidea:'건의',islenote:'공지'};let pg=0;const st=p=>p.hidden===2?'<span class="tag">신고로 자동 숨김</span>':p.hidden?'<span class="tag">숨김</span>':'';
+async function load(more){if(!more){pg=0;$('bpa').innerHTML=''}const G=$('bpg').value,j=await api({a:'posts',page:pg,grp:G?'isle':'',open:G==='isle1'});if(!j)return;if(!pg&&!j.list.length)$('bpa').innerHTML='<p class="muted">없어요.</p>';pg++;$('bpm').hidden=!j.more;
+ j.list.forEach(p=>{const el=document.createElement('div');el.className='ap';el.innerHTML=`<h3>#${p.id} ${CN[p.cat]?'<small>['+CN[p.cat]+']</small> ':''}${p.secret?'🔒 ':''}${esc(p.title)} ${st(p)}${p.done?' <span class="tag">해결됨</span>':''}${p.pin?' <span class="tag">고정</span>':''}</h3><small class="muted">${esc(p.nick)} · ${esc(p.created)} · 신고 ${p.reports}${p.up?' · 나도 '+p.up:''}${p.ban?' · <b>글쓰기 제한 ~'+esc(p.ban)+'</b>':''}</small><p class="bbody">${esc(p.body)}</p>${p.info?'<p class="muted" style="font-size:13px">기기: '+esc(p.info)+'</p>':''}${(p.cms||[]).map(c=>`<div style="border-left:3px solid #ffffff33;padding:4px 10px;margin:6px 0"><small class="muted">${esc(c.nick)} · ${esc(c.created)} · 신고 ${c.reports}${c.hidden?' · 숨김':''}${c.ban?' · 제한 ~'+esc(c.ban):''}</small><br>${esc(c.body)}<br><button class="share" data-c="${c.id}" data-k="chide" data-on="${c.hidden?0:1}">${c.hidden?'보이기':'숨기기'}</button> <button class="share" data-c="${c.id}" data-k="cdel">삭제</button> <button class="share" data-c="${c.id}" data-k="cban">7일 제한</button></div>`).join('')}
  <textarea class="rp" maxlength="1000" placeholder="관리자 답변(비밀글이면 작성자만 봐요)" style="width:100%;box-sizing:border-box;min-height:60px;background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:9px;padding:8px">${esc(p.reply||'')}</textarea>
- <div class="row"><button class="share" data-x="reply">답변 저장</button><button class="share" data-x="hide">${p.hidden?'다시 보이기':'숨기기'}</button><button class="share" data-x="del">삭제</button><button class="share" data-x="b7">7일 제한</button><button class="share" data-x="b0">영구 제한</button><button class="share" data-x="ub">제한 풀기</button></div>`;
+ <div class="row"><button class="share" data-x="reply">답변 저장</button>${CN[p.cat]?`<button class="share" data-x="done">${p.done?'해결 취소':'해결됨'}</button><button class="share" data-x="pin">${p.pin?'고정 풀기':'맨 위 고정'}</button>`:''}<button class="share" data-x="hide">${p.hidden?'다시 보이기':'숨기기'}</button><button class="share" data-x="del">삭제</button><button class="share" data-x="b7">7일 제한</button><button class="share" data-x="b0">영구 제한</button><button class="share" data-x="ub">제한 풀기</button></div>`;
  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{const x=b.dataset.x;let r;
   if(x==='reply')r=await api({a:'reply',id:p.id,text:el.querySelector('.rp').value});
   if(x==='hide')r=await api({a:'phide',id:p.id,on:!p.hidden});
+  if(x==='done')r=await api({a:'pdone',id:p.id,on:!p.done});if(x==='pin')r=await api({a:'pin',id:p.id,on:!p.pin});
   if(x==='del'){if(!confirm('글 #'+p.id+'을 지울까요?'))return;r=await api({a:'pdel',id:p.id})}
   if(x==='b7'||x==='b0'||x==='ub'){if(!confirm(esc(p.nick)+' 님의 글쓰기를 '+(x==='ub'?'풀까요?':x==='b7'?'7일 제한할까요?':'영구 제한할까요?')))return;r=await api({a:'ban',id:p.id,days:x==='ub'?0:x==='b7'?7:9999})}
-  if(r)load()});$('bpa').appendChild(el)})}
-$('bpl').onclick=()=>load();$('bpm').onclick=()=>load(true)})();"""
+  if(r)load()});
+ el.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k;if(k!=='chide'&&!confirm(k==='cdel'?'댓글을 지울까요?':'이 사람의 글쓰기를 7일 제한할까요?'))return;if(await api({a:k,id:+b.dataset.c,on:b.dataset.on==='1',days:7}))load()});$('bpa').appendChild(el)})}
+$('bpl').onclick=$('bpg').onchange=()=>load();$('bpm').onclick=()=>load(true);
+$('ang').onclick=async()=>{if(!confirm('에잇섬 게시판에 공지를 올릴까요?'))return;const r=await api({a:'notice',title:$('ant').value,body:$('anb').value,pin:$('anp').checked});if(r){$('ant').value=$('anb').value='';$('anm').textContent='올렸어요(#'+r.id+')'}};
+// 에잇섬 유저 현황 + 기록 사본으로 되돌리기
+let ip=0;async function users(more){if(!more)ip=0;const j=await api({a:'isle',page:ip});if(!j)return;ip++;$('ium').hidden=!j.more;const s=j.sum||{},k=j.keep||{};
+ $('ius').innerHTML=`<span>등록 병사 <b>${s.n||0}</b>명</span><span>오늘 <b>${s.today||0}</b></span><span>최근 7일 <b>${s.d7||0}</b></span><span>끝낸 판 합계 <b>${s.m||0}</b></span><span>사본이 있는 사람 <b>${k.k||0}</b>${k.kd?' (마지막 '+esc(k.kd)+')':''}</span><span>휴지통 <b>${k.t||0}</b></span>`+(j.lv||[]).map(l=>`<span>레벨 ${l.lv}: ${l.n}명</span>`).join('');
+ const rows=j.list.map(u=>`<tr><td>${esc(u.nick)}</td><td>${u.lv}</td><td>${u.xp}</td><td>${u.m}</td><td>${u.w}</td><td>${esc(u.updated)}</td><td><button data-h="${u.h}" data-n="${esc(u.nick)}">기록 사본</button></td></tr>`).join('');
+ if(more)$('iua').querySelector('table').insertAdjacentHTML('beforeend',rows);else $('iua').innerHTML=rows?'<table><tr><th>별명</th><th>레벨</th><th>경험치</th><th>판</th><th>1위</th><th>마지막 저장</th><th></th></tr>'+rows+'</table>':'<p class="muted">아직 없어요.</p>'}
+async function hist(h,n){const j=await api({a:'phist',h});if(!j)return;const f=x=>x.isle?`레벨 ${x.isle.lv} · 경험치 ${x.isle.xp} · ${x.isle.m}판`:'에잇섬 기록 없음';$('iuh').innerHTML=`<div class="ap"><h3>${esc(n)} 기록 사본</h3>`+(j.list.length?j.list.map(x=>`<div class="row"><span>${esc(x.day)} ${x.why==='day'?'첫 저장 전':'관리자 작업 전'} · ${f(x)} · 코인 ${x.coins} · 물건 ${x.items}</span><button class="share" data-d="${esc(x.day)}" data-w="${esc(x.why)}">이때로 되돌리기</button></div>`).join(''):'<p class="muted">아직 사본이 없어요. 하루 첫 저장 때마다 그 전날 모습이 한 벌씩 남아요.</p>')+'</div>';
+ $('iuh').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm(n+' 님의 기록을 '+b.dataset.d+' 모습으로 되돌릴까요? 에잇섬 레벨은 그 사람 기기에 더 높은 기록이 있으면 높은 쪽이 남아요.'))return;const r=await api({a:'prestore',h,day:b.dataset.d,why:b.dataset.w});if(r){alert('되돌렸어요.');hist(h,n)}})}
+$('iul').onclick=()=>users();$('ium').onclick=()=>users(true);$('iua').onclick=e=>{const b=e.target.closest('[data-h]');if(b)hist(b.dataset.h,b.dataset.n)};
+$('iut').onclick=async()=>{const j=await api({a:'trash'});if(!j)return;$('iuh').innerHTML='<div class="ap"><h3>지운 프로필(30일 안)</h3>'+(j.list.map(x=>`<div class="row"><span>${esc(x.nick)} · ${esc(x.day)}에 지움${x.lv?' · 레벨 '+x.lv:''}</span><button class="share" data-u="${x.h}">되살리기</button></div>`).join('')||'<p class="muted">없어요.</p>')+'</div>';$('iuh').querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{if(!confirm('되살릴까요?'))return;const r=await api({a:'untrash',h:b.dataset.u});if(r){alert(r.msg);$('iut').onclick()}})}})();"""
 
 # 내 최근 7일 기록(프로필 있는 사람만 서버에 7일 보관, functions/api/score.js pscores)
-MYREC_BODY = """<div class="card" id="myrec"><h2>📅 내 최근 7일 기록</h2><p class="muted">프로필이 있는 상태로 세운 순위 게임 기록이 7일 동안 보관돼요. 8일이 지난 기록은 자동으로 지워져요.</p><div id="mrl" class="muted">불러오는 중…</div></div>"""
+MYREC_BODY = """<div class="card" id="myrec"><h2>내 최근 7일 기록</h2><p class="muted">프로필이 있는 상태로 세운 순위 게임 기록이 7일 동안 보관돼요. 8일이 지난 기록은 자동으로 지워져요.</p><div id="mrl" class="muted">불러오는 중…</div></div>"""
 MYREC_JS = r"""(async function(){const el=document.getElementById('mrl');const c=window.Profile&&Profile.code();if(!c){el.innerHTML='프로필을 만들면 이때부터 기록이 7일 동안 보관돼요.';return}
 try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'mine',code:c})});const j=await r.json();const L=j.list||[];
 if(!L.length){el.innerHTML='아직 보관된 기록이 없어요. 순위 게임을 해 보세요!';return}const by={};L.forEach(x=>(by[x.game]=by[x.game]||[]).push(x));
@@ -1439,34 +1700,37 @@ Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.stat
   try{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'nick',nick:pg.dataset.av+' '+v,code:Profile.code()||''})});const j=await r.json();if(j.taken){msg.textContent='❌ 이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요';return}}catch(e){}
   Profile.setNick(pg.dataset.av,v);Bonus.toast('✅ 저장했어요! 순위에 새 별명으로 올라가요');Profile.page(pg)};
  const cb=pg.querySelector('.codebox');
- cb.innerHTML=code?`<p>내 복구 코드</p><div class="code">${pg.dataset.show?code:code.slice(0,4)+'-••••-••••'}</div><div class="row"><button type="button" class="share" data-c="show">${pg.dataset.show?'가리기':'보기'}</button><button type="button" class="share" data-c="copy">복사</button></div><p class="muted">이 코드만 있으면 다른 폰·PC에서 코인·스킨·출석·별명을 그대로 이어 써요. <b>잃어버리면 찾아 드릴 수 없으니</b> 메모장이나 사진으로 저장해 두세요. 남에게 알려 주지 마세요.</p>`
-  :`<p class="muted">복구 코드를 만들면 기록이 서버에도 저장돼서 폰을 바꾸거나 다른 기기에서도 이어 할 수 있어요. 이메일·전화번호는 받지 않아요.</p><button type="button" class="btn" data-c="new">🔑 복구 코드 만들기</button>`;
+ cb.innerHTML=code?`<p>내 복구 코드</p><div class="code">${pg.dataset.show?code:code.slice(0,4)+'-••••-••••'}</div><div class="row"><button type="button" class="share" data-c="show">${pg.dataset.show?'가리기':'보기'}</button><button type="button" class="share" data-c="copy">복사</button></div><p class="muted">이 코드만 있으면 다른 폰·PC에서 코인·스킨·출석·별명을 그대로 이어 써요. <b>이 코드가 열쇠라서</b> 메모장이나 사진으로 저장해 두세요. 잃어버리면 아래 '복구 요청'으로 확인을 거쳐야 해요. 남에게 알려 주지 마세요.</p>`
+  :`<p class="muted">복구 코드를 만들면 기록이 서버에도 저장돼서 폰을 바꾸거나 다른 기기에서도 이어 할 수 있어요. 이메일·전화번호는 받지 않아요.</p><button type="button" class="btn" data-c="new">복구 코드 만들기</button>`;
  cb.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c;
   if(k==='show'){pg.dataset.show=pg.dataset.show?'':'1';Profile.page(pg)}
   else if(k==='copy'){try{await navigator.clipboard.writeText(code);Bonus.toast('복사했어요. 안전한 곳에 붙여 넣어 두세요')}catch(e){pg.dataset.show='1';Profile.page(pg)}}
   else if(k==='new'){if(!Profile.nick()){Bonus.toast('먼저 별명을 정하고 저장해 주세요');return}pg._busy=1;b.textContent='만드는 중…';const j=await Profile.create();pg._busy=0;
-   if(j.code){pg.dataset.show='1';Bonus.toast('🔑 복구 코드가 생겼어요! 꼭 적어 두세요')}else Bonus.toast(j.msg||'지금은 만들 수 없어요. 잠시 뒤 다시 해 주세요');Profile.page(pg)}});
+   if(j.code){pg.dataset.show='1';if(j.back){pg.dataset.av='';inp.dataset.init=''}Bonus.toast(j.back?'이 브라우저에 저장돼 있던 '+j.nick+' 기록을 되살렸어요':'복구 코드가 생겼어요! 꼭 적어 두세요')}else Bonus.toast(j.msg||'지금은 만들 수 없어요. 잠시 뒤 다시 해 주세요');Profile.page(pg)}});
  pg.querySelector('.ld').onclick=async()=>{const v=pg.querySelector('.lc').value.trim();if(v.replace(/[^A-Za-z0-9]/g,'').length!==12){Bonus.toast('복구 코드 12자리를 넣어 주세요');return}
-  if(!confirmBox('이 기기의 코인·스킨 기록이 불러온 기록으로 바뀌어요. 계속할까요?'))return;const j=await Profile.load(v);Bonus.toast(j.data?'✅ 불러왔어요! 반가워요 '+j.nick:(j.msg||'불러오지 못했어요'));pg.dataset.av='';inp.dataset.init='';Profile.page(pg)};
+  if(!confirmBox('이 기기의 코인·스킨 기록이 불러온 기록으로 바뀌어요. 계속할까요?'))return;let fc=false,j=await Profile.load(v);if(j.error==='gone'){if(!confirmBox(j.msg+' 그래도 불러올까요?'))return;fc=true;j=await Profile.load(v,true)}if(j.error==='deleted'&&j.back&&confirmBox('지운 프로필이에요: '+j.back.nick+(j.back.lv?' (에잇섬 Lv '+j.back.lv+')':'')+'. 되살릴까요?')){j=await Profile.undel(v,fc);if(j.error==='gone'&&confirmBox(j.msg+' 그래도 되살릴까요?'))j=await Profile.undel(v,true)}Bonus.toast(j.data?'✅ 불러왔어요! 반가워요 '+j.nick:(j.msg||'불러오지 못했어요'));pg.dataset.av='';inp.dataset.init='';Profile.page(pg)};
  const dz=pg.querySelector('.dz');dz.hidden=!code;
- pg.querySelector('.fg').onclick=()=>{if(confirmBox('이 기기에서만 복구 코드를 지워요(서버 기록은 남아요). 코드를 적어 두셨나요?')){Profile.forget();Bonus.toast('이 기기에서 코드를 지웠어요')}};
- pg.querySelector('.dl').onclick=async()=>{if(!confirmBox('서버에 저장된 내 프로필을 완전히 지워요. 되돌릴 수 없어요. 계속할까요?'))return;const j=await Profile.del();Bonus.toast(j.ok?'프로필을 지웠어요':(j.msg||'지우지 못했어요'))};
+ pg.querySelector('.fg').onclick=()=>{const fb=pg.querySelector('.fg');if(confirmBox('이 기기에서 복구 코드와 기록을 지워요. 서버에는 그대로 남아서 코드를 넣으면 돌아와요. 코드를 적어 두셨나요?')){fb.disabled=true;fb.textContent='서버에 저장됐는지 확인하는 중';Profile.forget().then(j=>j.error==='gone'&&confirmBox(j.msg+' 그래도 지울까요?')?Profile.forget(true):j).then(j=>{fb.disabled=false;fb.textContent='이 기기에서 코드 지우기';Bonus.toast(j.ok?'이 기기에서 지웠어요':j.msg);if(j.ok){pg.dataset.av='';inp.dataset.init=''}Profile.page(pg)})}};
+ const gn=Profile.gone();if(gn){const g=document.createElement('div');g.innerHTML='<p><b>다른 기기에서 지운 프로필이에요.</b> 30일 안에는 되살릴 수 있고, 이 기기의 기록도 함께 이어져요.</p><button type="button" class="btn">되살리기</button>';g.querySelector('button').onclick=async()=>{const j=await Profile.undel(code);Bonus.toast(j.data?'되살렸어요':(j.msg||'지금은 되살리지 못했어요. 잠시 뒤 다시 해 주세요'));Profile.page(pg)};g.className='pgn';pg.querySelectorAll('.pgn').forEach(x=>x.remove());pg.prepend(g)}else pg.querySelectorAll('.pgn').forEach(x=>x.remove());
+ pg.querySelector('.dl').onclick=async()=>{if(!confirmBox('서버에 저장된 내 프로필을 지워요. 순위에서 바로 사라지고, 30일 안에 같은 복구 코드를 넣으면 되살릴 수 있어요. 30일이 지나면 완전히 지워져요. 계속할까요?'))return;const j=await Profile.del();Bonus.toast(j.ok?'프로필을 지웠어요':(j.msg||'지우지 못했어요'))};
 };
 function confirmBox(t){return window.confirm(t)}
+(function(){const m=location.hash.match(/^#k=([A-Za-z0-9-]{12,14})$/);if(!m)return;history.replaceState(null,'',location.pathname);const v=m[1].toUpperCase();
+document.addEventListener('DOMContentLoaded',()=>{const c=(Profile.code()||'').replace(/-/g,'');if(c===v.replace(/-/g,'')){Bonus.toast('이미 이 기기에 연결된 프로필이에요');return}const i=document.querySelector('#profpage .lc');if(!i)return;i.value=v;i.scrollIntoView({block:'center'});if(!c)document.querySelector('#profpage .ld').click();else Bonus.toast("'불러오기'를 누르면 이 코드의 프로필로 바뀌어요")})})();
 """
 
-PROFILE_BODY = """<h1>👤 내 프로필</h1><p class="lead">가입 없이 별명과 아바타를 정하고, <b>복구 코드</b> 하나로 다른 기기에서도 코인·스킨·출석 기록을 이어 써요.</p>
+PROFILE_BODY = """<h1>내 프로필</h1><p class="lead">가입 없이 별명과 아바타를 정하고, <b>복구 코드</b> 하나로 다른 기기에서도 코인·스킨·출석 기록을 이어 써요.</p>
 <div class="card" id="profpage"><div class="pv"></div>
 <h2>아바타</h2><div class="avs"></div><p class="muted">🔒 잠긴 아바타는 <a href="/bonus">코인 상점</a>에서 사거나 그 디자인 스킨을 사면 열려요. 아바타 30종을 모아 보세요!</p>
 <h2>별명</h2><input class="nm" maxlength="10" placeholder="예: 냥이왕" autocomplete="off"><p class="nmsg muted"></p><button type="button" class="btn save">💾 저장</button>
-<h2>🔑 복구 코드</h2><div class="codebox"></div>
+<h2>복구 코드</h2><div class="codebox"></div>
 <h2>다른 기기 기록 불러오기</h2><input class="lc" maxlength="16" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"><button type="button" class="btn ghost ld">불러오기</button>
 <p class="lost">🛟 코드를 잃어버렸나요? → <a href="/board?c=help#hreq"><b>복구 요청</b></a> <small class="muted">(로그인 없이 보내면 관리자가 확인하고 새 코드를 드려요)</small></p>
 <div class="dz"><h2>관리</h2><button type="button" class="share fg">이 기기에서 코드 지우기</button> <button type="button" class="share dl">서버의 내 프로필 삭제</button></div></div>
-<h2>알아 두세요</h2><ul class="list"><li>이메일·전화번호·이름 같은 개인정보는 받지 않아요. 서버에는 별명, 아바타, 코인·스킨·출석 기록과 복구 코드를 알아볼 수 없게 바꾼 값(해시)만 저장돼요.</li><li>복구 코드가 곧 열쇠예요. 잃어버리면 다시 찾을 방법이 없고, 남이 알면 내 기록을 불러갈 수 있어요.</li><li>틀린 코드를 하루 10번 넘게 넣으면 그날은 더 넣을 수 없어요.</li><li>별명은 한글·영문·숫자 2~10자. 욕설, 운영자 사칭 단어는 쓸 수 없어요.</li><li>1년 동안 한 번도 쓰지 않은 프로필은 자동으로 지워져요. 언제든 위 '서버의 내 프로필 삭제'로 직접 지울 수 있어요.</li></ul>"""
+<h2>알아 두세요</h2><ul class="list"><li>이메일·전화번호·이름 같은 개인정보는 받지 않아요. 서버에는 별명, 아바타, 코인·스킨·출석 기록과 복구 코드를 알아볼 수 없게 바꾼 값(해시)만 저장돼요.</li><li>복구 코드가 곧 열쇠예요. 잃어버리면 '복구 요청'으로 확인을 거쳐야 새 코드를 받을 수 있고, 남이 알면 내 기록을 불러갈 수 있어요.</li><li>틀린 코드를 하루 60번 넘게 넣으면 그날은 더 넣을 수 없어요.</li><li>별명은 한글·영문·숫자 2~10자. 욕설, 운영자 사칭 단어는 쓸 수 없어요.</li><li>1년 동안 한 번도 쓰지 않은 프로필은 자동으로 지워져요(에잇섬 기록이 있으면 3년). 언제든 위 '서버의 내 프로필 삭제'로 직접 지울 수 있고, 지운 뒤 30일 안에는 복구 코드로 되살릴 수 있어요.</li></ul>"""
 
 PROFILE_CSS = """
-nav a.me{display:flex;align-items:center;gap:4px;max-width:150px;border-color:#ff3d7f88}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:#ff3d7f33;border-color:var(--a);box-shadow:0 0 10px #ff3d7f66}
+nav a.me{display:flex;align-items:center;gap:5px;max-width:150px;border-color:var(--line);background:var(--bg2);color:#fff}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:var(--a);border-color:var(--a)}
 @media (max-width:620px){nav a.me b{display:none}nav a.me.new b{display:inline}nav a.me.new b{font-size:0}nav a.me.new b::after{content:'프로필';font-size:12px}}@media (max-width:420px){nav .hs{display:none}nav{gap:4px}}nav a{white-space:nowrap}@media (min-width:421px) and (max-width:540px){.rk-i{display:inline}.rk-t{display:none}nav{gap:4px!important}nav a{padding:5px 7px!important;font-size:12px}nav a.att{gap:2px;padding:5px 6px!important}}@media (max-width:380px){nav a{padding:5px 5px!important;font-size:12px!important}.logo{font-size:21px!important}.logo span{font-size:16px!important}header .wrap{gap:6px}nav{gap:3px}}
 /* 머리띠 누름 영역(12/15): 보이는 알약은 그대로 두고 ::before 로 높이 44px, 알약 폭은 44px 이상. 좁은 폭은 '상점'·'프로필' 글자를 빼서 한 줄에(뜻은 aria-label·🪙·👤 로) */
 header .logo,nav a{position:relative}header .logo::before,nav a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px}header .logo{display:inline-block;min-width:44px}nav a{min-width:44px;text-align:center;justify-content:center}
@@ -1475,7 +1739,7 @@ header .logo,nav a{position:relative}header .logo::before,nav a::before{content:
 .mkp{margin:6px 0 0}.mkp .btn{display:inline-block}
 #profpage .pv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 0}#profpage .pav{font-size:56px;line-height:1.1}.pav .pnone{display:inline-block;position:relative;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 50% 36%,#8f80c9 0 15px,transparent 16px),radial-gradient(ellipse 30px 22px at 50% 92%,#8f80c9 99%,transparent 100%),#2a1d58;box-shadow:inset 0 0 0 2px #3a2b6e,0 0 18px #22d3ee22;overflow:hidden;vertical-align:middle}#profpage .pav.gold{border:3px solid #ffd23f;border-radius:50%;padding:4px 10px;box-shadow:0 0 18px #ffd23f99,inset 0 0 12px #ffd23f55}#profpage .pv b{font-size:22px}#profpage .pv small{color:var(--muted)}
 #profpage .avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#profpage .avs button{font-size:26px;aspect-ratio:1;border-radius:12px;border:2px solid var(--line);background:var(--bg2);cursor:pointer;padding:0}
-#profpage .avs button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f66}#profpage .avs button:disabled{opacity:.45;cursor:default;font-size:18px}
+#profpage .avs button.sel{border-color:var(--y);box-shadow:none}#profpage .avs button:disabled{opacity:.45;cursor:default;font-size:18px}
 #profpage input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);margin-bottom:6px}
 #profpage .code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono",monospace;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--y);text-align:center;padding:14px;border:2px dashed var(--y);border-radius:12px;margin:6px 0;word-break:break-all}
 #profpage .row{display:flex;gap:8px;justify-content:center}#profpage .btn{border:0;cursor:pointer;font:inherit;font-weight:800}#profpage .ld{margin-top:4px}
@@ -1557,9 +1821,9 @@ SKY_EN_SHOP_CSS = (".gshop{margin:14px 0;border:2px solid #e8b05a;border-radius:
                    ".gshop h4{margin:10px 0 6px;font-size:14px}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:10px}"
                    ".gshop .gsi button,.gsb-b{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:center}"
                    ".gsb-b{display:inline-block;padding:8px 14px;font-weight:700;border-color:#e8b05a}.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--mute)}.gshop .gsi button .pr{color:#b0702a;font-weight:800}"
-                   ".gshop .gsi button.lock{border-style:dashed}.gshop .gsi button.sel{border-color:#e8b05a;box-shadow:0 0 10px #e8b05a66}"
+                   ".gshop .gsi button.lock{opacity:.72}.gshop .gsi button.sel{border-color:#e8b05a;box-shadow:0 0 10px #e8b05a66}"
                    ".btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2e22;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99999;box-shadow:0 4px 16px #0006;max-width:90vw;text-align:center}"
-                   ".gcard{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:12px 14px;margin:14px 0}.gcard b{color:var(--acc)}"
+                   ".gcard{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}.gcard b{color:var(--acc)}"
                    ".gtoc{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 18px}.gtoc ol{margin:6px 0 0;padding-left:20px}.gtoc a{color:var(--ink)}"
                    ".gbody h3{margin:18px 0 6px;font-size:17px}.gbody p{line-height:1.75}.gtip{border-left:4px solid #e8b05a;background:#e8b05a1a;border-radius:8px;padding:10px 12px;margin:12px 0;line-height:1.7}"
                    ".gtw{overflow-x:auto;margin:12px 0}.gt{border-collapse:collapse;width:100%;font-size:14px}.gt th,.gt td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.gt th{background:var(--card);white-space:nowrap}"
@@ -1591,7 +1855,16 @@ def no_ads(path: str) -> bool:
     return path in NO_ADS_PATHS or path.startswith("q/")
 
 
-def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None, og=None):
+_EMO = "[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u2190-\u21FF]\uFE0F?"
+_HEAD_EMO = re.compile(r"(<(?:h1|h2|h3|h4|summary)\b[^>]*>|<button(?![^>]*data-r=)[^>]*>)\s*(?:" + _EMO + r"\s*)+")
+
+
+def strip_head_emoji(html: str) -> str:
+    """제목·접는 상자 제목·버튼 맨 앞 이모지를 뺀다(2026-12-24 A안 감독관: 'AI 슬롭'·이모지 남발). 반응 단추(data-r)는 그대로."""
+    return _HEAD_EMO.sub(r"\1", html)
+
+
+def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None, og=None, wide=False):
     url = cfg["baseUrl"].rstrip("/") + "/" + path
     head = ""
     kkey = (os.environ.get("KAKAO_JS_KEY") or cfg.get("kakaoJsKey", "")).strip()
@@ -1615,18 +1888,18 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
     for x in jsonld or []:
         head += '<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>"
     ad = ad_slot(cfg) if not (no_ads(path) or noindex) else ""
-    body = body.replace("<!--AD-->", ad)
+    body = strip_head_emoji(body.replace("<!--AD-->", ad))
     yt_foot = f'<a href="{esc(yt_url(cfg))}" target="_blank" rel="noopener">유튜브</a>' if yt_url(cfg) else ""
     if 'class="ad" data-m=' in body:
         script += ADFIT_JS
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{verify}<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{esc(url)}">
-<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c0620">
+<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0d0f14">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="/fonts/pretendard/pretendard.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
-<main class="wrap">{body}</main>
-<footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
+<main class="wrap{" wide" if wide else ""}">{body}</main>
+<footer><div class="wrap"><p class="gameover"><span>5</span>락실</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
 <script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
@@ -1639,7 +1912,7 @@ def yt_url(cfg: dict) -> str:
 def yt_box(cfg: dict) -> str:
     """질문 페이지 투표 아래 한 줄: 몽글이 쇼츠로 이어 주기."""
     u = yt_url(cfg)
-    return (f'<p class="ytbox">📺 매일 오후 5시, 유튜브 쇼츠로도 새 밸런스게임이 올라와요. '
+    return (f'<p class="ytbox">5락실 유튜브에서 게임 영상도 볼 수 있어요. '
             f'<a href="{esc(u)}" target="_blank" rel="noopener">5락실 유튜브 보기 ▶</a></p>') if u else ""
 
 
@@ -1672,8 +1945,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     rpt = [s for s in sums.values() if s["t"] >= REPORT_MIN]
     has_report = len(rpt) >= REPORT_NEED
 
-    def write(path, title, desc, body, script="", noindex=False, jsonld=None, og=None):
-        (out / f"{path or 'index'}.html").write_text(page(cfg, path=path, title=title, desc=desc, body=body, script=script, noindex=noindex, jsonld=jsonld, og=og), encoding="utf-8")
+    def write(path, title, desc, body, script="", noindex=False, jsonld=None, og=None, wide=False):
+        (out / f"{path or 'index'}.html").write_text(page(cfg, path=path, title=title, desc=desc, body=body, script=script, noindex=noindex, jsonld=jsonld, og=og, wide=wide), encoding="utf-8")
         if not noindex:
             pages.append(path)
 
@@ -1705,16 +1978,13 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     games_by = {g["slug"]: g for g in allgames}
     gguide = {x["game"]: x for x in guides if x.get("game")}
     write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
-          f"<div class=\"hero\"><p class=\"coin\">INSERT COIN ▶ PRESS START</p><h1><b>5</b>락실</h1><p>{esc(cfg['tagline'])}</p>"
-          f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">{UI_ICON['play']} 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">{UI_ICON['scale']} 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">{UI_ICON['share']} 친구에게 공유</a></div>"
-          f"<div class=\"ticker\" aria-hidden=\"true\"><div>" + "".join(f"{g.get('icon', '🎮')} {esc(g['name'])}<i>★</i>" for g in listed) + "매일 0시 새 판<i>★</i>가입 없이 바로 플레이</div></div></div>"
+          home_hero(cfg, listed) + today_bar() + daily_box(listed)
           + code_box() +
-          f"<div class=\"sec\" id=\"games\"><h2>🕹️ 오늘의 기계</h2><span class=\"tag\">SELECT GAME</span></div>{trial}{grid}"
+          f"<div class=\"secx\" id=\"games\"><h2>모든 게임</h2><span>{len(listed)}개 · 설치 없이 바로</span><a href=\"/games\">게임 목록 ›</a></div>{trial}{tab_grid(listed)}"
           "<!--AD-->"
-          + (f"<div class=\"sec\" id=\"guides\"><h2>📖 공략·가이드</h2><span class=\"tag\">GUIDE</span></div>{guide_cards(guides[:4], games_by)}<p><a href=\"/guide\">공략 전체 보기 →</a></p>" if guides else "") +
-          f"<div class=\"sec\" id=\"vs\"><h2>⚖️ 오늘의 밸런스게임 <small class=\"muted\">{d.month}월 {d.day}일</small></h2><span class=\"tag\">VS</span></div>{cards}{yt_box(cfg)}"
-          f"<p><a href=\"/archive\">지난 밸런스게임 전체 보기 →</a></p>", VOTE_JS,
-          jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": cfg["siteName"], "alternateName": "오락실", "url": cfg["baseUrl"].rstrip("/") + "/"}])
+          + (f"<div class=\"secx\" id=\"guides\"><h2>공략·가이드</h2><span>규칙과 잘하는 요령</span><a href=\"/guide\">공략 전체 보기 ›</a></div>{guide_cards(guides[:4], games_by)}" if guides else "") +
+          f"<div class=\"secx\" id=\"vs\"><h2>오늘의 밸런스게임</h2><span>{d.month}월 {d.day}일 · 하나만 고르면 결과가 보여요</span><a href=\"/archive\">지난 질문 ›</a></div>{cards}{yt_box(cfg)}", VOTE_JS + "var COINI=" + json.dumps(UI_ICON["coin"]) + ";" + TODAY_JS,
+          jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": cfg["siteName"], "alternateName": "오락실", "url": cfg["baseUrl"].rstrip("/") + "/"}], wide=True)
 
     for i, q in enumerate(qs):
         title = f"{q['a']} vs {q['b']} | 밸런스게임"
@@ -1741,7 +2011,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 목록 아래에 장르별 고르는 법 글(GAMES_PICK_HTML)
     write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
           "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 자동 공격 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
-          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}")
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. '순위전' 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}", wide=True)
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),
@@ -1756,14 +2026,14 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         m = re.search(r'<h1>.*?</h1>(\s*<p class="lead">.*?</p>)?', body, re.S)
         body = body[:m.end()] + pshare + body[m.end():] if m else pshare + body
         if any(d["g"] == g["slug"] for d in GAME_ITEMS) or g["slug"] in GSHOP_SHARED or g["slug"] in DESIGN_GAMES or any(t["g"] == g["slug"] for t in THEMES):  # 게임별 미니 상점(그 게임 아이템만). DESIGNS·THEMES 만 있는 새 게임도 자동
-            gs = f'<details id="gshop" class="gshop" data-g="{g["slug"]}"><summary>🛒 이 게임 상점 <small>· 보유 🪙 <b>0</b> · 눌러서 열기</small></summary><div class="gsb"></div></details>'
+            gs = f'<details id="gshop" class="gshop" data-g="{g["slug"]}"><summary>이 게임 상점 <small>· 보유 🪙 <b>0</b> · 눌러서 열기</small></summary><div class="gsb"></div></details>'
             body = body.replace("<!--RANK-->", gs + "<!--RANK-->") if "<!--RANK-->" in body else body + gs
         about = HERE / "games" / g["slug"] / "about.html"
         if about.exists():  # 게임 소개 글(2026-11-22 애드센스: 캔버스 위주 게임 페이지에 읽을 글 보강)
             body += about.read_text(encoding="utf-8")
         if g["slug"] in gguide:  # 공략 글로 이어지는 카드(규칙 아래)
             gd = gguide[g["slug"]]
-            body += f'<a class="gcard" href="/guide/{gd["slug"]}">📖 <b>{esc(gd["title"])}</b><br><small class="muted">{esc(gd["description"])}</small></a>'
+            body += f'<a class="gcard" href="/guide/{gd["slug"]}"><b>{esc(gd["title"])}</b><br><small class="muted">{esc(gd["description"])}</small></a>'
         body += "<!--AD-->"  # 규칙·순위 아래(조작 버튼과 멀리)
         script = pre + COMMON_JS + g["js"]
         if not g.get("ownfs"):
@@ -1793,16 +2063,16 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
 
     if guides:
         base_u = cfg["baseUrl"].rstrip("/")
-        hub = ('<h1>📖 공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
+        hub = ('<h1>공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
                '처음 하는 분은 각 글의 앞부분만 읽어도 충분하고, 순위를 노린다면 뒤쪽 요령과 숫자 표를 참고하세요.</p>')
         known = [k for k, _ in GENRES]
-        for k, label in GENRES + [("etc", "🎮 기타")]:
+        for k, label in GENRES + [("etc", "기타")]:
             part = [x for x in guides if x.get("game") in games_by and (games_by[x["game"]].get("genre") if games_by[x["game"]].get("genre") in known else "etc") == k]
             if part:
                 hub += f'<h2>{label}</h2>' + guide_cards(part, games_by)
         ext = [x for x in guides if x.get("ext")]
         if ext:
-            hub += ('<h2>🌍 다른 게임 공략 (로블록스·마인크래프트 등)</h2><p class="muted">요즘 많이 하는 게임을 처음 하는 분 눈높이로 정리한 비공식 공략이에요. '
+            hub += ('<h2>다른 게임 공략 (로블록스·마인크래프트 등)</h2><p class="muted">요즘 많이 하는 게임을 처음 하는 분 눈높이로 정리한 비공식 공략이에요. '
                     '각 게임 회사와는 관계없고, 업데이트로 내용이 바뀌면 글도 고쳐요.</p>' + guide_cards(ext, games_by))
         rest = [x for x in guides if x.get("game") not in games_by and not x.get("ext")]
         if rest:
@@ -1857,6 +2127,13 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     help_games = [g for g in everygame if g["slug"] == "eightsome"] + [g for g in games if g["slug"] != "eightsome"]
     write("board", f"게시판 | {cfg['siteName']}", "5락실 게시판. 게임 이야기, 건의, 오류 제보, 프로필 문의·복구 요청.", BOARD_BODY,
           "window.BGN=" + json.dumps([[g["slug"], g["name"]] for g in help_games], ensure_ascii=False) + ";" + BOARD_JS, noindex=True)
+    # 에잇섬 게시판(2026-12-24 BK): 공지·질문·버그 신고·건의 + 댓글 + 자주 묻는 것. 화면 파일은 playground/isleboard/
+    isle = next((g for g in games if g["slug"] == "eightsome"), None)
+    if isle:
+        (out / "board").mkdir(exist_ok=True)
+        write("board/eightsome", f"에잇섬 게시판 - 질문·버그 신고·건의 | {cfg['siteName']}", "에잇섬 자주 묻는 것과 질문, 버그 신고, 건의. 기록 되찾기, 실행이 안 될 때, 끊길 때 해결 방법.",
+              (HERE / "isleboard" / "body.html").read_text(encoding="utf-8"), (HERE / "isleboard" / "board.js").read_text(encoding="utf-8"), noindex=True,
+              og=f"{isle['og']}?v={static_ver(isle['og'])}" if isle.get("og") and (HERE / "static" / isle["og"]).exists() else None)
     write("board-rules", f"게시판 이용 지침 | {cfg['siteName']}", "5락실 게시판 이용 지침과 제재 기준.", BOARD_RULES, noindex=True)
 
     if has_report:
@@ -1918,7 +2195,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",
           f"<h1>개인정보처리방침</h1><p>시행일: {cfg['privacyDate']}</p><h2>1. 수집하는 정보</h2><p>회원 가입이 없고 이름·연락처를 받지 않습니다. 투표와 반응 버튼을 누르면 '어떤 질문에 어느 쪽을 골랐는지'만 숫자로 집계합니다.</p>"
           "<h2>2. 중복 투표 방지</h2><p>같은 사람의 중복 투표를 막기 위해 접속 IP 주소를 비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 최대 2일 동안 보관한 뒤 자동 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 이용자의 브라우저에는 이미 투표한 질문 목록이 저장됩니다(브라우저에서 언제든 삭제 가능).</p>"
-          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 홈에 입력한 도전 코드, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 함께 삭제됩니다(복구 코드 원문은 저장하지 않습니다). 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>"
+          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 홈에 입력한 도전 코드, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 순위에서는 바로 사라지고 나머지는 실수로 지운 경우를 위해 30일 동안 보관한 뒤 완전히 삭제됩니다(복구 코드 원문은 저장하지 않으며, 같은 코드가 다시 쓰이지 않게 되돌릴 수 없는 해시값만 남깁니다). 기록이 잘못 바뀌었을 때 되돌리려고 프로필 내용의 사본을 하루 한 벌씩 최대 60일 보관합니다. 1년 동안 쓰지 않은 프로필(에잇섬 기록이 있으면 3년)은 같은 절차로 자동 삭제됩니다. 브라우저가 저장 내용을 스스로 지웠을 때 기록을 되살리기 위해 이용자의 브라우저에 복구 코드 또는 에잇섬 기록을 담은 쿠키를 하나 저장하며(이 사이트의 기록 복구에만 쓰고 광고나 추적에는 쓰지 않음), 프로필 화면의 ‘이 기기에서 코드 지우기’로 지울 수 있습니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p><p>게시판에 글이나 댓글을 쓰면 별명·내용·시각을 글을 지울 때까지 보관하고, 운영자가 빨리 답하도록 새 글의 번호·별명·제목·내용 일부를 운영자의 텔레그램으로 보냅니다(비밀글은 번호와 별명만). 에잇섬 버그 신고는 이용자가 끄지 않으면 보내기 전에 보여 드린 기기 정보(운영체제·브라우저·화면 크기·메모리·그래픽 장치 이름·마지막 판의 빠르기)를 글에 붙이며, 쓴 사람과 운영자만 볼 수 있습니다. 사고에 대비한 전체 백업은 암호화해 매일 만들고 90일 뒤 지웁니다.</p>"
           "<h2>4. 광고와 쿠키</h2><p>이 사이트는 Google 애드센스, 카카오 애드핏 등 제3자 광고를 게재할 수 있으며, 광고 영역에는 ‘광고’라고 표시합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재합니다. "
           "맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google 광고 설정</a>에서 끌 수 있고, <a href=\"https://www.aboutads.info\" rel=\"nofollow\">aboutads.info</a>에서 제3자 쿠키 사용을 거부할 수 있습니다.</p>"
           f"<h2>5. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a></p>")
@@ -1969,7 +2246,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                 f'<p class="lead">{esc(eg["description"])}</p>{play}{toc}<div class="gbody">{eg["body"]}</div>{play}</main>'
                 f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body></html>', encoding="utf-8")
             sm += f"<url><loc>{u_en}</loc><lastmod>{lm}</lastmod></url>"
-        gcard = (f'<a class="gcard" href="/en/guide/{sky_eg["slug"]}">📖 <b>{esc(sky_eg["title"])}</b><br><small class="muted">{esc(sky_eg["description"])}</small></a>' if sky_eg else "")
+        gcard = (f'<a class="gcard" href="/en/guide/{sky_eg["slug"]}"><b>{esc(sky_eg["title"])}</b><br><small class="muted">{esc(sky_eg["description"])}</small></a>' if sky_eg else "")
         sky_items = [{**d, "en": SKY_ITEM_EN.get(d["id"], d["name"]), "kn": SKY_ITEM_EN.get(d["k"], d["kn"])} for d in GAME_ITEMS if d["g"] == "sky"]
         shop = ('<details id="gshop" class="gshop" data-g="sky"><summary>🛒 Cosmetics shop for this game <small>· 🪙 <b class="gsc">0</b> · tap to open</small></summary><div class="gsb"></div></details>'
                 if sky_items else "")

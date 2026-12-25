@@ -49,7 +49,7 @@ function setup(){const A=F();if(!A||okd)return;okd=1;const J=window.FarmArt2;if(
   // 부탁한 사람을 알아보는 단서(18일)
   lens2:()=>spr(48,38,s=>{for(const [x,y] of [[12,12],[26,25]]){for(const d of [0,14])s.part(ell(x+d,y,5,5),P.sky,{r:1,base:.9,line:false});for(const d of [0,14])s.part((a,b)=>{const q=Math.hypot(a-x-d,b-y);return q<7&&q>4.4},P.brown,{r:1,base:.5});s.part(cap(x+6,y,x+8,y,1,1),P.brown,{r:1})}}),
   rice:()=>spr(46,36,s=>{s.part(ell(20,14,14,8),P.white,{r:3,base:.9});s.part(poly([[4,15],[36,15],[29,31],[11,31]]),P.sky,{r:3,base:.6});s.part(cap(34,4,24,14,1.3,1.1),P.straw,{r:1})}),
-  medicine:()=>spr(30,42,s=>{s.part(rr(6,13,17,24,3),P.brown,{r:3,base:.6});s.part(rr(9,5,11,8,2),P.white,{r:1,base:.8});s.part(rr(8,20,13,9,1),P.cream,{r:1,base:.85})}),
+  medicine:()=>spr(30,42,s=>{s.part(rr(6,13,17,24,3),P.sky,{r:3,base:.6});s.part(rr(9,5,11,8,2),P.white,{r:1,base:.8});s.part(rr(6,22,17,8,1),P.white,{r:1,base:.95});s.box(9,25,9,1,P.sky.c[1])}),
   chili:()=>spr(40,42,s=>{s.part(rr(5,8,28,29,4),P.red,{r:4,base:.6});s.part(rr(5,8,28,5,2),P.white,{r:1,base:.8});s.part(rot(18,24,8,3,.6),P.coral,{r:1,base:.85});s.part(cap(24,18,28,15,1.2,1),P.leaf,{r:1})}),
   apron2:()=>spr(48,40,s=>{s.part(poly([[6,6],[38,4],[42,32],[24,36],[4,30]]),P.pink,{r:3,base:.6,fn:(x,y)=>(x+y*2)%9===0?-.2:0});s.part(ell(12,14,6,5),P.straw,{r:2,base:.75});s.part(ell(33,17,6,5),P.straw,{r:2,base:.75})}),
   word:()=>spr(46,40,s=>{s.part(or(rr(3,3,38,24,9),poly([[16,25],[26,25],[18,35]])),P.white,{r:1,base:.9});sprout(s,22,22)})};

@@ -137,6 +137,7 @@ for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('
     if n=='face':
         i=q.index("for (const [a, b, w, r] of [[-9, -26, 4.4, P.leaf]");j=q.index("const m = put(s, mask([[x - 15, y - 3, 1]",i)
         q=q[:i]+"put(s, tube([[x - 9, y + 4], [x - 7, y - 12], [x + 8, y - 12], [x + 10, y + 4]], [1.7, 1.7, 1.7, 1.7]), P.straw, { sh: [1, 1] }); "+q[j:]   # 큰 인물도 대파 대신 손잡이만
+    if n=='face': q=q.rstrip('\n')+'\n\n'+ed(src('portraits-add'),('const { flat, rr } = F._','const { flat, rr } = G.FarmArt._'),('const { ell, rr, cap } = F._','const { ell, rr, cap } = { ...window.FarmArt._, ...F._ }')).replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = window.FarmArt._')   # 더하는 얼굴(목도리 아이·모자 벗은 아저씨)
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+quick(mkGame(q),0)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
     else: q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = { ...window.FarmArt, ...window.FarmArt._, ...G.FarmArt, ...G.FarmArt._ }');q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
@@ -168,7 +169,7 @@ const oldFeast = SC.feast,""")
   const SB = ph ? (across ? { boss: [86, 450, M1(1), 1], mikyung: [342, 452, M2(-1), 1], bonggu: up(70, 376, 1), junho: up(372, 376, -1) } : { boss: [80, 450, M1(0), 1], mikyung: [132, 452, M2(0), 1], bonggu: up(322, 374, -1), jiyoung: up(376, 376, -1) }) : across ? { boss: [604, 336, M1(1), 1], mikyung: [674, 336, M2(-1), 1], h1: up(690, 218, -1), mom: up(112, 214, 1) } : { boss: [618, 336, M1(0), 1], mikyung: [666, 338, M2(0), 1], h1: up(700, 220, -1), mom: up(656, 216, -1) };
   if (ph) { const y1 = 446; sit('bonggu'""")
     return t
-for n in ('figures','places','moments','props2','scenes2','scenes3'):   # 요리는 teotbat_cook_sync.py 가 따로
+for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
@@ -218,6 +219,8 @@ for n in ('figures','places','moments','props2','scenes2','scenes3'):   # 요리
         for a,b in (("Rl.length * 18","Rl.length * LN()"),("A.length * 18","A.length * LN()"),("(crop ? 18 : 0)","(crop ? LN() : 0)"),("P.leaf.c[0]); y += 18;","P.leaf.c[0]); y += LN();"),("P.brown.c[1]); y += 18;","P.brown.c[1]); y += LN();"),("INK2); y += 18; });","INK2); y += LN(); });"),("44 + PH + L.length * 18","44 + PH + L.length * LN()"),("PH + i * 18, INK2","PH + i * LN(), INK2"),("r.length * 18 + 8, 0)","r.length * LN() + 8, 0)"),("ty + j * 18","ty + j * LN()"),("ty += r.length * 18 + 8","ty += r.length * LN() + 8")): w=pt(w,a,b)
         w=pt(w,"/* ───────── 보기 화면 ───────── */","for (const k of ['notebook', 'photo', 'dayrope', 'dayCard', 'roads']) { const f = F.Win[k]; F.Win[k] = (g, t, vw, vh, o = {}) => { U3 = o.ui || null; try { return f(g, t, vw, vh, o); } finally { U3 = null; } }; }\n/* 뒤에서 미리 굽는 일꾼이 부른다 */ F.photoSize = photoSize;\n/* ───────── 보기 화면 ───────── */")
         t=h+w
+    if n=='scenes2': t=pt(t,'return { low: 1, shade: .3, mood: \'day\', near: 5,','return { shade: .3, mood: \'day\', near: 5,')
+    if n=='scenes4': t=pt(t,'return { low: 1, shade: .3,','return { shade: .3,')   # 눕힌 휴대폰에서 머리가 잘리지 않게 가운데를 보인다
     q+=t+'\n'
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
