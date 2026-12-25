@@ -40,8 +40,19 @@ export async function onRequestPost({ request, env }) {
     const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", q = u.get("q") || "", e = u.get("e") || "", B = /^(lt20|20|30|45|55)$/;
     if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itd]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^[rq]$/.test(e)) return none();
     await ensureFunnel(env.DB);
-    for (const [kind, b] of [["avg", u.get("fa")], ["low", u.get("fl")]]) if (B.test(b || ""))
+    const put = [["avg", u.get("fa")], ["low", u.get("fl")]].filter((x) => B.test(x[1] || ""));
+    if (/^(0|025|1|3)$/.test(u.get("fm") || "")) put.push(["hit", u.get("fm")]);   // 12/24 그 판에서 가장 길게 굳은 한 장(0 = 0.25초 미만 · 025 = 1초 미만 · 1 = 3초 미만 · 3 = 3초 이상)
+    for (const [kind, b] of put)
       await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, kind, b).run();
+    return none();
+  }
+  // 2026-12-24 에잇섬 공개 뒤 '열 판쯤 하다 멈춤' 확인: 멈춤이 났다는 사실만 센다. x rz 스스로 다시 엶(b 까닭)·gl 그래픽 끊김·dead 판을 하던 창이 인사 없이 끝남(b now 3분 안에 다시 옴·old 나중에),
+  // e 는 그 방문에서 몇 판째였는지 구간(1·2~5·6~10·11 이상)
+  if (k === "iev") {
+    const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", q = u.get("q") || "", e = u.get("e") || "", x = u.get("x") || "", b = u.get("b") || "";
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itd]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^(1|2|6|11)$/.test(e) || !/^(rz-(gl|load|raf|err|stall)|gl-1|dead-(now|old))$/.test(x + "-" + b)) return none();
+    await ensureFunnel(env.DB);
+    await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, x, b).run();
     return none();
   }
   if (!STEPS.includes(k)) return none();

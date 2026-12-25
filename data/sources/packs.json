@@ -1,7 +1,7 @@
 {
  "겨울 타이어 공기압": {
   "search": "겨울 타이어 공기압",
-  "checked": "2026-12-24",
+  "checked": "2026-12-25",
   "en": "tire pressure cold temperature fuel economy safety",
   "papers": [],
   "official": [
@@ -42,7 +42,7 @@
  },
  "보조배터리 기내 반입": {
   "search": "보조배터리 기내 반입",
-  "checked": "2026-12-24",
+  "checked": "2026-12-25",
   "en": "lithium battery power bank aviation safety",
   "papers": [],
   "official": [
@@ -125,7 +125,7 @@
  },
  "자동차 배터리 방전": {
   "search": "자동차 배터리 방전",
-  "checked": "2026-12-24",
+  "checked": "2026-12-25",
   "en": "car battery failure cold weather",
   "papers": [],
   "official": [
@@ -143,7 +143,7 @@
  },
  "이사 비용": {
   "search": "이사 비용",
-  "checked": "2026-12-24",
+  "checked": "2026-12-25",
   "en": "residential moving costs household relocation",
   "papers": [],
   "official": [

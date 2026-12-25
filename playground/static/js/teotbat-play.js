@@ -91,7 +91,7 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
  o.draw=U=>{if(o.w){waitDraw(U);return}const {g,tx,ART,clock}=U,F=L.f,A=window.FarmArt3,I=A&&A.Items,img=(k,f)=>(o['_'+k]||(o['_'+k]=f().cv())),put=(cv,x,y,k,kx)=>{k=k||1;const w=cv.width*k*(kx||1);g.drawImage(cv,Math.round(x-w/2),Math.round(y-cv.height*k/2),w,cv.height*k)},b=bowl(),kk=U.calm?0:o.bp*o.bp;
   // 바탕(누르면 그릇을 가운데 두고 살짝 부풀었다 돌아온다. '흔들림 끄기'면 그대로)
   g.save();if(kk>.01){const s=1+.028*kk;g.translate(b.x,b.y);g.scale(s,s);g.translate(-b.x,-b.y)}
-  let got=1;if(o.cook)got=ART.place(g,'cook',{k:o.cook},cookT(),W,H,P2);else{const ok=A&&A.SCREENS.play&&ART.placeReady&&ART.placeReady();if(ok)got=ART.place(g,'play',{k:BACK[id],snow:env.snow?1:0},clock%600,W,H,P2);else{g.fillStyle='#6b4a34';g.fillRect(0,0,W,H)}}
+  let got=1;if(o.cook)got=ART.place(g,'cook',{k:o.cook},cookT(),W,H,P2);else{const ok=A&&A.SCREENS.play&&ART.placeReady&&ART.placeReady();if(ok)got=ART.place(g,'play',{k:BACK[id],snow:env.snow?1:0},clock%600,W,H,P2);else if(ART.backdrop)ART.backdrop(g,W,H);else{g.fillStyle='#6b4a34';g.fillRect(0,0,W,H)}}
   if(got===false&&o.seen){const hz=Math.round(cy-(P2?110:66));g.fillStyle=o.cook||BACK[id]==='mat'?'#8a5340':'#ffe9c4';g.fillRect(0,0,W,H);if(o.cook||BACK[id]==='mat')for(let y=0;y<H;y+=52){g.fillStyle='#6f4034';g.fillRect(0,y,W,3);g.fillStyle='#9c6248';g.fillRect(0,y+3,W,2);g.fillStyle='#7d4a3a';for(let i=0;i<3;i++)g.fillRect((y*7+i*260)%W,y+14+i*11,90,2)}if(!o.cook&&BACK[id]!=='mat'){g.fillStyle='#86b88a';for(let x=0;x<W;x+=8)g.fillRect(x,hz-26-Math.round(14*Math.sin(x*.013)+6*Math.sin(x*.05)),8,60);g.fillStyle='#a9643f';g.fillRect(0,hz,W,H-hz);g.fillStyle='#8a5340';for(let y=hz+10,h=4;y<H;y+=h*2.2,h+=2)g.fillRect(0,Math.round(y),W,h)}}   // 그래도 안 오면 밝은 밭 한 장으로
   g.restore();if(!o.seen){if(got===false&&(o.pw||0)<9){o.pw=(o.pw||0)+.0001;waitDraw(U);return}o.seen=1;o.pw=0}   // 바탕이 아직이면 어두운 판 대신 자리 펴는 그림(놀이도 멈춰 기다린다)
   if(id==='fog'){o.fg=(o.fg==null?.62:o.fg)+((o.end>0?.05:.62-o.n*.16)-(o.fg==null?.62:o.fg))*.06;g.globalAlpha=o.fg;g.fillStyle='#dbe8f4';g.fillRect(0,0,W,H);g.globalAlpha=1}   // 맞출 때마다 안개가 한 겹씩 걷힌다
@@ -127,5 +127,7 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
 const prep=(id,cook,L,env)=>{hook();if(window.TBFeel)window.TBFeel.warm(id,L.mode==='P');const c=cook?COOK[id]:null;if(!c&&!PLAY[id])return;let n=0;const f=()=>{const A=window.FarmArt3;if((c&&!HOT.cook||!(A&&A.SCREENS&&A.SCREENS.play))&&n++<60){setTimeout(f,200);return}/* 새 그림이 오기 전에 구우면 옛 그림이 남는다 */if(A&&A.SCREENS.play&&ART().placePrep)ART().placePrep(c?'cook':'play',c?{k:c[1]}:{k:BACK[id],snow:env&&env.snow?1:0},L.mode==='P');warm(id,c,L)};setTimeout(f,30)};
 // 움직이는 그림은 처음 한 번이 느리다: 첫 손길 전에 조금씩 나눠 그려 둔다
 function warm(id,c,L){if(HOT[id]||!c||!HOT.cook||window.TBBake&&TBBake.on)return;HOT[id]=1;const cv=document.createElement('canvas');cv.width=8;cv.height=8;const g=cv.getContext('2d');for(let i=0;i<10;i++)setTimeout(()=>{const A=ART();if(A.placeReady&&A.placeReady())try{A.place(g,'cook',{k:c[1]},.3+i*.26,L.W,L.H,L.mode==='P')}catch(e){}},90+i*70)}
-window.TBPlay={open,prep,COOK,PLAY};
+// 그 놀이·요리의 바탕(이름과 값)
+const bg=(id,cook,env)=>cook?COOK[id]&&['cook',{k:COOK[id][1]}]:PLAY[id]&&['play',{k:BACK[id],snow:env&&env.snow?1:0}];
+window.TBPlay={open,prep,bg,COOK,PLAY};
 })();

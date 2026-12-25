@@ -805,7 +805,7 @@ function* marketG(kind, opt = {}) {
   { const h = mk(46, 46), g = h.getContext('2d'); for (const [r, c] of [[22, '#4a5f94'], [19, '#7f98c8'], [15, '#a9bfe2']]) { g.fillStyle = c; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y + r)); g.fillRect(23 - w, 23 + y, w * 2, 1); } } add(ty + 10, g => { g.save(); g.beginPath(); g.rect(mx - 60, my + 40, 70, 60); g.clip(); g.drawImage(h, mx - 49, ty - 47); g.restore(); }); }
   const clerk = stand('clerk', mx - 26, ty + 15, { noShadow: 1, low: -8 });
   yield;
-  { const sg = cardSign(D.sign), c = sg.wv(); add(ty + 25.2, g => g.drawImage(c, Math.round(mx - sg.w / 2), ty + 27)); }
+  { const sg = cardSign(D.sign), c = sg.wv(); add(ty + 25.2, g => { const q = S.board; if (q) g.drawImage(q, Math.round(mx - q.width / 2), ty + 18); else g.drawImage(c, Math.round(mx - sg.w / 2), ty + 27); }); }
   yield;
   /* 천막 밑 전구 셋: 비 오는 날과 노을·밤에 켜진다. 밤빛을 입힌 뒤에 다시 찍어 스스로 빛나게 */
   const bulb = (on => { const b = new Px(11, 15); b.box(5, 0, 1, 5, P.navy.c[0]); b.part(rr(3, 4, 5, 4, 1), P.iron, { r: 1 }); b.part(ell(5, 10, 3.6, 3.8), P.must, { r: 1, base: on ? .98 : .5 }); b.box(4, 8, 2, 3, P.white.c[4] || P.white.c[3]); return b.outline().wv(); })(1), BX = [-72, 4, 72];

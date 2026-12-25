@@ -262,12 +262,13 @@ class T(unittest.TestCase):
 
 
     def test_story_text_is_not_in_code(self):
-        """(2판) 이야기 글은 teotbat-story.js 한 곳에만. 이야기 장면을 일찍 마쳐도 저녁에 다 보여 준다"""
+        """(2판) 이야기 글은 teotbat-story.js 한 곳에만. 일찍 마쳐도 그날 꼭 볼 장면은 마치기 전에, 나머지는 저녁에(3회차: tests/test_teotbat_evening.py)"""
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
         for w in ("say('sunja'", "say('boss'", "say('kid'", "say('phone'"):
             self.assertNotIn(w, src)
-        self.assertIn("Q.next(S,{slot:'eve'})", src)
-        self.assertIn("Q.next(S,{slot:'night'})", src)
+        self.assertIn("nx({slot:'eve'}", src)
+        self.assertIn('const u=mustNow();if(u){mustGo(u);return}', src)
+        self.assertIn("nx({slot:'night'}", src)
 
 
 if __name__ == "__main__":
