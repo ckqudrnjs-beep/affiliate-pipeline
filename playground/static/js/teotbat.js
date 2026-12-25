@@ -584,7 +584,7 @@ function endDay(){modal=null;const d=S.day,fr=FROST(d),mk=MARKET(d);let frosted=
   if(!mk){if(p.w){if(p.g<d2)p.g=Math.min(d2,p.g+.66)}else if(p.g<d2&&p.c!=='gamja'){p.th=1;if(!p.tq){p.tq=1;p.q=Math.max(1,p.q-1)}}}
   if(fr&&p.g<d2&&p.c!=='gamja'){if(p.cv){saved++}else{p.fr=1;p.q=Math.max(1,p.q-1);frosted++}}
   p.w=0;if(p.cv){p.cv=0;S.vinyl++}}
- S.night={fr,frosted,saved,tomorrow:tomorrow()};S.scene='night';if(S.day>=10&&S.day<=21)ahead(['alley',ALO]);RUN=null;pumpT=.9;syncHere();fade=1;setTimeout(()=>{if(S&&S.scene==='night')prepFarm(sp(S.day+1),S.day+1)},900);S.f=1;try{if(window.nrPlay)nrPlay('teotbat',d)}catch(e){}
+ S.night={fr,frosted,saved,tomorrow:tomorrow()};S.scene='night';ahead(['room',roomAt('sit').o]);if(S.day>=10&&S.day<=21)ahead(['alley',ALO]);RUN=null;pumpT=.9;syncHere();fade=1;setTimeout(()=>{if(S&&S.scene==='night')prepFarm(sp(S.day+1),S.day+1)},900);S.f=1;try{if(window.nrPlay)nrPlay('teotbat',d)}catch(e){}
  if(d===1&&window.Bonus){try{Bonus.played('teotbat')}catch(e){}}
  if(d>=LAST()){S.night.end=1;chapterEnd();return}
  save();mirror();SND.bgm(!SND.muted,'night');if(fr)SND.sfx('frost')}
@@ -1088,7 +1088,7 @@ function nightUI(){const n=S.night||{},F=L.f;if(DLG.length||RUN||modal||ST()&&S.
  y+=ph1+8;if(q){lx.fillStyle='#c9b08c';lx.fillRect(X+2,Math.round(y+3),2,qs.length*LH(F.m)-6);qs.forEach(t=>{tx(t,X+12,y,F.m,'#6b3a26');y+=LH(F.m)});y+=8}   // 연필로 적은 한 줄(물음)이 먼저, 쉬어 가는 말이 늘 마지막
  if(crop){tx(crop,X,y,F.s,P.leafD);y+=LH(F.s)}rs.forEach(t=>{tx(t,X,y,F.m,P.ink);y+=LH(F.m)});
  const hk=hooksNow(),hw=L.phone?Math.ceil(92*L.c):84,nw=hk?Math.min(E(100),b.w-hw-30):E(100),nx=hk?b.x+b.w-nw-12:ru&&!P2?X+W/2-nw/2:b.cx-nw/2;if(hk){btn(b.x+12,b.y+b.h-bh-9,hw,bh,'문고리에',()=>{if(lostOpen(0,hk))return;modal={k:'hook',h:hk,w:'',sel:'',ft:0,t0:clock};SND.sfx('ui')},{st:'cream',col:P.ink,size:F.s,id:'hook'})}
- btn(nx,b.y+b.h-bh-9,nw,bh,n.end?'첫째 이야기 끝':'다음 날 아침',()=>{SND.sfx('ui');nextDay()},{st:'green',id:'next'})}
+ btn(nx,b.y+b.h-bh-9,nw,bh,n.end?'첫째 이야기 끝':'다음 날 아침',()=>{SND.sfx('ui');sleep()},{st:'green',id:'next'})}
 // 하루 끝 물음: 전화·쪽지로 조용해진 11일과 23일은 비워 둔다
 const ASKOFF=[11,23];
 function askLine(){const Q=ST(),a=Q&&Q.ask&&!ASKOFF.includes(S.day)&&Q.ask(S);return a?a.t||'':''}
