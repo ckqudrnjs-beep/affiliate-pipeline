@@ -66,7 +66,7 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
  o.up=()=>{o.dn=0};
  o.auto=()=>{if(o.end)return;if(mech==='rub'){o.p+=.2;o.TT+=.8;snd('rub')}else{o.n=9;if(o.sp)o.sp.forEach(q=>q.d=1);win()}};
  if(id==='table'){o.gone=new Set();o.dust=(x,y)=>{for(let i=0;i<150;i++){if(o.gone.has(i))continue;const [a,b]=dustAt(i);if(Math.hypot(a-x,b-y)<30)o.gone.add(i)}}}
- const TW=Math.min(W-40,P2?320:400),TH=P2?150:132,dustAt=i=>[cx-TW/2+14+(i*53.7)%(TW-32),cy-TH/2+12+(i*31.3)%(TH-26)];
+ const TW=Math.min(W-40,P2?320:400),TH=P2?150:132,rn=(i,k)=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)},dustAt=i=>[cx-TW/2+14+rn(i,1)*(TW-34),cy-TH/2+12+rn(i,2)*(TH-28)];
  o.upd=dt=>{o.t+=dt;o.bp=Math.max(0,o.bp-dt*6.5);if(o.mt>0)o.mt-=dt;if(o.hit>0)o.hit-=dt;if(o.kick>0)o.kick-=dt;if(o.sp)for(const q of o.sp)if(q.w>0)q.w-=dt;for(let i=o.rings.length-1;i>=0;i--)if((o.rings[i].l+=dt*3.4)>=1)o.rings.splice(i,1);
   o.T+=(o.TT-o.T)*Math.min(1,dt*14);                                                   // 손이 손가락을 바로 따라간다
   for(let i=o.fx.length-1;i>=0;i--){const f=o.fx[i];f.l-=dt;f.vy+=230*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;if(f.l<=0)o.fx.splice(i,1)}
@@ -84,7 +84,7 @@ function open(id,cook,tip,L,env){env=env||{};const c=cook?COOK[id]:null,mech=c?c
   // 바탕(누르면 그릇을 가운데 두고 살짝 부풀었다 돌아온다. '흔들림 끄기'면 그대로)
   g.save();if(kk>.01){const s=1+.028*kk;g.translate(b.x,b.y);g.scale(s,s);g.translate(-b.x,-b.y)}
   if(o.cook)ART.place(g,'cook',{k:o.cook},cookT(),W,H,P2);else{const ok=A&&A.SCREENS.play&&ART.placeReady&&ART.placeReady();if(ok)ART.place(g,'play',{k:BACK[id],snow:env.snow?1:0},clock%600,W,H,P2);else{g.fillStyle='#6b4a34';g.fillRect(0,0,W,H)}}
-  g.restore();
+  g.restore();if(id==='fog'){o.fg=(o.fg==null?.62:o.fg)+((o.end>0?.05:.62-o.n*.16)-(o.fg==null?.62:o.fg))*.06;g.globalAlpha=o.fg;g.fillStyle='#dbe8f4';g.fillRect(0,0,W,H);g.globalAlpha=1}   // 맞출 때마다 안개가 한 겹씩 걷힌다
   if(o.cook==='soup'&&A&&A.smoke)A.smoke(g,b.x-20,b.y-50,clock,2+o.m*2.4,8);else if(o.cook==='ssuk'&&A&&A.smoke&&(o.hit>0||o.m<.4||o.m>.7)&&!o.end)for(const d of [-60,0,60])A.smoke(g,b.x+d,b.y-60,clock+60+d,3,7);
   const shade=(x,y,rx,ry,a)=>{g.fillStyle='rgba(43,20,64,'+(a||.34)+')';for(let j=-ry;j<=ry;j++){const w=Math.round(rx*Math.sqrt(1-(j/ry)**2));g.fillRect(Math.round(x-w),Math.round(y+j),w*2,1)}};
   if(mech==='spots'){

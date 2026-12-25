@@ -774,7 +774,7 @@ function update(dt){clock+=dt;if(stale)return;if(shake>0)shake-=dt;cam.x*=.86;ca
  pump(dt);
  if(S.scene==='field'&&S.day===1&&S.tut>=4&&!S.ev.tipDone&&!paused)S.ev.tipT=(S.ev.tipT||0)+dt;
  if(S.scene==='market'){if(S.mk&&S.mk.ph==='photo'&&!DLG.length){S.mk.pt-=dt;if(S.mk.pt<=0){S.mk.ph='after';S.mk.a2=1;pumpT=.2;save()}}updMarket(dt);const m=S.mk;if(m&&m.ph==='sell'){const c=counterCust();if(c&&c.who==='boss'&&c.want==='naengi'&&avail('naengi',c)===0&&!S.ev['bm'+S.day]){c.st='leave';bossMiss()}}}
- if(ptr.hold){const h=ptr.hold;h.t+=dt;if(!h.arr)h.walk=1;else if(h.walk&&h.t>=HOLD){ptr.hold=null;if(h.k==='plot')doPull(h.i);else doDig(h.i)}else{if(Math.floor(h.t*12)!==Math.floor((h.t-dt)*12))SND.sfx('root',Math.min(1,h.t/HOLD));if(h.t>=HOLD&&!h.ready){h.ready=true;SND.sfx('ready');pop(plyr.x,HEAD(plyr,18),'놓아요!',P.coin,5)}}}
+ if(ptr.hold){const h=ptr.hold;h.t+=dt;if(!h.arr)h.walk=1;else if(h.walk&&h.t>=HOLD){ptr.hold=null;if(h.k==='plot')doPull(h.i);else doDig(h.i)}else{if(h.t<HOLD&&Math.floor(h.t*12)!==Math.floor((h.t-dt)*12))SND.sfx('root',Math.min(1,h.t/HOLD));if(h.t>=HOLD&&!h.ready){h.ready=true;SND.sfx('ready');pop(plyr.x,HEAD(plyr,18),'놓아요!',P.coin,5)}}}
  if(botOn)bot(dt);
  if(Math.floor(clock*2)!==Math.floor((clock-dt)*2)&&S.scene==='field')saveTick()}
 let lastAuto=0;function saveTick(){if(!document.hidden&&Date.now()-lastAuto>8000){lastAuto=Date.now();save()}}
