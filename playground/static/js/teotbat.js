@@ -37,7 +37,7 @@ function ser(o){return JSON.stringify(Object.assign({},o,{plots:o.plots.map(p=>{
 function tidyEv(){const d=S.day;for(const k of Object.keys(S.ev)){const m=/^(?:(\d+)[a-z]+|(?:in|mk|tired|scl|bm)(\d+))$/.exec(k);if(m&&+(m[1]||m[2])<d)delete S.ev[k]}}
 function fresh(){const plots=[];for(let i=0;i<12;i++)plots.push({s:0,c:'',g:0,w:0,q:3,fr:0,cv:0,h:0,th:0,tq:0});
  for(const i of [0,1,2,3])Object.assign(plots[i],{s:2,c:'spinach',g:1});
- return {v:V,sv:SV,n:0,t:Date.now(),ch:1,day:1,f:0,scene:'field',en:32,can:5,plots,ng:[1,1,1],inv:{},seeds:{yeolmu:4,sangchu:4,jjokpa:0},vinyl:0,coins:0,own:{},eq:{cloth:'',hat:'',fence:''},
+ return {v:V,sv:SV,gid:newGid(),n:0,t:Date.now(),ch:1,day:1,f:0,scene:'field',en:32,can:5,plots,ng:[1,1,1],inv:{},seeds:{yeolmu:4,sangchu:4,jjokpa:0},vinyl:0,coins:0,own:{},eq:{cloth:'',hat:'',fence:''},
   ev:{sc:[]},tut:0,rd:KDAY(),today:[],px:64,py:44,mk:null,kidL:0,hatT:0,
   pick:{},rel:{},memo:[],cook:{},seat:{},sign:0,due:[]}}
 const prog=s=>s.day*1000+Math.min(999,s.n||0)+(s.scene==='end'?500:0);
@@ -57,6 +57,23 @@ function valid(o){try{if(!(isO(o)&&o.v===V&&Number.isInteger(o.day)&&o.day>=1&&o
  return true}catch(e){return false}}
 function parse(str){try{const o=JSON.parse(str);if(isO(o)&&isO(o.mk)&&o.mk.ph==='photo'){o.mk.ph='after';o.mk.a2=1}if(isO(o)&&o.v===V&&Array.isArray(o.plots))o.plots=o.plots.map(p=>isO(p)?Object.assign({},PLOT0,p):p);/* 사진 3초 사이에 닫힌 저장은 가게부터(동전·날 그대로) */return valid(o)?o:null}catch(e){return null}}
 const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lss=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}};
+// ── 저장의 주인(2026-12-25 시험관: 다른 사람 복구 코드를 불러오면 이 기기의 텃밭이 그 사람 기록을 덮던 것) ──
+// tb_own = 이 기기 저장이 누구 것인지(복구 코드를 짧게 줄인 표. 코드 자체는 적지 않음, '' = 프로필 없음). S.gid = 농장마다 다른 이름표: 프로필 사본의 이름표가 같으면 같은 사람.
+// 주인이 바뀌면 앞사람 저장은 지우지 않고 tb_keep_<표> 로 옮겨 두고, 그 사람 코드를 다시 불러오면 도로 꺼낸다. tagOf 는 build.py PROFILE_JS 의 TBT·TBC 와 같아야 한다
+const OWN='tb_own',newGid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)),tagS=c=>{let h=5381;for(const x of String(c))h=(Math.imul(h,33)^x.charCodeAt(0))>>>0;return h.toString(36)},tagOf=c=>tagS(String(c).toUpperCase().replace(/[^A-Z0-9]/g,'')),owner=()=>{const c=lsg('nr_pcode');return c?tagOf(c):''};
+const PARK=[KEY,BAK,OLD,OLDB,'tb_log'],hasLocal=()=>PARK.slice(0,4).some(k=>lsg(k));let sess=null,mark=null,lock=0;   // sess 이 창이 본 코드, mark 이 창이 연 저장의 주인, lock 옮겨 둘 자리가 없어 이번엔 덮지 않음
+function lsd(k){try{localStorage.removeItem(k)}catch(e){}}
+function keepS(str){const k='tb_keep_'+tagS(str);return lsg(k)===str||lss(k,str)}
+function park(tag){const o={};for(const k of PARK){const v=lsg(k);if(v)o[k]=v}const k='tb_keep_'+(tag||'x'),old=lsg(k),str=JSON.stringify(o);if(old&&old!==str&&!keepS(old))return false;if(!lss(k,str)||lsg(k)!==str)return false;for(const q in o)lsd(q);return true}
+function unpark(tag){const k='tb_keep_'+tag;let o=null;try{o=JSON.parse(lsg(k))}catch(e){}if(!isO(o)||hasLocal())return;for(const q of PARK)if(typeof o[q]==='string'&&!lss(q,o[q])){for(const z of PARK)lsd(z);return}lsd(k)}
+// 이 저장(loc)이 지금 코드의 사람 것인가. 프로필이 없던 저장은 에잇섬 기록처럼 처음 만든·불러온 프로필에 붙는다. 주인 표시가 없던 옛 저장은 프로필에 다른 농장이 있으면 섞지 않는다
+function mine(loc,m){const cur=owner(),pt=profTb(),pr=profCopy(),g=loc&&loc.gid;if(m===cur||(m===null&&!cur)||(pt&&lsg(KEY)&&lsg(KEY)===pt.s))return true;if(pr&&g&&pr.gid===g)return true;
+ if(!cur)return !!pr&&(!g||!pr.gid);if(!m)return !pr||m==='';return false}
+function settle(){lock=0;const cur=owner(),m=lsg(OWN);if(hasLocal()&&!mine(parse(lsg(KEY))||parse(lsg(BAK)),m)&&!park(m))lock=1;
+ if(!lock){if(cur&&!hasLocal())unpark(cur);if(cur||!m||!hasLocal())lss(OWN,cur)}sess=cur;mark=lsg(OWN)}
+// 창이 열려 있는 동안 다른 창에서 코드가 바뀌었나: 같은 사람이면 이어 가고, 아니면 이 창은 저장을 멈춘다
+function guard(){if(!S)return true;const c=owner(),dm=lsg(OWN);if(sess===null||(c===sess&&dm===mark))return true;if(dm!==mark){const d=parse(lsg(KEY));if(!(d&&d.gid&&d.gid===S.gid))return false}if(!mine(S,dm))return false;
+ if(c)lss(OWN,c);sess=c;mark=lsg(OWN);return true}
 function profTb(){try{const b=JSON.parse(lsg('nr_bonus')||'{}');return b&&isO(b.tb)?b.tb:null}catch(e){return null}}
 function profCopy(){const t=profTb();return t&&typeof t.s==='string'?parse(t.s):null}
 // 8일판(v1) 기록: 새 이야기는 첫째 날부터 새로 하고, 모은 동전과 산·받은 꾸미기만 옮긴다. 옛 기록 자체는 그대로 둔다
@@ -64,23 +81,24 @@ function parse1(str){try{const o=JSON.parse(str);return isO(o)&&o.v===1&&isN(o.c
 function oldSave(){const t=profTb(),a=[lsg(OLD),lsg(OLDB),t&&t.s,t&&t.o&&t.o.s].map(x=>typeof x==='string'?parse1(x):null).filter(Boolean);return a.length?a.reduce((x,y)=>prog(y)>prog(x)?y:x):null}
 function carry(o){const s=fresh(),ids=SHOP.map(i=>i.id);s.coins=Math.min(999,Math.floor(o.coins));for(const k in o.own)if(ids.includes(k)&&o.own[k])s.own[k]=1;if(isO(o.eq))for(const k of ['cloth','hat','fence'])if(s.own[o.eq[k]])s.eq[k]=o.eq[k];if(isO(o.gift))s.gift=Object.assign({},o.gift);s.ev.v1=1;return s}
 // 이 기기 저장·하루 시작 백업·프로필 사본 중에서 고른다: 이 기기 것이 멀쩡하면 그것과 프로필 사본 중 더 진행한 쪽, 깨졌으면 백업과 프로필 사본 중 더 진행한 쪽
-function loadSave(){const main=parse(lsg(KEY)),bak=parse(lsg(BAK)),pc=profCopy();let pick=main||bak,why=main?'':bak?'bak':'';
- if(pc&&(!pick||prog(pc)>prog(pick)||(prog(pc)===prog(pick)&&(pc.t||0)>(pick.t||0)+5000))){pick=pc;why='profile'}
- if(!pick){const o=oldSave();if(o){pick=carry(o);why='v1'}}
- if(!main&&lsg(KEY))lss('tb_broken_'+Date.now().toString(36),lsg(KEY));   // 깨진 원본은 지우지 않고 따로 남김
- return {s:pick,why}}
+function loadSave(){settle();const no=lock,main=no?null:parse(lsg(KEY)),bak=no?null:parse(lsg(BAK)),pc=profCopy();let pick=main||bak,why=main?'':bak?'bak':'';
+ if(pc&&(!pick||prog(pc)>prog(pick)||(prog(pc)===prog(pick)&&(pc.t||0)>(pick.t||0)+5000))){if(main){const a=lsg(KEY);if(main.gid&&main.gid===pc.gid)lss('tb_was_'+(sess||'x'),a);else if(!keepS(a))lock=1}pick=pc;why='profile'}   // 덮기 전에 이 기기 것도 남긴다
+ if(!pick&&!no){const o=oldSave();if(o){pick=carry(o);why='v1'}}
+ if(!main&&!no&&lsg(KEY))lss('tb_broken_'+Date.now().toString(36),lsg(KEY));   // 깨진 원본은 지우지 않고 따로 남김
+ if(pick&&!pick.gid)pick.gid=newGid();return {s:pick,why}}
 let saveErr=0,lastT=0,stale=false;
 // 다른 창(탭)이 이 창보다 앞선 기록을 써 두었으면 그 기록(아니면 null). 기록은 절대 뒤로 가지 않는다(BK 12/24)
 function diskNewer(){const d=parse(lsg(KEY));return d&&d.t!==lastT&&S&&prog(d)>=prog(S)?d:null}
 function goStale(){if(stale)return;stale=true;modal=null}
-function save(){if(!S||S._title||stale)return;if(diskNewer()){goStale();return}S.t=Date.now();S.n=(S.n||0)+1;const str=ser(S);if(lss(KEY,str))lastT=S.t;else saveErr++;}
+function save(){if(!S||S._title||stale)return;if(!guard()){goStale();return}if(lock){saveErr++;return}if(diskNewer()){goStale();return}S.t=Date.now();S.n=(S.n||0)+1;const str=ser(S);if(lss(KEY,str))lastT=S.t;else saveErr++;}
 // 다른 창에서 이어 하던 기록을 이 창으로 불러온다(제목 화면부터)
-function resumeHere(){const r=loadSave();if(r.s){S=r.s}lastT=(parse(lsg(KEY))||{}).t||0;stale=false;modal=null;DLG.length=0;cust.length=0;S._scene=S.scene;S._title=1;S._has=true;S.scene='title'}
+function resumeHere(){const g=guard()&&S,r=loadSave();S=r.s||g||fresh();lastT=(parse(lsg(KEY))||{}).t||0;stale=false;modal=null;DLG.length=0;cust.length=0;S._scene=S.scene;S._title=1;S._has=!!(r.s||g);S.scene='title'}
 addEventListener('storage',e=>{if(!ov||!S||stale)return;if(e.key===KEY&&e.newValue){const d=parse(e.newValue);if(d&&d.t!==lastT&&prog(d)>(S._title?prog(Object.assign({},S,{scene:S._scene||S.scene})):prog(S))){if(S._title)resumeHere();else goStale()}}});
-function backup(){if(S&&!stale){const b=parse(lsg(BAK));if(!b||prog(b)<=prog(S))lss(BAK,ser(S))}}
+function backup(){if(S&&!stale&&!lock&&guard()){const b=parse(lsg(BAK));if(!b||prog(b)<=prog(S))lss(BAK,ser(S))}}
 // 5락실 프로필로 사본 보내기(nr_bonus.tb → 'bonus-save' → 복구 코드 서버). 하루가 바뀔 때·장 마칠 때·살 때·닫을 때만(서버 부담)
-function mirror(){if(!S||S._title)return;try{const b=JSON.parse(lsg('nr_bonus')||'{}')||{};const str=ser(S);if(str.length>6000)return;
+function mirror(){if(!S||S._title)return;if(!guard()){goStale();return}try{const b=JSON.parse(lsg('nr_bonus')||'{}')||{};const str=ser(S);if(str.length>6000)return;
  const old=b.tb;if(stale||(old&&old.s===str))return;if(old&&old.v===V&&typeof old.p==='number'&&old.p>prog(S))return;   // 프로필 사본은 절대 줄이지 않는다
+ if(old&&old.v===V&&typeof old.s==='string'){const q=parse(old.s);if(q&&q.gid!==S.gid&&!keepS(JSON.stringify(old)))return}   // 다른 농장 사본을 밀어낼 때는 먼저 남긴다
  const o1=old?old.v===1?{p:old.p,t:old.t,s:old.s}:old.o:null;b.tb={v:V,p:prog(S),t:S.t||Date.now(),s:str};if(o1)b.tb.o=o1;   // 8일판 사본은 o 칸에 따로 남긴다
  lss('nr_bonus',JSON.stringify(b));dispatchEvent(new Event('bonus-save'))}catch(e){}}
 const ownIt=id=>{if(S.own[id])return true;try{const it=SHOP.find(x=>x.id===id);return !!(it&&window.Bonus&&Bonus.state().own['g:teotbat:'+it.k+':'+id])}catch(e){return false}};
@@ -1211,7 +1229,7 @@ function titleUI(){const F=L.f,P2=L.mode==='P',cx2=P2?L.W/2:Math.round(L.W*.8),y
 
 // ───────── 시작·닫기
 let G0=null;const HB=[64,44];                                     // 저장의 px·py 는 집 앞이 (64,44)인 값(옛 저장도 집 근처에서 시작)
-function startGame(){if(diskNewer())resumeHere();SND.resume();SND.sfx('happy');const had=S._has;delete S._has;delete S._title;S.scene=S._scene||S.scene;delete S._scene;if(S.scene==='title')S.scene='field';
+function startGame(){if(!guard()||diskNewer())resumeHere();SND.resume();SND.sfx('happy');const had=S._has;delete S._has;delete S._title;S.scene=S._scene||S.scene;delete S._scene;if(S.scene==='title')S.scene='field';
  const sc0=S.scene;S.scene='field';const hm=FM().spot.home,rx=hm.x+(+S.px-HB[0]),ry=hm.y+(+S.py-HB[1]),okp=isN(S.px)&&isN(S.py)&&free(rx,ry);S.scene=sc0;plyr={x:okp?rx:hm.x,y:okp?ry:hm.y,tx:null,path:null,dir:0,wt:0,act:0,sq:0,pump:0,moving:false};RUN=null;modal=null;DLG.length=0;pumpT=.6;fade=1;loadLog();if(!lsg(BAK))backup();
  if(S.scene==='market'&&S.mk){const ph=S.mk.ph;
   if(ph==='after'||ph==='shop'||ph==='photo'){// 장을 다 판 뒤(가게)에 닫았으면 되돌리지 않고 가게부터 다시 연다(산 물건·동전 그대로)
@@ -1280,7 +1298,7 @@ async function open(){if(ov)return;ov=document.createElement('div');ov.id='tb-ov
  layout();if(ART.loadPlaces)ART.loadPlaces();
  try{await Promise.race([ART.loadFont?ART.loadFont():document.fonts.load('20px Jua'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
  if(!S){const r=loadSave();lastT=(parse(lsg(KEY))||{}).t||0;if(r.s){S=r.s;S._has=r.why!=='v1';opts.restored=r.why}else S=fresh();S._scene=S.scene;S._title=1;S.scene='title'}
- else{S._scene=S.scene;S._title=1;S._has=true;S.scene='title'}
+ else if(!guard())resumeHere();else{S._scene=S.scene;S._title=1;S._has=true;S.scene='title'}
  cv.addEventListener('pointerdown',onDown);addEventListener('pointermove',onMove);addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
  cx.fillStyle=P.wall;cx.font=(L.f.l*L.s)+'px '+FONT;cx.textAlign='center';cx.fillText('밭으로 가는 길…',L.Wd/2,L.Hd/2);await new Promise(r=>setTimeout(r,30));
  if(window.TBBake){const t0=performance.now(),nap=()=>new Promise(r=>setTimeout(r,16));while(!TBBake.on&&!TBBake.dead&&performance.now()-t0<12000)await nap();if(TBBake.on){ART.warmLogo(L.mode==='P');for(const n of ['sunja','me'])TBBake.first(['walk4',n]);while(TBBake.on&&performance.now()-t0<20000&&!ART.titleReady(L.W,L.H,FM().kind)){TBBake.tick(8);await nap()}}else TBBake.dead=1}
@@ -1359,5 +1377,5 @@ function expose(){window.__tb={G:()=>S,call:()=>callNow(),map:()=>FM(),ret:()=>r
   S.inv={spinach:[0,0,1,3],naengi:[0,0,0,2]};S.ev.mo=S.ev.nw=5;S.ev.sc=ST()?ST()._.SC.filter(e=>e.d===5).map(e=>e.n):[];syncHere();const st=standFor(1);plyr.x=st.x;plyr.y=st.y;plyr.dir=1;ptr.hold={k:'plot',i:1,t:.36,arr:true};
   const ps=FM().spot.persimmon;magpieIn({x:ps.x,y:ps.y-96,k:'gift'});mg.st='sit';mg.x=ps.x;mg.y=ps.y-96;mg.t=-999;mg.target={k:'none'};setInterval(()=>{if(ptr.hold)ptr.hold.t=.36;puff(st.x,st.y-14,3,[P.soilL,P.soil],16,10)},300)}}}
 
-window.TeotbatGame={boot,_test:{fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale}};
+window.TeotbatGame={boot,_test:{fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale,tagOf,resumeHere}};
 })();

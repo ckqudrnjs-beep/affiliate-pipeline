@@ -18,11 +18,16 @@
 // 끊어진 하늘 베타 의견: {a:"skyfb", page, ch?, tag?} 목록 + 장별 요약 / {a:"fbhide", id, on} / {a:"fbban", id, days(0=해제, 7, 9999=영구)} (게시판과 같은 bans 표)
 // 문의·복구(2026-12-15): {a:"help", page} 문의·복구 칸 글(답변 안 한 것 먼저) + 주장한 별명과 같은 이름의 프로필 요약(본인 확인용)
 //   {a:"helpissue", id, h} 그 프로필에 새 복구 코드 발급(reissue 와 같음) → 새 코드를 그 글의 비밀 답변에만 넣는다(admin_log 엔 코드 없음)
+// 에잇섬 게시판·유저(2026-12-24): {a:"posts", grp:"isle"} 에잇섬 네 칸만(댓글·기기 정보 포함) / {a:"notice", title, body, pin} 공지 쓰기 / {a:"pin", id, on} / {a:"pdone", id, on}
+//   {a:"chide", id, on} 댓글 숨김 / {a:"cdel", id} / {a:"cban", id, days} 댓글 쓴 사람 글쓰기 제한
+//   {a:"isle", page} 에잇섬 유저 현황(레벨 있는 프로필: 레벨 분포·오늘/7일·목록)
+// 기록 되돌리기(2026-12-24): {a:"phist", h} 날짜별 사본 / {a:"prestore", h, day, why} 그 사본으로(지금 것은 먼저 사본으로 남김)
+//   {a:"trash"} 지운 프로필(30일 안) / {a:"untrash", h} 되살리기
 // POST /api/admin {a:"log"}                          → 최근 관리자 작업 30개
 // 틀린 키는 IP당 하루 5번까지만. 모든 변경은 admin_log 에 남긴다.
 // Pages 변수 ACCESS_TEAM·ACCESS_AUD 가 있으면 Cloudflare Access 로그인 증표도 확인(lib/access.js, 2026-11-15)
-import { clean, normCode, devToken, nameKey } from "./profile.js";
-import { ensureBoard, isReq } from "./board.js";
+import { clean, normCode, devToken, nameKey, ensureKeep, snapStmt } from "./profile.js";
+import { ensureBoard, isReq, ISLE, setReply, dropPost, recount } from "./board.js";
 import { ensureQ } from "./qprop.js";
 import { visitStats } from "./visit.js";
 import { srcStats } from "./src.js";
@@ -52,6 +57,7 @@ async function ensure(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS testers (h TEXT PRIMARY KEY, nick TEXT NOT NULL, t TEXT NOT NULL, hide INTEGER NOT NULL DEFAULT 0)"),
     db.prepare("CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT NOT NULL, act TEXT NOT NULL, nick TEXT, detail TEXT)"),
   ]);
+  await ensureKeep(db);
   ready = true;
 }
 // 새 복구 코드 발급: 옛 코드 즉시 무효, 프로필·테스터·글·제한·순위·게임 기록의 h 를 옮긴다. 새 코드(XXXX-XXXX-XXXX)를 돌려줄 뿐 어디에도 저장하지 않는다.
@@ -62,19 +68,32 @@ async function reissueCode(env, h) {
     const r = crypto.getRandomValues(new Uint8Array(12)), code = [...r].map((x) => ABC[x & 31]).join(""), nh = await sha(`${code}|${env.VOTE_SALT || ""}`);
     if (await env.DB.prepare("SELECT 1 FROM profiles WHERE h = ?").bind(nh).first()) continue;
     await env.DB.batch([
+      snapStmt(env.DB, h, day),
       env.DB.prepare("UPDATE profiles SET h = ?, rev = rev + 1, updated = ? WHERE h = ?").bind(nh, day, h),
       env.DB.prepare("UPDATE testers SET h = ? WHERE h = ?").bind(nh, h),
       env.DB.prepare("UPDATE posts SET h = ? WHERE h = ?").bind(nh, h),
       env.DB.prepare("UPDATE bans SET h = ? WHERE h = ?").bind(nh, h),
+      env.DB.prepare("UPDATE comments SET h = ? WHERE h = ?").bind(nh, h),
+      env.DB.prepare("UPDATE phist SET h = ? WHERE h = ?").bind(nh, h),
+      // 옛 코드 자리 표시(내용 없음, rev -1, nick = 새 해시 앞 16자): 옛 코드가 남은 기기가 heal 로 복제본을 만들지 않게
+      env.DB.prepare("UPDATE ptrash SET nick = ? WHERE rev = -1 AND nick = ?").bind(nh.slice(0, 16), h.slice(0, 16)),
+      env.DB.prepare("INSERT INTO ptrash (h, day, nick, data, rev) VALUES (?, ?, ?, '', -1) ON CONFLICT(h) DO UPDATE SET day = excluded.day, nick = excluded.nick, data = '', rev = -1").bind(h, day, nh.slice(0, 16)),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (h, game, day))"),
       env.DB.prepare("UPDATE pscores SET h = ? WHERE h = ?").bind(nh, h),
     ]);
+    for (const t of ["sky_saves", "sky_rank"]) { try { await env.DB.prepare(`UPDATE ${t} SET h = ? WHERE h = ?`).bind(nh, h).run(); } catch { /* 표 없음 */ } }   // 12/24: 하늘 저장이 옛 코드에 남아 사라져 보이던 것
     try { await ensurePlays(env.DB); await env.DB.prepare("UPDATE pgame SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 게임 기록 표 문제는 재발급을 막지 않음 */ }
     return { code: code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8), h: nh };
   }
   return null;
 }
 // 본인 확인용 프로필 요약(코드·해시 원문 대신 필요한 숫자만). 에잇섬 경험치는 프로필에 isle.xp 가 생기면 같이 보여 준다(없으면 null)
+// 관리자가 고치는 순간 유저 저장이 겹치면 그 저장을 덮지 않는다: 읽은 rev 그대로일 때만 쓴다(12/25)
+async function putRev(env, d, day, row) {
+  const { meta } = await env.DB.prepare("UPDATE profiles SET data = ?, rev = ?, updated = ? WHERE h = ? AND rev = ?").bind(JSON.stringify(d), row.rev + 1, day, row.h, row.rev).run();
+  return !meta || meta.changes !== 0;
+}
+const BUSY = () => json({ error: "busy", msg: "그 사람이 방금 저장해서 겹쳤어요. 한 번 더 눌러 주세요." }, 409);
 async function brief(env, r) {
   let d = {}; try { d = JSON.parse(r.data); } catch {}
   let games = [];
@@ -124,30 +143,58 @@ export async function onRequestPost({ request, env }) {
     const q = await env.DB.prepare("SELECT * FROM qprops WHERE id = ?").bind(Math.floor(+b.id || 0)).first();
     if (!q || q.st) return json({ error: "none", msg: "이미 처리했거나 없는 제안이에요." }, 404);
     if (a === "qreject") { await env.DB.prepare("UPDATE qprops SET st = 2 WHERE id = ?").bind(q.id).run(); await log(env, "qreject", q.nick, { a: q.a, b: q.b }); return json({ ok: true }); }
-    const p = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(q.h).first();
-    if (p) {
+    let p = null;
+    for (let i = 0; i < 4; i++) {
+      p = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(q.h).first();
+      if (!p) break;
       let d = {}; try { d = JSON.parse(p.data); } catch {}
       d.own = Object.assign({}, d.own, { "t:author": 1 }); d.coins = (+d.coins || 0) + 10;
       const c = clean(d);
-      if (c) await env.DB.prepare("UPDATE profiles SET data = ?, rev = rev + 1 WHERE h = ?").bind(JSON.stringify(c), q.h).run();
+      if (!c || (await putRev(env, c, p.updated, p))) break;
+      if (i === 3) return BUSY();
     }
     await env.DB.prepare("UPDATE qprops SET st = 1 WHERE id = ?").bind(q.id).run();
     await log(env, "qadopt", q.nick, { a: q.a, b: q.b });
     return json({ ok: true, msg: p ? "채택했어요. 그 사람에게 칭호 「출제자」와 🪙10 을 줬어요. 질문은 사이트 질문 목록에 따로 넣어 주세요." : "채택했어요(프로필이 지워져서 보상은 못 줬어요)." });
   }
-  if (["posts", "phide", "pdel", "reply", "ban"].includes(a)) {
+  if (["posts", "phide", "pdel", "reply", "ban", "pin", "pdone", "notice", "chide", "cdel", "cban"].includes(a)) {
     await ensureBoard(env.DB);
     const id = Math.floor(+b.id || 0);
     if (a === "posts") {
       const pg = Math.max(0, Math.min(500, Math.floor(+b.page || 0)));
-      const { results } = await env.DB.prepare("SELECT p.*, x.until FROM posts p LEFT JOIN bans x ON x.h = p.h ORDER BY (p.hidden = 2) DESC, p.id DESC LIMIT 31 OFFSET ?").bind(pg * 30).all();
-      return json({ list: (results || []).slice(0, 30).map((r) => ({ id: r.id, nick: r.nick, title: r.title, body: r.body, secret: !!r.secret, created: r.created, hidden: r.hidden, reports: r.reports, reply: r.reply, ban: r.until && r.until >= kst() ? r.until : null })), more: (results || []).length > 30 });
+      const w = b.grp === "isle" ? "WHERE p.cat IN ('" + ISLE.join("','") + "')" + (b.open ? " AND p.reply IS NULL AND p.done = 0 AND p.cat != 'islenote'" : "") : "";
+      const { results } = await env.DB.prepare(`SELECT p.*, x.until FROM posts p LEFT JOIN bans x ON x.h = p.h ${w} ORDER BY (p.hidden = 2) DESC, p.id DESC LIMIT 31 OFFSET ?`).bind(pg * 30).all();
+      const ids = (results || []).slice(0, 30).filter((r) => r.cat && r.cat.startsWith("isle")).map((r) => +r.id), cms = ids.length ? (await env.DB.prepare(`SELECT c.*, x.until FROM comments c LEFT JOIN bans x ON x.h = c.h WHERE c.pid IN (${ids.join(",")}) ORDER BY c.id LIMIT 500`).all()).results || [] : [];
+      return json({ list: (results || []).slice(0, 30).map((r) => ({ cat: r.cat, pin: r.pin, done: r.done, up: r.up, info: r.info, cms: cms.filter((c) => c.pid === r.id).map((c) => ({ id: c.id, nick: c.nick, body: c.body, created: c.created, hidden: c.hidden, reports: c.reports, ban: c.until && c.until >= kst() ? c.until : null })), id: r.id, nick: r.nick, title: r.title, body: r.body, secret: !!r.secret, created: r.created, hidden: r.hidden, reports: r.reports, reply: r.reply, ban: r.until && r.until >= kst() ? r.until : null })), more: (results || []).length > 30 });
+    }
+    if (a === "notice") {
+      const t = String(b.title || "").trim().slice(0, 40), x = String(b.body || "").trim().slice(0, 2000);
+      if (t.length < 2 || x.length < 2) return json({ error: "short", msg: "제목과 내용을 2자 이상 써 주세요." }, 400);
+      const r = await env.DB.prepare("INSERT INTO posts (h, nick, title, body, secret, created, cat, pin, told) VALUES ('adm', '🔧 운영자', ?, ?, 0, ?, 'islenote', ?, 1) RETURNING id").bind(t, x, now().slice(0, 16), b.pin ? 1 : 0).first();
+      await log(env, "notice", "", { id: r && r.id, title: t });
+      return json({ ok: true, id: r && r.id });
+    }
+    if (a === "chide" || a === "cdel" || a === "cban") {
+      const c = await env.DB.prepare("SELECT * FROM comments WHERE id = ?").bind(id).first();
+      if (!c) return json({ error: "none", msg: "댓글이 없어요." }, 404);
+      if (a === "chide") await env.DB.prepare("UPDATE comments SET hidden = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
+      if (a === "cdel") await env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(id).run();
+      if (a === "cban") {
+        const d = Math.floor(+b.days || 0);
+        if (d <= 0) await env.DB.prepare("DELETE FROM bans WHERE h = ?").bind(c.h).run();
+        else await env.DB.prepare("INSERT INTO bans (h, nick, until, reason) VALUES (?, ?, ?, ?) ON CONFLICT(h) DO UPDATE SET until = excluded.until, reason = excluded.reason").bind(c.h, c.nick, d >= 9999 ? "9999-12-31" : new Date(Date.now() + 9 * 3600e3 + d * 864e5).toISOString().slice(0, 10), `댓글 #${id}`).run();
+      } else await recount(env, c.pid);
+      await log(env, a, c.nick, { id, on: b.on, days: b.days });
+      return json({ ok: true });
     }
     const p = await env.DB.prepare("SELECT * FROM posts WHERE id = ?").bind(id).first();
     if (!p) return json({ error: "none", msg: "글이 없어요." }, 404);
+    if (a === "ban" && p.h === "adm") return json({ error: "bad", msg: "운영자 글이에요." }, 400);
+    if (a === "pin") await env.DB.prepare("UPDATE posts SET pin = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
+    if (a === "pdone") await env.DB.prepare("UPDATE posts SET done = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
     if (a === "phide") await env.DB.prepare("UPDATE posts SET hidden = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
-    if (a === "pdel") await env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id).run();
-    if (a === "reply") await env.DB.prepare("UPDATE posts SET reply = ?, replied = ? WHERE id = ?").bind(String(b.text || "").trim().slice(0, 1000) || null, now(), id).run();
+    if (a === "pdel") await dropPost(env, id);
+    if (a === "reply") await setReply(env, id, b.text);
     if (a === "ban") {
       const d = Math.floor(+b.days || 0);
       if (d <= 0) await env.DB.prepare("DELETE FROM bans WHERE h = ?").bind(p.h).run();
@@ -253,9 +300,32 @@ export async function onRequestPost({ request, env }) {
       testers: await one("SELECT COUNT(*) AS n FROM testers"), autohid: await one("SELECT COUNT(*) AS n FROM posts WHERE hidden = 2"),
       secret: await one("SELECT COUNT(*) AS n FROM posts WHERE secret = 1 AND reply IS NULL AND cat != 'help'"), qprops: await one("SELECT COUNT(*) AS n FROM qprops WHERE st = 0"),
       help: await one("SELECT COUNT(*) AS n FROM posts WHERE cat = 'help' AND reply IS NULL"),
-      help: await one("SELECT COUNT(*) AS n FROM posts WHERE cat = 'help' AND reply IS NULL"),
+      isle: await one("SELECT COUNT(*) AS n FROM posts WHERE cat IN ('isleq','islebug','isleidea') AND reply IS NULL AND done = 0 AND hidden != 1"),
       bans: await one("SELECT COUNT(*) AS n FROM bans WHERE until >= ?", day),
     });
+  }
+  // 에잇섬 유저 현황: 경험치가 있는 프로필만(프로필 없이 하는 사람은 '게임별 이용자' 숫자로)
+  if (a === "isle") {
+    const pg = Math.max(0, Math.min(1000, Math.floor(+b.page || 0))), X = "json_extract(data, '$.isle.xp')", W = `FROM profiles WHERE COALESCE(${X}, 0) > 0`, d7 = new Date(Date.now() + 9 * 3600e3 - 6 * 864e5).toISOString().slice(0, 10);
+    const sum = await env.DB.prepare(`SELECT COUNT(*) AS n, SUM(updated = ?) AS today, SUM(updated >= ?) AS d7, SUM(json_extract(data, '$.isle.m')) AS m ${W}`).bind(day, d7).first();
+    const lv = (await env.DB.prepare(`SELECT json_extract(data, '$.isle.lv') AS lv, COUNT(*) AS n ${W} GROUP BY 1 ORDER BY 1`).all()).results || [];
+    const { results } = await env.DB.prepare(`SELECT h, nick, updated, data ${W} ORDER BY updated DESC, ${X} DESC LIMIT 51 OFFSET ?`).bind(pg * 50).all();
+    const all = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM profiles) AS p, (SELECT COUNT(*) FROM ptrash WHERE data != '') AS t, (SELECT COUNT(DISTINCT h) FROM phist) AS k, (SELECT MAX(day) FROM phist) AS kd").first();
+    return json({ sum, lv, keep: all, more: (results || []).length > 50, list: (results || []).slice(0, 50).map((r) => { const i = (JSON.parse(r.data) || {}).isle || {}; return { h: r.h, nick: r.nick, updated: r.updated, lv: i.lv, xp: i.xp, m: i.m, w: i.w }; }) });
+  }
+  if (a === "trash") {
+    const { results } = await env.DB.prepare("SELECT h, day, nick, data FROM ptrash WHERE data != '' ORDER BY day DESC LIMIT 100").all();
+    return json({ list: (results || []).map((r) => { let i = null; try { i = JSON.parse(r.data).isle; } catch { /* 없음 */ } return { h: r.h, day: r.day, nick: r.nick, lv: i ? i.lv : null }; }) });
+  }
+  if (a === "untrash") {
+    const t = /^[0-9a-f]{64}$/.test(b.h || "") && (await env.DB.prepare("SELECT * FROM ptrash WHERE h = ? AND data != ''").bind(b.h).first());
+    if (!t) return json({ error: "none", msg: "휴지통에 없는 프로필이에요." }, 404);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO profiles (h, nick, data, rev, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(h) DO NOTHING").bind(t.h, t.nick, t.data, t.rev + 1, day),
+      env.DB.prepare("DELETE FROM ptrash WHERE h = ?").bind(t.h),
+    ]);
+    await log(env, "untrash", t.nick, { day: t.day });
+    return json({ ok: true, msg: `'${t.nick}' 프로필을 되살렸어요. 그 사람의 옛 복구 코드가 다시 돼요.` });
   }
   if (a === "log") {
     const { results } = await env.DB.prepare("SELECT t, act, nick, detail FROM admin_log ORDER BY id DESC LIMIT 30").all();
@@ -277,6 +347,20 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: true, item: await view(row) });
   }
   if (a === "get") return json({ item: await view(row) });
+  if (a === "phist") {
+    const { results } = await env.DB.prepare("SELECT day, why, nick, data, rev FROM phist WHERE h = ? ORDER BY rev DESC LIMIT 80").bind(h).all();
+    return json({ list: (results || []).map((r) => { let d = {}; try { d = JSON.parse(r.data); } catch { /* 빈 사본 */ } return { day: r.day, why: r.why, nick: r.nick, rev: r.rev, coins: d.coins || 0, days: d.days || 0, items: Object.keys(d.own || {}).length, isle: d.isle ? { lv: d.isle.lv, xp: d.isle.xp, m: d.isle.m, w: d.isle.w } : null }; }) });
+  }
+  if (a === "prestore") {
+    const s = await env.DB.prepare("SELECT * FROM phist WHERE h = ? AND day = ? AND why = ?").bind(h, String(b.day || ""), String(b.why || "day")).first();
+    const d = s && clean(JSON.parse(s.data));
+    if (!d) return json({ error: "none", msg: "그 날짜의 사본이 없어요." }, 404);
+    await snapStmt(env.DB, h, day, "adm" + now().slice(11)).run();   // 되돌리기 전 지금 모습도 남긴다(되돌리기를 되돌릴 수 있게)
+    const rev = row.rev + 1;
+    if (!(await putRev(env, d, day, row))) return BUSY();
+    await log(env, "prestore", row.nick, { day: s.day, why: s.why });
+    return json({ ok: true, item: await view({ ...row, data: JSON.stringify(d), rev, updated: day }) });
+  }
   if (a === "reissue") {
     const r = await reissueCode(env, h);
     if (!r) return json({ error: "retry" }, 500);
@@ -296,7 +380,8 @@ export async function onRequestPost({ request, env }) {
     for (const f of ["skin", "trail", "snd", "nc", "title"]) if (b[f] !== undefined) { d[f] = b[f] && ID.test(String(b[f])) ? String(b[f]) : undefined; ch[f] = b[f]; }
     const data = clean(d); if (!data) return json({ error: "bad" }, 400);
     const rev = row.rev + 1;
-    await env.DB.prepare("UPDATE profiles SET data = ?, rev = ?, updated = ? WHERE h = ?").bind(JSON.stringify(data), rev, day, h).run();
+    try { await snapStmt(env.DB, h, day, "adm").run(); } catch { /* 사본 실패가 지급을 막지 않음 */ }
+    if (!(await putRev(env, data, day, row))) return BUSY();
     await log(env, "set", row.nick, ch);
     return json({ ok: true, item: await view({ ...row, data: JSON.stringify(data), rev, updated: day }) });
   }

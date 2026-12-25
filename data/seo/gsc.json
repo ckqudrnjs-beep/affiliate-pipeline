@@ -8123,5 +8123,128 @@
     }
    ]
   }
+ },
+ "2026-12-25": {
+  "sc-domain:5raksil.com": {
+   "clicks": 24,
+   "impressions": 85,
+   "position": 3.9,
+   "top_query": [
+    {
+     "key": "초성체",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 67.0
+    }
+   ],
+   "top_page": [
+    {
+     "key": "https://5raksil.com/",
+     "clicks": 21,
+     "impressions": 62,
+     "position": 2.1
+    },
+    {
+     "key": "http://5raksil.com/",
+     "clicks": 2,
+     "impressions": 17,
+     "position": 1.8
+    },
+    {
+     "key": "https://5raksil.com/en/guide/sky",
+     "clicks": 1,
+     "impressions": 7,
+     "position": 4.9
+    },
+    {
+     "key": "https://5raksil.com/about",
+     "clicks": 0,
+     "impressions": 17,
+     "position": 3.9
+    },
+    {
+     "key": "https://5raksil.com/contact",
+     "clicks": 0,
+     "impressions": 17,
+     "position": 6.7
+    },
+    {
+     "key": "https://5raksil.com/en/sky",
+     "clicks": 0,
+     "impressions": 13,
+     "position": 7.3
+    },
+    {
+     "key": "https://5raksil.com/games",
+     "clicks": 0,
+     "impressions": 19,
+     "position": 2.6
+    },
+    {
+     "key": "https://5raksil.com/games/bag",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 1.0
+    },
+    {
+     "key": "https://5raksil.com/games/chosung",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 38.0
+    },
+    {
+     "key": "https://5raksil.com/games/pusher",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 2.0
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://5raksil.com/feed.xml",
+     "last_read": "2026-12-20",
+     "errors": 0,
+     "submitted": 22,
+     "indexed": 0
+    },
+    {
+     "path": "https://5raksil.com/sitemap.xml",
+     "last_read": "2026-12-21",
+     "errors": 0,
+     "submitted": 48,
+     "indexed": 0
+    }
+   ]
+  },
+  "sc-domain:don3chon.com": {
+   "clicks": 0,
+   "impressions": 1,
+   "position": 4.0,
+   "top_query": [],
+   "top_page": [
+    {
+     "key": "https://don3chon.com/",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 4.0
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://don3chon.com/feed.xml",
+     "last_read": "2026-12-23",
+     "errors": 0,
+     "submitted": 41,
+     "indexed": 0
+    },
+    {
+     "path": "https://don3chon.com/sitemap.xml",
+     "last_read": "2026-12-24",
+     "errors": 0,
+     "submitted": 108,
+     "indexed": 0
+    }
+   ]
+  }
  }
 }
