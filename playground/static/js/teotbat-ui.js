@@ -13,7 +13,7 @@ ART.fonts=function(s,c,phone,f){if(phone){f.s=13*c;f.m=16*c;f.l=20*c;f.d=16*c;re
  const d=c*s,snap=(want,min)=>{const px=want*s,m=min*d;for(const v of [12,16,24,36,48,60,72,96])if(v>=m-.5&&v>=px*.86)return v/s;return px/s};f.s=snap(7.4,13);f.m=Math.max(f.s,s===2?9:snap(7.6,13));f.l=snap(11.5,17);f.d=snap(12,16);return f};
 const wd=new Map();
 ART.drawText=function(g,t,s,font){const px=Math.round(t.size*s*4)/4,u=Math.max(1,Math.round(px/12)),o=t.o||{},k=px+t.str;g.font=px+'px '+font;g.textAlign='left';g.textBaseline='alphabetic';let w=0;if(t.al!=='left'){w=wd.get(k);if(w===undefined){if(wd.size>900)wd.clear();w=g.measureText(t.str).width;wd.set(k,w)}}
- const X=Math.round(t.x*s-(t.al==='center'?w/2:t.al==='right'?w:0)),Y=Math.round(t.y*s+px*.92);g.globalAlpha=o.a==null?1:o.a;if(o.b&&o.ol){g.fillStyle=o.ol;g.globalAlpha*=.6;g.fillText(t.str,X,Y+u);g.globalAlpha=o.a==null?1:o.a}else if(o.ol){g.fillStyle=o.ol;for(const [a,b] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1],[0,2],[1,2],[-1,2]])g.fillText(t.str,X+a*u,Y+b*u)}g.fillStyle=t.col;g.fillText(t.str,X,Y)};
+ const X=Math.round(t.x*s-(t.al==='center'?w/2:t.al==='right'?w:0)),Y=Math.round(t.y*s+px*.98);g.globalAlpha=o.a==null?1:o.a;if(o.b&&o.ol){g.fillStyle=o.ol;g.globalAlpha*=.6;g.fillText(t.str,X,Y+u);g.globalAlpha=o.a==null?1:o.a}else if(o.ol){g.fillStyle=o.ol;for(const [a,b] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1],[0,2],[1,2],[-1,2]])g.fillText(t.str,X+a*u,Y+b*u)}g.fillStyle=t.col;g.fillText(t.str,X,Y)};
 // ───────── 판: 나무 테 + 크림 종이. 단추는 둥근 모서리 + 아래 두께. 크기마다 한 번 그려 두고 쓴다
 const LRU=new Map(),keep=(k,f)=>{let c=LRU.get(k);if(c){LRU.delete(k);LRU.set(k,c);return c}c=f();LRU.set(k,c);if(LRU.size>90)LRU.delete(LRU.keys().next().value);return c};
 const shade=s=>F.drop(s.cv());
@@ -40,7 +40,17 @@ ART.emptyCell=function(g,c,i,x,y,w,h){const L=DR[c&&c.kind]||['note','homi','sac
 ART.emptyPage=function(g,kind,cx,y,w){if(kind==='town'){const L=['sunja','kid','boss','mom','fish'],gap=Math.min(56,Math.floor(w/L.length));L.forEach((n,i)=>{const c=keep('ef'+n,()=>{const q=document.createElement('canvas');q.width=48;q.height=60;const z=q.getContext('2d');ART.who(z,n,24,56,0,0,null,{noShadow:1});const o=document.createElement('canvas');o.width=48;o.height=60;const u=o.getContext('2d'),e=tint(q,'#c9a57c');for(const [a,b] of [[-1,0],[1,0],[0,-1],[0,1]])u.drawImage(e,a,b);u.drawImage(tint(q,'#efdcb8'),0,0);return o});g.drawImage(c,Math.round(cx+(i-(L.length-1)/2)*gap-24),Math.round(y))});return 66}
  const b=keep('bub',()=>{const s=new Px(150,62);s.part(or(rr(4,2,74,30,9),poly([[18,28],[34,28],[14,42]])),P.cream,{r:1,base:.9});s.part(or(rr(70,24,74,28,9),poly([[116,48],[132,48],[138,60]])),P.green,{r:1,base:.9});for(let i=0;i<3;i++){s.part(ell(27+i*14,17,2.6,2.6),P.wood,{r:1,base:.7,line:false});s.part(ell(93+i*14,38,2.6,2.6),P.green,{r:1,base:.3,line:false})}return s.outline().cv()});g.globalAlpha=.75;g.drawImage(b,Math.round(cx-75),Math.round(y));g.globalAlpha=1;return 70};
 // 농사·설정 쪽: 아래 귀퉁이에 밑그림 몇 점과 공책 줄
-ART.pageArt=function(g,tab,x,y,w,bot){if(tab==='book'||tab==='town')return;g.fillStyle='#ecd9b4';for(let Y=Math.round(y+17);Y<bot-6;Y+=18)if(tab!=='set'||Y>y+130)g.fillRect(Math.round(x),Y,Math.round(w),1);if(tab==='log')return;const L=tab==='farm'?['homi','spinach','radish','sack']:['note','bojagi'];let X=x+w-6;for(const k of L){const s=draw(k);if(!s)continue;X-=s.width+8;if(X<x+w*.25)break;g.drawImage(s,Math.round(X),Math.round(bot-s.height-10))}};
+ART.pageArt=function(g,tab,x,y,w,bot){if(tab==='book'||tab==='town'||tab==='log')return;g.fillStyle='#ecd9b4';for(let Y=Math.round(y+17);Y<bot-6;Y+=18)if(tab!=='set'||Y>y+130)g.fillRect(Math.round(x),Y,Math.round(w),1);if(tab==='log')return;const L=tab==='farm'?['homi','spinach','radish','sack']:['note','bojagi'];let X=x+w-6;for(const k of L){const s=draw(k);if(!s)continue;X-=s.width+8;if(X<x+w*.25)break;g.drawImage(s,Math.round(X),Math.round(bot-s.height-10))}};
+// ───────── 큰 인물 대화: 허리까지 그린 사람이 글 상자 뒤에 선다(FarmArt.Win.talk 와 같은 자리). 큰 그림이 없는 사람은 null → 옛 창
+const MD=['normal','smile','sad'],bs={k:'',at:0};let prepK='';
+ART.talk={
+ has:w=>{const Q=window.Portraits;try{return !!(Q&&Q.bustAt&&Q.bust(w,'normal'))}catch(e){return false}},
+ // 곧 말할 사람을 조금씩 미리 구워 둔다(한 장면에 한 바퀴)
+ prep(list){const Q=window.Portraits;if(!Q||!Q.bustPrep||!list.length)return;const k=list.map(a=>a.join('.')).join();if(k===prepK)return;try{if(Q.bustPrep(list.map(([w,f])=>[w,MD[f]||'normal']),3))prepK=k}catch(e){prepK=k}},
+ // x,y 는 상자의 왼쪽 위. right 면 오른쪽에 선다. 이름표를 놓을 x 를 돌려준다
+ draw(g,w,f,t,x,y,bw,o){const m=MD[f]||'normal',k=w+m;if(bs.k!==k||t<bs.at){bs.k=k;bs.at=t}const b=window.Portraits.bustAt(w,m,t,{talking:o.talking,since:o.calm?9:t-bs.at}),W=b.c.width,X=Math.round(o.right?x+bw-W+6:x-6);if(o.a)g.globalAlpha=o.a;g.drawImage(b.c,0,0,W,172,X,Math.round(y+4-170+(o.calm?0:b.dy)),W,172);g.globalAlpha=1;return X},
+ // 다음 표시: 새싹
+ next(g,x,y){g.drawImage(keep('sprout',()=>{const s=new Px(15,13);s.part(cap(7,6,7,11,.9,.9),P.leaf,{r:1});s.part(rot(4,4.4,3.8,2.1,.5),P.leaf,{r:1,base:.7});s.part(rot(10.4,4,3.8,2.1,-.5),P.lime,{r:1,base:.7});return s.outline().cv()}),Math.round(x),Math.round(y))}};
 // 첫 화면 글 받침
 ART.strip=(g,x,y,w,h)=>{g.globalAlpha=.86;ART.panel(g,x,y,w,h,'dark');g.globalAlpha=1};
 })();

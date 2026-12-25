@@ -283,7 +283,7 @@ const TF=()=>(L.f.d||(L.phone?16*L.c:L.f.m))*(OPT.big?1.24:1);   // 대사 글�
 function tag(x,y,s,st){const F=L.f,w=Math.round(tw(s,F.s)+14),h=Math.round(F.s+9);ART.panel(lx,x,y,w,h,st||'red');tx(s,x+w/2,y+4.4,F.s,P.white,'center');return w}
 const BUST=(who,f,t)=>{const Q=window.Portraits;if(!Q||!Q.bust)return null;try{return Q.bust(who,['normal','smile','sad'][f]||'normal',{blink:clock%3.7<.13,talk:!!t})}catch(e){return null}};
 const tile=(who,f,x,y,o)=>{o=o||{};if(!hasFace(who)){ART.face(lx,who,x,y,104);return}const per=3.4+((who.charCodeAt(0)*13)%16)/10;if(o.a)lx.globalAlpha=o.a;lx.drawImage(window.Portraits.tile(who,['normal','smile','sad'][f]||'normal',f!==1&&(clock+per)%per<.13),Math.round(x),Math.round(y));lx.globalAlpha=1};
-function drawDlg(dt){const d=DLG[0];L.dlg=null;if(!d)return;if(dlgSh>0)dlgSh-=dt;const F=L.f,P2=L.mode==='P',n=shownN(d),sh=dlgSh>0?Math.round(Math.sin(clock*70)*3):0,more=()=>Math.floor(clock*3)%2&&done1(d);
+function drawDlg(dt){const d=DLG[0];L.dlg=null;const T=ART.talk;if(T)T.prep([...DLG.slice(0,4),...(RUN&&RUN.q||[]).slice(0,8)].filter(s=>s.k==='say').map(s=>[faceOf(s.who||s.w),s.f||0]));if(!d)return;if(dlgSh>0)dlgSh-=dt;const F=L.f,P2=L.mode==='P',n=shownN(d),sh=dlgSh>0?Math.round(Math.sin(clock*70)*3):0,more=()=>Math.floor(clock*3)%2&&done1(d);
  hits.push({x:0,y:0,w:L.W,h:L.H,fn:advance,id:'dlg',all:1});
  if(d.k==='cue'){if(!ART.cueCard(lx,d.id,L.W/2,L.H*.44,da,{sign:S.sign})&&d.cap)tx(d.cap,L.W/2,L.H*.6,F.l,P.white,'center',{ol:P.ink});return}
  if(d.k==='act'){if(RUN&&RUN.kn)stunned(RUN.kn);const sz=TF(),w0=Math.min(L.W-24,P2?L.W:430),ls=wrap(d.t,sz,w0-24),w=Math.round(Math.max(...ls.map(s=>tw(s,sz)))+28),h=Math.round(ls.length*LH(sz)+13),x=Math.round((L.W-w)/2)+sh,y=L.H-h-(P2?70:26);L.dlg={x,y,w,h};panel(x,y,w,h,'dark');let k=n;ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+14,y+7+i*LH(sz),sz,P.wall)});if(more())ART.dot(lx,L.W/2-2,y+h+3,4,P.straw);return}
@@ -291,6 +291,11 @@ function drawDlg(dt){const d=DLG[0];L.dlg=null;if(!d)return;if(dlgSh>0)dlgSh-=dt
   let k=n;ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+20,y+16+i*LH(sz),sz,P.blueD||'#34467f')});if(more())ART.icon(lx,'arrow',x+w-24,y+h-22,1);return}
  // 말: 얼굴 96×96(틀까지 104). 휴대폰은 창 위 왼쪽, 넓은 화면은 창 안 왼쪽. 얼굴이 글보다 0.2초 먼저 바뀐다
  const beat=d.k==='beat',R=RUN,who=beat?(R&&R.last)||'me':d.who,fw=faceOf(who),nm=beat?NM(who):(R&&R.nm&&who==='guest'?R.nm:NM(who))+(d.tel?' · 전화':''),sz=TF()*(d.far?.9:1),ff=beat?(R&&R.lf)||0:d.f||0;if(!beat&&R){R.last=who;R.lf=ff}
+ const solo=T&&R&&R.place&&/^(bus|potato)$/.test(R.place.id),big=T&&(solo||T.has(fw));
+ if(big){const w=Math.min(L.W-12,OPT.big?540:480),ls=beat?[]:wrap(d.t,sz,w-40),lh=LH(sz),h=Math.round(Math.max(2,ls.length)*lh+30),x=Math.round((L.W-w)/2)+sh,y=L.H-h-(P2?14:8),rt=who==='me';L.dlg={x,y,w,h};
+  if(!solo){const X=T.draw(lx,fw,ff,clock,x,y,w,{right:rt,talking:!beat&&!done1(d)&&n>0,calm:OPT.calm,a:d.far?.6:0});hits.push({x:X+20,y:y-150,w:130,h:150,fn:()=>openNote('log'),id:'face'})}
+  panel(x,y,w,h,'paper');const tg=Math.round(tw(nm,F.s)+14);tag(rt&&!solo?x+w-14-tg:x+14,y-9,nm,rt?'green':'red');let k=n;const Y=Math.round(y+(h-Math.max(2,ls.length)*lh)/2+3);ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,x+20,Y+i*lh,sz,d.far?P.soil:P.ink)});
+  if(beat)tx('……'.slice(0,1+Math.floor(da*3)%3),x+20,Y,sz,P.soil);else if(done1(d))T.next(lx,x+w-26,y+h-21+Math.floor(clock*3)%2);return}
  const w=P2?L.W-12:Math.min(L.W-20,OPT.big?540:480),ls=beat?[]:wrap(d.t,sz,P2?w-28:w-138),h=Math.round(P2?Math.max(84,24+Math.max(OPT.big?2:3,ls.length)*LH(sz)):Math.max(112,30+ls.length*LH(sz))),x=Math.round((L.W-w)/2)+sh,y=L.H-h-(P2?10:8);L.dlg={x,y,w,h};
  panel(x,y,w,h,'paper');const fx=P2?x+6:x+4,fy=P2?y-96:y+4,bu=BUST(fw,ff,n<d.t?.length);if(bu){lx.globalAlpha=d.far?.6:1;lx.drawImage(bu,fx,Math.round(P2?y+3-bu.height:y+h-4-bu.height));lx.globalAlpha=1}else tile(fw,ff,fx,fy,{a:d.far?.6:0});tag(P2?fx+108:x+114,P2?y-10:y-9,nm,who==='me'?'green':'red');
  let k=n;const X=P2?x+14:x+116,Y=y+(P2?18:19);ls.forEach((s,i)=>{const q=s.slice(0,Math.max(0,k));k-=s.length;if(q)tx(q,X,Y+i*LH(sz),sz,d.far?P.soil:P.ink)});
@@ -301,7 +306,7 @@ function drawDlg(dt){const d=DLG[0];L.dlg=null;if(!d)return;if(dlgSh>0)dlgSh-=dt
 function stunned(who){const k=L.mode==='P'?2:1,fs=104*k,x=Math.round((L.W-fs)/2),y=Math.round(L.H*(k===2?.2:.17)-(da<.18?(1-da/.18)*12:0)),Q=window.Portraits,c=BUST(who,1,1)||Q&&Q.tile(who,'smile',0);if(!c)return;occlude(x-20,y-20,fs+40,fs+40);const cx=x+fs/2,cy=y+fs/2;for(let i=0;i<12;i++){const a=i*.5236+.26,r1=fs*.62,r2=r1+(i%2?10:18)*Math.min(1,da*4);lx.fillStyle=i%2?P.white:P.coin;for(let q=r1;q<r2;q+=4)lx.fillRect(Math.round(cx+Math.cos(a)*q)-2,Math.round(cy+Math.sin(a)*q)-2,4,4)}lx.drawImage(c,x,y,fs,fs)}
 
 // ───────── 장면 돌리기: 자료의 step 을 하나씩. 모르는 것은 그냥 넘긴다
-const CUE={tear:2.6,bojagi:1.8,photo_old:3.2,slip_fall:1.6,slip_fit:5,sign_up:2.6,cushions:2.4,two_shadow:3,lights:3.4};
+const CUE={tear:2.6,bojagi:1.8,photo_old:3.2,slip_fall:1.6,slip_fit:5,sign_up:2.6,cushions:2.4,two_shadow:3,lights:3.4,foot_marks:2.6};
 const CAP={slipper:'(찰박, 찰박)',frog:'(개굴, 개굴)',knock:'(똑똑)',slam:'(쾅)',ballkick:'(통, 통)',rain:'(쏴아)',lid:'(달그락)',bus:'(부르릉)'};   // 소리 신호는 그림글도 같이(소리를 꺼도 알게)
 const inMk=()=>S.scene==='market',viewMk=()=>!!(RUN&&RUN.mk&&!inMk());
 // 23일 마당: 빈 상(문 앞) → 다 모인 상 → 첫 숟갈 뒤. 앉은 자리는 21일에 정한 대로
@@ -990,7 +995,7 @@ function duskGuests(){const h=FM().spot.seat,a=(who,x,k)=>{person(who,x,h.y+18,0
 function modalUI(){const m=modal,F=L.f;
  if(m.k==='ask'){const b=frame(E(190),E(62));tx('마루에 앉아 하루를 마칠까요?',b.cx,b.y+E(10),F.l,P.ink,'center');const w=(b.w-E(18))/2;btn(b.x+E(6),b.y+b.h-E(28),w,E(20),'마치기',sitDown,{st:'green',id:'yes'});btn(b.x+b.w-E(6)-w,b.y+b.h-E(28),w,E(20),'더 하기',()=>{modal=null},{st:'wood',id:'no'});return}
  if(m.k==='order'){orderUI(m);return}if(m.k==='taste'){tasteUI(m);return}if(m.k==='hush')return;if(m.k==='note'){noteUI();return}if(m.k==='choose'){chooseUI(m);return}if(m.k==='guest'){guestUI(m);return}
- if(m.k==='play'){m.P.draw({g:lx,L,tx,tw,wrap,ART,clock,panel,calm:OPT.calm});btn(L.W-(L.phone?Math.ceil(84*L.c):70)-8,L.H-BH()-8,L.phone?Math.ceil(84*L.c):70,BH(),'건너뛰기',()=>{m.P.auto()},{st:'cream',col:P.ink,size:F.s,id:'skip'});return}
+ if(m.k==='play'){occlude(0,0,L.W,L.H);m.P.draw({g:lx,L,tx,tw,wrap,ART,clock,panel,calm:OPT.calm});btn(L.W-(L.phone?Math.ceil(84*L.c):70)-8,L.H-BH()-8,L.phone?Math.ceil(84*L.c):70,BH(),'건너뛰기',()=>{m.P.auto()},{st:'cream',col:P.ink,size:F.s,id:'skip'});return}
  if(m.k==='who'){const pk=PICK[S.day]||{sn:'',nn:''},b=frame(E(212),LH(F.l)+E(50)+44),cw=(b.w-26)/2,ch=b.h-LH(F.l)-52;tx(S.day===8?'두 분 중 누구 줄까?':(inv(m.t)<=1?'마지막 한 단, 누구 줄까?':'이 한 단, 누구 줄까?'),b.cx,b.y+9,F.l,P.redD,'center');ART.bundle(lx,m.t,b.cx-14,b.y+11+LH(F.l),2);
   [[m.a,m.s?m.s.opts[0].t:pk.sn],[m.b,m.s?m.s.opts[1].t:pk.nn]].forEach(([cu,nm],i)=>{const X=Math.round(b.x+9+i*(cw+8)),y=b.y+b.h-ch-9,fw=50;panel(X,y,cw,ch,'wood');ART.face(lx,cu.who,X+7,y+Math.round((ch-fw)/2),fw);const tx0=X+fw+14,ns=wrap(nm,F.s,cw-fw-18);ns.slice(0,2).forEach((t,j)=>tx(t,tx0,y+9+j*LH(F.s),F.s,P.white,'left',{ol:P.ink}));tx('주기',tx0,y+ch-LH(F.m)-6,F.m,P.coin,'left',{ol:P.ink});
    hits.push({x:X,y,w:cw,h:ch,fn:()=>{const mm=modal;if(!mm||mm.k!=='who')return;whoGive(mm,cu,mm.dum)},id:'who'+i})});return}
