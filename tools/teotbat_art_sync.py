@@ -225,6 +225,7 @@ for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4'): 
     if n=='scenes2': t=pt(t,'return { low: 1, shade: .3, mood: \'day\', near: 5,','return { shade: .3, mood: \'day\', near: 5,')
     if n=='scenes4': t=pt(t,'return { low: 1, shade: .3,','return { shade: .3,')   # 눕힌 휴대폰에서 머리가 잘리지 않게 가운데를 보인다
     q+=t+'\n'
+q+=src('props-3').rstrip()+'\n'                                       # 동전으로 산 것들(3회차): 그대로
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
 for n,x in OUT.items():

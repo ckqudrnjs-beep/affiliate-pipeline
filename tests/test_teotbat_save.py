@@ -193,7 +193,7 @@ class T(unittest.TestCase):
     def test_shop_ignores_carried_taps(self):
         """(시험관 3-2) 장 끝 대사를 빠르게 넘기던 손가락이 가게 물건을 사지 않게"""
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
-        self.assertIn("modal={k:'shop',t0:clock}", src)
+        self.assertRegex(src, r"shopM=\(\)=>\(?\{k:'shop',t0:clock")
         self.assertIn("(clock-modal.t0<.6||(ptr.s0??0)<modal.t0)", src)
 
     def test_no_daily_cap_and_no_clock(self):
