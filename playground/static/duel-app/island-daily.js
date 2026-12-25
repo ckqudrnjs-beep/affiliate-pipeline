@@ -50,10 +50,25 @@
       return { score: Math.min(MAX_SCORE, c), nick: n, day: d };
     } catch (e) { return null; }
   }
+  // ───────── 친구 도전장(보통 판): ?fs=씨앗&mode=방식&map=·rule=·dmap=·v=맵·규칙·날씨&r=a.b&n=별명 ─────────
+  // r = 배틀로얄은 등수.처치, 결투는 내 점수.상대 점수. 보여 주기만 하고 어디에도 기록되지 않음(링크를 고쳐도 자랑 글자만 바뀜)
+  function parseDare(search) {
+    try {
+      const q = new URLSearchParams(search || ""), seed = Number(q.get("fs")), r = /^(\d{1,2})\.(\d{1,2})$/.exec(q.get("r") || ""), n = cleanNick(q.get("n")), m = q.get("mode") || "ffa";
+      if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295 || !r || !n || !/^[a-z0-9]{2,10}$/.test(m)) return null;
+      const duel = /^duel/.test(m), a = +r[1], b = +r[2]; if (duel ? a > 9 || b > 9 : a < 1 || a > 8 || b > 7) return null;
+      return { seed, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || "square" : "", duel, a, b, nick: n, n: 0, done: false };
+    } catch (e) { return null; }
+  }
+  const dareQuery = (f, nick) => "?fs=" + f.seed + "&mode=" + f.m + "&map=" + f.map + "&rule=" + f.rule + (f.duel ? "&dmap=" + f.dmap : "") + (VARS.includes(f.v) ? "&v=" + f.v : "") + "&r=" + f.a + "." + f.b + "&n=" + encodeURIComponent(nick);
+  // 나(me)와 친구(fr): 결투 = 점수 차이, 그 밖 = 등수 먼저, 같으면 처치. 1 이김 · 0 비김 · -1 짐
+  const dareCmp = (me, fr) => Math.sign(fr.duel ? (me.a - me.b) - (fr.a - fr.b) : fr.a - me.a || me.b - fr.b);
+  const dareText = f => f.duel ? `${f.a} 대 ${f.b}` : `${f.a}위, 처치 ${f.b}명`;
+
   const dayLabel = d => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
   const num = n => Number(n || 0).toLocaleString("ko-KR");
 
-  const API = { GAME, TRIES, MAX_SCORE, ADJ, ANI, VARS, kstDay, seedOf, varOf, scoreOf, fieldsOf, cleanNick, parseChallenge };
+  const API = { GAME, TRIES, MAX_SCORE, ADJ, ANI, VARS, kstDay, seedOf, varOf, scoreOf, fieldsOf, cleanNick, parseChallenge, parseDare, dareQuery, dareCmp };
   window.ISLE_DAILY = API;
   if (typeof document === "undefined") return;   // 시험(node)에서는 계산만
 
@@ -191,6 +206,7 @@
     const tp = card.querySelector(".dc-top");
     tp.textContent = top1Day === s.d && top1 ? `오늘 1위 ${String(top1.nick || "").slice(0, 14)} · ${num(top1.score)}점` : "";
     tp.classList.toggle("hidden", !tp.textContent);
+    dareMenu();
     if (ok && top1Day !== s.d) { top1Day = s.d; top1 = null; fetchList(0, false).then(v => { if (Array.isArray(v) && v[0]) { top1 = v[0]; paint(); } }); }
   }
   function note(t) { if (!card) return; const sm = $("daily-go").querySelector("small"); sm.textContent = t; clearTimeout(note.t); note.t = setTimeout(paint, 3500); }
@@ -361,6 +377,40 @@
     paintCard(); for (const i of [art("tex/menu_m.jpg?v=1"), art("tex/ui/ft.webp")]) if (i && !okImg(i)) i.addEventListener("load", paintCard, { once: true });
     shareEl.classList.remove("hidden");
   }
+  // ───────── 친구 도전장(보통 판 결과) ─────────
+  const DR = parseDare(location.search), DARE_MAX = 3;
+  try { const j = JSON.parse(sessionStorage.getItem("isleResume") || "null"); if (DR && j && j.dare && Date.now() - j.t < 120000) { DR.n = j.dare.n | 0; DR.done = !!j.dare.done; } } catch (e) {}   // 몇 판마다 스스로 다시 열려도 이긴 도전장이 되살아나지 않게(island.js selfRestart 가 적음)
+  const dareState = () => DR ? { n: DR.n, done: DR.done } : null; let dLine = null, dRow, dBtn = null, dCur = null;
+  const dareFor = c => DR && !DR.done && c.m === DR.m && (DR.duel ? c.dmap === DR.dmap : (c.map || "") === DR.map && (c.rule || "") === DR.rule) ? DR : null;
+  function dareMenu() {   // 첫 화면: 시작 단추 위 한 줄. 이기거나 세 판을 다 쓰면 사라짐
+    const b = $("btn-start"); if (!DR || !b) return;
+    if (!dLine) { dLine = document.createElement("div"); dLine.id = "dare-line"; b.insertAdjacentElement("beforebegin", dLine); }
+    const md = $("mode-desc"); if (md && matchMedia("(max-height: 500px)").matches && md.nextSibling !== dLine) md.insertAdjacentElement("afterend", dLine);   // 폰 가로: 방식 설명 줄 자리(그 줄은 CSS 로 숨김)
+    dLine.classList.toggle("hidden", DR.done);
+    dLine.innerHTML = `<b></b><span>'봇과 바로 하기'를 누르면 ${DR.duel ? "같은 결투장이" : "같은 섬이"} 열려요</span>`; dLine.firstChild.textContent = `친구(${DR.nick})의 기록 ${dareText(DR)}`;
+  }
+  function dareResult(f) {   // island.js showResult 가 부름. f = null 이면(판이 안 끝남·오늘의 섬·같이 하기) 치움
+    const st = document.querySelector("#result .stats"); if (!st) return;
+    if (!dRow) {
+      dRow = document.createElement("div"); dRow.id = "r-dare"; dRow.innerHTML = '<span></span><button type="button">친구에게 도전장 보내기</button>';
+      st.insertAdjacentElement("afterend", dRow); dBtn = dRow.lastChild; dBtn.id = "btn-dare"; dBtn.className = "ghost"; dBtn.addEventListener("click", e => { e.stopPropagation(); if (dCur) sendDare(dCur, dBtn); });
+    }
+    dRow.classList.toggle("hidden", !f); dBtn.classList.toggle("hidden", !f); if (!f) { dCur = null; return; }
+    const low = matchMedia("(max-height: 500px)").matches; if (low !== (dBtn.parentNode !== dRow)) { if (low) $("btn-again").insertAdjacentElement("afterend", dBtn); else dRow.appendChild(dBtn); }   // 폰 가로: 단추는 아래 단추 줄로(카드가 넘쳐 '기록 지키기'가 가려지던 것)
+    if (dCur && dCur.key === f.key) return;   // 결과가 두 번 불려도(동료 관전 뒤) 한 번만 셈
+    dCur = f; const t = dRow.firstChild; t.textContent = ""; dBtn.textContent = dLbl(); dRow.classList.remove("vs");
+    if (dareFor(f) && f.seed === DR.seed) {
+      const c = dareCmp(f, DR); DR.n++; DR.done = c > 0 || DR.n >= DARE_MAX;
+      dRow.classList.add("vs"); t.textContent = `친구(${DR.nick})는 ${dareText(DR)} · ` + (c > 0 ? "내가 이겼어요" : c === 0 ? "비겼어요" : "아직 친구가 앞서요") + (DR.done ? "" : f.duel ? " · 다시 하면 같은 결투장" : " · 다시 하면 같은 섬"); dareMenu();
+    } else t.textContent = f.duel ? "같은 결투장에서 누가 더 잘하나 겨뤄 보세요" : "같은 섬에서 누가 더 잘하나 겨뤄 보세요";
+  }
+  const dLbl = () => matchMedia("(max-height: 500px)").matches ? "도전장 보내기" : "친구에게 도전장 보내기";
+  function sendDare(f, btn) {
+    const link = shareLink({ score: 0, day: "" }).split("?")[0] + dareQuery(f, myNick()), text = f.duel ? `에잇섬 결투 ${f.a} 대 ${f.b} · 같은 상대와 붙어 봐` : `에잇섬 ${f.a}위, 처치 ${f.b}명 · 같은 섬에서 나를 이겨 봐`;
+    const copy = () => copyLink(link).then(ok => { btn.textContent = ok ? "링크를 복사했어요" : "복사가 안 돼요"; setTimeout(() => { btn.textContent = dLbl(); }, 2500); });
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "에잇섬", text, url: link }).catch(er => { if (!er || er.name !== "AbortError") copy(); }); else copy();
+  }
+
   function save(name, link) {
     const cv = shareEl.querySelector("canvas");
     const dl = url => { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); };
@@ -369,8 +419,8 @@
   }
   function closeShare() { if (shareEl) shareEl.classList.add("hidden"); }
 
-  Object.assign(API, { state, left: () => TRIES - state().n, paint, begin, again, result, openPanel, closePanel, openShare, shareLink, drawCard, myNick, challenge: () => CH });
-  const init = () => { buildCard(); setTimeout(retryPend, 2500); };
+  Object.assign(API, { state, left: () => TRIES - state().n, paint, begin, again, result, openPanel, closePanel, openShare, shareLink, drawCard, myNick, challenge: () => CH, dareState, dareFor, dareResult });
+  const init = () => { buildCard(); dareMenu(); setTimeout(retryPend, 2500); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   // 자정이 지나거나 다른 창에서 기록이 바뀌면 카드 숫자를 다시
   addEventListener("storage", e => { if (e.key === KEY || e.key === null) paint(); });

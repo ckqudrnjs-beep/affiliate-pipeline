@@ -7,7 +7,10 @@ const ROOM=(new URLSearchParams(location.search).get('room')||'').toUpperCase().
 // 12/21 오늘의 섬 도전 링크(?c=점수&n=별명&d=날짜 — 공용 challengeUrl 과 같은 모양, 위 주황 띠도 공용 코드가 그림): 별명 규칙(nickOk)을 통과한 것만 본체에 넘겨
 // 시작 화면 '오늘의 섬' 카드에 "○○의 기록 4,200점에 도전"으로 보여 준다. 보여 주기만 하고 기록으로는 올라가지 않음(점수 상한 9389 = score.js MAX.isle).
 const CH=(()=>{try{const q=new URLSearchParams(location.search),c=parseInt(q.get('c'),10),n=q.get('n'),d=q.get('d')||'';return c>0&&nickOk(n)&&/^\d{4}-\d{2}-\d{2}$/.test(d)?'c='+Math.min(9389,c)+'&n='+encodeURIComponent(n)+'&d='+d:''}catch(e){return ''}})();
-const SRC='/duel-app/island.html'+(ROOM.length>=4?'?room='+ROOM:CH?'?'+CH:'');
+// 12/25 친구 도전장(?fs=씨앗&mode=…&r=기록&n=별명, island-daily.js parseDare): 정해진 모양만 골라 본체에 넘김. 같은 섬이 열리고 결과에서 친구 기록과 견줌(어디에도 기록되지 않음)
+const DARE=(()=>{try{const q=new URLSearchParams(location.search),g=(k,r)=>{const v=q.get(k)||'';return r.test(v)?v:''},fs=g('fs',/^[1-9]\d{0,9}$/),r=g('r',/^\d{1,2}\.\d{1,2}$/),n=q.get('n');if(!fs||!r||!nickOk(n))return '';
+ return 'fs='+fs+['mode','map','rule','dmap','v'].map(k=>{const v=g(k,/^[a-z0-9]{1,10}$/);return v||k==='map'||k==='rule'?'&'+k+'='+v:''}).join('')+'&r='+r+'&n='+encodeURIComponent(n)}catch(e){return ''}})();
+const SRC='/duel-app/island.html'+(ROOM.length>=4?'?room='+ROOM:CH?'?'+CH:DARE?'?'+DARE:'');
 const COARSE=matchMedia('(pointer: coarse)').matches;
 // 12/24 카톡·인스타·네이버 앱 안 화면은 전체 화면과 가로 돌리기가 잘 안 됨 → 폰에서만 '다른 브라우저로 열기' 단추를 보여 준다(초대·도전 링크 값은 그대로 따라감).
 // 카톡은 카톡이 알아듣는 주소(kakaotalk://web/openExternal), 안드로이드 다른 앱은 intent 주소, 아이폰 다른 앱은 여는 방법이 없어 메뉴 안내만.
@@ -40,6 +43,8 @@ function watch(f){let was=0,xp=-1;const t=setInterval(()=>{if(!f.isConnected){cl
  try{const I=f.contentWindow.__isle,s=I&&I.state();const p=I&&I.prog&&I.prog(),e=p&&p.end;if(e&&e.id!==was){was=e.id;if(window.Bonus)Bonus.played('eightsome',e)}
   if(p&&p.xp!==xp){if(window.Profile)Profile.sync(500);xp=p.xp}}catch(e){}},2000)}
 if(ROOM.length>=4&&$('es-msg'))$('es-msg').textContent='친구가 방 '+ROOM+'(으)로 초대했어요 · 들어가기를 누르면 그 방으로 가요';
+else if(DARE&&$('es-msg'))$('es-msg').classList.add('inv'),$('es-msg').textContent='친구가 도전장을 보냈어요 · 들어가서 \'봇과 바로 하기\'를 누르면 '+(/mode=duel/.test(DARE)?'같은 결투장이':'같은 섬이')+' 열려요',document.querySelector('.es-cab').before($('es-msg'));
 else if(CH&&$('es-msg'))$('es-msg').textContent='친구가 오늘의 섬 기록에 도전장을 보냈어요 · 들어가서 \'오늘의 섬\'을 누르면 같은 섬에서 겨뤄요';
+try{if(!/^ko/i.test(navigator.language||'ko')&&Intl.DateTimeFormat().resolvedOptions().timeZone!=='Asia/Seoul'&&$('es-msg'))$('es-msg').insertAdjacentHTML('afterend','<p><a href="/en/eightsome" hreflang="en" lang="en">This page in English</a></p>')}catch(e){}
 $('es-go').addEventListener('click',()=>open());
 })();

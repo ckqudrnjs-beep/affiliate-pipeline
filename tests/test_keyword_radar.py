@@ -95,3 +95,17 @@ class KeywordRadarTest(unittest.TestCase):
             if any(w in k["q"] for w in ("연말정산", "자동차세", "재산세", "소득세", "장려금", "건강보험")):
                 self.assertIn(k["q"], src)
             self.assertNotIn("광군제", k["q"])
+
+    def test_ask_only_prints(self):
+        """고른 말만 재기(--ask): 표만 만들고 순위 파일은 그대로. 키가 없으면 1로 끝남"""
+        import os
+        from unittest import mock
+        with mock.patch.object(K, "volumes", return_value=({"총게임": 900, "웹게임 추천": 1200}, [{"q": "플래시게임", "volume": 5000}])), \
+             mock.patch.object(K, "OUT") as o, mock.patch.object(K, "DOC") as d, mock.patch.dict(os.environ, {n: "x" for n in ("NAVER_AD_API_KEY", "NAVER_AD_SECRET", "NAVER_AD_CUSTOMER_ID")}):
+            t = K.ask(["총게임", "웹게임 추천"], "a", "b", "c")
+            self.assertEqual(K.main(["--ask", "총게임, 웹게임 추천"]), 0)
+            o.write_text.assert_not_called(); d.write_text.assert_not_called()
+        self.assertLess(t.index("웹게임 추천"), t.index("총게임"))
+        self.assertIn("| (연관) 플래시게임 | 5,000 |", t)
+        with mock.patch.dict(os.environ, {n: "" for n in ("NAVER_AD_API_KEY", "NAVER_AD_SECRET", "NAVER_AD_CUSTOMER_ID")}):
+            self.assertEqual(K.main(["--ask", "총게임"]), 1)
