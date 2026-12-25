@@ -26,7 +26,7 @@ B.field=(key,job,cb)=>{let j=FJ[key];if(j){if(cb)if(j.ok)cb();else j.cb=cb;retur
 B.hurry=key=>{if(v)v.postMessage({k:'hurry',key})};B.fieldState=key=>FJ[key]||null;B.forget=f=>{for(const k in FJ)if(f(k)){delete FJ[k];delete B.LT[k]}};
 B.keep=(kind,days)=>{if(v)v.postMessage({k:'keep',kind,days})};
 // 큰 종이 창(공책·장 사진·새끼줄…)에 들어갈 그림을 일꾼이 먼저 굽는다. 다 오면 ok. o 는 글과 숫자만(함수·그림 넣지 않기)
-const WJ=new Map();B.win=(name,o,W,H)=>{const key=name+W+'x'+H+JSON.stringify(o);let j=WJ.get(key);if(!j&&w){j={ok:0,t0:performance.now()};WJ.set(key,j);if(WJ.size>60)WJ.delete(WJ.keys().next().value);w.postMessage({k:'win',key,name,o,W,H})}return j||{ok:1,t0:0}};
+const WJ=new Map();B.win=(name,o,W,H)=>{const key=name+W+'x'+H+JSON.stringify(o);let j=WJ.get(key);if(!j&&w){j={ok:0,t0:performance.now()};WJ.set(key,j);if(WJ.size>60)WJ.delete(WJ.keys().next().value);w.postMessage({k:'win',now:1,key,name,o,W,H})}return j||{ok:1,t0:0}};
 let IC=null;B.items=(l,f)=>{IC=f;if(w)w.postMessage({k:'items',l})};
 // 큰 그림 파일(곳)에 있는 사람은 그 파일을 읽은 쪽(w)만 구울 수 있다
 const FAR=/^(twiglady|grinder)$/;
