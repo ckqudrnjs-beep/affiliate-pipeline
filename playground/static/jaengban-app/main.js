@@ -19,7 +19,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.A
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, .1, 900), cam2 = new THREE.PerspectiveCamera(48, 16 / 9, .1, 900);
 let W = 1, H = 1, portrait = false;
 function fit() { W = innerWidth; H = innerHeight; portrait = H > W; const cap = Math.sqrt(3.6e6 / (W * H)); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1, cap) * Q.pr); renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
-addEventListener('resize', () => { fit(); if (state === 'pause') draw(.001); });
+addEventListener('resize', () => { fit(); if (state !== 'load') draw(.001); });
 
 const T = buildTrack();
 let R = null, world = null, D = null, V = [], state = 'load', count = 0, time = 0, bot = null, over = false, shake = 0, endT = 0, pip = null, camH = 0, swoop = 0, retry = false, lastRes = null, rattleT = 0;
@@ -67,7 +67,7 @@ function split() { const l = R.karts[0].laps; if (!best || !best.laps || !l.leng
 // 처음 두 판만: 코너 앞에서 드리프트, 기울었을 때 놓기를 한 줄로 알려 준다
 let combo = 0, runs = 0, nD = 0, nN = 0, tipT = ''; try { runs = Math.max(0, parseInt(localStorage.getItem('jb_runs'), 10) || 0); } catch (e) { runs = 0; }
 function tip(t) { if (t === tipT) return; tipT = t; $('tip').textContent = t; $('tip').className = t ? (t.startsWith('지금') ? 'on now' : 'on') : ''; $('dr').classList.toggle('blink', !!t && !t.startsWith('지금')); }
-function coach() { if (runs > 1 || bot || NOTOWER) return; const k = R.karts[0]; if (k.drift) { if (k.peak >= CFG.superQ + .01 && nN < 4) { if (!tipT.startsWith('지금')) nN++; tip('지금 놓기!'); } else if (k.peak < CFG.superQ) tip(nN < 4 ? '조금만 더 버티기' : ''); } else if (nD < 4 && k.v > 14 && k.boost <= 0 && Math.abs(T.angle(k.s + 4, 18)) > .4) { if (!tipT) nD++; tip(Q.phone ? '꺾으면서 드리프트!' : '꺾으면서 스페이스!'); } else tip(''); }
+function coach() { if (runs > 1 || bot || NOTOWER) return; const k = R.karts[0]; if (k.drift) { const q = Math.max(k.peak, Math.abs(k.th)); if ((k.peak >= CFG.superQ + .01 || q > .86) && nN < 4) { if (!tipT.startsWith('지금')) nN++; tip('지금 놓기!'); } else if (q < CFG.superQ) tip(nN < 4 && k.dT < 1.6 ? '조금만 더 버티기' : ''); } else if (nD < 4 && k.v > 14 && k.boost <= 0 && Math.abs(T.angle(k.s + 4, 18)) > .4) { if (!tipT) nD++; tip(Q.phone ? '꺾으면서 드리프트!' : '꺾으면서 스페이스!'); } else tip(''); }
 function mirror(k, t) { pip = { k, t: 1.9 }; $('msg').className = 'gone'; $('mt').textContent = t; $('mir').style.display = 'block'; Snd.bonk(); }
 
 // ---------- 한 판 ----------
@@ -80,7 +80,7 @@ function finish() {
   state = 'end'; over = true; endT = time; runs++; tip(''); try { localStorage.setItem('jb_runs', runs); } catch (e) { /* 저장 막힘 */ } const res = results(R), me = res.find(r => r.me), k = R.karts[0]; lastRes = res; const nb = !best || me.rec < best.rec; const old = best; if (nb) { best = { rec: me.rec, time: me.time, spilled: me.spilled, keep: me.keep, laps: [...k.laps] }; save(best); }
   Snd.music(false); Snd.finish(nb || me.spilled < 3); msg('배달 도착!', 'yel');
   const rank = res.indexOf(me) + 1, need = old && !nb ? Math.ceil(me.rec - old.rec + .001) : 0;
-  const came = R.karts.filter(q => q.fin && q.fin < me.time).length + 1; const say = !old && nb ? '첫 배달 기록이 생겼어요.' : nb ? '이전 기록보다 ' + (old.rec - me.rec).toFixed(2) + '초 빨라졌어요.' : need && need <= me.spilled ? need + '층만 덜 쏟았으면 최고 기록이었어요.' : '내 최고 기록까지 ' + (me.rec - old.rec).toFixed(2) + '초 남았어요.';
+  const came = R.karts.filter(q => q.fin && q.fin < me.time).length + 1; const say = !old && nb ? '첫 배달 기록이 생겼어요.' : nb ? '이전 기록보다 ' + (old.rec - me.rec).toFixed(2) + '초 빨라졌어요.' : need && need <= me.spilled ? need + '층만 덜 쏟았으면 최고 기록이었어요.' : '내 최고 기록보다 ' + (me.rec - old.rec).toFixed(2) + '초 늦었어요.';
   const row = (r, i) => '<div class="r' + (r.me ? ' me' : '') + '"><span>' + (i + 1) + '등 ' + r.name + '</span><span>' + fmt(r.rec) + '</span></div>';
   $('bp').innerHTML = '<div><h2>오락 전통시장 배달 영수증</h2><div class="big">' + fmt(me.rec) + '</div>' + (nb ? '<span class="nb">내 최고 기록</span>' : '') + '<div class="keep">' + (me.spilled ? '3바퀴째 7층 중 ' + me.keep + '층 지킴' : '한 층도 안 쏟음') + '</div><div class="r' + (me.spilled ? ' red' : '') + '"><span>쏟은 쟁반</span><span>' + me.spilled + '층</span></div><div class="r"><span>아슬아슬 부스터</span><span>' + k.supers + '번</span></div><div class="r"><span>그릇으로 맞힌 상대</span><span>' + k.hits + '번</span></div></div><div class="b"><hr>' + res.map(row).join('') + '<div class="say">' + say + '</div><button class="go" type="button" id="again">다시 배달' + (Q.phone ? '' : '<small>Enter</small>') + '</button></div>';
   setTimeout(() => { if (state !== 'end') return; $('hud').classList.add('off'); $('re').classList.add('off'); $('bill').classList.remove('off'); $('again').onclick = () => start(); }, DEBUG ? 1 : 1150);
@@ -176,7 +176,7 @@ function draw(dt, skip) {
 let last = 0, acc = 0, slow = 0, fps = 0; function frame(t) {
   requestAnimationFrame(frame); if (manual) return; let dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (state === 'pause' || state === 'load') return; acc += dt; let n = 0; while (acc >= DT && n < 6) { tick(DT); acc -= DT; n++; } if (n === 6) acc = 0; draw(Math.max(dt, .001));
   // 느린 기기: 그림 크기부터 줄이고 그다음 그림자를 끈다
-  if (dt > 0) { fps += (1 / dt - fps) * .05; if (state === 'race' && fps < 42) { slow += dt; if (slow > 2.5) { slow = 0; if (Q.pr > .6) { Q.pr *= .8; fit(); } else if (Q.shadow) { Q.shadow = false; world.light.castShadow = false; } } } else slow = 0; }
+  if (dt > 0) { fps += (1 / dt - fps) * .05; if (state === 'race' && fps < 42) { slow += dt; if (slow > 2.5) { slow = 0; if (Q.pr > .6) { Q.pr *= .8; fit(); draw(.001); } else if (Q.shadow) { Q.shadow = false; world.light.castShadow = false; } } } else slow = 0; }
 }
 let manual = false;
 async function boot() {
