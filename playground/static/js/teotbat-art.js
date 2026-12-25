@@ -124,8 +124,11 @@ function bundles(){const L=[P.leafD,P.leaf,P.leafL];
   else if(t==='yeolmu'){for(let i=0;i<4;i++){g.r(3+i*2,1,2,7,i%2?m:d);g.p(3+i*2,1,l)}g.r(4,8,6,4,P.white);g.r(5,12,4,1,P.white)}
   else if(t==='sangchu'){for(let y=0;y<8;y++)for(let x=0;x<11;x++){if(Math.hypot((x-5)*.9,(y-4)*1.1)<5)g.p(1+x,2+y,hash(x,y,9)>.55?l:m)}g.r(5,10,3,2,P.white)}
   else if(t==='jjokpa'){for(let i=0;i<6;i++)g.r(3+i,0+(i%2),1,9,i%2?l:m);g.r(3,9,6,4,P.white)}
+  else if(t==='dallae'){for(let i=0;i<5;i++){g.r(3+i*2,1+(i*3)%4,1,9,i%2?l:m)}for(let i=0;i<3;i++){g.r(3+i*3,10,2,2,P.white);g.p(3+i*3,12,P.wall)}}
+  else if(t==='bomdong'){for(let y=0;y<10;y++)for(let x=0;x<13;x++){const q=Math.hypot((x-6)*.8,(y-5)*1.1);if(q<5.2)g.p(x,2+y,q<1.8?P.coin:q<3.4?l:hash(x,y,4)>.5?m:d)}}
+  else if(t==='ssuk'){for(let i=0;i<5;i++){const x=2+i*2;g.r(x,3+(i%2)*2,1,7,d);for(let j=0;j<3;j++){g.p(x-1,4+(i%2)*2+j*2,m);g.p(x+1,3+(i%2)*2+j*2,P.snowS)}}}
   g.r(3,8,8,1,P.straw);g.p(10,9,P.strawD)});
- for(const t of ['spinach','naengi','yeolmu','sangchu','jjokpa'])BUNDLE[t]=mk(t)}
+ for(const t of ['spinach','naengi','yeolmu','sangchu','jjokpa','dallae','bomdong','ssuk'])BUNDLE[t]=mk(t)}
 
 // ── 아이콘(물뿌리개·호미·씨앗 주머니·바구니·동전·밥그릇·공책·비닐·소리·닫기·화살표·하트·해·달)
 const ICON={};
