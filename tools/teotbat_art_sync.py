@@ -169,7 +169,7 @@ const oldFeast = SC.feast,""")
   const SB = ph ? (across ? { boss: [86, 450, M1(1), 1], mikyung: [342, 452, M2(-1), 1], bonggu: up(70, 376, 1), junho: up(372, 376, -1) } : { boss: [80, 450, M1(0), 1], mikyung: [132, 452, M2(0), 1], bonggu: up(322, 374, -1), jiyoung: up(376, 376, -1) }) : across ? { boss: [604, 336, M1(1), 1], mikyung: [674, 336, M2(-1), 1], h1: up(690, 218, -1), mom: up(112, 214, 1) } : { boss: [618, 336, M1(0), 1], mikyung: [666, 338, M2(0), 1], h1: up(700, 220, -1), mom: up(656, 216, -1) };
   if (ph) { const y1 = 446; sit('bonggu'""")
     return t
-for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4'):   # 요리는 teotbat_cook_sync.py 가 따로
+for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4','scenes5'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
@@ -221,6 +221,8 @@ for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4'): 
         t=h+w
     if n=='scenes2': t=pt(t,'return { low: 1, shade: .3, mood: \'day\', near: 5,','return { shade: .3, mood: \'day\', near: 5,')
     if n=='scenes4': t=pt(t,'return { low: 1, shade: .3,','return { shade: .3,')   # 눕힌 휴대폰에서 머리가 잘리지 않게 가운데를 보인다
+    if n=='scenes5':   # 부엌에 그 장면의 사람을 세운다(화가 판은 24일 할머니만)
+        t=pt(t,"if (ppl && day > 23) Z.who(pose(stand, 'halmoni', { turn: -1, mood: 'smile', arms: 'one' }), sx + 244, sy + 14, .8);","if (ppl) (o.who || []).slice(0, 2).forEach((n, i) => Z.who(pose(stand, n, { turn: -1, mood: 'smile', arms: 'one' }), sx + 244 + i * 44, sy + 14 + i * 8, .8, i * .3));")
     q+=t+'\n'
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
