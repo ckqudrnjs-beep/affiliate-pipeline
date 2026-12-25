@@ -1054,6 +1054,7 @@ body.mob.mapbig #map-x { display: flex; align-items: center; justify-content: ce
 #sens-panel { border-radius: 0; background: #0b1316; border: 0; border-top: 3px solid var(--hot); padding-top: 0; }
 #sens-panel h3 { position: sticky; top: 0; z-index: 2; margin: 0 -16px 10px; padding: 12px 16px; background: #0b1316; display: flex; align-items: center; justify-content: space-between; font-size: 18px; }
 #sens-panel h3 button { min-width: 64px; }
+#sens-panel h3 .h3b { display: flex; gap: 8px; } #sens-panel { overscroll-behavior: contain; }
 #sens-panel button, #sens-panel .keys-grid button.kbb, #sens-panel .keys-grid kbd { border-radius: 0; }
 #sens-panel button { background: rgba(255, 255, 255, .07); }
 #sens-panel button.on, #sens-panel button.ok { background: var(--hot); color: #14100b; }

@@ -127,7 +127,7 @@
     ["기울여 조준(자이로) {s}", s => `Tilt to aim (gyro) ${s}`], ["위아래 반전 {s}", s => `Invert vertical ${s}`], ["자동 사격 {s}", s => `Auto fire ${s}`], ["그래픽: {s}", s => `GPU: ${s}`], ["화질 {s} {n}단계", (s, n) => `quality ${s === "high" ? "High" : s === "low" ? "Low" : s === "min" ? "Very low" : s}, step ${n}`], ["화질 {s}", s => `quality ${s === "Standard" ? "Medium" : s}`],
     ["최상 화질 성능 측정 중… {n}초", n => `Testing Ultra quality… ${n}s`], ["최상 화질 켜짐 (평균 {n}fps)", n => `Ultra quality on (average ${n}fps)`], ["이 PC 에서는 높음을 추천해요 (측정 평균 {n}fps)", n => `High is a better fit for this PC (average ${n}fps)`], ["팀전 시작 무기 · {s} {s}", (k, n) => `Starting weapon: ${n} (${k})`],
     // 판 안
-    ["결투장 · {s}", s => `Arena · ${s}`], ["{s} · 먼저 4라운드 승리 · 30초 후 밀물 축소", s => `${s} · first to 4 rounds · zone shrinks after 30s`], ["오늘 {n}번째 도전", n => `Ranked run ${n} today`], ["에잇섬 · {s}", s => `EIGHTSOME · ${s}`], ["{n}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기", n => `Last team of ${n} standing · teal = your team · light pillars = weapons`],
+    ["결투장 · {s}", s => `Arena · ${s}`], ["{s} · 먼저 4라운드 승리 · 30초 후 밀물 축소", s => `${s} · first to 4 rounds · zone shrinks after 30s`], ["오늘 {n}번째 도전", n => `Ranked run ${n} today`], ["에잇섬 · {s}", s => `EIGHTSOME · ${s}`], ["{n}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기", n => `Last team standing · ${n} teams · teal = your team · light pillars = weapons`],
     ["{n}m 도움닫기", n => `${n}m running`], ["{n}발 맞음", n => pl(n, "hit")], ["{n}발 맞음 (머리 {n})", (n, h) => `${pl(n, "hit")} (${h} to the head)`], ["(머리 {n})", h => `(${h} to the head)`], ["라운드 {n}", n => `Round ${n}`], ["라운드 승리 {n} : {n}", (a, b) => `Round won ${a} : ${b}`], ["라운드 무승부 {n} : {n}", (a, b) => `Round drawn ${a} : ${b}`], ["라운드 패배 {n} : {n}", (a, b) => `Round lost ${a} : ${b}`], ["상대 남은 체력 {n}", n => `They had ${n} health left`],
     ["처치! {s}", s => `${s} eliminated`], ["상대 {n}명 남음", n => `${pl(n, "enemy").replace("enemys", "enemies")} left`], ["{n}팀 남음", n => `${pl(n, "team")} left`], ["{n}명 남음", n => `${n} left`], ["{s} 부서짐", s => `${s} destroyed`], ["물이 {n}초 동안 차오릅니다 · 하얀 원 안으로", n => `Water rises for ${n}s · get inside the white circle`], ["{n}초 뒤 물이 차오릅니다 · 지도의 하얀 원", n => `Tide rises in ${n}s · white circle on the map`],
     ["쓰러뜨림! {s}", s => `${s} is down`], ["{s} 쓰러짐!", s => `${s} is down`], ["옆에서 E 를 {n}초 누르고 있으면 일어나요", n => `Hold E for ${n}s to revive`], ["옆에서 '살리기'를 {n}초 누르고 있으면 일어나요", n => `Hold Revive for ${n}s`], ["{s} 덕분", s => `by ${s}`], ["살렸어요! {s}", s => `${s} is back up`], ["팀 하나 탈락 · {n}팀 남음", n => `A team is out · ${pl(n, "team")} left`],
@@ -146,6 +146,8 @@
     ["레벨 {n}", n => `level ${n}`], ["{n}판", n => pl(n, "match").replace("matchs", "matches")], ["1위 {n}번", n => pl(n, "win")], ["지금까지의 기록(레벨 {n} · {n}판)은", (l, n) => `Your record so far (level ${l}, ${n} played) is`], ["를 넣어 주세요. 이 기기의 기록(레벨 {n})과 합쳐서 높은 쪽이 남아요.", l => ` from your dog tag. It is merged with the record on this device (level ${l}) and the higher one stays.`], ["를 넣어 주세요. 지금 별명 {s} 대신 그 기록으로 바뀌어요.", s => ` from your dog tag. It replaces the current record, ${s}.`], ["이 기기의 기록(레벨 {n})과 합쳐서 높은 쪽이 남아요.", l => `It is merged with the record on this device (level ${l}) and the higher one stays.`], ["지금 별명 {s} 대신 그 기록으로 바뀌어요.", s => `It replaces the current record, ${s}.`],
     ["인식표: 별명 {s}, 복구 코드 {s}", (a, c) => `Dog tag: nickname ${a}, recovery code ${c}`], ["{s} 그래도 불러올까요?", s => `${s} Load it anyway?`], ["지운 프로필이에요: {s} (레벨 {n}). 되살릴까요?", (s, n) => `Deleted profile: ${s} (level ${n}). Restore it?`], ["지운 프로필이에요: {s}. 되살릴까요?", s => `Deleted profile: ${s}. Restore it?`], ["{s}에 지운 프로필이에요. 30일 안에는 되살릴 수 있어요.", d => `This profile was deleted on ${d}. You can restore it within 30 days.`],
     ["에잇섬 {s} 복구 코드: {s}", (a, b) => `EIGHTSOME ${a}, recovery code: ${b}`],
+    // 줍기 알림: "+ 돌격소총 파도" · "+ 붕대 +1" · "+ 가벼운 탄 +20" · "+ 방어 조끼 50"
+    ["+ {s}", x => `+ ${x}`], ["방어 조끼 {n}", n => `Armor vest ${n}`], ["{s} +{n}", (x, n) => `${x} +${n}`],
   ];
   const CV = {   // 자랑 카드·인식표
     "오늘의 섬": "EIGHTSOME · Daily island", "점": "pts", "여덟 명 중": "of eight", "오늘 순위": "today", "처치": "kills", "첫 물때": "First Tide", "섬사람": "Islander", "같은 섬에서 내 기록 깨 봐": "Beat my score today",
@@ -158,6 +160,9 @@
 @media (max-height: 330px) { #start .logo svg { width: 150px; } }
 #s-lang { align-self: center; min-height: 44px; padding: 0; border: 0; background: none; color: rgba(238, 240, 234, .7); font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer; } #s-lang:hover { color: #fff; }
 body.mob #equip .eqg .tp { padding: 6px 7px; gap: 4px; } body.mob #equip .eqg .tp em { font-size: 12.5px; letter-spacing: -.01em; } body.mob #feed { max-width: max(30vw, 232px); } body.mob #feed .w { margin: 0 4px; }
+body.mob:not(.duelm) #banner { left: calc((100vw - 180px) / 2); max-width: calc(100vw - 300px); }
+body.mob #coach { left: calc((100vw - 180px) / 2); max-width: calc(100vw - 300px); white-space: normal; text-align: center; }
+@media (max-width: 1100px) { body:not(.mob) #coach { left: calc((100vw - 232px) / 2); max-width: calc(100vw - 270px); font-size: 13px; padding: 6px 12px; white-space: normal; text-align: center; } }
 #opt-row #map-btn, #opt-row #dmap-btn { flex-grow: 1.35; } #mode-box.team #opt-row .opt b { font-size: 14.5px; letter-spacing: -.01em; }
 body.mob #mode-box.team #opt-row .opt { padding: 3px 4px 3px 6px; column-gap: 2px; } body.mob #mode-box.team #opt-row .opt b { font-size: 12px; letter-spacing: -.02em; } body.mob #mode-box.team #opt-row .opt small { font-size: 11px; }`;
 
@@ -170,6 +175,7 @@ body.mob #mode-box.team #opt-row .opt { padding: 3px 4px 3px 6px; column-gap: 2p
   function whole(s, depth) {
     if (!KO.test(s)) return s;
     let v = D[s]; if (v != null) return v; v = PL[s]; if (v != null) return v; v = nick(s); if (v) return v;
+    { const w = s.split(" "); if (w.length === 2 && D[w[0]] && D[w[1]] && /^(권총|기관단총|돌격소총|카빈|산탄총|리볼버|전투소총|저격총|투척)$/.test(w[0])) return D[w[0]] + " " + D[w[1]]; }   // 줍기 알림의 "종류 이름"
     let keep = null;
     if (depth < 4) for (const [re, f] of PR) {
       const m = re.exec(s); if (!m || m.slice(1).some(x => /^·|·$/.test(x))) continue;   // "검은여 · 수류탄"을 조작 안내 "{키} 수류탄"으로 읽어 "·:"가 나오던 것

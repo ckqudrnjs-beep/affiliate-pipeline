@@ -515,8 +515,8 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261225_look21"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261225_look21"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261225_look22"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261225_look22"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -893,20 +893,25 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   } catch (e) {}
   const saveSens = () => { try { localStorage.setItem("isleSens", JSON.stringify(SENS)); } catch (e) {} };
   // 12/19 5차 E(14): 폰 기울여 조준(자이로) — 기본 꺼짐, iOS 권한 요청 포함, 폰(터치)에서만 동작
-  const gyroSt = { on: false, a: null, b: null, g: null };
+  const gyroSt = { on: false, a: null, b: null };
   function wrapDeg(d) { return angWrap(d * Math.PI / 180) * 180 / Math.PI; }
+  // 12/25 폰을 거의 똑바로 세우면 센서 각도(알파·베타)가 한꺼번에 뒤집혀 조준이 튀고 끊김 → 폰 뒷면이 보는 방향(옆·위아래)을 구해 그 차이를 씀
+  function gyroLook(a, b, g) {
+    const k = Math.PI / 180, ca = Math.cos(a * k), sa = Math.sin(a * k), cb = Math.cos(b * k), sb = Math.sin(b * k), cg = Math.cos(g * k), sg = Math.sin(g * k);
+    const x = -(ca * sg + sa * sb * cg), y = -(sa * sg - ca * sb * cg), z = -cb * cg;
+    return [Math.atan2(-x, y) / k, Math.asin(Math.max(-1, Math.min(1, z))) / k];
+  }
   function onDeviceOrientation(ev) {
-    if (!TOUCH || !SENS.gyro || !started || !inMatch || !player || !player.alive || player.downed || document.hidden) { gyroSt.a = gyroSt.b = gyroSt.g = null; return; }
+    if (!TOUCH || !SENS.gyro || !started || !inMatch || !player || !player.alive || player.downed || document.hidden) { gyroSt.a = gyroSt.b = null; return; }
     if (ev.alpha == null || ev.beta == null || ev.gamma == null) return;
-    if (gyroSt.a == null) { gyroSt.a = ev.alpha; gyroSt.b = ev.beta; gyroSt.g = ev.gamma; return; }
-    const da = wrapDeg(ev.alpha - gyroSt.a), db = wrapDeg(ev.beta - gyroSt.b), dg = wrapDeg(ev.gamma - gyroSt.g);
-    gyroSt.a = ev.alpha; gyroSt.b = ev.beta; gyroSt.g = ev.gamma;
-    if (Math.abs(da) > 25 || Math.abs(db) > 25 || Math.abs(dg) > 25) return;   // 센서 튐 무시
-    const ang = (screen.orientation && typeof screen.orientation.angle === "number") ? screen.orientation.angle : (typeof window.orientation === "number" ? window.orientation : 90);
-    const landSign = (ang === 270 || ang === -90) ? -1 : 1;
+    const lk = gyroLook(ev.alpha, ev.beta, ev.gamma);
+    if (gyroSt.a == null) { gyroSt.a = lk[0]; gyroSt.b = lk[1]; return; }
+    const da = wrapDeg(lk[0] - gyroSt.a), db = lk[1] - gyroSt.b;
+    gyroSt.a = lk[0]; gyroSt.b = lk[1];
+    if (Math.abs(da) > 25 || Math.abs(db) > 25 || Math.abs(lk[1]) > 80) return;   // 센서 튐·폰을 눕혀 둔 때 무시
     const rad = Math.PI / 180, sp = SENS.ts * (adsAmt > 0.3 ? SENS.ad : 1) * 1.15;
     const dyaw = Math.max(-0.12, Math.min(0.12, da * rad * sp));
-    const dpitch = Math.max(-0.12, Math.min(0.12, (ang === 0 || ang === 180 ? db : dg * landSign) * rad * sp * (SENS.inv ? -1 : 1)));
+    const dpitch = Math.max(-0.12, Math.min(0.12, db * rad * sp * (SENS.inv ? -1 : 1)));
     if (Math.abs(dyaw) > 1e-4 || Math.abs(dpitch) > 1e-4) {
       yaw += dyaw;
       pitch = Math.max(-1.45, Math.min(1.45, pitch + dpitch));
@@ -914,10 +919,14 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     }
   }
   function syncGyroListener(on) {
-    if (on && !gyroSt.on) { gyroSt.on = true; gyroSt.a = gyroSt.b = gyroSt.g = null; addEventListener("deviceorientation", onDeviceOrientation, true); }
-    else if (!on && gyroSt.on) { gyroSt.on = false; gyroSt.a = gyroSt.b = gyroSt.g = null; removeEventListener("deviceorientation", onDeviceOrientation, true); }
+    if (on && !gyroSt.on) { gyroSt.on = true; gyroSt.a = gyroSt.b = null; addEventListener("deviceorientation", onDeviceOrientation, true); }
+    else if (!on && gyroSt.on) { gyroSt.on = false; gyroSt.a = gyroSt.b = null; removeEventListener("deviceorientation", onDeviceOrientation, true); }
   }
   if (TOUCH && SENS.gyro && !(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")) syncGyroListener(true);
+  else if (TOUCH && SENS.gyro) addEventListener("touchend", function ask() {   // 12/25 권한이 필요한 기기: 새로 열면 '켜짐'이라고 나오는데 실제로는 안 움직였음 → 첫 손가락에 다시 물어봄
+    removeEventListener("touchend", ask, true); if (!SENS.gyro || gyroSt.on) return;
+    try { DeviceOrientationEvent.requestPermission().then(r => { if (!SENS.gyro) return; if (r === "granted") syncGyroListener(true); else SENS.gyro = false; }).catch(() => { addEventListener("touchend", ask, true); }); } catch (e) {}
+  }, true);
   function toggleGyro(btn) {
     if (!TOUCH) return;
     const paintBtn = () => { if (btn) { btn.classList.toggle("on", SENS.gyro); btn.textContent = "기울여 조준(자이로) " + (SENS.gyro ? "켜짐" : "꺼짐"); } };
@@ -998,16 +1007,25 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
         ? '<div class="keys-mob"><div><b>왼쪽 스틱</b> 이동 (안쪽 고리 = 조용히)</div><div><b>오른쪽 끌기</b> 시점·조준</div><div><b>◀ / ▶</b> 좌우 기울이기 · <b>무기</b> 교체</div></div>'
         : '<div class="keys-grid kb">' + KEY_ACT.map(([d, t]) => `<div><button type="button" data-kb="${d}" class="kbb"></button><span>${t}</span></div>`).join("") +
           '<div><kbd>마우스</kbd><span>보기·사격/조준</span></div><div><kbd>Esc</kbd><span>설정</span></div></div><div class="kb-hint">바꿀 동작의 키를 누른 뒤 새 키를 누르세요 · 이미 쓰는 키면 서로 바뀌어요</div><button type="button" data-kbreset="1" class="kbr">조작 키 처음대로</button>';
-      pn.innerHTML = '<h3>설정<button data-close="1">닫기</button></h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
+      pn.innerHTML = '<h3>설정<span class="h3b"><button data-reset="1">처음대로</button><button data-close="1">닫기</button></span></h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
         `<button data-inv="1" class="tog ${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
         (TOUCH ? `<button data-af="1" class="tog ${SENS.autoFire ? "on" : ""}">자동 사격 ${SENS.autoFire ? "켜짐" : "꺼짐"}</button>` +
                  `<button data-gyro="1" class="tog ${SENS.gyro ? "on" : ""}">기울여 조준(자이로) ${SENS.gyro ? "켜짐" : "꺼짐"}</button>` : "") +
         `<div class="keys-sec"><h4>조작 키</h4>${keyRows}</div>` +
         (!MOBILE ? `<div class="kb-hint">그래픽: ${String(Q.gpu || "알 수 없음").replace(/[<>&]/g, "").slice(0, 90)} · 화질 ${Q.mode === "auto" ? "자동" : Q.mode} ${Q.lv}단계${Q.cap ? " · 30fps" : ""}</div>` : "") +
-        `<div class="row"><button data-reset="1">처음대로</button></div><div class="row lang">${["en", "ko"].map(l => `<button type="button" lang="${l}" data-lang="${l}" class="${l === (window.__isleLang || "ko") ? "on" : ""}">${l === "en" ? "English" : "한국어"}</button>`).join("")}</div>`;   // 12/25 말 고르기(누르면 island.html 머리 코드가 처리)
+        `<div class="row lang">${["en", "ko"].map(l => `<button type="button" lang="${l}" data-lang="${l}" class="${l === (window.__isleLang || "ko") ? "on" : ""}">${l === "en" ? "English" : "한국어"}</button>`).join("")}</div>`;   // 12/25 말 고르기(누르면 island.html 머리 코드가 처리)
       document.body.appendChild(pn);
       const paint = () => pn.querySelectorAll("[data-v]").forEach(b => { b.textContent = SENS[b.dataset.v].toFixed(2) + "배"; });
-      pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; SENS[k] = +e.target.value; paint(); saveSens(); });
+      // 12/25 테스터 '감도 설정했더니 이상해짐': 설정 창을 위아래로 넘기려고 막대 위에서 손가락을 쓸면 감도가 바뀌었음 → 위아래로 쓴 손가락이면 원래 값으로 되돌림
+      let rg = null;
+      const rgBack = () => { if (!rg) return; rg.v = true; if (+rg.el.value !== rg.val) { rg.el.value = rg.val; SENS[rg.el.dataset.k] = rg.val; paint(); saveSens(); } };
+      pn.addEventListener("touchstart", e => { if (rg && e.touches.length > 1) return; const el = e.target, t = e.changedTouches[0]; rg = el.dataset && el.dataset.k ? { id: t.identifier, el, val: SENS[el.dataset.k], x: t.clientX, y: t.clientY, v: false, h: false, top: pn.scrollTop } : null; }, { capture: true, passive: true });
+      pn.addEventListener("touchmove", e => { if (!rg || rg.h || rg.v) return; const t = [...e.changedTouches].find(q => q.identifier === rg.id); if (!t) return; const dx = Math.abs(t.clientX - rg.x), dy = Math.abs(t.clientY - rg.y); if (Math.max(dx, dy) < 6) return; if (dx >= dy) rg.h = true; else rgBack(); }, { capture: true, passive: true });
+      pn.addEventListener("touchcancel", () => { if (rg && !rg.h) rgBack(); rg = null; }, true);
+      pn.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") rg = null; }, true);
+      pn.addEventListener("touchend", e => { if (rg && ![...e.changedTouches].some(q => q.identifier === rg.id)) return; const o = rg; setTimeout(() => { if (rg === o) rg = null; }, 300); }, { capture: true, passive: true });
+      pn.addEventListener("scroll", () => { if (rg && !rg.h && Math.abs(pn.scrollTop - rg.top) > 2) rgBack(); }, { passive: true });
+      pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; if (rg && rg.v && rg.el === e.target) { e.target.value = rg.val; return; } SENS[k] = +e.target.value; paint(); saveSens(); });
       pn.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
         if (b.dataset.inv) { SENS.inv = !SENS.inv; b.classList.toggle("on", SENS.inv); b.textContent = "위아래 반전 " + (SENS.inv ? "켜짐" : "꺼짐"); saveSens(); }
         if (b.dataset.af) { SENS.autoFire = !SENS.autoFire; b.classList.toggle("on", SENS.autoFire); b.textContent = "자동 사격 " + (SENS.autoFire ? "켜짐" : "꺼짐"); saveSens(); }
@@ -7336,7 +7354,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         } else if (t.identifier === touch.lookId) {
           const dx = t.clientX - touch.lx, dy = t.clientY - touch.ly;
           touch.lx = t.clientX; touch.ly = t.clientY;
-          const sens = 0.0062 * SENS.ts * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.85 / adsZoom()) * SENS.ad : 1);
+          const sens = 0.0062 * SENS.ts * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.18 : 0.85 / adsZoom()) * SENS.ad : 1);   // 12/25 저격: 화면에서 움직이는 빠르기를 다른 총 조준과 맞춤(전 0.3 = 1.7배 빨랐음)
           yaw -= dx * sens; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * sens * (SENS.inv ? -1 : 1)));
           touch.lookAt = lookT = performance.now();
         }
