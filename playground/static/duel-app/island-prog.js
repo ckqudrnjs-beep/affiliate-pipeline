@@ -210,6 +210,7 @@
       b = document.createElement("button"); b.id = "prog-badge"; b.type = "button";
       ($("s-prof") || st).appendChild(b);
       b.addEventListener("click", e => { e.stopPropagation(); openEquip(); });
+      setTimeout(loadEqt, 1500);   // 꾸미기를 누르기 전에 칸 그림을 미리 받아 둠
     }
     keepBtn(b);
     const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
@@ -259,7 +260,20 @@
   // 미리보기에 보일 것 = 입은 것 + (잠긴 칸을 눌러 보는 중이면) 그 하나
   function viewCos() { const c = { ...myCos() }, pk = eqPeek && BY_ID[eqPeek]; if (pk) c[pk.slot] = pk; return c; }
   function thumbList() { const out = []; for (const [s] of SLOTS) { if (s === "tag") continue; out.push({ key: s + ":", slot: s, it: null }); for (const it of ITEMS) if (it.slot === s) out.push({ key: s + ":" + it.id, slot: s, it }); } return out; }
+  // 칸 그림(12/25 BK '꾸미기에 들어가면 군복·헬멧·총·칭호가 한동안 안 뜬다'): 열 때마다 36장을 그 자리에서 그리느라 화면 전체가 멈췄음(칭호 칸도 못 눌림).
+  // 미리 찍어 둔 한 장(tex/ui/eqthumbs.webp, tools/isle_eq_thumbs.js 로 다시 만듦)에서 잘라 씀. 여기 없는 새 물건이나 그림을 못 읽은 때만 예전처럼 그 자리에서 그림.
+  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20261225_2", keys: "suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:snow suit:silver suit:tiger suit:gold suit:sunset suit:dragon helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:whitehelm helmet:snowhelm helmet:tigerhelm helmet:goldrimhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun".split(" ") };
+  let eqtImg = null, eqtSt = 0;   // 0 아직 · 1 읽는 중 · 2 됨 · 3 못 읽음
+  function loadEqt() {
+    if (eqtSt) return; eqtSt = 1;
+    const im = new Image(); im.decoding = "async";
+    im.onload = () => { eqtImg = im; eqtSt = 2; const ov = $("equip"); if (ov && !ov.classList.contains("hidden")) { fillThumbs(); if (!eqLive) drawFlat(); } };
+    im.onerror = () => { eqtSt = 3; const ov = $("equip"); if (ov && !ov.classList.contains("hidden")) { if (eq3d) try3d(); paintEquip(); } };
+    im.src = EQT.src;
+  }
+  const eqtAt = k => eqtSt === 3 ? -1 : EQT.keys.indexOf(k);
   function openEquip() {
+    loadEqt();
     let ov = $("equip");
     if (!ov) {
       ov = document.createElement("div"); ov.id = "equip"; document.body.appendChild(ov);
@@ -279,41 +293,61 @@
       addEventListener("resize", () => { if (!ov.classList.contains("hidden")) sizePrev(); });
     }
     ov.classList.remove("hidden"); eqPeek = null;
-    // 3D 를 먼저 정하고 그다음 칸을 그림(처음 열 때도 카드에 실제 그림 캔버스). 모델이 아직이면 2D 로 열고, 준비되는 대로 다시 열지 않아도 3D 로 바꿈
+    // 두 번째부터는 바로 3D. 처음에는 미리 찍은 그림으로 칸·무대를 먼저 보이고, 그게 화면에 나온 다음 3D 병사를 켬(첫 준비가 화면을 잠깐 붙잡아 칸까지 늦게 뜨던 것)
     clearInterval(eqWait);
-    const ok = try3d(); paintEquip();
+    if (!eqWarm) eq3d = eqLive = false;
+    ov.classList.toggle("flat", !eqLive);
+    const ok = eqWarm && try3d(); paintEquip();
+    const t0 = performance.now(); let seen = 0;
     if (!ok) eqWait = setInterval(() => {
       if (ov.classList.contains("hidden")) return clearInterval(eqWait);
-      const PV = window.__islePreview; if (PV && PV.ok && PV.ok()) { clearInterval(eqWait); if (try3d()) paintEquip(); }
-    }, 600);
+      if (eqtSt === 1 && performance.now() - t0 < 5000) return;
+      const PV = window.__islePreview; if (!PV || !PV.ok || !PV.ok() || ++seen < 3) return;
+      clearInterval(eqWait); if (try3d()) paintEquip();
+    }, 120);
   }
-  let eqWait = 0;
+  let eqWait = 0, eqWarm = false, eqLive = false, eqSeq = 0;   // eqLive = 3D 병사가 실제로 무대에 나옴(그 전까지는 미리 찍은 그림을 그대로 둠)
   function try3d() {
     const ov = $("equip"), PV = window.__islePreview, cv = $("eq-prev");
-    const pr = PV && PV.open(cv, viewCos(), thumbList(), Math.round(150 * Math.min(2, window.devicePixelRatio || 1)));
-    eq3d = !!pr; ov.classList.toggle("flat", !eq3d);
+    const pr = PV && PV.open(cv, viewCos(), thumbList().filter(e => eqtAt(e.key) < 0), Math.round(150 * Math.min(2, window.devicePixelRatio || 1)));
+    eq3d = !!pr; const seq = ++eqSeq; if (!eq3d) eqLive = false; ov.classList.toggle("flat", !eqLive);
     if (!eq3d) { cv.width = 320; cv.height = 460; return false; }
-    sizePrev();
-    pr.then(th => { if (th) { eqThumbs = th; fillThumbs(); } }).catch(e => { console.warn("꾸미기 3D", e); if (!eq3d) return; try { PV.close(); } catch (e2) {} eq3d = false; ov.classList.add("flat"); cv.width = 320; cv.height = 460; paintEquip(); });   // 3D 가 안 되면 예전 2D 그림으로
+    pr.then(th => {
+      if (seq !== eqSeq) return;   // 준비하는 사이 닫음 → 다음에 열 때 처음부터
+      eqWarm = eqLive = true; ov.classList.remove("flat", "pic"); sizePrev();   // 바로 다음 장면에 3D 가 그려져 빈 무대가 안 보임
+      if (th) { eqThumbs = th; fillThumbs(); }
+    }).catch(e => { console.warn("꾸미기 3D", e); if (!eq3d) return; try { PV.close(); } catch (e2) {} eq3d = eqLive = false; ov.classList.add("flat"); cv.width = 320; cv.height = 460; paintEquip(); });   // 3D 가 안 되면 예전 2D 그림으로
     return true;
   }
   function sizePrev() {   // 미리보기 캔버스 = 보이는 크기 × 화면 배율(2 이하)
-    const cv = $("eq-prev"); if (!cv || !eq3d) return;
+    const cv = $("eq-prev"); if (!cv || !eq3d || !eqLive) return;
     const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
     const w = Math.max(64, Math.round(r.width * k)), h = Math.max(64, Math.round(r.height * k));
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; const PV = window.__islePreview; if (PV.now) PV.now(); }
   }
-  function closeEquip() { clearInterval(eqWait); const ov = $("equip"); if (ov) ov.classList.add("hidden"); eqPeek = null; if (window.__islePreview) window.__islePreview.close(); }
+  function closeEquip() { clearInterval(eqWait); const ov = $("equip"); if (ov) ov.classList.add("hidden"); eqPeek = null; eqSeq++; eqLive = false; if (window.__islePreview) window.__islePreview.close(); }
   function fillThumbs() {
-    if (!eqThumbs) return;
-    for (const c of document.querySelectorAll("#equip canvas.th")) { const t = eqThumbs[c.dataset.k]; if (!t) continue; c.width = t.width; c.height = t.height; c.getContext("2d").drawImage(t, 0, 0); c.classList.add("ok"); }
+    for (const c of document.querySelectorAll("#equip canvas.th:not(.ok)")) {
+      const i = eqtAt(c.dataset.k), P = EQT.px;
+      if (i >= 0) { if (eqtSt === 2) { c.width = c.height = P; c.getContext("2d").drawImage(eqtImg, (i % EQT.cols) * P, Math.floor(i / EQT.cols) * P, P, P, 0, 0, P, P); c.classList.add("ok"); } continue; }
+      const t = eqThumbs && eqThumbs[c.dataset.k]; if (!t) continue; c.width = t.width; c.height = t.height; c.getContext("2d").drawImage(t, 0, 0); c.classList.add("ok");
+    }
+  }
+  // 병사 모델이 아직일 때 무대: 미리 찍은 그림(그것도 없으면 예전 2D 그림)
+  function drawFlat() {
+    const cv = $("eq-prev"); if (!cv) return;
+    const vc = viewCos(), s = eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "suit", i = eqtAt(s + ":" + (vc[s] ? vc[s].id : "")), P = EQT.px;
+    $("equip").classList.toggle("pic", i >= 0); if (i < 0) { cv.width = 320; cv.height = 460; return drawPreview(cv); }
+    cv.width = cv.height = P;
+    const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
+    if (eqtSt === 2) g.drawImage(eqtImg, (i % EQT.cols) * P, Math.floor(i / EQT.cols) * P, P, P, 0, 0, P, P);
   }
   function plate(t) { return t ? `<span class="tp${t.star ? " star" : ""}" style="--tc:${t.col}"><i></i><em>${esc(t.name)}</em><i></i></span>` : `<span class="tp none"><em>칭호 없음</em></span>`; }
   function paintEquip() {
     const ov = $("equip"), p = get(), I = lvInfo(p.xp), lv = I.lv, side = ov.querySelector(".eqside");
     const list = ITEMS.filter(i => i.slot === eqSlot), cur = p.eq[eqSlot], vc = viewCos(), pk = eqPeek && BY_ID[eqPeek];
     const thumb = (it, lock) => eqSlot === "tag" ? `<span class="th tagth">${plate(it)}</span>`
-      : eq3d ? `<canvas class="th" data-k="${eqSlot}:${it ? it.id : ""}" width="8" height="8"></canvas>` : `<i class="th sw" style="${swatch(it)}"></i>`;
+      : eq3d || eqtAt(eqSlot + ":" + (it ? it.id : "")) >= 0 ? `<canvas class="th" data-k="${eqSlot}:${it ? it.id : ""}" width="8" height="8"></canvas>` : `<i class="th sw" style="${swatch(it)}"></i>`;
     const card = (it) => {
       const id = it ? it.id : "", lock = !!it && it.lv > lv, on = (cur || "") === id, peek = !!it && eqPeek === id;
       const st = lock ? `${LOCK_SVG}Lv ${it.lv}에 열림` : on ? "입는 중" : it ? `Lv ${it.lv}` : "기본";
@@ -328,8 +362,9 @@
     const show = pk || (cur && BY_ID[cur]) || null;
     const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${(show.tex && TEX_NAME[show.tex]) || PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
     ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
-    if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); fillThumbs(); }
-    else { const cv = $("eq-prev"); if (cv) drawPreview(cv); }
+    if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); }
+    if (!eqLive) drawFlat();
+    fillThumbs();
   }
 
   // ───────── 화면: 결과 카드 경험치 ─────────
@@ -367,7 +402,7 @@
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
   addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
   load();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();

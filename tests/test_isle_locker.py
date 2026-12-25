@@ -25,6 +25,30 @@ class LockerStatic(unittest.TestCase):
         self.assertIn("try3d()", body)
         self.assertLess(body.index("try3d()"), body.rindex("paintEquip()"), "3D 를 정한 뒤 칸을 그려야 처음부터 실제 그림 카드")
 
+    def test_stage_never_blank_while_preparing(self):   # 12/25 감독관 2차: 3D 를 준비하는 몇 초 동안 병사가 사라지던 것
+        js = (APP / "island-prog.js").read_text(encoding="utf-8")
+        body = js[js.index("function try3d()"):js.index("function sizePrev()")]
+        self.assertLess(body.index("pr.then("), body.index("eqLive = true"), "3D 가 준비된 뒤에만 미리 찍은 그림을 치움")
+        self.assertLess(body.index("eqLive = true"), body.index("sizePrev()"))
+        self.assertIn("seq !== eqSeq", body)   # 준비 중 닫으면 다음에 처음부터
+        self.assertIn("if (!eqLive) drawFlat();", js)
+
+    def test_card_sheet_covers_every_item(self):   # 12/25 BK '꾸미기 칸이 한동안 안 뜬다': 미리 찍은 한 장에 모든 물건이 있어야 그 자리에서 안 그림
+        js = (APP / "island-prog.js").read_text(encoding="utf-8")
+        eqt = re.search(r'const EQT = \{ px: (\d+), cols: (\d+), src: "([^"?]+)\?v=[^"]+", keys: "([^"]+)"', js)
+        keys = eqt.group(4).split(" ")
+        items = re.findall(r'\{ id: "(\w+)", slot: "(suit|helmet|gun)"', js)
+        want = [f"{s}:{i}" for s in ("suit", "helmet", "gun") for i in [""] + [a for a, b in items if b == s]]
+        self.assertEqual(keys, want, "물건이 바뀌면 tools/isle_eq_thumbs.js 로 그림을 다시 찍기")
+        sheet = APP / eqt.group(3)
+        self.assertTrue(sheet.exists())
+        self.assertLess(sheet.stat().st_size, 260_000)
+        b = sheet.read_bytes()   # webp(VP8) 가로·세로
+        i = b.index(b"\x9d\x01\x2a") + 3
+        w, h = int.from_bytes(b[i:i + 2], "little") & 0x3FFF, int.from_bytes(b[i + 2:i + 4], "little") & 0x3FFF
+        px, cols = int(eqt.group(1)), int(eqt.group(2))
+        self.assertEqual((w, h), (px * cols, px * -(-len(keys) // cols)))
+
     def test_every_suit_pattern_known(self):
         prog = (APP / "island-prog.js").read_text(encoding="utf-8")
         isle = (APP / "island.js").read_text(encoding="utf-8")
