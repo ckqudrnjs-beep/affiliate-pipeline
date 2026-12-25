@@ -8,9 +8,9 @@ export const CFG = {
   turn: 1.2,          // 그냥 꺾기(rad/s)
   dBase: 1.22, dIn: 0.78, // 드리프트 회전 = 기본 + 안쪽으로 더 꺾은 만큼
   spillV: 0.62, stum: 0.7, // 쏟으면 그 자리에서 이만큼 느려지고, 잠깐 휘청인다(벌점 초는 없다: 달리는 등수 = 끝 등수)
-  tilt0: 0.46, tiltN: 0.062, // 탑이 기우는 빠르기 = tilt0 + tiltN * 층수
+  tilt0: 0.54, tiltN: 0.049, // 탑이 기우는 빠르기 = tilt0 + tiltN * 층수
   K: 72, C: 4.4,      // 탑 출렁임(스프링·감쇠)
-  tense: 0.62, slow: 0.3, // 이만큼 기운 뒤에는 천천히 버틴다(조마조마한 구간)
+  tense: 0.62, slow: 0.3, slowN: 0.03, // 이만큼 기운 뒤에는 천천히 버틴다(조마조마한 구간)
   safeQ: 0.25, superQ: 0.75,
 };
 const DS = 0.5, TAU = Math.PI * 2;
@@ -82,7 +82,7 @@ function spill(R, k, dir, force) {
   if (!aim && k.me) { let fd = k.hits ? 30 : 60; for (const o of R.karts) { if (o === k || o.pot > 0 || o.fin) continue; const g = o.prog - k.prog; if (g > 1.5 && g < fd) { fd = g; aim = o; } } }
   for (let i = 0; i < 4; i++) {
     const type = i === 0 ? 0 : 1 + ((lv + i) % 4), tt = 0.55 + Math.max(0, (aim ? Math.hypot(aim.x - k.x, aim.z - k.z) : 0) - 8) * .014;
-    const D = { type, x: bx + (rnd() - .5) * .5, y: y + rnd() * .2, z: bz + (rnd() - .5) * .5, vx: F.x * k.v * (.42 + rnd() * .2) + L.x * dir * (2.4 + rnd() * 3.4), vy: 4.2 + rnd() * 3.2, vz: F.z * k.v * (.42 + rnd() * .2) + L.z * dir * (2.4 + rnd() * 3.4), a: rnd() * 6.28, b: rnd() * 6.28, wa: (rnd() - .5) * 16, wb: (rnd() - .5) * 13, own: k.id, t: 0, life: 7 + rnd() * 1.5, rest: 0, aim: -1, dead: 0 };
+    const D = { type, x: bx + (rnd() - .5) * .5, y: y + rnd() * .2, z: bz + (rnd() - .5) * .5, vx: F.x * k.v * (.68 + rnd() * .2) + L.x * dir * (2.4 + rnd() * 3.4), vy: 4.2 + rnd() * 3.2, vz: F.z * k.v * (.68 + rnd() * .2) + L.z * dir * (2.4 + rnd() * 3.4), a: rnd() * 6.28, b: rnd() * 6.28, wa: (rnd() - .5) * 16, wb: (rnd() - .5) * 13, own: k.id, t: 0, life: 7 + rnd() * 1.5, rest: 0, aim: -1, dead: 0 };
     if (aim && i === 3) { D.type = 4; D.aim = aim.id; D.tt = tt; D.x0 = D.x; D.y0 = D.y; D.z0 = D.z; aim = null; }
     R.deb.push(D);
   }
@@ -116,7 +116,7 @@ export function stepKart(R, k, inp, dt) {
   else w = k.st * CFG.turn * vf * (1 - .16 * clamp((k.v - 25) / 12, 0, 1));
   if (k.spin > 0) { k.spin -= dt; w *= .45; }
   // 길 끝 도움(나만): 벽 쪽으로 나가면 살짝 안으로 돌려 준다. 처음 하는 사람이 벽 때문에 쏟지 않게.
-  if (k.me && R.go && !k.fin) { const e = clamp((Math.abs(k.d) - 2.2) / 3.6, 0, 1), out = wrap(k.h - T.h[k.idx]) + k.lat / Math.max(8, k.v) + (T.k[k.idx] ? -T.k[k.idx] * 3 : 0); if (e > 0 && out * k.d > 0) w -= clamp(out * 5, -2, 2) * e * vf; }
+  if (k.me && R.go && !k.fin) { const e = clamp((Math.abs(k.d) - 1.4) / 3.6, 0, 1), out = wrap(k.h - T.h[k.idx]) + k.lat / Math.max(8, k.v) + (T.k[k.idx] ? -T.k[k.idx] * 3 : 0); if (e > 0 && out * k.d > 0) w -= clamp(out * 6, -2.8, 2.8) * e * vf; }
   k.w += (w - k.w) * Math.min(1, dt * 14); k.h = wrap(k.h + k.w * dt);
   k.slip += ((k.drift ? k.drift * (.4 + .16 * k.st * k.drift) : k.st * .07) - k.slip) * Math.min(1, dt * (k.drift ? 8 : 7));
   // 빠르기
@@ -153,7 +153,7 @@ export function stepKart(R, k, inp, dt) {
   if (k.wall > 0) k.wall -= dt;
   // 탑: 꺾는 반대쪽으로 기운다. 드리프트를 끌수록 쌓이고, 놓으면 바로 선다.
   const drive = -k.w * k.v / 38, rN = CFG.tilt0 + CFG.tiltN * k.n;
-  if (k.drift) { k.c += drive * rN * (Math.abs(k.c) > CFG.tense ? CFG.slow : 1) * dt; if (k.c * k.drift > 0) k.c *= 1 - Math.min(1, dt * 7); } else k.c += (drive * .26 - k.c) * Math.min(1, dt * 9);
+  if (k.drift) { k.c += drive * rN * (Math.abs(k.c) > CFG.tense ? CFG.slow + Math.max(0, k.n - 4) * (k.me ? CFG.slowN : 0) : 1) * dt; if (k.c * k.drift > 0) k.c *= 1 - Math.min(1, dt * 7); } else k.c += (drive * .26 - k.c) * Math.min(1, dt * 9);
   k.om += ((k.c - k.th) * CFG.K - k.om * CFG.C) * dt; k.th += k.om * dt;
   if (k.drift) k.peak = Math.max(k.peak, Math.min(1, Math.abs(k.c)));
   k.pv += (-k.pitch * 60 - k.pv * 6 - (k.v - v0) / Math.max(dt, .001) * .16) * dt; k.pitch += k.pv * dt;
@@ -161,7 +161,7 @@ export function stepKart(R, k, inp, dt) {
   if (!R.tower) { k.th = k.c = k.om = 0; if (k.drift) k.peak = Math.min(.95, k.peak + Math.abs(drive) * .62 * dt); }
   else if (Math.abs(k.th) >= 1 && k.cool <= 0 && !k.fin) spill(R, k, Math.sign(k.th));
   // 방지턱
-  if (R.go) { const a = ((ps - T.bump) % T.L + T.L) % T.L, b = a + ds; if (a > T.L / 2 && b >= T.L && k.v > 9) { k.vy = 3.4; k.y += .01; ev(R, 'bump', k, { th: k.th }); if (R.tower && !k.fin) { if (Math.abs(k.th) > .55 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'bump'); else k.om += (R.rnd() - .5) * 5; } } }
+  if (R.go) { const a = ((ps - T.bump) % T.L + T.L) % T.L, b = a + ds; if (a > T.L / 2 && b >= T.L && k.v > 9) { k.vy = 4.6; k.y += .01; ev(R, 'bump', k, { th: k.th }); if (R.tower && !k.fin) { if (Math.abs(k.th) > .55 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'bump'); else k.om += (R.rnd() - .5) * 5; } } }
   // 바퀴
   if (R.go && !k.fin) {
     const lp = Math.floor(k.prog / T.L) + 1;
@@ -191,7 +191,7 @@ export function aiInput(R, k, dt, o = {}) {
   if (k.pot > 0) steer = clamp(steer + Math.sin(R.t * 7 + k.id) * .8, -1, 1);
   const near = T.angle(k.s + 1, 17), rest = T.angle(k.s, 9.5);
   let drift = !!k.drift;
-  if (!drift) { if (Math.abs(near) > .62 && Math.abs(T.angle(k.s, 7)) > .1 && !o.noDrift && k.spin <= 0) { drift = true; steer = Math.sign(near) * Math.max(.6, Math.abs(steer)); k.rr = risk + (k.me ? 0 : (R.ease || 0) * 1.2) + (R.rnd() - .5) * (o.spread ?? .3); } }
+  if (!drift) { if (Math.abs(near) > .5 && Math.abs(T.angle(k.s, 7)) > .1 && !o.noDrift && k.spin <= 0) { drift = true; steer = Math.sign(near) * Math.max(.6, Math.abs(steer)); k.rr = risk + (k.me ? 0 : (R.ease || 0) * 1.2) + (R.rnd() - .5) * (o.spread ?? .3); } }
   else { if (Math.abs(rest) < .2 || (R.tower && Math.abs(k.th) > k.rr) || Math.sign(rest) !== k.drift || (!R.tower && k.dT > 1.1)) drift = false; }
   return { steer, drift };
 }
