@@ -31,10 +31,11 @@ function people(){// 오늘 올 사람의 몸짓을 차례대로 미리
  const m=mk();if(!m||!m.q||people.m===m.q&&people.n===m.q.length)return;people.m=m.q;people.n=m.q.length;const s=new Set();for(const c of m.q)if(c.who)s.add(who(c.who));for(const n of s)askW(n);for(const n of s){const p=spotPose(n);for(const q of [p,'reach','hug','lift','sad','clap0','clap1'])ask(n,q)}}
 const EA={d:0};
 function early(){const S=G(),d=dayFor(S.day);if(d-S.day>1||EA.d===d)return;EA.d=d;const l=d===3?['sunja','boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','party','v2','v5','v1']:['boss','h1','h2','s1','s2','s3','b1','b2','g1','g2','g3','bride','v5','v1','v8','v6','v3','v4','doyun','sweet'];for(const w of l)askW(who(w));for(const w of l)for(const q of ['reach','hug','lift'])ask(who(w),q)}
-// 23일 마당 한 상(FarmArt3)은 나눠 만들 수 없는 큰 그림이라, 장터 들어가는 화면 뒤에서 두 장을 미리 만든다(이야기 도중에 멈추지 않게)
-let FE=null,fw=0;const feast=()=>{const S=G(),m=mk();if(S.day!==23||S.scene!=='market'||!m||m.kind!=='feast'||!ART.placePrep)return [];if(!FE){const sib=S.seat&&S.seat.m===2?'across':'side';FE=m.fe>1?[{v:'eat',sib}]:[{v:'before',sib},{v:'eat',sib}];fw=0}return FE};
+// 23일 마당 한 상(FarmArt3)은 나눠 만들 수 없는 큰 그림이라, 장터 들어가는 화면 뒤에서 세 장을 미리 만든다(이야기 도중에 멈추지 않게)
+let FE=null,fw=0;const feast=()=>{const S=G(),m=mk();if(S.day!==23||S.scene!=='market'||!m||m.kind!=='feast'||!ART.placePrep)return [];if(!FE){const sib=S.seat&&S.seat.m===2?'across':'side';FE=m.fe>1?[{v:'eat',sib}]:m.fe===1?[{v:'before',sib},{v:'eat',sib}]:[{v:'before',n:-1},{v:'before',sib},{v:'eat',sib}];fw=0}return FE};
 const feastOn=()=>{const l=feast();return l.length>0&&(ART.placeReady()||fw<240)};
-function tick(){if(!K||!G()||!K.L||!font)return;want();if(S2&&feastOn()){fw++;if(!ART.placeReady())ART.loadPlaces();else if(fw>3){ART.placePrep('feast',FE.shift(),kind()==='phone');fw=0}return}const S=G(),sc=S.scene,here=sc==='market'||K.viewMk(),calm=sc==='title'||sc==='night'||sc==='dawn'||!!(K.DLG.length||K.RUN||K.modal),ms=here?(S2?2.5:55):calm?8:0;if(!ms)return;/* 밭일 중에는 굽지 않는다(손맛). 밤·새벽·이야기 중에 조금씩 */
+let sx=0,sy=0,st0=0;const still=()=>{const p=K.plyr;if(!p)return false;if(p.x!==sx||p.y!==sy||p.act>0){sx=p.x;sy=p.y;st0=now();return false}return now()-st0>700};
+function tick(){if(!K||!G()||!K.L||!font)return;want();if(S2&&feastOn()){fw++;if(!ART.placeReady())ART.loadPlaces();else if(fw>3){ART.placePrep('feast',FE.shift(),kind()==='phone');fw=0}return}const S=G(),sc=S.scene,here=sc==='market'||K.viewMk(),calm=sc==='title'||sc==='night'||sc==='dawn'||!!(K.DLG.length||K.RUN||K.modal),ms=here?(S2?2.5:55):calm?8:still()?5:0;if(!ms)return;/* 걷고 일하는 동안에는 굽지 않는다(손맛). 밤·새벽·이야기 중, 가만히 서 있을 때만 */
  if(!job.done){job.step(ms);if(job.ready&&!S2){S2=job.scene;S2.time=undefined}if(!job.done&&!(here&&S2))return;if(!here)return}
  early();if(sc==='market')people();bake(here?2.5:5)}
 // ───────── 자리표
