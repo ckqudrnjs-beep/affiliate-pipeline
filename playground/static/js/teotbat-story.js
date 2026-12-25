@@ -35,10 +35,10 @@ function sc(n,name,o,txt){const d=Math.floor(n/100),e=Object.assign({n,d,id:'d'+
 // ═════════ 1일
 sc(101,'bus',{s:'morning',at:'bus',rel:'jeongho1',give:'item:letter'},`
  정: 영례 할머니네 손주분이죠. 빵집 다니시는.
- 나: …어떻게 아세요?
- 정+: 할머니가 탈 때마다 말씀하시니까요. 가게 고치느라 한 달 쉰다는 것까지요.
- 정: 할머니 허리 다쳐서 읍내 삼촌네 계신 거, 삼촌이 말해 버렸다면서요.
- 나: 듣고 바로 가방 쌌어요.
+ 정+: 할머니가 탈 때마다 말씀하셨어요. 가게 고치느라 한 달 쉰다는 것까지요.
+ 나: …할머니 허리는요?
+ 정: 읍내 삼촌네서 누워서도 호통이십니다. 삼촌이 왜 말했냐고요.
+ 나: 저는 듣고 바로 가방 쌌는데요.
  정: 전화는 안 받더니 오기는 온다고 하시던데요. 이거, 내리면 주라고요.
  >할 기어이 온다니 적어 둔다. 저기 반짝이는 시금치부터 뽑아 봐라.
  >할 꾹 눌렀다 놓으면 쑥 나온다. 신발은 갈아 신고.
@@ -113,7 +113,7 @@ sc(205,'bonggu',{f:.45,at:'gate'},`
  봉: 나 장터에서 뻥튀기 하는 봉구다. 크게 말해. 이걸 오래 했더니 귀가 이래.`);
 sc(206,'seat',{f:.65,at:'gate',rel:'bonggu1'},`
  봉: 장터 자리 적는 것도 나야. 할머니 자리가 겨우내 비었어.
- 봉-: 봄에 장이 다섯 번 서는데, 세 번은 나와야 자리가 이어지거든.
+ 봉-: 봄 첫 다섯 장에서 세 번은 나와야 자리가 이어지거든.
  나: 못 나오면요?
  봉: 적힌 대로 하는 거지. 나도 그 공책 싫어.
  나: 장이 언제 서는데요?
@@ -144,7 +144,7 @@ sc(302,'hoe',{s:'morning',at:'road',due:1},`
  <2=2>순: 그 못이 여태 한 개만 놀고 있었거든.`);
 sc(303,'open',{s:'mk0',at:'market'},`
  *다른 자리는 다 찼는데 우리 자리에만 눈이 소복하다.
- 봉: 왔네! 눈은 저쪽으로 밀어. 내 쪽으로 말고.
+ 봉: 왔네! 눈부터 밀어.
  봉+: 봄 첫 장, 첫 번째. 적었다!
  순: 많이 팔 거를 앞에 놔. 사람 손은 가까운 데로 온다.`);
 sc(304,'first',{s:'mk1',on:'first',at:'market',must:0},`
@@ -154,9 +154,7 @@ sc(304,'first',{s:'mk1',on:'first',at:'market',must:0},`
 sc(305,'taste',{s:'mk1',on:'sunja',at:'market',rel:'sunja1'},`
  *순자 할머니가 시금치 한 잎을 떼어 씹는다. 한참 씹는다.
  .
- 순_: …네 할머니 맛이다.
- 나: 아직 안 씻었는데요.
- 순: 응. 흙 맛까지 똑같아.`);
+ 순_: …네 할머니 맛이다.`);
 sc(306,'magpie',{s:'mk1',on:'magpie',at:'market',must:0},`
  *밭에 오던 까치다. 냉이 한 단을 물고 날아오르다 떨어뜨린다.
  손: 하늘에서 냉이가 오네. 허허, 모자에 담겼으니 내 거지.
@@ -198,8 +196,7 @@ sc(311,'night',{s:'night',at:'market',nk:'하다 만 말'},`
 sc(401,'kitchen',{f:.12,at:'kitchen',give:'open:kitchen'},`
  *부엌 찬장이 뻑뻑하게 열린다. 그릇마다 이가 하나씩 나갔다.
  나: 저울이 없네. 계량컵도 없고.
- *서랍을 다 열어 본다. 고무줄만 한 움큼 나왔다.
- 나: 빵집이었으면 오늘 문 못 열었다.`);
+ *서랍을 다 열어 본다. 고무줄만 한 움큼 나왔다.`);
 sc(402,'namul',{f:.4,at:'kitchen',wait:1},`
  <3=1>순: 어제 그 시금치 무쳐 봤는데 영 아니야. 여기서 다시 하자.
  <3=2>순: 어제 못 먹은 시금치 먹으러 왔다.
@@ -247,16 +244,15 @@ sc(502,'dallae',{f:.1,at:'wild'},`
  *들에 실처럼 가는 풀이 올라왔다.
  순: 그게 달래야. 줄기 따라 살살 내려가서 당겨.
  순: 성질대로 확 잡아당기면 머리는 땅에 두고 수염만 나온다.
- 나: 방금 수염만 나왔어요.
- 순: 봐라. 성질 있네.`);
+ 나: 방금 수염만 나왔어요.`);
 sc(503,'egg',{f:.3,due:1,rel:'sunja2'},`
  순: 자, 그때 시금치 준 거.
  *삶은 달걀 두 개를 쥐여 주신다. 뜨끈하다.
  순: 장에 갈 때 꼭 둘씩 삶아 갔어. 하나는 가면서 먹고.
  나: 하나는요?
- 순: 주머니에 넣고 손 녹이지. 네 할머니는 그걸 꼭 깔고 앉았어.`);
+ 순: 주머니에 넣고 손 녹이지.`);
 sc(504,'tteok',{f:.3,at:'gate',due:1},`
- *울타리에 접시가 걸려 있다. 진짜로 돌떡이 왔다.
+ *울타리에 봉지가 걸려 있다. 진짜로 돌떡이 왔다.
  >손 손주가 돌잡이로 실이랑 붓 다 밀어내고 시금치를 잡았어요.
  *떡이 아직 말랑하다. 순자 할머니가 어느새 옆에서 하나 집는다.`);
 sc(505,'ball',{f:.5,rel:'doyun1'},`
@@ -399,7 +395,8 @@ sc(805,'baker',{s:'mk1',on:'seed',at:'market',due:1},`
  *고개를 든다. 우리 빵집 사장님이다.
  손: 너 여기서 뭐 해?
  나: 사장님은 여기서 뭐 하세요?
- 손: 닭 보러 왔지. 뻥튀기 아저씨가 접시까지 쥐여 주면서 꼭 가 보래서. …닭 어딨어?
+ 손: 가게에 달 헌 문짝 보러 이 먼 데까지 왔다가, 뻥튀기 아저씨한테 잡혔지.
+ 손: 접시까지 쥐여 주면서 꼭 가 보래. …닭 어딨어?
  *시금치 한 단을 들어 보인다. 둘이 같이 시금치를 본다.
  손: 얘가?`);
 sc(806,'hawk',{s:'mk1',on:'hawk',at:'market',due:1},`
@@ -648,7 +645,7 @@ sc(1202,'table',{s:'morning',at:'porch',due:1},`
 sc(1203,'busy',{s:'morning',at:'porch',due:1},`
  *할머니 문자가 와 있다. 새벽에 보낸 거다.
  >할 전화 안 받아도 된다 할미도 연속극 할 때는 안 받는다
- 나+: …그래서 저녁엔 안 받으셨구나.`);
+ 나+: …그래서 전화가 꼭 연속극 끝나고 왔구나.`);
 sc(1207,'bowl',{s:'morning',at:'porch',due:1,rel:'manseok2'},`
  *마루에 국그릇이 엎어져 있다. 뽀득뽀득 씻어 놨다.
  나: 국밥집 그릇인데.
@@ -682,7 +679,9 @@ sc(1206,'row',{f:.35,give:'open:row3',rel:'junho2'},`
   나: …안 물어봤어요.
  3) 준호와 반씩 @d14_half
   준: 저 제 밭도 못 채우는데요. 서른 포기가 비어요.
-  나: 저도 못 채워요. 같이 해요.`);
+  나: 저도 못 채워요. 같이 해요.
+ =
+ *준호는 옆자리 얘기에 끝까지 대답을 안 하고 간다.`);
 sc(1208,'radio',{f:.62},`
  *라디오에서 내일은 맑겠다고 한다.
  순: 라디오 월급은 내 무릎이 받아야 돼. 비 와. 양말 하나 더 챙겨.
@@ -704,6 +703,7 @@ sc(1301,'dawn',{s:'morning',at:'road'},`
  순: 라디오는 편하겠다. 틀려도 안 쑤시고.`);
 sc(1302,'open',{s:'mk0',at:'market'},`
  *장터가 반은 비었다. 빗방울이 천막을 두드린다.
+ #foot_marks
  봉: 세 번째. 종이가 젖어서 글씨가 번졌네.
  봉: 번져도 셋은 셋이다. 자리는 다음 장에 새 종이로 적자.
  봉: 이런 날은 손님이 말이 많아. 급한 거 없으니까 다 들어.`);
@@ -866,9 +866,7 @@ sc(1505,'night',{s:'night',at:'gate',nk:'소문'},`
 // ═════════ 16일
 sc(1601,'bang',{s:'morning',at:'market',due:1},`
  *국밥집 쾅. 생선 가게 쾅. 국밥집 쾅. 생선 가게 쾅.
- 봉: 놔둬. 삼 년 만에 둘이 뭘 같이 하는 거야.
- 나: 싸우는 거잖아요.
- 봉+: 박자 봐라. 저게 싸우는 박자냐.`);
+ 봉: 놔둬. 삼 년 만에 둘이 뭘 같이 하는 거야.`);
 sc(1602,'caught',{s:'morning',at:'gate',due:1,rel:'manseok2'},`
  만: 너, 어제 그거 지어낸 말이지.
  나-: …네.
@@ -1156,9 +1154,7 @@ sc(2103,'kids',{f:.18,due:1},`
 sc(2104,'town',{f:.18,at:'gate',due:1},`
  정: 읍내 분들이 뭘 들고 가면 되냐고 물으세요.
  나: 할머니도 들으셨어요?
- 정: 들으셨죠. 병원 다녀오시느라 제 바로 뒤에 앉아 계셨는데.
- .
- 정: 아무 말씀 안 하시고 창밖만 보시더라고요. 내릴 데를 지나치셨어요.`);
+ 정: 들으셨죠. 병원 다녀오시느라 제 바로 뒤에 앉아 계셨는데.`);
 sc(2105,'table',{f:.33,at:'yard',give:'open:table'},`
  *평상을 닦는다. 삼 년 치 먼지가 나온다.
  !play table
@@ -1179,23 +1175,33 @@ sc(2107,'seat',{f:.72,at:'yard'},`
  1) 나란히 @d23_side
   봉: 나란히면 얼굴은 안 봐도 되지. 팔꿈치는 닿겠지만.
  2) 마주 보게 @d23_face
-  봉: 마주 보면 피할 데가 없는데. …국그릇이 크니까 그 뒤에 숨으면 되겠다.`);
+  봉: 마주 보면 피할 데가 없는데. …국그릇이 크니까 그 뒤에 숨으면 되겠다.
+ =
+ 봉: 아 참, 그날 사진 한 장 더 찾았다.
+ #photo_old
+ *할머니가 화난 얼굴로 저고리를 잡고 있다. 단추가 하나 비었다.
+ 봉: 비 오는데 단추 찾는다고 마당을 다 뒤졌어.
+ *내 주머니에서 파란 단추를 꺼낸다. 사진 속 단추랑 똑같다.
+ 나: …까치가 갖고 있었어요.`);
 sc(2109,'sign',{f:.85,at:'gate',due:1},`
- 정: 간판 사진을 보여 드렸더니 할머니가 한참 가만히 계시더라고요.
+ 정: 간판 사진을 보여 드렸더니 할머니가 한참 들고 계셨어요.
  <sign=1>정: "내 이름은 왜 걸어. 창피하게." 그러고 삼촌한테 사진 뽑아 달래요.
  <sign=2>정: "애가 겁도 없이." 그 말을 온 동네에 하고 다니세요. 많이 걷지 말라는데.
- <sign=3>정: "누가 앞이냐." 그것만 물으세요. 대답 못 했습니다.`);
+ <sign=3>정: "누가 앞이냐." 그것만 물으세요. 대답 못 했습니다.
+ 정: 근데 어제 버스에선 아무 말씀 안 하시고 창밖만 보시더라고요. 내릴 데를 지나치셨어요.`);
 sc(2108,'night',{s:'night',at:'yard',nk:'물건'},`
  *마루 밑, 평상이 있던 안쪽에서 커다란 보따리가 나온다. 방석이다.
  #cushions
  *하나, 둘, 셋… 스무 개. 하나하나 비닐에 싸여 있다.
  나: 비닐이 새 거네.
- *사이사이에 작년 겨울 신문지가 끼워져 있다.`);
+ *사이사이에 작년 겨울 신문지가 끼워져 있다.
+ *전화기가 부르르 떤다. 빵집 사장님 문자다.
+ >손 가게 다 고쳤다. 사월 초하루에 문 연다. 오븐 새로 놨다.
+ *답을 쓰다가 만다.`);
 // ═════════ 22일
 sc(2201,'eyes',{f:.08,at:'yard'},`
  *싹 난 씨감자를 자른다.
  순: 눈이 하나씩은 있게 잘라. 눈 없는 놈은 못 나와.
- 준: 한 조각에 몇 그램씩요? 저울 가져올까요?
  !play eyes
  나: 재 묻혀서 모레 심으면 되죠?
  순: 그래, 모레. …모레가 좋지. 아주 좋아.
@@ -1203,7 +1209,7 @@ sc(2201,'eyes',{f:.08,at:'yard'},`
 sc(2205,'gate',{f:.2,at:'fence'},`
  *삼 년째 안 열리던 울타리 문에 새 경첩이 달렸다. 셋이나.
  봉: 내가 하나 달았지. 하나면 되는데 왜 셋이냐.
- 준: 저도 하나 달았는데요. 나사 여섯 개로요.
+ 준: 저도 하나 달았는데요. 밤에.
  미: …나는 지나가다가 그냥.
  나: 열어 볼까요?
  순: 놔둬. 내일 국 들고 오는 사람이 열어야지.`);
@@ -1226,16 +1232,9 @@ sc(2202,'geot',{f:.48,at:'kitchen',wait:1},`
  !cook geotjeori
  ? 내일 상에 낼 거니까 | cook.geotjeori
  1) 양념은 아침에 버무린다 @d23_geot
-  봉: 아삭하겠네. 밭이 입에 들어온 줄 알겠다.
+  봉: 아삭하겠네. 옆집까지 들리겠다.
  2) 지금 버무려 재운다 @d23_geot
   봉: 하룻밤 재우자. 얘도 자고 나면 순해져.`);
-sc(2207,'button',{f:.59,at:'kitchen'},`
- 봉: 아 참, 그날 사진 한 장 더 찾았다.
- #photo_old
- *할머니가 화난 얼굴로 저고리를 잡고 있다. 단추가 하나 비었다.
- 봉: 비 오는데 단추 찾는다고 마당을 다 뒤졌어.
- *내 주머니에서 파란 단추를 꺼낸다. 사진 속 단추랑 똑같다.
- 나: …까치가 갖고 있었어요.`);
 sc(2203,'dish',{f:.75,at:'kitchen'},`
  *공책을 처음부터 넘겨 본다. 여섯 가지다. 화구는 셋이다.
  ? 상에 올릴 요리 셋 | multi
@@ -1272,7 +1271,7 @@ sc(2315,'walk',{s:'mk0',at:'market'},`
  손: 한 숟갈이 끝이에요?
  나: 나머지는 우리 집 마당에서요.
  #flower_road
- *냄비 든 사람, 방석 든 사람. 온 장터가 꽃길로 따라온다.`);
+ *냄비 든 사람, 방석 든 사람. 다들 꽃길로 따라온다.`);
 sc(2316,'gate',{s:'mk0',at:'yard'},`
  *울타리 문 앞. 두 손에 국을 든 순자 할머니가 엉덩이로 문을 민다.
  #gate_open
@@ -1347,7 +1346,7 @@ sc(2308,'pot',{s:'mk2',at:'yard'},`
  만+: 나 오늘 국솥 두 번 비웠다. 두 번!
  *냄비 밑에 접힌 종이를 깐다. 「가게 내놓습니다」 위에 동그란 자국이 난다.`);
 sc(2310,'wash',{s:'mk2',at:'yard'},`
- *설거지통 앞에 남매가 쪼그려 앉아 있다.
+ *설거지통 앞에 남매가 쪼그려 앉았다.
  미: 그렇게 문지르면 그릇 닳아.
  만: 네가 대충 하니까 내가 또 하잖아.`);
 sc(2314,'night',{s:'night',at:'room',nk:'쪽지'},`
@@ -1372,7 +1371,7 @@ sc(2401,'bus',{s:'morning',at:'gate',rel:'jeongho3'},`
  할+: 잘했다.
  나: 못 오신다면서요.
  할: 그날은 못 온다고 했지. 오늘 못 온다고는 안 했다.
- 할: 내가 있었으면 네가 상을 차렸겠냐. 다들 나만 쳐다봤지.
+ 할: 내가 있으면 다들 나만 쳐다봐.
  *순자 할머니가 또 휘파람을 분다. 이번엔 소리가 난다.`);
 sc(2402,'fit',{s:'morning',at:'porch'},`
  *공책을 펴고 쪽지를 대 본다.
@@ -1404,6 +1403,10 @@ sc(2403,'plant',{f:.4},`
  <2=2&!24=3>할: 가져와. 둘 다. 놀리면 녹만 슨다.
  <2=2&24=3>할: 써. 놀리면 녹만 슨다.
  *감자 한 알. 눈을 위로 하고 흙을 덮는다.
+ 할: 가게는 언제 여냐.
+ 나: 다음 주요.
+ *할머니가 씨감자를 하나 더 건넨다.
+ 할: …감자는 유월에 캔다.
  #two_shadow`);
 sc(2404,'button',{f:.1,at:'yard'},`
  *할머니가 마당을 한 바퀴 돈다. 평상 위에 파란 단추가 놓여 있다.
@@ -1443,7 +1446,7 @@ const OPEN={1:[{k:'crop',id:'spinach',t:'시금치 쑥 뽑기'},{k:'crop',id:'ye
 9:[{k:'do',id:'hill',t:'쪽파 흙 돋우기'}],10:[{k:'do',id:'soup',t:'국 끓이기'}],11:[{k:'do',id:'thin',t:'열무 솎기'}],12:[{k:'place',id:'row3',t:'셋째 고랑'}],13:[{k:'do',id:'listen',t:'손님 사정 듣기'}],14:[{k:'do',id:'ditch',t:'물길 내기'}],
 15:[{k:'do',id:'pajeon',t:'파전 뒤집기'}],16:[{k:'crop',id:'ssuk',t:'쑥 순 고르기'}],17:[{k:'do',id:'pack',t:'보따리 꾸리기'}],18:[{k:'do',id:'sign',t:'간판'}],19:[{k:'do',id:'fog',t:'안개 속에서 순자 할머니 찾기'}],20:[{k:'do',id:'beomuri',t:'김 보고 찌기'}],
 21:[{k:'place',id:'table',t:'마당 평상'}],22:[{k:'do',id:'eyes',t:'씨감자 자르기'}],23:[{k:'do',id:'feast',t:'한 상 차리기'}],24:[{k:'do',id:'plant',t:'할머니와 감자 심기'}]};
-const REST=['*여기까지 적어 뒀다. 쉬어도 그대로 있다.','*공책을 덮는다. 밭은 어디 안 간다.','*등불을 끈다. 읽던 데는 접어 두었다.','*오늘 자리에 마른 잎 하나를 끼워 둔다.','*연필을 공책 사이에 꽂아 둔다.','*적어 뒀으니 잊어버려도 된다.','*공책 위에 장갑을 올려 둔다. 바람이 못 넘기게.','*동전 바구니를 이불 밑에 넣고, 공책은 베개 밑에 넣는다.','*졸면서 적었더니 글씨가 아래로 흘렀다. 그래도 다 적혔다.','*공책에서 된장 냄새가 난다. 여기까지다.','*전화기를 공책 옆에 나란히 둔다.','*허리를 두드리고 공책을 덮는다. 오늘은 길게 자도 된다.','*젖은 쪽을 난로 옆에 세워 말린다.','*사진 한 장을 책갈피로 쓴다.','*쪽 귀퉁이에 기름이 묻었다. 그냥 둔다.','*쪽지 다섯 장을 공책에 끼웠더니 안 닫힌다. 그냥 둔다.','*보따리 옆에 공책을 놓고 불을 끈다.','*오늘 쪽은 붓글씨로 썼다. 마를 때까지 펴 둔다.','*안개가 창틈으로 들어온다. 공책은 덮어 두었다.','*남은 초대장 한 장을 공책에 끼운다.','*방석 하나를 깔고 앉아서 적었다. 여기까지다.','*내일 쓸 쪽을 미리 펴 놓고 잔다.','*오늘 쪽은 비워 둔다. 쪽지를 올려 둘 자리다.','*첫 장부터 넘겨 본다. 나물마다 「적당히」다. 소금 얘기만 나오면.'];
+const REST=['*여기까지 적어 뒀다. 쉬어도 그대로 있다.','*공책을 덮는다. 밭은 어디 안 간다.','*등불을 끈다. 읽던 데는 접어 두었다.','*오늘 자리에 마른 잎 하나를 끼워 둔다.','*연필을 공책 사이에 꽂아 둔다.','*창문을 닫고 적는다. 밖에서 아직 펄럭거린다.','*공책 위에 장갑을 올려 둔다. 바람이 못 넘기게.','*보자기를 머리맡에 두고 적는다. 여기까지다.','*졸면서 적었더니 글씨가 아래로 흘렀다. 그래도 다 적혔다.','*공책에서 된장 냄새가 난다. 여기까지다.','*전화기를 공책 옆에 나란히 둔다.','*허리를 두드리고 공책을 덮는다. 오늘은 길게 자도 된다.','*젖은 쪽을 난로 옆에 세워 말린다.','*사진 한 장을 책갈피로 쓴다.','*쪽 귀퉁이에 기름이 묻었다. 그냥 둔다.','*쪽지 다섯 장을 공책에 끼웠더니 안 닫힌다. 그냥 둔다.','*보따리 옆에 공책을 놓고 불을 끈다.','*오늘 쪽은 붓글씨로 썼다. 마를 때까지 펴 둔다.','*안개가 창틈으로 들어온다. 공책은 덮어 두었다.','*남은 초대장 한 장을 공책에 끼운다.','*방석 하나를 깔고 앉아서 적었다. 여기까지다.','*내일 쓸 쪽을 미리 펴 놓고 잔다.','*오늘 쪽은 비워 둔다. 쪽지를 올려 둘 자리다.','*첫 장부터 넘겨 본다. 소금 자리마다 「적당히」다.'];
 
 // ═════════ 말 걸기. 「날(또는 처음-끝) 누구@곳」 다음 줄들. 하루에 한 마디씩 차례로, 다 하면 끝 지문.
 // 줄 앞 [d5_ball] = 언제부터: 그 장면을 본 뒤에만. 조건 있는 줄은 그 사람 줄들 가운데 뒤쪽에, 장면 차례대로 적는다
@@ -1515,7 +1518,7 @@ const TALKS=[];
 17 도@gate
  [d17_slips] 도: 저 받아쓰기 많이 틀렸는데 엄마가 그 종이 좋대요. 뒷면이 깨끗해서.
 17 준@field
- 준: 하나가 분홍색 됐어요. 오늘 사진 마흔 장 찍었어요.
+ 준: 하나가 분홍색 됐어요. 자꾸 가서 봐요.
 19 순@fence
  [d19_fog] 순: 안개 낀 날은 내가 좀 젊어 보여. 봐, 안 보이지?
 19 준@field
@@ -1570,7 +1573,7 @@ const ITEM={letter:'할머니 쪽지',hoe:'작은 호미',button:'파란 단추'
 
 // ═════════ 공책 24칸: 맛 기억 8 · 요리 6 · 들풀 5 · 장날 사진 5. [갈래, 이름, 글, 귀띔]
 const MEMO={
- 1:['맛','시금치','순자: "흙 맛까지 똑같아."','순: 장에 시금치 갖고 나와 봐.'],2:['맛','뻥튀기','봉구: 제일 좋은 소리는 "또요."','봉: 경칩쯤에 그 동네 들른다!'],
+ 1:['맛','시금치','순자: "네 할머니 맛이다."','순: 장에 시금치 갖고 나와 봐.'],2:['맛','뻥튀기','봉구: 제일 좋은 소리는 "또요."','봉: 경칩쯤에 그 동네 들른다!'],
  3:['맛','까치밥','감 하나 남겼더니 파란 단추가 왔다.','순: 까치밥은 손대지 마.'],4:['맛','국밥','벽에 할머니 글씨. 자꾸 여는 사람이 있어서.','만: 장 끝나고 밥은 먹고 가야지.'],
  5:['맛','사진 속 상','할머니 입가에 뭐가 묻어 있다. 먼저 집어 먹다가.','봉: 천막 주머니에 뭐가 있었는데…'],6:['맛','안개 낀 날 쪽지','노래하듯이. 할머니는 노래를 못한다.','순: 그 집이 뭘 써 보냈네.'],
  7:['맛','초대장 풀','밥풀로 붙였다. 정호 기사님이 하나 떼어 먹었다.','정: 돌릴 게 있으면 말씀하세요.'],8:['맛','첫 딸기','시다. 엄청. 그런데 딸기다.','준: 나면 제일 먼저 드릴게요.'],
@@ -1610,6 +1613,22 @@ const ORDER=[
  {id:'cough',w:'guest',good:['jjokpa','dallae'],note:'>손 할머니가 기침을 하세요. 파 들어간 건 잘 드세요. 저는 파 싫어해요.',ok:'손: 어, 파다. 할머니 거는 맞고 제 거는 아니네요. 맞아요.',no:'손+: 파가 아니네? 그럼 오늘은 제가 좋아하는 날이다.'},
  {id:'guest',w:'junho',good:['yeolmu'],note:'>준 처음으로 손님을 부릅니다. 빨갛게 무친 걸 해 보고 싶어요. 영상은 찾아 놨어요.',ok:'준: 저 아닌데요. …제 거 맞아요. 손님은 삼촌이에요. 봉구 삼촌.',no:'준: 이것도 빨갛게 하면 되겠죠? 영상을 다시 찾아야겠네.'},
  {id:'next',w:'jiyoung',good:['spinach','dallae'],note:'>지 인사를 못 드려서요. 옆집 할머니 드릴 걸로 부탁드려요.',ok:'나: 순자 할머니는 시금치랑 달래만 보면 말이 많아지세요.',no:'나: 뭐든 좋아하실 거예요. 투덜거리면서요.'}];
+// ═════════ 새 손놀림 셋(기획-2판-방식.md 「점수 올리기 1」). 셋 다 안 해도 이야기에 구멍이 없다
+// 스위치: false 면 그 손놀림이 통째로 없는 것처럼 돈다
+const OPT={early:true,hand:true,hook:true};
+// ① 말하기 전에 내밀어서 맞았을 때 먼저 나오는 한 줄. 따로 없으면 '*'
+const EARLY={'*':'*벌린 입이 그대로 멈춘다.',elder:'손: …나 아직 말 안 했는데.',baker:'손: 야, 나 아직 지갑도 안 꺼냈다.',gramps:'*할아버지 입보다 코가 먼저 온다.',jeon:'손: 내가 소리 듣는 거, 보고 있었어?',kid:'손: 어, 저 손바닥 아직 안 보여 줬는데요.',
+ stand:'미: 내가 뭐랬어? 아무 말도 안 했지?',guest:'*준호가 손을 내밀다 말고 뒤를 돌아본다. 아무도 없다.'};
+for(const k in EARLY)EARLY[k]=line(EARLY[k]);
+// 18일 보따리 주인을 알아볼 모습. 이름 있는 사람은 그 사람 그림
+const LOOK={father:['모자를 벗어 든 아저씨','접은 돋보기 두 개를 들고 있다'],stand:['미경 아주머니','밥그릇을 든 채 서 있다'],cough:['목도리 두른 아이','손에 물약 병을 쥐고 코를 막는다'],guest:['준호','고춧가루 봉지를 들고 있다'],next:['지영 씨','앞섶에 손을 닦고 또 닦는다']};
+// ③ 심은 말에 물 주기: 불 켜진 창 장면을 본 밤에만. [그 장면, 손이 나오는 데, 주는 것]
+const HAND={5:[['d5_win_s','hall','candy'],['d5_win_b','truck','pop']],20:[['d20_win_s','hall','candy'],['d20_win_d','jihouse','marble'],['d20_win_j','bus','mint']]};
+const HANDL=['*창이 드르륵 열리고 손만 쑥 나온다.','*손이 들어갔다가 뭘 쥐고 다시 나온다.'].map(line);
+// ② 문고리: 저녁에 하나 걸면 다음 날 아침 울타리에 답. 네 가지가 차례로, 다섯 번째부터는 처음 것
+const HOOK={from:10,to:21,last:22,homes:{jiyoung:['bag','box','eggroll','knot'],mikyung:['news','anchovy','bristle','fish'],junho:['screw','stones','sheet','petal']},
+ wait:['d11_soup','d12_bowl','d14_fish','d14_towel','d16_plate'],l:['순~: 남은 거 있으면 저 집들 문고리에 걸어 놔. 여기선 다 그래.','*울타리에 뭐가 걸려 있다. 밤에 다녀간 모양이다.'].map(line)};
+Object.assign(ITEM,{candy:'사탕 두 알',pop:'뻥튀기 한 줌',marble:'유리구슬',mint:'박하사탕',bag:'곱게 접은 봉지',box:'봉지로 접은 상자',eggroll:'상자에 담은 달걀말이',knot:'공 모양 매듭',news:'비늘 묻은 신문지',anchovy:'멸치 한 줌',bristle:'빗자루 솔 한 가닥',fish:'조기 한 마리',screw:'나사 하나',stones:'크기대로 늘어놓은 돌',sheet:'빳빳하게 갠 비닐',petal:'딸기 꽃잎'});
 for(const g of RAIN){g.say=[line(g.say)];g.ok=[line(g.ok)];g.no=[line(g.no)]}
 // 쓴 사람은 화면에 띄우지 않는다: 쪽지 step 은 모두 guest + anon. 누군지는 w 에(건넨 뒤 얼굴)
 for(const g of ORDER){g.note=line(g.note);g.note.w='guest';g.note.anon=1;g.ok=[line(g.ok)];g.no=[line(g.no)]}
@@ -1649,7 +1668,7 @@ const DATES=['','초하루','초이틀','초사흘','초나흘','초닷새','초
 const isM=d=>d%5===3,LAST=24;
 const cp=o=>JSON.parse(JSON.stringify(o));
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
-function fresh(){return {ch:1,day:1,pick:{},rel:{},memo:[],cook:{},seat:{},sign:0,due:[],ev:{sc:[]}}}
+function fresh(){return {ch:1,day:1,pick:{},rel:{},memo:[],cook:{},seat:{},sign:0,due:[],know:[],hand:{},hook:{n:{},q:[]},ev:{sc:[]}}}
 function getv(S,k){if(/^\d+$/.test(k))return S.pick[k];const [a,b]=k.split('.');return b?(S[a]||{})[b]:S[a]}
 const slotKey=e=>e.pick.to.replace(/^pick\./,'');
 // 조건: 「5=1」 「cook.namul=2」 · & 그리고 · | 또는 · ! 아님
@@ -1709,17 +1728,36 @@ function talk(S,who,k){const g=today(S).filter(t=>t.w===who).flatMap(t=>says(S,t
  return g?vis(g,S).map(s=>{delete s.af;return s}):[Object.assign(line(TALK_END[who]||'*고개를 끄덕인다.'),{end:1})]}
 function here(S){return today(S).map(t=>{const v=S.rel[t.w]||0;return {w:t.w,at:t.at,spot:v,call:(CALL[t.w]||['너'])[v]||'너'}})}
 const dishes=S=>String(S.pick['22']||123).split('').map(x=>DISH[+x]);
-const orders=()=>ORDER.map(g=>({id:g.id,w:g.w,note:cp(g.note),good:g.good.slice(),n:1}));
+const orders=()=>ORDER.map(g=>({id:g.id,w:g.w,look:LOOK[g.id][0],clue:LOOK[g.id][1],note:cp(g.note),good:g.good.slice(),n:1}));
 function market(S){const m=MARKET[S.day];if(!m)return null;const r=Object.assign({d:S.day},cp(m));
  const gs=RAIN.filter(g=>g.d===S.day&&(!g.pick||g.pick===S.pick['4'])),card=g=>({id:g.id,w:'guest',look:g.look,clue:g.clue,say:cp(g.say),good:g.good.slice(),heard:g.heard});
  if(gs.length)r.guests=gs.filter(g=>!g.extra).map(card);if(gs.some(g=>g.extra)){r.extra=gs.filter(g=>g.extra).map(card);r.more=cp(MORE)}
  if(r.kind==='order')r.orders=orders();
+ // 새 손놀림이 붙이는 칸(그림만): early 먼저 내밀어도 됨 · hint 처음 한 번 순자가 턱으로 바구니를 · again 지난번에 알아본 손님이 말없이 손만 · holds 창으로 쥐여 준 것 · bring 문고리에 걸어 준 집이 들고 오는 그릇
+ if(OPT.early&&(gs.length||r.kind==='order')){r.early=1;if(!(S.know||[]).length)r.hint='chin';r.again=RAIN.filter(g=>g.d<S.day&&(S.know||[]).includes(g.id)).map(g=>g.id)}
+ const h=OPT.hand&&(S.hand||{})[S.day===8?5:S.day===23?20:0];if(h)r.holds=h;
+ if(OPT.hook&&r.kind==='feast'){r.bring={};const n=(S.hook||{}).n||{};for(const w in n)r.bring[w]=HOOK.homes[w][n[w]>1?1:0]}
  if(r.kind==='feast'){r.guests=Object.keys(TS);r.dishes=dishes(S)}return r}
 function bark(S,name,n){const b=BK[name];return b?Object.assign({},b[(n|0)%b.length]):null}
 function pay(L,id,c){const g=L.find(x=>x.id===id);if(!g)return {ok:false,steps:[]};const y=(Array.isArray(c)?c:[c]).some(x=>g.good.includes(x));return {ok:y,steps:cp(y?g.ok:g.no)}}
 // 전에 동네에서 들은 그 줄(공책 단추)
 function heard(id){const g=RAIN.find(x=>x.id===id);return g&&g.from?cp(BY[g.from[0]].pre.concat(BY[g.from[0]].post).find(s=>s.t&&s.t.includes(g.from[1]))||null):null}
 const rain=(S,id,c)=>pay(RAIN,id,c),order=(S,id,c)=>pay(ORDER,id,c);
+// ① 말하기 전에 내밀기. 13일·8일: x 는 채소 / 18일: x 는 그 보따리를 싼 부탁 id(누구 것인지 알아보기), crops 는 보따리 속
+// 맞으면 한 줄 + 늘 나오던 답. 어긋나면 back:1(물건은 바구니로) + 그 사람 사정 → 그다음은 rain()/order() 그대로
+function offer(S,id,x,crops){const g=RAIN.find(a=>a.id===id&&a.d===S.day),o=!g&&isM(S.day)&&S.day===18&&ORDER.find(a=>a.id===id);if(!OPT.early||!(g||o))return {S,ok:false,back:1,steps:[]};
+ const y=g?g.good.includes(x):x===id;if(!y)return {S,ok:false,back:1,steps:cp(g?g.say:[o.note])};
+ const r=cp(S);if(!Array.isArray(r.know))r.know=[];if(!r.know.includes(id))r.know.push(id);
+ return {S:r,ok:true,steps:[cp(EARLY[id]||EARLY['*'])].concat(g?cp(g.ok):order(S,id,crops||[]).steps)}}
+// ③ 창문 손. knock: 지금 두드릴 창(없으면 null) · give: 바구니에서 하나 쥐여 줌
+function knock(S){if(!OPT.hand||!HAND[S.day]||(S.hand||{})[S.day])return null;const h=HAND[S.day].find(a=>seen(S,BY[a[0]].n));return h?{at:h[1],gift:h[2],steps:[cp(HANDL[0])]}:null}
+function give(S,c){const k=knock(S);if(!k||!CROP[c])return {S,steps:[],fx:[]};const r=cp(S);(r.hand=r.hand||{})[S.day]=c;return {S:r,steps:[cp(HANDL[1])],fx:[{k:'take',c,n:1},{k:'item',id:k.gift,n:1}]}}
+// ② 문고리. hooks: 오늘 저녁 걸 수 있는 집(없으면 null) · hang: 하나 걸기 · reply: 아침에 울타리에 걸린 것(없으면 null)
+const hk=S=>{const h=S.hook||{};return {n:h.n||{},q:h.q||[],d:h.d||0,f:h.f||0}};
+function hooks(S){if(!OPT.hook||S.day<HOOK.from||S.day>HOOK.to||hk(S).d===S.day)return null;return {homes:Object.keys(HOOK.homes),steps:S.day===HOOK.from?[cp(HOOK.l[0])]:[]}}
+function hang(S,w,c){const o=hooks(S);if(!o||!HOOK.homes[w]||!CROP[c])return {S,fx:[]};const r=cp(S),h=r.hook=cp(hk(S));h.d=S.day;h.n[w]=(h.n[w]||0)+1;h.q.push([S.day+1,w,(h.n[w]-1)%4]);return {S:r,fx:[{k:'take',c,n:1}]}}
+function reply(S){if(!OPT.hook||S.day>HOOK.last)return null;const h=hk(S),x=h.q[0];if(!x||x[0]>S.day||HOOK.wait.some(id=>{const e=BY[id];return e.d===S.day&&(live(S,e)||seen(S,e.n))}))return null;
+ const r=cp(S),q=r.hook=cp(h);q.q.shift();for(const y of q.q)if(y[0]<=S.day)y[0]=S.day+1;const first=!q.f;q.f=1;return {S:r,w:x[1],item:HOOK.homes[x[1]][x[2]],steps:first?[cp(HOOK.l[1])]:[],fx:[{k:'item',id:HOOK.homes[x[1]][x[2]],n:1}]}}
 // 한 사람 한 그릇. dish 를 안 넣으면 그 사람과 얽힌 요리(상에 있을 때)로
 function taste(S,who,dish){const t=TS[who];if(!t)return [];const ds=dishes(S),d=dish||(ds.includes(t.dish)?t.dish:ds[0]);return vis(t.dish==='*'||d===t.dish?t.say:t.act,S)}
 function table(S){return {seat:S.seat.m||0,sign:S.sign,dishes:dishes(S),spoon:S.pick['23']||0,cloth:S.pick['19']===2,cook:cp(S.cook),people:Object.keys(TS),away:['jeongho','halmae'],row:S.pick['12']||0,friends:S.pick['5']===1}}
@@ -1729,9 +1767,12 @@ const rest=S=>line(REST[(S.day-1)%REST.length]);
 const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
 function valid(S){try{return isO(S)&&int(S.ch,1,9)&&int(S.day,1,LAST)&&isO(S.pick)&&Object.entries(S.pick).every(([k,v])=>int(+k,1,LAST)&&(+k===22?int(v,123,456):int(v,1,4)))&&isO(S.rel)&&Object.entries(S.rel).every(([k,v])=>!!NAME[k]&&int(v,0,3))
  &&Array.isArray(S.memo)&&S.memo.length<=24&&S.memo.every(x=>int(x,1,24))&&isO(S.cook)&&Object.entries(S.cook).every(([k,v])=>!!COOK[k]&&int(v,1,2))&&isO(S.seat)&&Object.values(S.seat).every(v=>int(v,1,2))&&int(S.sign,0,3)
- &&Array.isArray(S.due)&&S.due.length<40&&S.due.every(x=>Array.isArray(x)&&int(x[0],1,LAST)&&!!NO[x[1]])&&isO(S.ev)&&Array.isArray(S.ev.sc)&&S.ev.sc.every(x=>!!NO[x])}catch(e){return false}}
+ &&Array.isArray(S.due)&&S.due.length<40&&S.due.every(x=>Array.isArray(x)&&int(x[0],1,LAST)&&!!NO[x[1]])&&isO(S.ev)&&Array.isArray(S.ev.sc)&&S.ev.sc.every(x=>!!NO[x])
+ // 새 손놀림 칸은 없어도 된다(옛 저장)
+ &&(S.know===undefined||Array.isArray(S.know)&&S.know.length<=13&&S.know.every(x=>RAIN.some(g=>g.id===x)||ORDER.some(g=>g.id===x)))&&(S.hand===undefined||isO(S.hand)&&Object.entries(S.hand).every(([k,v])=>!!HAND[k]&&!!CROP[v]))
+ &&(S.hook===undefined||isO(S.hook)&&isO(hk(S).n)&&Object.entries(hk(S).n).every(([k,v])=>!!HOOK.homes[k]&&int(v,1,12))&&Array.isArray(hk(S).q)&&hk(S).q.length<=12&&hk(S).q.every(x=>Array.isArray(x)&&int(x[0],1,LAST)&&!!HOOK.homes[x[1]]&&int(x[2],0,3))&&int(hk(S).d,0,LAST)&&int(hk(S).f,0,1))}catch(e){return false}}
 
-const API={LAST,NAME,RELN,CALL,COOK,DISH,PLAY,ITEM,MEMO,CROP,BARK:BK,fresh,day,todo,next,scene,choose,finish,nextDay,talk,here,market,orders,line:bark,heard,rain,order,taste,table,notebook,ifs,rest,valid,isMarket:isM,
- _:{SC,BY,NO,TALKS,TS,RAIN,ORDER,NEWS,REST,IFS,OPEN,TITLE,TALK_END,ok,line,SLOTS,WAITT}};
+const API={LAST,NAME,RELN,CALL,COOK,DISH,PLAY,ITEM,MEMO,CROP,BARK:BK,fresh,day,todo,next,scene,choose,finish,nextDay,talk,here,market,orders,line:bark,heard,rain,order,offer,knock,give,hooks,hang,reply,OPT,taste,table,notebook,ifs,rest,valid,isMarket:isM,
+ _:{SC,BY,NO,TALKS,TS,RAIN,ORDER,NEWS,REST,IFS,OPEN,TITLE,TALK_END,ok,line,SLOTS,WAITT,EARLY,HAND,HANDL,HOOK}};
 root.TBStory=API;if(typeof module!=='undefined'&&module.exports)module.exports=API;
 })(typeof window!=='undefined'?window:globalThis);
