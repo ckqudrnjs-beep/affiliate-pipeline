@@ -267,7 +267,7 @@ class T(unittest.TestCase):
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("function nextPair()", src)
         self.assertIn(" nextPair();\n", src)
-        self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest])&&!DLG.length&&!modal)c.pat-=dt;", src)
+        self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest])&&!DLG.length&&!modal&&!(S.day===3&&!m.st.served))c.pat-=dt;", src)
         self.assertIn("[pid]=1;nextPair();", src)
         self.assertIn("mk1('magpie',go)", src)   # 까치 말은 이야기 자료(d3_magpie)
 
@@ -283,7 +283,7 @@ class T(unittest.TestCase):
 
     def test_round9_polish_in_source(self):
         src = (ROOT / "playground/static/js/teotbat.js").read_text(encoding="utf-8")
-        assert "&&!DLG.length&&!modal)c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
+        assert "&&!DLG.length&&!modal&&!(S.day===3&&!m.st.served))c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
         assert "'두 분 중 누구 줄까?'" in src
         assert "'이건 맡아 둔 거예요~'" in src
         assert "ST().line(S,'rest'" in src and "경로당" in src  # 남은 채소는 자료의 rest 줄을 말하는 사람이 가져간다
