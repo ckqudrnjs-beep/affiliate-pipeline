@@ -68,8 +68,9 @@ def mkGame(q):
      (" ui(g, vw, vh); } });"," if (!opt.game) ui(g, vw, vh); } });"),
      ("p.dx = p.dy = 0;","p.dx = p.mx || 0; p.dy = 0;"),
     )
+    dk=next(k for k in ('  else (yield* listG(deck,','  else deck.map(') if k in h)
     h=ed(h,
-     ("  else deck.map(","  else if (opt.game && D.goods === 'basket') add(ty + 25, g => { for (let i = 0; i < 3; i++) if (S.deck) S.deck(g, i, bx[i], ty); });\n  else deck.map("),
+     (dk,"  else if (opt.game && D.goods === 'basket') add(ty + 25, g => { for (let i = 0; i < 3; i++) if (S.deck) S.deck(g, i, bx[i], ty); });\n"+dk),
      ("if (mgHide || D.umb) return; const q = tm % 5;","if (mgHide || S.noMag || D.umb) return; const q = tm % 5;"),
      ("people.push(me); add(y, g => { ","people.push(me); add(y, g => { if (me.off) return; "),
      ("g => g.drawImage(actorP(n, me.pose).idle[0].sh,","g => me.off || g.drawImage(actorP(n, me.pose).idle[0].sh,"),
