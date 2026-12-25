@@ -129,15 +129,16 @@
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
     if (!start || !bs) return;
     const box = document.createElement("div"); box.id = "net-btns";
-    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>방 고르기·코드</button>';   // 12/16 BK: 같이 하기 = 한 번에 빠른 입장, 서버·방·코드는 두 번째 단추
+    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>방 고르기·코드</button><button id="range-go" disabled>사격장</button>';   // 12/16 BK: 같이 하기 = 한 번에 빠른 입장, 서버·방·코드는 두 번째 단추
     bs.insertAdjacentElement("afterend", box);
     const lb = document.createElement("div"); lb.id = "lobby"; lb.className = "hidden";
     lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div class="msg" id="lb-msg"></div><div id="lb-body"></div></div>';   // 12/16 감독관 r3: 알림은 제목 바로 밑(휴대폰 가로 화면에서 접힌 아래로 숨지 않게)
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
     const inv = (QS.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // 초대 링크(?room=코드)로 왔으면 준비되는 대로 그 방으로
-    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); if (bs.textContent !== "새로 고침") bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; if (/^[A-Z0-9]{4,6}$/.test(inv)) connect(inv, false); } }, 300);
+    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); if (bs.textContent !== "새로 고침") bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; document.getElementById("range-go").disabled = false; if (/^[A-Z0-9]{4,6}$/.test(inv)) connect(inv, false); } }, 300);
     document.getElementById("net-make").onclick = quickAny;   // 12/16 BK '꼭 코드를 만들어야 하나?': 누르면 바로 빠른 입장(서버도 알아서)
+    document.getElementById("range-go").onclick = () => core().rangeOpen();   // 12/26 BK 사격장: 혼자 총 쏘는 연습
     document.getElementById("net-join").onclick = serverList;   // 서버 1~5 → 방 목록 → 코드로 들어가기(12/15)
     // 결과 화면 '다시 하기' → 같은 방에서 한 판 더
     const again = document.getElementById("btn-again");

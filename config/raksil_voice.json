@@ -33,15 +33,13 @@
   "tower",
   "dodge",
   "starcandy",
-  "tongtong",
-  "duel"
+  "tongtong"
  ],
  "search": {
   "tower": "탑 쌓기 게임",
   "dodge": "피하기 게임",
   "starcandy": "합치기 게임",
   "tongtong": "리듬 점프 게임",
-  "duel": "FPS 총싸움 게임",
   "sky": "RPG 게임"
  },
  "queue": {

@@ -573,8 +573,11 @@ def genre_sections(games: list[dict]) -> str:
 # 서비스를 종료한 게임(BK 2026-12-13 "아예 오락실에서 삭제"): 게임·공략·그림 파일은 지웠다. 옛 주소 /games/<slug>(.html)·/guide/<slug> 가
 # 404 가 되지 않게 그 자리에 '서비스 종료' 공지 페이지만 만든다. noindex(= 광고 코드 없음, page() 규칙) → 사이트맵·RSS·IndexNow 에 안 들어간다.
 # 그 게임 스킨·업적 키(g:<slug>:…)는 브라우저에 남아도 어디서도 읽지 않는다. 서버는 score.js MAX 에 없어 점수 제출을 거절한다.
-RETIRED = {"bag": "봉투 꽉!", "hansang": "한 상 콤보", "pusher": "동전탑", "range": "네온 사격장"}
+RETIRED = {"bag": "봉투 꽉!", "hansang": "한 상 콤보", "pusher": "동전탑", "range": "네온 사격장", "duel": "네온 듀얼"}
 RETIRED_TEXT = "더 좋은 게임에 집중하려고 이 게임은 내렸어요. 그동안 즐겨 주셔서 고마워요."
+# 이어서 할 곳이 있는 게임: (안내 글, 단추 주소, 단추 글). 네온 듀얼 = BK 2026-12-26 카드 '내리고 에잇섬 연습장 만들기'(12/13 '내리지 말고 질을 올린다'의 예외).
+# 본체 폴더 static/duel-app/ 은 에잇섬이 같이 쓰므로 지우지 않는다. 듀얼 본체 주소(duel-app/index.html)는 build() 가 이 안내로 넘긴다.
+RETIRED_TO = {"duel": ("총싸움은 이제 에잇섬에서 해요. 에잇섬 첫 화면의 '사격장'에서 총 여덟 자루를 골라 쏴 볼 수 있고, 1대1 결투와 4대4도 있어요. 네온 듀얼 꾸미기에 쓴 코인은 돌려 드려요.", "/games/eightsome", "에잇섬 하러 가기")}
 
 
 def josa(word: str, a: str = "은", b: str = "는") -> str:
@@ -585,11 +588,11 @@ def josa(word: str, a: str = "은", b: str = "는") -> str:
     return b
 
 
-def notice_body(icon: str, h1: str, text: str) -> str:
+def notice_body(icon: str, h1: str, text: str, href: str = "/", label: str = "▶ 다른 게임 하러 가기") -> str:
     """게임 대신 보여 주는 공지(서비스 종료·고치는 중). class gnotice = 게임 열림 집계(GAMEPLAY_JS)에서 빼는 표시."""
     return (f'<div class="card gnotice" style="text-align:center;padding:30px 18px;margin-top:22px">'
             f'<h1 style="margin:8px 0 10px">{esc(h1)}</h1><p class="lead">{esc(text)}</p>'
-            '<p style="margin:18px 0 4px"><a class="btn" href="/">▶ 다른 게임 하러 가기</a></p></div>')
+            '<p style="margin:18px 0 4px"><a class="btn" href="' + href + '">' + esc(label) + "</a></p></div>")
 
 
 # 자동 별명: 자유 입력이 없어서 욕설 관리가 필요 없다. functions/api/score.js 와 같은 목록.
@@ -908,13 +911,6 @@ QPROP_PRICE = 10
 # 게임별 미니 상점(BK 2026-11-14): 코인은 사이트 전체 하나, 각 게임 화면에는 그 게임 아이템만. 게임 성격에 맞는 꾸미기(점수·판정 영향 없음).
 # own 키 g:<게임>:<종류>:<id>, 고른 것은 nr_bonus.gi["<게임>:<종류>"]
 GAME_ITEMS = [
-    # 네온 듀얼(BK 12/5): 겉모습만. duel-app/game.js 가 부모 페이지 Bonus.gitem('duel', k) 로 읽음
-    {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "gold", "name": "황금 조준점", "icon": "🟡", "p": 5},
-    {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "pink", "name": "네온 핑크 조준점", "icon": "🩷", "p": 7},
-    {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "lime", "name": "라임 조준점", "icon": "🟢", "p": 9},
-    {"g": "duel", "k": "tr", "kn": "총알 궤적", "id": "gold", "name": "황금 궤적", "icon": "✨", "p": 8},
-    {"g": "duel", "k": "tr", "kn": "총알 궤적", "id": "pink", "name": "핑크 레이저 궤적", "icon": "💗", "p": 10},
-    {"g": "duel", "k": "tr", "kn": "총알 궤적", "id": "lime", "name": "라임 플라즈마 궤적", "icon": "💚", "p": 12},
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "ufo", "name": "미니 UFO", "icon": "🛸", "p": 5},
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "cat", "name": "우주 고양이", "icon": "🐱", "p": 8},
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "astro", "name": "꼬마 우주인", "icon": "🧑‍🚀", "p": 12},
@@ -963,18 +959,18 @@ GAME_ITEMS = [
     {"g": "sky", "k": "tr", "kn": "걸음 흔적", "id": "star", "name": "별가루 흔적", "icon": "⭐", "p": 10},
 ]
 
-# 네온 듀얼 내 캐릭터 꾸미기(BK 12/6 '코인 상점을 다양하게'): static/duel-app/avatar.json 의 유료 항목(p>0)을 그대로 게임 아이템으로.
-# 게임 안 '내 캐릭터' 탭과 게임 페이지 미니 상점이 같은 열쇠(g:duel:av_*:<id>)·같은 장착 값(gi duel:av_*)을 쓴다.
-def _duel_avatar_items() -> list[dict]:
-    try:
-        data = json.loads((HERE / "static" / "duel-app" / "avatar.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    return [{"g": "duel", "k": s["k"], "kn": "캐릭터 " + s["kn"], "id": it["id"], "name": it["n"], "icon": it.get("icon", "✨"), "p": it["p"]}
-            for s in data.get("slots", []) for it in s.get("items", []) if it.get("p", 0) > 0]
-
-
-GAME_ITEMS += _duel_avatar_items()
+# 네온 듀얼 코인 돌려주기(BK 2026-12-26 카드): 내리기 전 가격표. 브라우저의 Bonus 가 산 것(own 열쇠)마다 한 번씩 돌려준다.
+# 돌려준 표시는 ach 의 nd<번호> 라서 순서를 바꾸거나 지우면 안 된다. 코인 상한에 걸리면 남은 것은 코인을 쓴 뒤 다음에 열 때 돌려준다.
+DUEL_BACK = [
+    ["xh:gold", 5], ["xh:pink", 7], ["xh:lime", 9], ["tr:gold", 8], ["tr:pink", 10], ["tr:lime", 12],
+    ["av_c:olive", 4], ["av_c:slate", 4], ["av_c:mocha", 4], ["av_c:teal", 6], ["av_c:mustard", 6], ["av_c:black", 8],
+    ["av_c:lilac", 8], ["av_c:chrome", 30], ["av_c:gold", 50], ["av_h:helmet", 6], ["av_h:beanie", 4], ["av_h:headset", 8],
+    ["av_h:beret", 8], ["av_h:cowboy", 12], ["av_h:crown", 50], ["av_f:goggles", 5], ["av_f:visor", 8], ["av_f:mask", 6],
+    ["av_f:shades", 4], ["av_b:pack", 6], ["av_b:jetpack", 15], ["av_b:cape", 12], ["av_b:radio", 10], ["av_a:khaki", 3],
+    ["av_a:tan", 3], ["av_a:white", 3], ["av_a:orange", 5], ["av_a:yellow", 5], ["av_a:purple", 6], ["av_a:gold", 12],
+    ["av_e:grin", 3], ["av_e:happy", 4], ["av_e:angry", 4], ["av_e:cool", 5], ["av_e:wink", 6], ["av_e:cat", 6],
+    ["av_e:star", 8],
+]
 # 관리자 지급용 '게임 안 아이템'(BK 11/14): 게임 안 화폐(골드·도토리)로 사는 꾸미기. 미니 상점(코인)에는 안 나오고 /admin 에만.
 # 새 게임은 games/<slug>/items.json {"items":[{k,kn,id,name,icon}]} 만 두면 관리자 페이지에 자동으로 생긴다.
 # own 키 g:<slug>:<k>:<id> (id 는 영문 소문자·숫자만). 게임은 Bonus.state().own 에 이 키가 있으면 가진 것으로 친다.
@@ -1009,7 +1005,7 @@ def bonus_data(skip=frozenset()) -> str:
         f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
         f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
-        f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
+        f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])},DBACK={json.dumps(DUEL_BACK)};")
 
 
 BONUS_CODE = (
@@ -1046,6 +1042,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  played(g,e){g=String(g||location.pathname.split('/').pop()).replace(/[^a-z0-9]/g,'').slice(0,11);if(!g)return;ld();try{window.nrPlay&&nrPlay(g)}catch(x){}
   if(!s.ach['f'+g]){s.ach['f'+g]=1;const n=add(1);sv();B.toast('이 게임 첫 플레이 보너스! 🪙 +'+n);B.render()}
   const m=B.mis();m.p[g]=1;m.c[g]=Math.min(99,(m.c[g]||0)+1);if(e&&!e.duel&&+e.place>=1&&+e.place<=3)m.t[g]=1;sv();B.mission('p');B.cheer(g)},
+ // 내린 네온 듀얼: 산 꾸미기 값을 하나에 한 번씩 돌려준다(상한에 안 들어가는 것은 다음에)
+ duelBack(){ld();let g=0,left=0;DBACK.forEach(([k,p],i)=>{if(!s.own['g:duel:'+k]||s.ach['nd'+i])return;if(s.coins+p>BONUS_MAX){left++;return}s.coins+=p;s.ach['nd'+i]=1;g+=p});if(!g)return 0;sv();B.toast('네온 듀얼 꾸미기 값 🪙 '+g+'개를 돌려 드렸어요'+(left?'. 남은 것은 코인을 쓰면 마저 드려요':''));return g},
  buyShield(){ld();if(s.shield>=SHIELD[1]){B.toast('보호권은 '+SHIELD[1]+'개까지 가질 수 있어요');return false}if(s.coins<SHIELD[0]){B.toast('🪙 코인이 '+(SHIELD[0]-s.coins)+'개 모자라요');return false}
   s.coins-=SHIELD[0];s.shield++;sv();B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
  buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요'+(ACH[a[3]]?': '+ACH[a[3]][0]:''));return false}
@@ -1162,7 +1160,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
    try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}
    if(j._ok){m.textContent='✅ 제안했어요! 채택되면 칭호 「출제자」와 🪙 '+QPROP+'개를 돌려받아요.';qp.querySelector('[name=qa]').value='';qp.querySelector('[name=qb]').value=''}else{ld();add(QPROP);sv();B.render();m.textContent=(j.msg||'지금은 보낼 수 없어요.')+' (코인은 돌려 드렸어요)'}}}}};
-document.addEventListener('DOMContentLoaded',B.render);if(document.readyState!=='loading')B.render();
+document.addEventListener('DOMContentLoaded',()=>{B.duelBack();B.render()});if(document.readyState!=='loading'){B.duelBack();B.render()}
 // 판이 시작되는 순간(__toastHold false→true) 떠 있는 게임 화면 알림은 바로 지우고 큐 앞에 다시 넣는다(판 중 알림 금지, 통통 비평 r3 지적 5)
 {let th=!!window.__toastHold;try{Object.defineProperty(window,'__toastHold',{configurable:true,get:()=>th,set:v=>{v=!!v;if(v&&!th){const ds=[...document.querySelectorAll('.btoast')].filter(d=>d.style.pointerEvents==='none');if(ds.length){B._tq=B._tq||[];for(const d of ds.reverse()){if(!B._tq.includes(d.textContent))B._tq.unshift(d.textContent);d.remove()}B._tqRun()}}th=v}})}catch(e){}}
 // 판 도중 머리띠(로고·메뉴) 링크는 두 번 탭(BK 12/15 카드, AGENTS 0장 21): 게임이 window.__pgBusy=()=>판 진행 중 을 두면, 첫 탭은 링크 글자만 2초 '한 번 더!'(크기 고정, 분홍 테·주황 글자), 2초 안 두 번째 탭에 이동. 새 창·수정키 클릭은 그대로
@@ -1249,13 +1247,17 @@ const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))r
 // 5락실 꾸러미 합치기(2026-12-25): 두 기기가 엇갈려 저장하면(409) 전에는 서버 것으로 통째로 덮어 그 사이 받은 코인·산 꾸미기·미션이 사라졌다.
 // 세 갈래: L 이 기기, S 서버, B 마지막으로 서버와 맞춘 모습(nr_pbase). 산 것·업적은 이 기기에서 새로 얻은 것만 서버 것에 더하고(관리자가 뺀 것은 안 살아남), 코인·보호권은 이 기기에서 바뀐 만큼만 더한다. B 를 모르면 합집합·큰 쪽
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
+// 네온 듀얼 환불(12/26)을 두 기기가 서로 모르고 각각 받았으면 한 번 치를 뺀다(돌려준 표시 ach.nd<번호> 가 양쪽에 새로 생김)
+const ND=(L,S,b)=>{const a=x=>isO(x.ach)?x.ach:{},l=a(L),s=a(S),p=a(b);return (typeof DBACK==='undefined'?[]:DBACK).reduce((t,d,i)=>t+(l['nd'+i]&&s['nd'+i]&&!p['nd'+i]?d[1]:0),0)};
 const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
  for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
-  if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
+  if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p)-ND(L,S,b))):Math.max(N(l),N(s));
   else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
   else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
   else if(isO(l)){const m=o[k]=Object.assign({},s),q=isO(p)?p:{};for(const i in l)if(!same(l[i],q[i])&&(b||m[i]===undefined))m[i]=l[i]}
   else if(b?!same(l,p):s===undefined)o[k]=l}
+ // 환불을 더해 상한 199를 넘으면, 이 기기에서 새로 받은 환불을 넘는 만큼 물러 다음에 다시 받게 한다(표시만 남고 코인이 사라지지 않게)
+ if(b&&isO(o.ach)&&typeof DBACK!=='undefined'){let c=N(S.coins)+N(L.coins)-N(b.coins)-ND(L,S,b);const la=isO(L.ach)?L.ach:{},sa=isO(S.ach)?S.ach:{},ba=isO(b.ach)?b.ach:{};if(c>199){DBACK.forEach((d,i)=>{const n='nd'+i;if(c>199&&la[n]&&!sa[n]&&!ba[n]){delete o.ach[n];c-=d[1]}});o.coins=Math.max(0,Math.min(199,c))}}
  const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
  const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
 const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
@@ -1520,7 +1522,7 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>남의 별명으로 복구 요청을 보내는 건 금지예요. 확인되면 요청을 지우고 글쓰기를 제한해요.</li></ul></div>
 <div class="card"><h2>권리 침해 신고·삭제 요청</h2><p>내 권리를 침해하는 글은 글의 [신고] 버튼이나 <a href="/contact">문의</a> 메일로 알려 주세요. 확인 후 바로 숨기고 처리해요(정보통신망법상 임시조치).</p></div>"""
 BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">공략 나누기·기록 뽐내기·게임 만들기 팁·건의와 문의. 글을 쓰기 전에 <a href="/board-rules"><b>이용 지침</b></a>을 꼭 읽어 주세요. 지침을 어기면 글이 숨겨지고 글쓰기가 제한돼요.</p>
-<div class="card"><h2>📌 공지</h2><ul class="list"><li><b>12월 13일 게임 정리:</b> 봉투 꽉!·한 상 콤보·동전탑·네온 사격장은 서비스를 종료했어요. 남은 게임은 하나씩 더 좋게 고쳐 가고 있어요. 모아 둔 코인과 다른 게임 스킨은 그대로예요.</li><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
+<div class="card"><h2>📌 공지</h2><ul class="list"><li><b>네온 듀얼 종료:</b> 총싸움은 <a href="/games/eightsome">에잇섬</a>으로 모았어요. 에잇섬 첫 화면에 새로 생긴 사격장에서 총을 마음껏 쏴 볼 수 있어요. 네온 듀얼 꾸미기에 쓴 코인은 사이트에 들어오시면 돌려 드려요.</li><li><b>12월 13일 게임 정리:</b> 봉투 꽉!·한 상 콤보·동전탑·네온 사격장은 서비스를 종료했어요. 남은 게임은 하나씩 더 좋게 고쳐 가고 있어요. 모아 둔 코인과 다른 게임 스킨은 그대로예요.</li><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
 <div class="card" id="bv" hidden></div>
 <div class="card" id="bw"><h2>✏️ 글쓰기</h2><div id="bwf"></div></div>
 <p><a class="btn" href="/board/eightsome">에잇섬 게시판 바로 가기</a></p>
@@ -2054,8 +2056,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         if any(g["slug"] == slug for g in everygame):
             raise ValueError(f"{slug}: RETIRED(서비스 종료) 목록에 있는데 games/{slug} 폴더가 있음")
         for path in (f"games/{slug}", f"guide/{slug}"):
-            write(path, f"{name} 서비스 종료 안내 | {cfg['siteName']}", f"{name}{josa(name)} 서비스를 종료했어요. 5락실의 다른 무료 게임을 즐겨 보세요.",
-                  notice_body("🕹️", f"{name}{josa(name)} 서비스를 종료했어요", RETIRED_TEXT), noindex=True)
+            write(path, f"{name} 서비스 종료 안내 | {cfg['siteName']}", f"{name}{josa(name)} 서비스를 종료했어요. " + ("총싸움은 에잇섬에서 이어서 즐겨 보세요." if slug in RETIRED_TO else "5락실의 다른 무료 게임을 즐겨 보세요."),
+                  notice_body("🕹️", f"{name}{josa(name)} 서비스를 종료했어요", *RETIRED_TO.get(slug, (RETIRED_TEXT,))), noindex=True)
 
     if pick:
         write("guide/pick", f"무료 웹게임 추천: 장르별로 고르는 법 | {cfg['siteName']}", "설치 없이 바로 하는 무료 웹게임을 쉬는 시간 1~3분용, 머리 쓰는 퍼즐, 액션·슈팅, 오래 하는 RPG·키우기로 나눠 어떤 게임부터 하면 좋을지 골라 드려요.",
@@ -2196,7 +2198,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",
           f"<h1>개인정보처리방침</h1><p>시행일: {cfg['privacyDate']}</p><h2>1. 수집하는 정보</h2><p>회원 가입이 없고 이름·연락처를 받지 않습니다. 투표와 반응 버튼을 누르면 '어떤 질문에 어느 쪽을 골랐는지'만 숫자로 집계합니다.</p>"
           "<h2>2. 중복 투표 방지</h2><p>같은 사람의 중복 투표를 막기 위해 접속 IP 주소를 비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 최대 2일 동안 보관한 뒤 자동 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 이용자의 브라우저에는 이미 투표한 질문 목록이 저장됩니다(브라우저에서 언제든 삭제 가능).</p>"
-          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 순위에서는 바로 사라지고 나머지는 실수로 지운 경우를 위해 30일 동안 보관한 뒤 완전히 삭제됩니다(복구 코드 원문은 저장하지 않으며, 같은 코드가 다시 쓰이지 않게 되돌릴 수 없는 해시값만 남깁니다). 기록이 잘못 바뀌었을 때 되돌리려고 프로필 내용의 사본을 하루 한 벌씩 최대 60일 보관합니다. 1년 동안 쓰지 않은 프로필(에잇섬 기록이 있으면 3년)은 같은 절차로 자동 삭제됩니다. 브라우저가 저장 내용을 스스로 지웠을 때 기록을 되살리기 위해 이용자의 브라우저에 복구 코드 또는 에잇섬 기록을 담은 쿠키를 하나 저장하며(이 사이트의 기록 복구에만 쓰고 광고나 추적에는 쓰지 않음), 프로필 화면의 ‘이 기기에서 코드 지우기’로 지울 수 있습니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p><p>게시판에 글이나 댓글을 쓰면 별명·내용·시각을 글을 지울 때까지 보관하고, 운영자가 빨리 답하도록 새 글의 번호·별명·제목·내용 일부를 운영자의 텔레그램으로 보냅니다(비밀글은 번호와 별명만). 에잇섬 버그 신고는 이용자가 끄지 않으면 보내기 전에 보여 드린 기기 정보(운영체제·브라우저·화면 크기·메모리·그래픽 장치 이름·마지막 판의 빠르기)를 글에 붙이며, 쓴 사람과 운영자만 볼 수 있습니다. 사고에 대비한 전체 백업은 암호화해 매일 만들고 90일 뒤 지웁니다.</p>"
+          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 순위에서는 바로 사라지고 나머지는 실수로 지운 경우를 위해 30일 동안 보관한 뒤 완전히 삭제됩니다(복구 코드 원문은 저장하지 않으며, 같은 코드가 다시 쓰이지 않게 되돌릴 수 없는 해시값만 남깁니다). 기록이 잘못 바뀌었을 때 되돌리려고 프로필 내용의 사본을 하루 한 벌씩 최대 60일 보관합니다. 1년 동안 쓰지 않은 프로필(에잇섬 기록이 있으면 3년)은 같은 절차로 자동 삭제됩니다. 브라우저가 저장 내용을 스스로 지웠을 때 기록을 되살리기 위해 이용자의 브라우저에 복구 코드 또는 에잇섬 기록을 담은 쿠키를 하나 저장하며(이 사이트의 기록 복구에만 쓰고 광고나 추적에는 쓰지 않음), 프로필 화면의 ‘이 기기에서 코드 지우기’로 지울 수 있습니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p><p>게시판에 글이나 댓글을 쓰면 별명·내용·시각을 글을 지울 때까지 보관하고, 운영자가 빨리 답하도록 새 글의 번호·별명·제목·내용 일부를 운영자의 텔레그램으로 보냅니다(비밀글은 번호와 별명만). 에잇섬 버그 신고는 이용자가 끄지 않으면 보내기 전에 보여 드린 기기 정보(운영체제·브라우저·화면 크기·메모리·그래픽 장치 이름·마지막 판의 빠르기)를 글에 붙이며, 쓴 사람과 운영자만 볼 수 있습니다. 사고에 대비한 전체 백업은 암호화해 매일 만들고 90일 뒤 지웁니다.</p>"
           "<h2>4. 광고와 쿠키</h2><p>이 사이트는 Google 애드센스, 카카오 애드핏 등 제3자 광고를 게재할 수 있으며, 광고 영역에는 ‘광고’라고 표시합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재합니다. "
           "맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google 광고 설정</a>에서 끌 수 있고, <a href=\"https://www.aboutads.info\" rel=\"nofollow\">aboutads.info</a>에서 제3자 쿠키 사용을 거부할 수 있습니다.</p>"
           f"<h2>5. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a></p>")
@@ -2213,6 +2215,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                                   f'<description>{esc(cfg["description"])}</description><language>ko</language>{items}</channel></rss>', encoding="utf-8")
     import shutil
     shutil.copytree(HERE / "static", out, dirs_exist_ok=True)
+    # 내린 네온 듀얼 본체(12/26): 원본은 저장소에 두고, 사이트에는 안내로 넘기는 한 줄만
+    (out / "duel-app" / "index.html").write_text('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>네온 듀얼 서비스 종료 안내</title><script>top.location.replace("/games/duel")</script><p>네온 듀얼은 서비스를 종료했어요. <a href="/games/eightsome" target="_top">에잇섬 하러 가기</a></p></html>', encoding="utf-8")
     for app in ("jaengban-app", "equity-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
         if (out / app).is_dir():
             stamp_app(out / app)

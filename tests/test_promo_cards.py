@@ -34,7 +34,7 @@ class T(unittest.TestCase):
         v = P.raksil_vertical("tower", "a.png", "b.png")
         self.assertEqual(P.check(v), [])
         self.assertEqual(v["phones"], ["a.png", "b.png"])
-        p = P.raksil_poster(["tower", "dodge", "duel"], {"tower": "1", "dodge": "2", "duel": "3"})
+        p = P.raksil_poster(["tower", "dodge", "starcandy"], {"tower": "1", "dodge": "2", "starcandy": "3"})
         self.assertEqual([c["em"] for c in p["cards"]], ["한 판"] * 3)  # meta.json "promo" 가 없으면 게임 이름 + '한 판'
         self.assertEqual(P.promo_words("x", {"name": "어떤 게임", "promo": {"t1": "봉투에", "em": "꽉"}}), ("봉투에", "꽉"))
         self.assertEqual(P.check(p), [])
@@ -50,9 +50,9 @@ class NewGames(unittest.TestCase):
             old = P.PROMO_FROM
             try:
                 P.PROMO_FROM = "2026-11-19"
-                self.assertIn("duel", P.new_games(out))
-                (out / "duel.jpg").write_bytes(b"x")
-                self.assertNotIn("duel", P.new_games(out))  # 이미 있으면 다시 안 만듦
+                self.assertIn("eightsome", P.new_games(out))
+                (out / "eightsome.jpg").write_bytes(b"x")
+                self.assertNotIn("eightsome", P.new_games(out))  # 이미 있으면 다시 안 만듦
             finally:
                 P.PROMO_FROM = old
 

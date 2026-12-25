@@ -336,7 +336,34 @@ window.FPS_AUDIO = (() => {
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = boltBuf(c, k); s.playbackRate.value = 0.97 + Math.random() * 0.06; g.gain.value = BOLT_SND[k].vol * vol;
     s.connect(g); g.connect(masterGain); s.start();
   }
+  // 12/26 에잇섬 사격장(BK): 장독 깨짐 · 쇠판 '땅' · 징 · 허수아비 '퍽'·넘어짐. 미리 만든 조각 재생(그림 없이 소리만, 0원)
+  const RG_SND = { jar: 0.75, plate: 0.9, gong: 3.6, thud: 0.22, flop: 0.3, buoy: 0.7 }, rgBufs = {};
+  function rgBuf(c, k) {
+    if (rgBufs[k]) return rgBufs[k];
+    const sr = c.sampleRate, n = Math.floor(sr * RG_SND[k]), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0), rnd = () => Math.random() * 2 - 1;
+    const modes = (L, s0 = 0, a = 1) => { for (const [f, g, tau, dl] of L) { const ph = Math.random() * 6.28, q = s0 + Math.floor((dl || 0) * sr); for (let i = 0; q + i < n; i++) { const t = i / sr, e = Math.exp(-t / tau); if (e < 0.0008) break; d[q + i] += Math.sin(6.2832 * f * t + ph) * g * a * e * Math.min(1, i / 12); } } };
+    const nz = (s0, tau, a, hp) => { let l = 0; for (let i = 0; s0 + i < n; i++) { const e = Math.exp(-i / sr / tau); if (e < 0.001) break; const w = rnd(); l += (w - l) * hp; d[s0 + i] += (w - l) * a * e; } };
+    if (k === "jar") {   // 옹기: 둔한 첫 '퍽' + 크기 다른 조각들이 시차를 두고 부딪는 '와장창'
+      nz(0, 0.012, 1.1, 0.5); modes([[310, 0.7, 0.03], [720, 0.5, 0.022], [1450, 0.4, 0.018]]);
+      for (let i = 0; i < 26; i++) { const at = 0.012 + Math.pow(Math.random(), 1.7) * 0.5, f = 900 + Math.random() * 3600, a = 0.34 * Math.exp(-at / 0.22) * (0.4 + Math.random()); modes([[f, a, 0.006 + Math.random() * 0.02], [f * 1.57, a * 0.6, 0.008], [f * 2.31, a * 0.3, 0.005]], Math.floor(at * sr)); nz(Math.floor(at * sr), 0.003, a * 0.7, 0.4); }
+    } else if (k === "plate") { nz(0, 0.0025, 1, 0.6); modes([[1240, 0.5, 0.2], [2090, 0.62, 0.17], [3320, 0.5, 0.11], [4870, 0.36, 0.07], [6900, 0.22, 0.035], [560, 0.35, 0.05]]); }
+    else if (k === "buoy") { nz(0, 0.003, 0.8, 0.5); modes([[210, 0.9, 0.16], [388, 0.6, 0.13], [640, 0.42, 0.09], [1130, 0.3, 0.05]]); }
+    else if (k === "gong") {   // 징: 낮은 울림이 맥놀이하며 길게, 높은 쇳소리는 조금 늦게 피어났다 사라짐
+      nz(0, 0.006, 0.5, 0.3); modes([[118, 0.8, 1.5], [119.6, 0.6, 1.4], [237, 0.55, 1.1], [241, 0.4, 1.0], [352, 0.38, 0.8], [497, 0.3, 0.6], [655, 0.26, 0.5], [893, 0.2, 0.36], [1240, 0.14, 0.28], [1710, 0.1, 0.2]]);
+      for (const f of [1420, 1960, 2480, 3150]) { const ph = Math.random() * 6; for (let i = 0; i < n; i++) { const t = i / sr, e = (1 - Math.exp(-t / 0.09)) * Math.exp(-t / 0.42) * 0.07; d[i] += Math.sin(6.2832 * f * t + ph + 2 * Math.sin(t * 31)) * e; } }
+    } else if (k === "thud") { let l = 0; for (let i = 0; i < n; i++) { const t = i / sr; l += (rnd() - l) * 0.16; d[i] = l * 2.4 * Math.exp(-t / 0.022) + Math.sin(6.2832 * (150 - 300 * t) * t) * 0.8 * Math.exp(-t / 0.03) + rnd() * 0.12 * Math.exp(-t / 0.05); } }
+    else { let l = 0; for (let i = 0; i < n; i++) { const t = i / sr, u = t - 0.09; l += (rnd() - l) * 0.3; d[i] = l * 0.5 * Math.min(1, t / 0.05) * Math.exp(-Math.max(0, u) / 0.03) + (u > 0 ? (Math.sin(6.2832 * 96 * u) * 0.9 + Math.sin(6.2832 * 470 * u) * 0.4 * Math.exp(-u / 0.01)) * Math.exp(-u / 0.035) : 0); } }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); const fo = Math.floor(sr * 0.03); for (let i = 0; i < n; i++) d[i] *= 0.95 / (pk || 1) * (i > n - fo ? (n - i) / fo : 1);
+    return (rgBufs[k] = buf);
+  }
+  function rangeSnd(k, vol = 1, rate = 1, pan = 0) {
+    const c = ensure(); if (!c || !masterGain || !RG_SND[k]) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = rgBuf(c, k); s.playbackRate.value = rate * (0.98 + Math.random() * 0.04); g.gain.value = Math.max(0, Math.min(1, vol)); s.connect(g);
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(masterGain); } else g.connect(masterGain);
+    s.start();
+  }
   return {
+    rangeSnd,
     boltIsle: playBolt,
     // 12/17 에잇섬 BK '소리가 안 들려': 사파리 등은 손가락·클릭 처리 안에서 resume 해야 풀림 → 그때 부르는 함수(추가만)
     unlockAudio() { const c = ensure(); if (c && c.state !== "running") { try { c.resume().catch(() => {}); } catch (e) {} } try { if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) {} return c ? c.state : "none"; },
