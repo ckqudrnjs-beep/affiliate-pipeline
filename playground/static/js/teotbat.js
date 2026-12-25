@@ -335,7 +335,8 @@ const inMk=()=>S.scene==='market',viewMk=()=>!!(RUN&&RUN.mk&&!inMk());
 // 23일 마당: 빈 상(문 앞) → 다 모인 상 → 첫 숟갈 뒤. 앉은 자리는 21일에 정한 대로
 const yardNow=()=>{const m=S.mk||{},sib=S.seat&&S.seat.m===2?'across':'side';return {id:'feast',o:m.fe>=2?{v:'eat',sib}:m.fe===1?{v:'before',sib}:{v:'before',n:-1}}};
 // 밤의 내 방: 밤 이야기가 끝나고 공책을 쓰는 동안(sit), 하루를 접으면 이불 속(bed). 날이 갈수록 물건이 찬다
-let zz=0;const roomAt=v=>({id:'room',o:{day:S.day,v}}),roomOn=()=>S.scene==='night'&&S.ev.ni===S.day&&ART.placeReady();
+let zz=0,rmD=0,rmK=0,rmT=0;const roomAt=v=>({id:'room',o:{day:S.day,v}}),roomOn=()=>{if(S.scene!=='night'||S.ev.ni!==S.day||!ART.placeReady())return false;if(rmD===S.day)return true;if(rmK!==S.day){rmK=S.day;rmT=clock}
+ if(!ART.placeHot('room',roomAt('sit').o,L.mode==='P')&&clock-rmT<5)return false;rmD=S.day;fade=1;VIEW.k='';return true};   // 방 그림이 올 때까지는 밤 밭을 그대로 보여 준다
 const ALO={},ALLEY=()=>!!(ART.hasPlace&&ART.hasPlace('alley'));
 const placeNow=()=>modal&&(modal.k==='hook'||modal.k==='lost'&&modal.go)&&ALLEY()||RUN&&RUN.door&&ALLEY()?{id:'alley',o:ALO,dy:alleyDy()}:RUN&&RUN.place||(roomOn()?roomAt(zz?'bed':'sit'):S.scene==='market'&&S.mk&&S.mk.fe?yardNow():S.scene==='end'&&!S.ev.endShown?{id:'sunset',o:{}}:null);
 // 그 장면에서 말하는 사람 모두(고른 뒤에 말하는 사람도). 배경 그림에 미리 앉혀 둔다
@@ -472,7 +473,7 @@ function pump(dt){const Q=ST();if(!Q||zz||!idle())return;pumpT-=dt;if(pumpT>0)re
   else if(fenceReply()||movedNow())return;
   else if(sc==='field'){seedBag();if(!ptr.hold&&!ptr.down&&(!plyr||plyr.tx==null&&!(plyr.act>0))&&lostFind())return;if(callNow()){callNP();return}if(ev.eve===d||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;s=Q.next(S,{slot:'eve'});if(!s&&(ev.eve===d||ev.sd===d)){ev.eve=d;eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;s=Q.next(S,{slot:'day',f:S.f});const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
- else if(sc==='night'){if(ev.ni!==d){s=Q.next(S,{slot:'night'});if(!s){ev.ni=d;fade=1;VIEW.k='';setTimeout(()=>{if(S&&S.scene==='night'&&!zz)ART.placePrep('room',roomAt('bed').o,L.mode==='P')},1500)}}else if(lostEve())return;else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
+ else if(sc==='night'){if(ev.ni!==d){s=Q.next(S,{slot:'night'});if(!s){ev.ni=d;setTimeout(()=>{if(S&&S.scene==='night'&&!zz)ART.placePrep('room',roomAt('bed').o,L.mode==='P')},1500)}}else if(lostEve())return;else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
  else if(sc==='market'&&S.mk){const m=S.mk;if(m.ph==='prep'){if(!m.k0||m.kind==='feast'){s=Q.next(S,{slot:'mk0'});if(!s){if(swapBackNow(m)||carryNow(m))return;m.k0=1;save();if(m.kind==='feast'){feastGo();return}}}}else if(m.ph==='after'&&m.a2){if(swapNow(m))return;s=Q.next(S,{slot:'mk2'});if(!s){if(m.kind==='feast'){endMarket();return}m.ph='shop';modal={k:'shop',t0:clock};save()}}}
  if(s&&sc==='field'&&ev.mo===d&&ev.eve!==d&&callOut(s))return;
  if(s){if(s.id==='d7_button')magpieIn({x:FM().spot.gift.x,y:FM().spot.gift.y,k:'gift'});runScene(s)}}
@@ -1136,7 +1137,7 @@ function nightBook(n){const A=WA();if(!A||!roomOn())return false;const Q=ST(),t=
  if(L.mode==='P')dimText(L.W,L.H-112,.6);else occlude(0,0,L.W,L.H);const H=wide9('notebook',Object.assign(o,{t0:nkO,ui:WUI({next:sleep,hook:()=>{if(!lostOpen(0,hk))modal={k:'hook',h:hk,w:'',sel:'',ft:0,t0:clock}}})}));bookBits(H);return true}
 function nightUI(){const n=S.night||{},F=L.f;if(DLG.length||RUN||modal||ST()&&S.ev.ni!==S.day)return;
  if(zz){hits.push({x:0,y:0,w:L.W,h:L.H,fn:()=>{if(clock-zz>.5)nextDay()},id:'zz',all:1});if(clock-zz>2.4)nextDay();return}
- if(nightBook(n))return;
+ if(ART.placeReady()&&!roomOn()||nightBook(n))return;
  if(n.fr&&!roomOn()&&Math.random()<.5)FX.push({x:VIEW.x+Math.random()*L.W,y:VIEW.y-4,vx:-5,vy:26,life:14,max:14,c:P.snow,s:2,g:0,k:'amb'});
  // 오늘 그림 하나(고른 일·만난 얼굴, 장날은 장 사진) · 오늘 거둔 것 · 적어 둔 한 줄 · 내일 물음 하나
  const Q=ST(),cnt={};(S.today||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1);const ks=Object.keys(cnt),ph=MARKET(S.day)&&S.photo&&S.photo[S.day],pic=[S.ev.pic,S.ev.pw].find(p=>p&&p.d===S.day)||{w:'me'},P2=L.mode==='P',ru=RUMOR(),rm=roomOn(),rq=Math.max(L.W/800,L.H/450),solo=rm&&!ru&&pic.w==='me'&&!pic.it,top=P2||rm&&ru&&L.H>=350,bw=P2?L.W-20:Math.min(L.W-30,ru&&!top?570:430,rm&&(!ru||top)?Math.max(300,Math.round(L.W/2+34*rq-8)):600),x0=top||solo?0:ru?252:122,W=bw-28-x0,rs=wrap(Q?Q.rest(S).t:'여기까지 적어 뒀다. 쉬어도 그대로 있다.',F.m,W),q=askLine(),qs=q?wrap(q,F.m,W-16):[],crop=n.tomorrow&&n.tomorrow.length?'내일은 '+JO(n.tomorrow.map(t=>CR[t].n).join('·'),'이','가')+' 다 커요':n.frosted?'서리 맞은 칸은 물 주면 살아나요':n.fr&&n.saved?'비닐 덕에 서리를 피했어요':'',bh=BH(),ph1=ph?46:34;

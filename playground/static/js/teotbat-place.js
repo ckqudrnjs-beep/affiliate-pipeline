@@ -90,6 +90,8 @@ function stageOf(id,kind,o){const k=id+kind+JSON.stringify(o||{},(a,b)=>typeof b
 const DIM={phone:[440,940],pc:[800,450]},bk=()=>window.TBBake&&TBBake.on?TBBake:null;let vw=0,vh=0;ART.placeView=(w,h)=>{vw=w;vh=h};
 const ask=(b,id,o,t,w,h,phone)=>{const kind=phone?'phone':'pc',[sw,sh]=DIM[kind],q=Math.max(1,w/sw,h/sh),W=Math.ceil(w/q),H=Math.ceil(h/q),key=id+'|'+kind+(id==='alley'?'':JSON.stringify(o||{}));/* 골목은 값(고른 고리)이 매 장 바뀌는 한 장면 */return {key,W,H,bmp:b.frame(key,id,kind,o||{},t,W,H)}},SEEN={},PV={};
 ART.placePrep=(id,o,phone)=>{const b=bk();if(b){if(vw)ask(b,id,o,0,vw,vh,phone);return}if(ART.placeReady())try{stageOf(id,phone?'phone':'pc',o)}catch(e){}};
+// 이 곳의 첫 장이 와 있나(없으면 부탁만 해 둔다)
+ART.placeHot=(id,o,phone)=>{const b=bk();if(!b)return true;if(!vw)return false;const r=ask(b,id,o,0,vw,vh,phone);return !!r.bmp||b.bad(r.key)};
 ART.place=function(g,id,o,t,w,h,phone){const b=bk();if(b){const r=ask(b,id,o,t,w,h,phone);if(!b.bad(r.key)){g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);const u=PV.id===id&&PV.p===!!phone&&PV.key!==r.key?b.peek(PV.key):null;/* 같은 곳의 다른 모습을 기다리는 동안엔 아까 그림을 그대로 둔다 */if(u)g.drawImage(u,0,0,u.width,u.height,0,0,w,h);if(!r.bmp){delete SEEN[r.key];return !!u}const n=performance.now(),a=Math.min(1,(n-(SEEN[r.key]||(SEEN[r.key]=n-60)))/220),ga=g.globalAlpha;g.globalAlpha=ga*a;g.drawImage(r.bmp,0,0,r.bmp.width,r.bmp.height,0,0,w,h);g.globalAlpha=ga;if(a>=1){PV.id=id;PV.p=!!phone;PV.key=r.key}return true}}
  if(!ART.placeReady()){ART.loadPlaces();g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);return false}
  const [s,k]=stageOf(id,phone?'phone':'pc',o),q=Math.max(1,w/s.W,h/s.H),W=Math.ceil(w/q),H=Math.ceil(h/q),tt=Math.floor(t*12); ART.placeQ=q;if(!pc)pc=document.createElement('canvas');
