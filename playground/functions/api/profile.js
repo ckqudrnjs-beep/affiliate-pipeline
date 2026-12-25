@@ -61,8 +61,8 @@ export function cleanTb(x) {
   // 손으로 만든 사본(plots:[1], scene:'x')이 진짜 저장을 이기지 않게(2026-12-25 시험관 3차): 밭 12칸이 모두 칸 모양, 장면·장터 단계는 게임이 쓰는 이름만
   if (!(o.plots.length === 12 || (o.v === 2 && o.plots.length === 18)) || !o.plots.every((q) => q && typeof q === "object" && !Array.isArray(q) && Number.isFinite(q.s) && typeof q.c === "string")) return undefined;
   if (o.v === 2 && !(["pick", "rel", "cook", "seat"].every((k) => o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) && Array.isArray(o.memo) && Array.isArray(o.due))) return undefined;
-  // 새 손놀림 셋의 칸(없어도 됨, 옛 저장): 알아본 손님 know · 창문 손 hand · 문고리 hook. s 를 통째로 두니 값은 그대로 따라간다
-  if (o.v === 2 && ((o.know !== undefined && !Array.isArray(o.know)) || ["hand", "hook"].some((k) => o[k] !== undefined && !(o[k] && typeof o[k] === "object" && !Array.isArray(o[k]))))) return undefined;
+  // 새 손놀림 셋의 칸(없어도 됨, 옛 저장): 알아본 손님 know · 창문 손 hand · 문고리 hook · 장날 재미 2(가지·귀퉁이·떠내려온 물건) ex. s 를 통째로 두니 값은 그대로 따라간다
+  if (o.v === 2 && ((o.know !== undefined && !Array.isArray(o.know)) || ["hand", "hook", "ex"].some((k) => o[k] !== undefined && !(o[k] && typeof o[k] === "object" && !Array.isArray(o[k]))))) return undefined;
   if (!(TB_SCENES.includes(o.scene) || (o.v !== 2 && o.scene === "rest")) || o.coins < 0) return undefined;
   if (o.scene === "market" && !(o.mk && typeof o.mk === "object" && TB_MK_PH.includes(o.mk.ph))) return undefined;
   const v = o.v === 2 ? 2 : 1, k1 = v === 2 && x.o && typeof x.o === "object" ? cleanTb({ v: 1, p: x.o.p, t: x.o.t, s: x.o.s }) : undefined;
