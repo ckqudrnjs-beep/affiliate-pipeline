@@ -227,6 +227,7 @@ for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4','s
     if n=='scenes5':   # 부엌에 그 장면의 사람을 세운다(화가 판은 24일 할머니만)
         t=pt(t,"if (ppl && day > 23) Z.who(pose(stand, 'halmoni', { turn: -1, mood: 'smile', arms: 'one' }), sx + 244, sy + 14, .8);","if (ppl) (o.who || []).slice(0, 2).forEach((n, i) => Z.who(pose(stand, n, { turn: -1, mood: 'smile', arms: 'one' }), sx + 244 + i * 44, sy + 14 + i * 8, .8, i * .3));")
     q+=t+'\n'
+q+=src('props-3').rstrip()+'\n'                                       # 동전으로 산 것들(3회차): 그대로
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
 for n,x in OUT.items():
