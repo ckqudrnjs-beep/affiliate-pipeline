@@ -26,16 +26,16 @@ halmoni: { hair: 'silver', hs: 'bun', pin: 'must', top: 'pink', vest: 'leaf', sl
   s3:    { skin: 'tan', hair: 'brown', hs: 'bun', top: 'must', flower: 'red', bottom: 'brown', turn: -1, mouth: 'grin' },
   b1:    { hair: 'black', hat: { k: 'cap2', c: 'sky' }, top: 'sky', pack: 'red', bottom: 'black', shoe: 'white', turn: 1, leg: 7, tor: 11, wd: 6, hw: 7.8, hh: 7.2, mouth: 'open' },
   b2:    { hair: 'brown', top: 'green', pack: 'must', bottom: 'navy', shoe: 'white', turn: -1, leg: 7, tor: 11, wd: 6, hw: 7.8, hh: 7.2, glass: 1 },
-  g1:    { ...CAST.grandpa, top: 'cream', hat: { k: 'flat', c: 'tile' } },
-  g2:    { hair: 'silver', top: 'brown', coat: 4, bottom: 'black', stache: 'silver', brow: 'silver', old: 1, eyes: 'smile', turn: -1 },
+  g1:    { hair: 'silver', hat: { k: 'flat', c: 'navy' }, top: 'stone', coat: 3, scarf: 'red', bottom: 'black', stache: 'silver', brow: 'silver', old: 1, turn: 1 },
+  g2:    { skin: 'tan', hair: 'silver', top: 'red', quilt: 1, sleeve: 'cream', scarf: 'cream', bottom: 'brown', brow: 'silver', old: 1, eyes: 'smile', turn: -1 },
   g3:    { skin: 'tan', hair: 'silver', hat: { k: 'straw', c: 'straw' }, top: 'sky', vest: 'brown', bottom: 'navy', old: 1, brow: 'silver', stache: 'silver', turn: 1, eyes: 'smile' },
   party: { hair: 'black', hs: 'perm', top: 'red', flower: 'must', apron: 'must', bottom: 'purple', turn: 1, mouth: 'laugh', eyes: 'smile', wd: 8 },
   jiyoung: { hair: 'brown', hs: 'tail', top: 'red', coat: 4, scarf: 'cream', bottom: 'black', turn: 1, wd: 6, leg: 10 },
   bonggu: { skin: 'tan', hair: 'black', hat: { k: 'towel', c: 'must' }, top: 'purple', vest: 'brown', bottom: 'navy', wd: 8, turn: 1, stache: 'black', mouth: 'grin' },
   mikyung: { skin: 'tan', hair: 'black', hs: 'perm', top: 'navy', apron: 'coral', bottom: 'navy', shoe: 'red', mouth: 'grin', eyes: 'smile', wd: 8, turn: -1 },
-  junho:  { skin: 'tan', hair: 'black', hs: 'short', hat: { k: 'cap2', c: 'green' }, top: 'red', vest: 'sky', bottom: 'sky', shoe: 'must', wd: 7, leg: 10, tor: 15, turn: -1, mouth: 'open' },
+  junho:  { skin: 'tan', hair: 'black', hs: 'short', glass: 1, hat: { k: 'cap2', c: 'green' }, top: 'red', vest: 'sky', bottom: 'sky', shoe: 'must', wd: 7, leg: 10, tor: 15, turn: -1, mouth: 'open' },
   jeongho: { hair: 'silver', hat: { k: 'cap2', c: 'navy' }, top: 'sky', vest: 'navy', scarf: null, bottom: 'navy', shoe: 'black', wd: 8, leg: 9, tor: 15, turn: 1, old: 1, brow: 'silver', eyes: 'smile' },
-  bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'pink', scarf: 'white', bottom: 'cream', coat: 4, flare: 3, turn: -1, wd: 6 },
+  bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'straw', scarf: 'red', bottom: 'navy', shoe: 'red', coat: 4, flare: 3, turn: -1, wd: 6 },
 });
 CAST.gran = CAST.halmoni;
 const STORY = ['me', 'halmoni', 'jiyoung', 'bonggu', 'mikyung', 'junho', 'jeongho', 'sunja', 'doyun', 'mom', 'boss', 'g3', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'h1', 'h2', 's1', 's2', 's3', 'b1', 'b2', 'g1', 'g2', 'party', 'bride'];

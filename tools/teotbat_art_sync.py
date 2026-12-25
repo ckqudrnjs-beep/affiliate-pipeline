@@ -76,6 +76,13 @@ for n in ('season','art','people','light','items','ui','screens','talk'):
       ("return Math.hypot(X - x - c0 * t, Y - y - s0 * t) <= k && Math.abs(ac) <= k + .1; }, P.brown,","return Math.hypot(X - x - c0 * t, Y - y - s0 * t) <= k && Math.abs(ac) <= k + .1; }, Math.min(x, x2) - r * 1.3 - 2, Math.min(y, y2) - r * 1.3 - 2, Math.max(x, x2) + r * 1.3 + 2, Math.max(y, y2) + r * 1.3 + 2), P.brown,"))
     if n=='items' and "T(['할머니 텃밭', '손주네 텃밭', '할머니와 손주'][k]," in t: t=t.replace("T(['할머니 텃밭', '손주네 텃밭', '할머니와 손주'][k],","T(['영례네 텃밭', '손주네 텃밭', '영례랑 손주네 텃밭'][k],")   # 간판 이름을 이야기 글과 같게
     if n=='light': t=t.replace('v = n(x) * (1 - u) + n(x + W) * u, e =','v = n(x) * (1 - u) + n(x - W) * u, e =')   # 안개 띠가 이어지는 곳에 세로 금이 보이던 것(원본이 고쳐지면 아무 일 없음)
+    if n=='people':                                                # 작은 몸을 큰 얼굴에 맞춤(원본이 고쳐지면 아무 일 없음)
+        for x,y in (
+          ("hs: 'short', hat: { k: 'cap2', c: 'green' }, top: 'red', vest: 'sky'","hs: 'short', glass: 1, hat: { k: 'cap2', c: 'green' }, top: 'red', vest: 'sky'"),
+          ("g1:    { ...CAST.grandpa, top: 'cream', hat: { k: 'flat', c: 'tile' } },","g1:    { hair: 'silver', hat: { k: 'flat', c: 'navy' }, top: 'stone', coat: 3, scarf: 'red', bottom: 'black', stache: 'silver', brow: 'silver', old: 1, turn: 1 },"),
+          ("g2:    { hair: 'silver', top: 'brown', coat: 4, bottom: 'black', stache: 'silver', brow: 'silver', old: 1, eyes: 'smile', turn: -1 },","g2:    { skin: 'tan', hair: 'silver', top: 'red', quilt: 1, sleeve: 'cream', scarf: 'cream', bottom: 'brown', brow: 'silver', old: 1, eyes: 'smile', turn: -1 },"),
+          ("bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'pink', scarf: 'white', bottom: 'cream', coat: 4, flare: 3, turn: -1, wd: 6 },","bride: { hair: 'brown', hs: 'bun', pin: 'red', top: 'straw', scarf: 'red', bottom: 'navy', shoe: 'red', coat: 4, flare: 3, turn: -1, wd: 6 },"),
+        ): t=t.replace(x,y)
     put('teotbat-fa-%s.js'%n,B+t)
 # 장터 장면을 게임이 몰 수 있게 끼우는 몇 줄(opt.game). 원본 값은 그대로고, 게임일 때만 다르게 움직인다. 연결은 teotbat-mkskin.js
 def mkGame(q):
@@ -83,6 +90,9 @@ def mkGame(q):
         if q.count(a)!=1: print('건너뜀(장터 그림이 바뀜)',a[:70]); return q
         return q.replace(a,b)
     q=opt(q,"top: 'coral', scarf: 'white', extra: (s, q) =>","top: 'sky', scarf: 'red', extra: (s, q) =>")   # 도윤이 옷: 대화 얼굴·밭과 같은 하늘색에 빨간 목도리
+    # 작은 몸을 큰 얼굴에 맞춤: 준호(초록 모자·검은 머리·빨강 옷·하늘 조끼), 지영(묶은 머리)
+    q=opt(q,"junho: { hair: 'brown', glass: 1, top: 'white', vest: 'sky', sleeve: 'white', bottom: 'sky', shoe: 'must', turn: 1, wd: 6, leg: 11 }","junho: { skin: 'tan', hair: 'black', glass: 1, hat: { k: 'cap', c: 'green' }, top: 'red', vest: 'sky', bottom: 'sky', shoe: 'must', turn: 1, wd: 7, leg: 11 }")
+    q=opt(q,"lady:   { hair: 'brown', hs: 'bob',","lady:   { hair: 'brown', hs: 'tail',")
     i=q.index('draw(g, t, vw = W, vh = H) {'); h,d=q[:i],q[i:]
     n=d.count('of ents) if ('); assert n>=4,('못 찾음',n,'draw 의 ents 돌기'); d=d.replace('of ents) if (','of all) if (')
     d=ed(d,
@@ -177,6 +187,7 @@ const oldFeast = SC.feast,""")
     return t
 for n in ('figures','places','moments','props2','scenes2','scenes3','scenes4','scenes5'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
+    if n=='props2': t=t.replace("twiglady: { hair: 'brown', hs: 'perm', top: 'purple', quilt: 1, coat: 3, scarf: 'must', bottom: 'brown', shoe: 'black',","twiglady: { hair: 'black', hs: 'perm', top: 'red', flower: 'must', apron: 'must', bottom: 'purple', shoe: 'black',")   # 가지 든 아주머니: 말할 때 얼굴(party)과 같은 머리·옷
     if n=='places':
         # 부엌: 할머니 자리에 그 장면의 사람. 없으면 비움
         t=pt(t,"Z.who(pose(stand, 'halmoni', { turn: -1, mood: 'smile', arms: 'one' }), sx + 244, sy + 14, .8);","(o.who || []).slice(0, 2).forEach((n, i) => Z.who(pose(stand, n, { turn: -1, mood: 'smile', arms: 'one' }), sx + 244 + i * 44, sy + 14 + i * 8, .8, i * .3));")

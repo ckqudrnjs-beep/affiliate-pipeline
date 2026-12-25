@@ -205,7 +205,7 @@ const CAST = {
   clerk:  { hair: 'brown', hat: { k: 'cap', c: 'red' }, top: 'cream', vest: 'green', bottom: 'navy', mood: 'worry', mouth: 'o', tor: 15, armL: [-11, 8, -12, 13], armR: [12, 7, 11, 12] },
   granny: { hair: 'silver', hs: 'perm', top: 'purple', quilt: 1, sleeve: 'coral', bottom: 'navy', print: 'pink', pant: 3.4, cuff: 2.4, shoe: 'white', leg: 7, tor: 13, lean: 2, turn: 1, old: 1, mood: 'firm', mouth: 'flat', flare: 2, armR: [10, 5, 15, 2], armL: [-9, 7, -6, 11] },
   uncle:  { skin: 'tan', hair: 'black', hat: { k: 'flat', c: 'brown' }, top: 'must', coat: 3, scarf: 'navy', bottom: 'brown', shoe: 'black', wd: 8, tor: 15, turn: -1, stache: 'black', mood: 'firm', mouth: 'flat', armL: [-11, 5, -16, 1], armR: [10, 7, 7, 11] },
-  lady:   { hair: 'brown', hs: 'bob', top: 'coral', coat: 5, flare: 2, scarf: 'cream', bottom: 'black', shoe: 'red', turn: -1, wd: 6, leg: 10, armL: [-8, 7, -9, 11], extra: bag(8, 11, 'cream', 1) },
+  lady:   { hair: 'brown', hs: 'tail', top: 'coral', coat: 5, flare: 2, scarf: 'cream', bottom: 'black', shoe: 'red', turn: -1, wd: 6, leg: 10, armL: [-8, 7, -9, 11], extra: bag(8, 11, 'cream', 1) },
   kid:    { hair: 'black', hat: { k: 'knit', c: 'must', p: 'cream' }, top: 'sky', quilt: 1, scarf: 'red', bottom: 'brown', shoe: 'red', turn: -1, leg: 5, tor: 11, wd: 6, hw: 7.8, hh: 7.2, mouth: 'open', armL: [-8, 2, -12, -2], armR: [9, 5, 7, 8] },
   fish:   { skin: 'tan', hair: 'black', hs: 'perm', top: 'navy', apron: 'coral', mouth: 'grin', eyes: 'smile', wd: 8 },
   bun:    { hair: 'black', hat: { k: 'towel', c: 'white' }, top: 'white', apron: 'sky', bottom: 'brown', wd: 8 },
@@ -493,7 +493,7 @@ Object.assign(CAST, {                                           // 장터에만 
     for (const [a, b, c] of [[-7, -8, 1], [-8, -8, 2], [-9, -8, 2], [-8, -9, 2], [-9, -9, 3], [-10, -9, 2], [-10, -10, 2], [-11, -10, 3], [-11, -11, 2], [-12, -12, 2], [-7, -9, 1], [-3, -10, 2], [-2, -10, 1], [3, -10, 2], [4, -10, 1], [-10, 1, 2], [-10, 4, 1], [9, -6, 2]]) s.set(X + a, Y + b, r.c[c], r.l); if (!face) return;
     for (const [a, b] of [[-7, 6], [-6, 6], [-7, 7], [-6, 7], [-5, 7], [-5, 8], [-4, 8], [-4, 9], [-3, 9], [-3, 10], [-2, 10]]) s.set(X + a, Y + b, w.c[a === -7 || b === 6 ? 3 : 2], P.sky.l); for (const [a, b] of [[4, 10], [5, 10], [5, 11], [6, 11]]) s.set(X + a, Y + b, w.c[2], P.sky.l);
     for (const [a, b] of [[1, 12], [2, 15], [1, 18]]) s.set(X + a, Y + b, P.navy.c[1]); for (const [a, b] of [[-2, 14], [-3, 15], [-1, 17], [-2, 18], [4, 13], [5, 12]]) s.set(X + a, Y + b, P.sky.c[1]); } },
-  junho: { hair: 'brown', glass: 1, top: 'white', vest: 'sky', sleeve: 'white', bottom: 'sky', shoe: 'must', turn: 1, wd: 6, leg: 11 },
+  junho: { skin: 'tan', hair: 'black', glass: 1, hat: { k: 'cap', c: 'green' }, top: 'red', vest: 'sky', bottom: 'sky', shoe: 'must', turn: 1, wd: 7, leg: 11 },
   jeongho: { skin: 'tan', hair: 'silver', hat: { k: 'cap', c: 'navy' }, top: 'sky', vest: 'navy', bottom: 'navy', shoe: 'black', turn: 1, wd: 8, leg: 10, eyes: 'smile' },
   shopper2: { hair: 'black', hs: 'bob', top: 'purple', coat: 5, scarf: 'white', bottom: 'black', shoe: 'red', turn: 1, wd: 6, leg: 10, extra: bag(-7, 11, 'coral', 1) },
   shoeman: { hair: 'brown', hat: { k: 'cap', c: 'green' }, top: 'sky', zip: 1, bottom: 'navy', wd: 8, turn: 1, stache: 'brown' },
