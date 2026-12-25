@@ -20,6 +20,7 @@ B.frame=(key,id,kind,o,t,W,H,rate)=>{if(!w)return null;let q=FR.get(key);if(!q){
  if(q.bad)return null;const tt=Math.floor(t*(rate||12));if(!q.busy&&(q.tt!==tt||q.W!==W||q.H!==H)){q.busy=1;q.W=W;q.H=H;w.postMessage({k:'f',key,live:id==='alley'?1:0,id,kind,o,t,tt,W,H,iw:innerWidth,ih:innerHeight})}return q.bmp};
 B.bad=key=>{const q=FR.get(key);return !w||!!(q&&(q.bad||!q.bmp&&performance.now()-q.t0>30000))};
 // 밭: key = 방향+날+빛. 다 되면 LT[key] 에 빛판이, FarmArt._.cache 에 큰 그림들이 들어와 있다
+B.peek=key=>{const q=FR.get(key);return q&&q.bmp||null};
 B.field=(key,job,cb)=>{let j=FJ[key];if(j){if(cb)if(j.ok)cb();else j.cb=cb;return j}if(!v)return null;j=FJ[key]={t0:performance.now(),ok:0,cb};v.postMessage(Object.assign({k:'field',key},job));return j};
 B.hurry=key=>{if(v)v.postMessage({k:'hurry',key})};B.fieldState=key=>FJ[key]||null;B.forget=f=>{for(const k in FJ)if(f(k)){delete FJ[k];delete B.LT[k]}};
 B.keep=(kind,days)=>{if(v)v.postMessage({k:'keep',kind,days})};
