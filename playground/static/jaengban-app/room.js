@@ -70,9 +70,9 @@ export function makeRoom(A) {
   const make = () => join(newCode(), true);
   // 빠른 입장: 정해 둔 공개 방을 앞에서부터 두드린다. 꽉 찼거나 달리는 중이면 다음 방
   async function quick(from) {
-    const my = ++trying; wait('같이 달릴 사람을 찾는 중…'); note = '';
-    for (let i = from; i < PUBLIC.length; i++) { N.pub = true; qSeen = now(); qAt = i; N.leave(); N.pick(1); const r = await N.connect(URLB, PUBLIC[i], nick); if (my !== trying) return; if (r.ok) return; if (r.why === 'off' || (i === from && !(await probe()))) { if (my === trying) menu(OFF); return; } if (my !== trying) return; }
-    menu('지금은 방이 다 찼어요. 잠시 뒤에 다시 눌러 주세요.');
+    const my = ++trying; wait('같이 달릴 사람을 찾는 중…'); note = ''; let slow = 0;
+    for (let i = from; i < PUBLIC.length; i++) { N.pub = true; qSeen = now(); qAt = i; N.leave(); N.pick(1); const r = await N.connect(URLB, PUBLIC[i], nick); if (my !== trying) return; if (r.ok) return; if (r.why === 'time') slow = 1; if (r.why === 'off' || (i === from && !(await probe()))) { if (my === trying) menu(OFF); return; } if (my !== trying) return; }
+    menu(slow ? '연결이 늦어요. 다시 눌러 주세요.' : '지금은 방이 다 찼어요. 잠시 뒤에 다시 눌러 주세요.');
   }
   function room(what) {
     if (what === 'join') note = '';
@@ -97,7 +97,7 @@ export function makeRoom(A) {
   function bill() {
     if (!N.on || !shownBill) return; const rows = N.rows(), F = N.final, key = rows.map(r => [r.seat, !!r.time, r.gone]).join() + !!F; if (!F && key === bk && $('bp').firstChild) { for (const r of rows) if (run[r.seat]) run[r.seat].textContent = r.pc + '% 왔어요'; return; } const keep = !F && bk && rw && rw.isConnected; bk = F ? '' : key; run = {}; const me = rows.find(r => r.me), i = rows.indexOf(me), p = $('bp'), a = el('div'), b = el('div', 'b'); const line = (x, y, c) => { const r = el('div', 'r' + (c || '')); r.append(el('span', '', x), y); return r; }, list = () => rows.map((r, j) => line((j + 1) + '등 ' + r.name + (r.hum && r.gone ? ' (나감)' : ''), r.time ? el('span', '', A.fmt(r.time)) : (run[r.seat] = el('i', '', r.pc + '% 왔어요')), r.me ? ' me' : ''));
     if (keep) { rw.replaceChildren(...list()); return; } // 기다리는 동안은 순위 줄만 바꾼다: 누르고 있던 '나가기'가 새 단추로 바뀌면 안 먹는다
-    a.append(el('h2', '', cname(N.course) + ' 영수증'), el('div', 'big', me.time ? A.fmt(me.time) : '-')); if (F) a.append(el('span', 'nb', (i + 1) + '등')); a.append(el('div', 'keep', me.spilled ? '쏟은 쟁반 ' + me.spilled + '층' : '한 층도 안 쏟음')); const k = N.kart(me.seat); a.append(line('딱! 부스터', el('span', '', k.bests + '번')), line('아슬아슬 부스터', el('span', '', k.supers - k.bests + '번')), line('톡 부스터', el('span', '', k.taps + '번')), line('그릇으로 맞힌 상대', el('span', '', k.hits + '번')));
+    a.append(el('h2', '', cname(N.course) + ' 영수증'), el('div', 'big', me.time ? A.fmt(me.time) : '-')); if (F) a.append(el('span', 'nb', (i + 1) + '등')); a.append(el('div', 'keep', me.spilled ? '쏟은 쟁반 ' + me.spilled + '층' : '한 층도 안 쏟음')); const k = N.kart(me.seat), rk = el('div', 'rk'); a.append(rk); rk.append(line('딱! 부스터', el('span', '', k.bests + '번')), line('아슬아슬 부스터', el('span', '', k.supers - k.bests + '번')), line('톡 부스터', el('span', '', k.taps + '번')), line('그릇으로 맞힌 상대', el('span', '', k.hits + '번')));
     b.append(el('hr')); rw = el('div'); rw.append(...list()); b.append(rw); const bs = el('div', 'two2');
     if (!F) b.append(el('div', 'wt', '다른 사람이 도착하길 기다려요.')); else if (N.lost) b.append(el('div', 'wt', '연결이 끊겨서 이 방에서는 더 할 수 없어요.'));
     else if (alone()) { b.append(el('div', 'wt', '다른 사람은 모두 나갔어요.')); bs.append(btn(N.pub ? '새 사람 찾기' : '한 판 더', again)); } else if (N.isHost()) { if (!N.pub) b.append(courses()); b.append(el('div', 'wt', '한 판 더 누르면 모두 다시 달려요.')); bs.append(btn('한 판 더', again)); } else { if (N.next !== null && N.next !== N.course) b.append(courses()); b.append(el('div', 'wt', '방장이 한 판 더 누르면 바로 시작해요.')); }

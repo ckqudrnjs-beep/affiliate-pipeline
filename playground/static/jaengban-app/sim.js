@@ -3,15 +3,15 @@
 // 좌표: 앞 = (sin h, cos h), h 가 커지면 왼쪽으로 돈다. 조향 +1 = 왼쪽, -1 = 오른쪽. d > 0 = 길 가운데에서 왼쪽.
 export const CFG = {
   LAPS: 3, KS: .8,    // KS: 카트와 사람 크기(길 폭은 코스마다 다르다: COURSES)
-  vBase: 25, vBoost: 33, vSuper: 36.5, vBest: 40, vDraft: 2.6, vMax: 43, // vMax: 어떤 기술을 겹쳐도 넘지 못하는 빠르기
+  vBase: 25, vBoost: 33, vSuper: 36.5, vBest: 40, vDraft: 4.2, drB: .7, vMax: 43, // vMax: 어떤 기술을 겹쳐도 넘지 못하는 빠르기
   turn: 1.2,          // 그냥 꺾기(rad/s)
-  dBase: 1.12, dIn: 0.84, // 드리프트 회전 = 기본 + 안쪽으로 더 꺾은 만큼
+  dBase: 1.12, dIn: 0.96, // 드리프트 회전 = 기본 + 안쪽으로 더 꺾은 만큼
   spillV: 0.62, stum: 0.7, // 쏟으면 그 자리에서 이만큼 느려지고, 잠깐 휘청인다(벌점 초는 없다: 달리는 등수 = 끝 등수)
   tilt0: 0.54, tiltN: 0.049, // 탑이 기우는 빠르기 = tilt0 + tiltN * 층수
   K: 72, C: 4.4,      // 탑 출렁임(스프링·감쇠)
   tense: 0.62, slow: 0.3, slowN: 0.03, // 이만큼 기운 뒤에는 천천히 버틴다(조마조마한 구간)
   safeQ: 0.25, superQ: 0.75, bestQ: 0.92, // 놓는 때: 슝 → 아슬아슬 → 딱(쓰러지기 직전)
-  tapA: .05, tapB: .38, // 톡 부스터: 놓은 뒤 이 사이에 방향을 풀고 드리프트를 톡
+  tapQ: .5, tapA: .05, tapB: .38, // 톡 부스터: 놓은 뒤 이 사이에 방향을 풀고 드리프트를 톡
   // 무게감: 앞바퀴(kSt) → 가는 방향(kW) → 차체(kB·cB 스프링) 순서로 따라온다
   kSt: 17, kW: 13, kWd: 12, dLat: 0.09, wallOm: 0.9, kB: 85, cB: 12.5, bGrip: 0.085, bDrift: 0.36, bDin: 0.17,
 };
@@ -28,11 +28,11 @@ export const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI :
 // 코스 셋. 첫 직선(출발 문·아케이드)은 모두 같고, 그 뒤가 갈수록 좁고 꼬불꼬불하다.
 // hw 길 반폭 · tiers 바퀴마다 쟁반 층 · help 길 끝 도움(1 = 많이) · slow 휘청하는 구간의 빠르기 배수 · wall 벽에 박은 벌 · bumps 방지턱(출발선에서 뒤로 잰 거리 또는 코스 자리) · ai 상대 · cut 등급 기록(초)
 export const COURSES = [
-  { id: 'a', lv: '초급', name: '큰길 한 바퀴', hw: 9.5, tiers: [3, 4, 5], help: 1, slow: .95, wall: .7, bumps: [], ai: { pace: .925, risk: -.1, tap: 0, best: 0, dash: 0 }, cut: [60, 55, 50],
+  { id: 'a', lv: '초급', mood: 'day', name: '큰길 한 바퀴', hw: 9.5, tiers: [3, 4, 5], help: 1, tilt: 1.3, slow: .95, wall: .7, bumps: [], ai: { pace: .925, risk: -.1, tap: 0, best: 0, dash: 0 }, cut: [60, 54, 49],
     pts: [[0, 92, 28], [74, 92, 25], [74, 24, 23], [136, 24, 25], [136, -58, 25], [0, -58, 24]] },
-  { id: 'b', lv: '중급', name: '먹자골목', hw: 8.4, tiers: [3, 5, 6], help: .5, slow: 1, wall: 1, bumps: [-18], ai: { pace: .97, risk: 0, tap: .25, best: .1, dash: .4 }, cut: [69, 62.5, 56.5],
+  { id: 'b', lv: '중급', mood: 'dusk', name: '먹자골목', hw: 8.4, tiers: [3, 5, 6], help: .5, tilt: 1, slow: 1, wall: 1.15, bumps: [-18], ai: { pace: .97, risk: 0, tap: .25, best: .1, dash: .4 }, cut: [68, 62, 56.5],
     pts: [[0, 92, 30], [62, 92, 18], [62, 38, 15], [106, 38, 15], [106, 88, 15], [138, 88, 15], [138, -30, 18], [90, -30, 20], [70, -58, 20], [0, -58, 19]] },
-  { id: 'c', lv: '고수', name: '뒷골목 굽이길', hw: 7.3, tiers: [4, 6, 7], help: 0, slow: 1.15, wall: 1.6, bumps: [-18, 300], ai: { pace: 1, risk: .05, tap: .7, best: .5, dash: .8 }, cut: [77, 68, 62],
+  { id: 'c', lv: '고수', mood: 'night', name: '뒷골목 굽이길', hw: 7.6, tiers: [4, 6, 7], help: .3, tilt: 1, slow: 1.15, wall: 1.25, bumps: [-18, 300], ai: { pace: 1, risk: .05, tap: .7, best: .5, dash: .8 }, cut: [74, 66.5, 60.5],
     pts: [[0, 92, 22], [48, 92, 15], [48, 44, 14], [77, 44, 14], [77, 96, 14], [106, 96, 14], [106, 54, 15], [132, 32, 15], [106, 8, 15], [132, -16, 14], [132, -46, 14], [102, -46, 14], [102, -14, 14], [73, -14, 14], [54, -58, 18], [0, -58, 17]] },
 ];
 export function buildTrack(co = COURSES[1]) {
@@ -114,8 +114,8 @@ function release(R, k) {
   if (q < CFG.safeQ) return;
   const sup = q >= CFG.superQ && k.n > 0 && !k.lost, best = sup && q >= CFG.bestQ; // 이번 드리프트에 쏟았으면 '아슬아슬'이 아니다
   // 오래 버틸수록 길고 세다. 쓰러지기 직전(딱)이 가장 세다
-  const dur = .95 * q * q + (best ? .75 : sup ? .4 : 0);
-  if (best) k.v += 2.2; give(k, dur, best ? CFG.vBest : sup ? CFG.vSuper : CFG.vBoost); k.pv -= sup ? 3.4 : 2.2; k.rel = 0; k.tapped = false;
+  const dur = .72 * q * q + (best ? 1.05 : sup ? .55 : 0); k.lq = Math.min(1, q + (best ? .1 : 0));
+  if (best) k.v += 3; give(k, dur, best ? CFG.vBest : sup ? CFG.vSuper : CFG.vBoost); k.pv -= sup ? 3.4 : 2.2; k.rel = 0; k.tapped = q < CFG.tapQ;
   if (sup) { k.supers++; k.cool = .6; k.run++; k.runMax = Math.max(k.runMax, k.run); } else k.run = 0; if (best) k.bests++;
   ev(R, 'boost', k, { q, sup, best, dur });
   if (!k.hum && R.rnd() < (T0(R).ai.tap)) k.auto = .1 + R.rnd() * .15; // 상대도 코스에 맞춰 톡 부스터를 쓴다
@@ -123,7 +123,7 @@ function release(R, k) {
 const T0 = R => R.T.co;
 // 부스터 주기: 남은 것보다 길면 갈아 끼우고, 빠르기는 센 쪽을 쓴다
 function give(k, dur, v) { k.vB = k.boost > .05 ? Math.max(k.vB, v) : v; k.boost = Math.max(k.boost, dur); }
-function tap(R, k) { k.tapped = true; k.auto = 0; k.taps++; k.boost += .42; k.v += 2.6; k.vB = Math.max(k.vB, CFG.vSuper); k.pv -= 2; ev(R, 'boost', k, { q: .5, sup: false, by: 'tap', dur: .42 }); }
+function tap(R, k) { k.tapped = true; k.auto = 0; k.taps++; k.grip = .5; const p = clamp((k.lq - CFG.tapQ) / (.9 - CFG.tapQ), 0, 1), dur = .16 + .34 * p; k.boost += dur; k.v += 1.2 + 1.8 * p; k.vB = Math.max(k.vB, CFG.vSuper); k.pv -= 2; ev(R, 'boost', k, { q: .5, sup: false, by: 'tap', dur }); }
 export function stepKart(R, k, inp, dt) {
   const T = R.T; const steer = clamp(inp.steer || 0, -1, 1); const wantD = !!inp.drift, brake = !!inp.brake;
   if (k.pot > 0) { k.pot -= dt; }
@@ -141,7 +141,7 @@ export function stepKart(R, k, inp, dt) {
   const vf = clamp(k.v / 9, 0, 1);
   let w;
   if (k.drift) w = k.drift * (CFG.dBase + CFG.dIn * k.st * k.drift) * vf;
-  else w = k.st * CFG.turn * vf * (1 - .16 * clamp((k.v - 25) / 12, 0, 1));
+  else w = k.st * CFG.turn * vf * (1 - .16 * clamp((k.v - 25) / 12, 0, 1)) * (k.grip > 0 ? 1.18 : 1); if (k.grip > 0) k.grip -= dt;
   if (k.spin > 0) { k.spin -= dt; w *= .45; }
   // 길 끝 도움(나만): 벽 쪽으로 나가면 살짝 안으로 돌려 준다. 처음 하는 사람이 벽 때문에 쏟지 않게.
   if (k.me && R.go && !k.fin && T.co.help) { const e = clamp((Math.abs(k.d) - (T.HW - 5.6)) / 3.6, 0, 1) * T.co.help, out = wrap(k.mh - T.h[k.idx]) + k.lat / Math.max(8, k.v) + (T.k[k.idx] * k.d < 0 ? -T.k[k.idx] * 3 : 0); if (e > 0 && out * k.d > 0) w -= clamp(out * 6, -2.8, 2.8) * e * vf; }
@@ -152,7 +152,7 @@ export function stepKart(R, k, inp, dt) {
   // 빠르기
   let tv = R.go ? CFG.vBase * (k.me ? 1 : k.pace || 1) : 0, rate = 1.15;
   // 바람 타기: 앞 카트 바로 뒤에 잠깐 붙어 있으면 조금 더 빨라진다
-  if (R.go && !k.fin && k.v > 16) { let on = false; const sn = Math.sin(k.mh), cs = Math.cos(k.mh); for (const o of R.karts) { if (o === k || o.fin) continue; const dx = o.x - k.x, dz = o.z - k.z, f = dx * sn + dz * cs; if (f > 1.8 && f < 12 && Math.abs(dx * cs - dz * sn) < 1.25 && Math.abs(wrap(o.mh - k.mh)) < .5) { on = true; break; } } k.dr = clamp(k.dr + (on ? dt : -dt * 1.6), 0, 1.1); if (!k.drOn && k.dr > .55) { k.drOn = 1; k.drafts++; ev(R, 'draft', k); } else if (k.drOn && k.dr < .1) k.drOn = 0; } else { k.dr = 0; k.drOn = 0; }
+  if (R.go && !k.fin && k.v > 16) { let on = false; const sn = Math.sin(k.mh), cs = Math.cos(k.mh); for (const o of R.karts) { if (o === k || o.fin) continue; const dx = o.x - k.x, dz = o.z - k.z, f = dx * sn + dz * cs; if (f > 1.8 && f < 12 && Math.abs(dx * cs - dz * sn) < 1.25 && Math.abs(wrap(o.mh - k.mh)) < .5) { on = true; break; } } k.dr = clamp(k.dr + (on ? dt : -dt * 1.6), 0, 1.1); if (!k.drOn && k.dr > .55) { k.drOn = 1; k.drafts++; ev(R, 'draft', k); } else if (k.drOn && !on && k.dr < .55) { k.drOn = 0; if (k.v > 20 && !k.drift) give(k, CFG.drB, CFG.vSuper); } } else { k.dr = 0; k.drOn = 0; }
   // 미끄러지는 동안은 길게 끌수록 느려진다: 필요한 만큼만 끌고 놓아야 빠르다
   const drag = k.drift ? 1 - .06 - .13 * clamp((k.dT - .7) / 1.1, 0, 1) : 1; tv *= drag;
   if (k.boost > 0) { k.boost -= dt; tv = k.vB * (k.drift ? .5 + drag * .5 : 1) * (k.me ? 1 : Math.min(1, k.pace || 1)); rate = 4.2; if (k.boost <= 0) k.boost = 0; }
@@ -188,7 +188,7 @@ export function stepKart(R, k, inp, dt) {
   }
   if (k.wall > 0) k.wall -= dt;
   // 탑: 꺾는 반대쪽으로 기운다. 드리프트를 끌수록 쌓이고, 놓으면 바로 선다.
-  const drive = -k.w * k.v / 38, rN = CFG.tilt0 + CFG.tiltN * k.n;
+  const drive = -k.w * k.v / 38, rN = (CFG.tilt0 + CFG.tiltN * k.n) * T.co.tilt;
   if (k.drift) { k.c += drive * rN * (Math.abs(k.c) > CFG.tense ? (CFG.slow + Math.max(0, k.n - 4) * (k.me ? CFG.slowN : 0)) * (k.me ? T.co.slow : 1) : 1) * dt; if (k.c * k.drift > 0) k.c *= 1 - Math.min(1, dt * 7); } else k.c += (drive * .26 - k.c) * Math.min(1, dt * 9);
   k.om += ((k.c - k.th) * CFG.K - k.om * CFG.C) * dt; k.th += k.om * dt;
   if (k.drift) k.peak = Math.max(k.peak, Math.min(1, Math.abs(k.c)));

@@ -19,16 +19,16 @@ function puffs(N = 256) { // 뭉게 네 가지: 빨강·초록 = 겉면 기울�
 }
 
 export function makeFX(scene, opt = {}) {
-  const low = opt.low ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches), N = low ? 340 : 560, tex = puffs(), back = { value: 0 }, sun = { value: new THREE.Vector3(...(opt.sun || [.5, .7, .3])).normalize() };
+  const low = opt.low ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches), N = low ? 340 : 560, tex = puffs(), back = { value: 0 }, dim = { value: new THREE.Vector3(1, 1, 1) }, sun = { value: new THREE.Vector3(...(opt.sun || [.5, .7, .3])).normalize() };
   // ---------- 떠다니는 것 ----------
   const P = Array.from({ length: N }, () => ({ l: 0 })), A = new Float32Array(N * 4), Bc = new Float32Array(N * 4), Cc = new Float32Array(N * 4), Vv = new Float32Array(N * 4), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const at = [['iA', A], ['iB', Bc], ['iC', Cc], ['iV', Vv]].map(([n, a]) => { const b = new THREE.InstancedBufferAttribute(a, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; }); g.instanceCount = 0;
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 600 }, tex: { value: tex }, sun, back },
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 600 }, tex: { value: tex }, sun, back, dim },
     vertexShader: `attribute vec4 iA,iB,iC,iV;uniform vec3 sun;uniform float back;varying vec4 vC;varying vec4 vK;varying vec2 vQ;varying vec2 vL;varying float vS;
 void main(){vC=iB;vK=iC;vQ=position.xy;float kd=iC.x,s=iA.w;vec4 c=viewMatrix*vec4(iA.xyz-iV.xyz*back,1.);vec2 o;vec3 L=(viewMatrix*vec4(sun,0.)).xyz;vS=L.z;
 if(iV.w>0.){vec3 v=(viewMatrix*vec4(iV.xyz,0.)).xyz;vec2 d=v.xy*-c.z+c.xy*v.z;float dl=length(d);d=dl>1e-4?d/dl:vec2(1.,0.);float f=length(v)>1e-3?clamp(dl/(-c.z*length(v)),.15,1.):1.;o=d*vQ.x*s*(1.+iV.w*f)+vec2(-d.y,d.x)*vQ.y*s;vL=L.xy;}
 else{float a=iC.y,ca=cos(a),sa=sin(a);o=vec2(ca*vQ.x-sa*vQ.y,sa*vQ.x+ca*vQ.y)*s;vL=vec2(ca*L.x+sa*L.y,-sa*L.x+ca*L.y);}
 c.xy+=o;if(kd<.5||kd>2.5&&kd<3.5){vC.a*=smoothstep(2.4,6.,-c.z);c.z+=min(s*.28,-c.z*.2);}gl_Position=projectionMatrix*c;}`,
-    fragmentShader: `uniform sampler2D tex;varying vec4 vC;varying vec4 vK;varying vec2 vQ;varying vec2 vL;varying float vS;
+    fragmentShader: `uniform vec3 dim;uniform sampler2D tex;varying vec4 vC;varying vec4 vK;varying vec2 vQ;varying vec2 vL;varying float vS;
 void main(){float kd=vK.x,u=vK.z,al=vC.a,add=0.;vec3 col=vC.rgb;float r=length(vQ)*2.;
 if(kd<.5||(kd>2.5&&kd<3.5)){float w=floor(vK.w*3.99);vec4 t=texture2D(tex,(clamp(vQ+.5,.01,.99)+vec2(mod(w,2.),floor(w*.5)))*.5);float st=kd>1.?1.:0.;float th=mix(.02,.5,u*u)+t.b*.3*u;float d=smoothstep(th,th+mix(.42,.75,max(st,u*.6)),t.a);vec3 n=vec3(t.rg*2.-1.,0.);n.z=sqrt(max(.05,1.-dot(n.xy,n.xy)));float l=dot(n,normalize(vec3(vL,vS+.35)));l=smoothstep(-.55,.95,l);col*=mix(vec3(.60,.56,.60),vec3(1.5,1.40,1.26),l);col*=mix(1.,.86,t.a*(1.-u)*.6);al*=d*(st>.5?.8:1.);}
 else if(kd<1.5){float x=vQ.x*2.,y=vQ.y*2./mix(.62,1.,smoothstep(-1.,.1,x));float q=length(vec2(x,y));if(q>1.)discard;float h=sqrt(1.-q*q);col*=.62+.55*h;col=mix(col,vec3(1.,.72,.32),pow(1.-h,2.)*.22);col+=vec3(1.,.92,.8)*smoothstep(.26,.1,length(vec2(x-.35,y-.35)))*.6;al*=smoothstep(1.,.82,q);}
@@ -36,7 +36,7 @@ else if(kd<2.5){float y=abs(vQ.y)*2.,x=vQ.x+.5;float w=mix(.12,.85,x);float c=sm
 else if(kd<4.5){float q=max(0.,1.-r);al*=q*q;add=1.;}
 else if(kd<5.5){vec2 p=vQ*2.*vec2(1.,1.65);float q=length(p);if(q>1.)discard;float h=sqrt(1.-q*q);col*=.55+.6*h+.25*max(0.,p.y);al*=smoothstep(1.,.85,q);}
 else{float y=abs(vQ.y)*2.,x=vQ.x*2.;float c=pow(max(0.,1.-y),1.6)*pow(max(0.,1.-abs(x)),.8);al*=c;add=.45;}
-if(al<.003)discard;gl_FragColor=vec4(col,1.);
+if(al<.003)discard;if(add<.1)col*=dim;gl_FragColor=vec4(col,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 gl_FragColor=vec4(gl_FragColor.rgb*al,al*(1.-add));}` })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); let q = 0;
@@ -89,5 +89,5 @@ if(a<.004)discard;gl_FragColor=vec4(c,a);
   function slip(k) { for (let i = 0; i < 12; i++) add({ k: 1, x: k.x, y: .25, z: k.z, vx: rr(-3.5, 3.5), vy: rr(1, 4.5), vz: rr(-3.5, 3.5), g: 13, l: 1, s: rr(.08, .17), c: pick([SOUP, BROTH]), stain: i % 3 ? 0 : rr(.25, .5) }); }
   // 내가 친 물건 조각: 귤 상자는 나무 부스러기와 귤, 수박은 빨간 속, 고깔은 먼지만
   function knock(k, x, z, t) { const s = Math.sin(k.mh ?? k.h) * k.v, c = Math.cos(k.mh ?? k.h) * k.v, n = t === 'cone' ? 0 : low ? 9 : 16; for (let i = 0; i < n; i++) add({ k: t === 'melon' ? 1 : 5, x: x + rr(-.25, .25), y: rr(.3, .8), z: z + rr(-.25, .25), vx: s * rr(.5, 1.05) + rr(-2.4, 2.4), vy: rr(2, 6), vz: c * rr(.5, 1.05) + rr(-2.4, 2.4), g: 15, l: rr(.7, 1.3), s: rr(.05, .11), st: 1, c: t === 'melon' ? pick([[.8, .06, .05], [.8, .06, .05], [.12, .4, .08]]) : pick([[1, .42, .03], [.72, .46, .2], [.85, .62, .32]]), stain: t === 'melon' && i % 4 === 0 ? rr(.15, .3) : 0 }); for (let i = 0; i < 4; i++) add({ k: 0, x, y: .35, z, vx: s * .45 + rr(-1.5, 1.5), vy: rr(.4, 1.2), vz: c * .45 + rr(-1.5, 1.5), dr: 2.4, l: rr(.4, .7), s: .35, gr: 1.6, a: .5, c: DUST }); }
-  clear(); return { m, dm, sun, back, add, up, clear, skid, stain, kart, spill, boost, wall, land, slip, knock, count: () => g.instanceCount };
+  clear(); return { m, dm, sun, back, dim, add, up, clear, skid, stain, kart, spill, boost, wall, land, slip, knock, count: () => g.instanceCount };
 }
