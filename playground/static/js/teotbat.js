@@ -581,7 +581,7 @@ function startDay(){S.f=0;sunV=0;S.en=ENM();tidyEv();S.today=[];S.ev.tk={};mg=nu
 // 마루에 앉으면: 해가 노을까지 내려가고, 그날 못 본 사건을 마저 본 뒤 밤이 된다
 let eveT=0;// 하루 마치기는 한 번만 묻는다. 남은 장면이 있으면 그것부터, 다 보면 저절로 저녁이 된다
 function sitDown(){modal=null;S.ev.sd=S.ev.ask1=S.day;S.f=1;BU={d:S.day,n:0,f:1};eveT=.6;pumpT=.3;mg=null;SND.sfx('ui');save()}
-function endDayAsk(){if(modal||S.ev.eve===S.day)return;if(callGo())return;if(S.ev.ask1===S.day){sitDown();return}modal={k:'ask'};SND.sfx('ui')}
+function endDayAsk(){if(modal||S.ev.eve===S.day||S.ev.sd===S.day&&!callNow())return;if(callGo())return;if(S.ev.ask1===S.day){sitDown();return}modal={k:'ask'};SND.sfx('ui')}
 function endDay(){modal=null;const d=S.day,fr=FROST(d),mk=MARKET(d);let frosted=0,saved=0;
  for(const p of S.plots){if(p.s!==2)continue;const d2=CR[p.c].d;
   if(!mk){if(p.w){if(p.g<d2)p.g=Math.min(d2,p.g+.66)}else if(p.g<d2&&p.c!=='gamja'){p.th=1;if(!p.tq){p.tq=1;p.q=Math.max(1,p.q-1)}}}
