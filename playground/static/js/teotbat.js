@@ -835,7 +835,7 @@ function goMarket(raw){if(!raw&&S.scene==='dawn'&&ST()){const s=ST().next(S,{slo
  if(kind==='order')for(const t of ['ssuk','sangchu','jjokpa','yeolmu','spinach'])ensure(t,1)   // 이야기가 부르는 것은 늘 있다: 말씨 손님 몫 시금치 한 단, 마지막 냉이 한 단
  S.scene='market';const m=S.mk={ph:'prep',front:[],t:0,inv0:JSON.stringify(S.inv),c0:S.coins,dum0:JSON.stringify(S.dum||{}),pk0:S.ev['pick'+S.day]||'',served:0,earned:0,q:[],gh:gu?'spinach':0};if(kind)m.kind=kind;
  const have=SELL.filter(t=>inv(t)>0).sort((a,b)=>inv(b)-inv(a));m.front=have.slice(0,2);cust.length=0;meStall();seedWalkers();save();SND.bgm(!SND.muted,'market');pumpT=.6}
-function openMarket(){const m=S.mk;if(m.kind){openSlow();return}m.ph='sell';m.t=0;m.len=S.day===8?90:50;m.resv=null;m.magDone=S.day!==3&&S.day!==8;m.q=plan();m.groups={};m.pend=[];m.faces=[];m.dumW=[];m.clapW=[];m.st={sim:0,maxWait:0,served:0,left:0,dum:0,clap:0,groups:0,pick:'',ch:0,empty:0,mag:0,hint:0,so:0};m.cres=null;m.cdone={};m.prevN=0;
+function openMarket(){const m=S.mk;if(m.kind==='feast')return;if(m.kind){openSlow();return}m.ph='sell';m.t=0;m.len=S.day===8?90:50;m.resv=null;m.magDone=S.day!==3&&S.day!==8;m.q=plan();m.groups={};m.pend=[];m.faces=[];m.dumW=[];m.clapW=[];m.st={sim:0,maxWait:0,served:0,left:0,dum:0,clap:0,groups:0,pick:'',ch:0,empty:0,mag:0,hint:0,so:0};m.cres=null;m.cdone={};m.prevN=0;
  // '누구 줄까' 몫 한 단은 장이 열릴 때부터 맡아 둔다(덤·실수로 먼저 다 나가도 누구 줄까는 꼭 온다). 사장님 냉이 이야기를 지키려고 냉이 말고 다른 것부터
  if(m.q.some(o=>o.pick)){const h=SELL.filter(t=>inv(t)>0&&t!=='naengi');m.resv=h.length?h.reduce((a,b)=>inv(b)<inv(a)?b:a):scarcest();const st=S.day===3?'spinach':S.day===8?'naengi':'';if(st&&inv(st)>0)m.resv=st}   // 이야기 속 마지막 한 단: 3일 시금치, 8일 냉이
  nextPair();
@@ -1231,7 +1231,7 @@ function dawnUI(){if(DLG.length||modal||RUN||S.ev.mo!==S.day)return;const w=E(96
 function marketUI(){const m=S.mk,F=L.f;if(!m)return;
  if(m.ph==='photo'){if(S.photo&&S.photo[S.day]&&!DLG.length)photoCard(m);return}
  if(DLG.length||modal||RUN)return;
- if(m.ph==='prep'){if(!m.k0)return;if(cornerNow()){const [x,y]=CORN();hits.push({x:x-34-VIEW.x,y:y-54-VIEW.y,w:68,h:64,fn:cornerOpen,id:'corner'})}const w=E(150),h=E(56),y=L.H-8-dockH()-8-h,x=(L.W-w)/2;panel(x,y,w,h,'dark');tx('앞줄 바구니',L.W/2,y+E(5),F.s,P.white,'center');tx(m.front.map(t=>t?CR[t].n:'빈칸').join(' · '),L.W/2,y+E(5)+LH(F.s),F.m,P.coin,'center');btn(L.W/2-E(38),y+h-E(24),E(76),E(19),'장 열기',openMarket,{st:'red',size:F.l,id:'open'})}
+ if(m.ph==='prep'){if(!m.k0||m.kind==='feast')return;if(cornerNow()){const [x,y]=CORN();hits.push({x:x-34-VIEW.x,y:y-54-VIEW.y,w:68,h:64,fn:cornerOpen,id:'corner'})}const w=E(150),h=E(56),y=L.H-8-dockH()-8-h,x=(L.W-w)/2;panel(x,y,w,h,'dark');tx('앞줄 바구니',L.W/2,y+E(5),F.s,P.white,'center');tx(m.front.map(t=>t?CR[t].n:'빈칸').join(' · '),L.W/2,y+E(5)+LH(F.s),F.m,P.coin,'center');btn(L.W/2-E(38),y+h-E(24),E(76),E(19),'장 열기',openMarket,{st:'red',size:F.l,id:'open'})}
  else if(m.ph==='sell'&&!m.kind){const t=NK.hint(m);if(t)hintLine(t)}}
 const BIGF={boss:'manseok',kid:'doyun',g1:'hatgp',g2:'janggi',g3:'hatgp'};
 // 오늘 장 사진: 주인공 둘을 크게, 아래에 오늘 온 얼굴 줄 → 공책 단추로 쏙 들어간다
@@ -1371,7 +1371,7 @@ function startGame(){if(!guard()||diskNewer())resumeHere();SND.resume();SND.sfx(
  syncHere();if(!had||S.n<=1||S.ev.mo!==S.day)banner=3.4;morning();sunV=S.f;
  SND.bgm(!SND.muted,S.scene==='night'?'night':S.scene==='market'?'market':'day');
  save()}
-function goMarketRestore(){delete S.mk.fe;meStall();S.scene='market';seedWalkers();S.mk.ph='prep';S.mk.t=0;cust.length=0;S.mk.front=SELL.filter(t=>inv(t)>0).sort((a,b)=>inv(b)-inv(a)).slice(0,2)}
+function goMarketRestore(){const fe=S.mk.kind==='feast'&&(S.ev.sc||[]).includes(2316)&&S.mk.fe;delete S.mk.fe;if(fe)S.mk.fe=fe;/* 23일 잔치: 문을 연 뒤였으면 마당 그대로(장터로 안 돌아감) */meStall();S.scene='market';seedWalkers();S.mk.ph='prep';S.mk.t=0;cust.length=0;S.mk.front=SELL.filter(t=>inv(t)>0).sort((a,b)=>inv(b)-inv(a)).slice(0,2)}
 function toggleMute(){SND.resume();SND.setMute(!SND.muted);lss(MUTE,SND.muted?'1':'0');if(!SND.muted)SND.bgm(true,SND.mode);else SND.bgm(false);SND.sfx('ui')}
 function storePos(){if(S&&plyr&&L&&S.scene!=='market'){const h=FM().spot.home;S.px=Math.round(plyr.x-h.x)+HB[0];S.py=Math.round(plyr.y-h.y)+HB[1]}}
 function close(){if(!ov)return;window.__toastHold=false;storePos();if(S&&!S._title)save();mirror();running=false;cancelAnimationFrame(raf);SND.bgm(false);try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
