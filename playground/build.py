@@ -1260,14 +1260,14 @@ const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))r
 // 세 갈래: L 이 기기, S 서버, B 마지막으로 서버와 맞춘 모습(nr_pbase). 산 것·업적은 이 기기에서 새로 얻은 것만 서버 것에 더하고(관리자가 뺀 것은 안 살아남), 코인·보호권은 이 기기에서 바뀐 만큼만 더한다. B 를 모르면 합집합·큰 쪽
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
 const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
- for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
+ for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
   if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
   else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
   else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
   else if(isO(l)){const m=o[k]=Object.assign({},s),q=isO(p)?p:{};for(const i in l)if(!same(l[i],q[i])&&(b||m[i]===undefined))m[i]=l[i]}
   else if(b?!same(l,p):s===undefined)o[k]=l}
  const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
- const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;return o};
+ const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
 const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
 // 보냈지만 답을 아직(또는 끝내) 못 받은 모습들(nr_ppend, 16개까지). 저장마다 짧은 이름(sid)을 붙이고 서버는 받아 적은 이름을 q 에 남긴다
 // → 서버 것이 어느 모습까지 담고 있는지 알 수 있어서, 답이 끊긴 저장의 코인이 두 번 더해지거나 두 번 빠지지 않는다
@@ -1276,6 +1276,12 @@ const baseOf=S=>{const w=J('nr_ppend'),W=Array.isArray(w)?w:[],q=Array.isArray(S
  const z=LS('nr_psent');if(z){try{return JSON.parse(z.slice(z.indexOf('|')+1)||'{}')}catch(e){}}return J('nr_pbase')};   // nr_psent 먼저: 옛 화면(12/24 이전)을 연 탭은 nr_pbase 를 안 고친다
 const put=(c,n)=>{const d=data(),i=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(-6)+Math.random().toString(36).slice(2,6),w=J('nr_ppend');const l=(Array.isArray(w)?w:[]).concat({i,d});if(l.length>16)l.splice(1,1);/* 가장 오래된 것은 남긴다 */LS('nr_ppend',JSON.stringify(l));return {a:'put',code:c,nick:n,data:d,sid:i,rev:+LS('nr_prev')||0}};
 let t=0,tries=0,agn=0,chain=Promise.resolve();
+// 농장 게임 사본(nr_bonus.tb) 합치기(2026-12-25 시험관): 더 나아간 쪽, 24일판이 8일판을 늘 이기고 8일판은 o 칸에. 서버 profile.js mergeTb 와 같은 규칙. 다른 농장(gid)이 밀려나면 그 사본은 이 기기 tb_keep_ 칸에 남긴다
+const TBT=c=>{let h=5381;for(const x of String(c))h=(Math.imul(h,33)^x.charCodeAt(0))>>>0;return h.toString(36)},TBC=c=>TBT(String(c).toUpperCase().replace(/[^A-Z0-9]/g,'')),TBG=x=>{try{return JSON.parse(x.s).gid||''}catch(e){return ''}},TBK=x=>LS('tb_keep_'+TBT(x.s),JSON.stringify(x));
+const MT=(a,b)=>{const ok=x=>x&&typeof x==='object'&&typeof x.s==='string';if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,nw=(x,y)=>!x?y:!y?x:n(y.p)>n(x.p)||(n(y.p)===n(x.p)&&n(y.t)>=n(x.t))?y:x,m=n(a.v)!==n(b.v)?(n(a.v)>n(b.v)?a:b):nw(a,b);if(n(m.v)<2)return m;const od=x=>n(x.v)<2?{p:x.p,t:x.t,s:x.s}:x.o,o=nw(od(a),od(b)),r={v:m.v,p:m.p,t:m.t,s:m.s};if(o)r.o=o;return r};
+// 다른 사람 코드로 바꿔 불러올 때: 이 기기 농장 저장에 먼저 주인을 적고(tb_own, 게임이 열릴 때 따로 치움), 앞사람 사본은 남겨 두고 꾸러미에서 뺀다
+const TBM=c=>{if(c&&!LS('tb_own')&&(LS('tb_save_v2')||LS('tb_bak_v2')||LS('tb_save_v1')||LS('tb_bak_v1')))LS('tb_own',TBC(c))},TBO=(pv,c)=>{TBM(pv);const m=LS('tb_own');if(!((pv&&TBC(pv)!==TBC(c))||(m&&m!==TBC(c))))return;const d=data();if(d.tb){if(typeof d.tb.s==='string')TBK(d.tb);delete d.tb;LS('nr_bonus',JSON.stringify(d))}};
+const TBA=(l,S)=>{const g=l&&S.tb?TBG(l):'',h=g?TBG(S.tb):'';if(g&&h&&g!==h){if(typeof l.s==='string')TBK(l);return false}/* 이 기기 농장과 서버 농장이 서로 다른 농장이면 서버 것을 따르고 이 기기 것은 남겨 둔다(남의 코드를 불러와도 그 사람 서버 기록을 덮지 않음) */const m=MT(l,S.tb);if(!m)return false;if(l&&S.tb&&l.s!==S.tb.s&&TBG(l)!==TBG(S.tb))TBK(m.s===l.s?S.tb:l);const up=!S.tb||m.s!==S.tb.s||(!!m.o&&!S.tb.o);S.tb=m;return up};
 // 서버와 주고받는 일은 한 번에 하나만(12/25 감독관: 저장이 도는 중에 다른 사람 코드로 바꾸면 기록이 섞이던 것). 다른 탭과도 순서를 지키게 navigator.locks, 없는 브라우저는 이 창 안에서만
 const line=fn=>{const L=typeof navigator!=='undefined'&&navigator.locks;if(!L||typeof AbortController==='undefined'){const p=chain.then(fn,fn);chain=p.catch(()=>{});return p}
  let on=0;const a=new AbortController(),k=setTimeout(()=>a.abort(),40000);return L.request('nr-prof',{signal:a.signal},()=>{on=1;clearTimeout(k);return fn()}).catch(e=>{if(on)throw e;return fn()})};
@@ -1287,7 +1293,7 @@ const KEYS=['nr_pcode','nr_prev','nr_psent','nr_pgone','nr_pbase','nr_ppend'],dr
 const bye=async()=>{LS('nr_bye','1');try{const j=await api({a:'bye'});if(j.ok)LS('nr_bye',null)}catch(e){}};
 // 다른 기기에서 지운 프로필(deleted)·관리자가 새 코드를 준 프로필(moved). 이 기기의 기록이 마지막 한 벌일 수 있으니 말없이 버리지 않고 프로필 페이지에서 되살릴지 묻는다
 const gone=j=>{if(j.error==='deleted'&&j.back){if(!LS('nr_pgone')&&window.Bonus&&location.pathname!=='/profile')Bonus.toast('다른 기기에서 지운 프로필이에요. 프로필 페이지에서 되살릴 수 있어요');LS('nr_pgone',JSON.stringify(j.back))}
- else if(j.error==='deleted'||j.error==='moved'){LS('nr_pown',j.to?'to:'+j.to:LS('nr_pcode'));drop(!!j.to);bye();if(window.Bonus)Bonus.toast(j.msg)}else return false;P.render();return true};
+ else if(j.error==='deleted'||j.error==='moved'){LS('nr_pown',j.to?'to:'+j.to:LS('nr_pcode'));TBM(LS('nr_pcode'));drop(!!j.to);bye();if(window.Bonus)Bonus.toast(j.msg)}else return false;P.render();return true};
 // 돌려주는 값: again 다시 세움 · gone · fail(조금 뒤 다시. 0.5초마다 되풀이하지 않게)
 const lost=async()=>{const n=P.nick(),c=P.code();if(!n||!c)return 'off';const raw=LS('nr_bonus')||'',j=await api({a:'heal',code:c,nick:n,data:data()});if(P.code()!==c)return 'off';if(j.rev){if(j.healed){LS('nr_nick',j.nick);LS('nr_prev',String(j.rev));sent(j.nick+'|'+raw);P.render()}else P.adopt(j);return 'again'}return gone(j)?'gone':'fail'};
 // 저장 한 번(줄 안에서만 부른다). 코드·별명·보낸 모습을 한 덩어리로 묶고, 답은 그 코드가 아직 이 기기의 코드일 때만 받아 적는다. ok 저장됨 · again 합쳤으니 한 번 더 · gone 서버에 없음 · off 코드 없음 · fail
@@ -1306,22 +1312,22 @@ const leave=async force=>{if(!P.code())return null;const r=await flush().catch((
 // 이 기기 기록의 주인(nr_pown): 프로필을 지우거나 코드가 새로 나온 뒤에도 이 기기에 남은 기록이 누구 것인지. 다른 사람 코드를 불러오면 섞지 않고 비운다(비우기 전에 묻는다). 'to:…' = 새로 나온 코드의 프로필(id)과 같은 사람
 const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length)};
 const orphan=(c,id)=>{const o=LS('nr_pown');return !P.code()&&!!o&&o!==c&&o!=='to:'+id&&has()};
-const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(o!==c){drop(me);if(o&&!me)LS('nr_bonus','{}')}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me)LS('nr_bonus','{}')}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
 const swap=(a,code,force)=>job(async()=>{clearTimeout(t);t=0;const c=fmt(code);if(P.code()!==c){const e=await leave(force);if(e){P.sync();return e}}const j=await api({a,code:c});if(!j.data){P.sync();return j}if(!force&&orphan(c,j.id)){await bye();return Object.assign({},GONE)}/* get 이 심은 그 사람 쿠키를 지운다. 안 그러면 취소 뒤 새로 만들 때 그 프로필에 붙는다 */own(c,j.id);P.adopt(j);return j});
 // 프로필이 없는 사람: 에잇섬 기록을 서버가 주는 쿠키에도 한 벌(사파리는 7일 안 오면 localStorage 를 지움)
 let gsent='';const guest=async()=>{if(P.code())return;const i=data().isle;if(!i||!(+i.xp>0))return;const g=JSON.stringify(i);if(g===gsent)return;gsent=g;try{await api({a:'guest',isle:i})}catch(e){gsent=''}};
 const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileNickOk(n)?n:null},
  setNick(av,name){const n=av+' '+name;if(!profileNickOk(n))return false;LS('nr_nick',n);P.sync(0);return true},
  // 서버 rev 가 이 기기가 받은 것보다 낮으면 서버가 옛 백업으로 되돌려졌거나 다시 세워진 것: 맞춘 기준을 버리고 합집합·큰 쪽으로 합친다(덮지 않음. 그새 다른 기기가 산 것도 남게)
- adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,
+ adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,mergeTb:MT,tbTag:TBC,
  // 새로 만들기. 이 브라우저의 쿠키에 살아 있는 프로필이 있으면 서버가 그것을 돌려준다(have) → 새로 만들지 않고 이어 쓴다(back:true)
  create(){if(!P.nick())return Promise.resolve({error:'nick'});clearTimeout(t);t=0;return job(async()=>{if(P.code()){P.sync(0);return {code:P.code(),nick:P.nick()}}if(LS('nr_bye')||LS('nr_pown')){await bye();if(LS('nr_bye'))return Object.assign({},NET)}const n=P.nick(),raw=LS('nr_bonus')||'',j=await api({a:'new',v:2,nick:n,data:data()});if(j.code){drop();LS('nr_pown',null);LS('nr_pcode',j.code);if(window.Bonus)setTimeout(()=>Bonus.ach('prof'),0);if(!j.have){LS('nr_prev',String(j.rev));sent(n+'|'+raw)}if(j.data)P.adopt(j);if(j.have)j.back=true}P.render();dispatchEvent(new Event('profile-saved'));return j})},
  // 다른 코드로 바꾸기: 지금 기록을 서버에 올린 것을 확인한 뒤에만. error 'gone' 이면 이 기기의 기록이 마지막 한 벌이니 사람에게 묻고 force 로 다시 부른다
  load(code,force){return swap('get',code,force)},
  undel(code,force){return swap('undel',code,force)},
- del(){return job(async()=>{const c=P.code();if(!c)return {};clearTimeout(t);t=0;const j=await api({a:'del',code:c});if(j.ok||/^(nocode|deleted|moved)$/.test(j.error)){drop();LS('nr_pown',c)}P.render();return j})},
+ del(){return job(async()=>{const c=P.code();if(!c)return {};clearTimeout(t);t=0;const j=await api({a:'del',code:c});if(j.ok||/^(nocode|deleted|moved)$/.test(j.error)){TBM(c);drop();LS('nr_pown',c)}P.render();return j})},
  // 이 기기에서 코드 지우기: 서버에 다 올린 것을 확인한 뒤, 다음 사람과 섞이지 않게 이 기기의 기록까지 비운다
- forget(force){return job(async()=>{clearTimeout(t);t=0;const e=await leave(force);if(e){P.sync();return e}clearTimeout(t);t=0;drop();['nr_pown','nr_nick','isleProg','isleProgBak','isleDuelHist','isleTag'].forEach(k=>LS(k,null));LS('nr_bonus','{}');await bye();if(window.Bonus)Bonus.render();P.render();return {ok:true}})},
+ forget(force){return job(async()=>{clearTimeout(t);t=0;const e=await leave(force);if(e){P.sync();return e}clearTimeout(t);t=0;TBM(P.code());drop();['nr_pown','nr_nick','isleProg','isleProgBak','isleDuelHist','isleTag'].forEach(k=>LS(k,null));LS('nr_bonus','{}');await bye();if(window.Bonus)Bonus.render();P.render();return {ok:true}})},
  gone(){return P.code()?J('nr_pgone'):null},
  saved(){return !!P.code()&&!!P.nick()&&P.nick()+'|'+(LS('nr_bonus')||'')===LS('nr_psent')},
  sync(ms){clearTimeout(t);t=setTimeout(()=>{t=0;line(async()=>{if(!P.code())return guest();const r=await send();if(r==='ok')tries=0;else if(r==='fail')again();else if(r==='again'){if(++agn>5){agn=0;again()}else P.sync(500)}if(r!=='again')agn=0}).catch(again).then(()=>dispatchEvent(new Event('profile-saved')))},ms===undefined?1500:ms)},

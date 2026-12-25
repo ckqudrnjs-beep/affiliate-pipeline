@@ -14,7 +14,7 @@
 8. 5락실 전체 화면 게임(meta `ownfs`)·포스터를 쓰는 게임은 meta.json 에 `"poster"` 캡처 조리법을 넣고, 게임을 고친 PR 에서는 `python playground/posters.py` 로 포스터를 새 화면으로 다시 찍어 함께 올린다(놓쳐도 main 반영 뒤 Actions `posters` 가 자동으로 다시 찍음). 그림 주소에 `?v=` 를 손으로 붙이지 않는다(build.py 자동). 자세한 것은 docs/GAME_QUALITY.md 2-1 (BK 2026-11-15).
 9. 5락실 새 게임을 올리면 그 게임 공략 글 `playground/guides/<slug>.md` 를 같은 PR(늦어도 다음 날)에 함께 올린다. 게임 규칙·점수를 바꾸면 공략 글 숫자도 같이 고친다. 규칙은 docs/RAKSIL_GUIDES.md (BK 2026-11-16).
 10. 5락실 새 게임을 올리면 그 게임 전용 스킨(꾸미기)도 같은 PR 에 만든다: 캐릭터 게임은 캐릭터 스킨 일반 3종(🪙5~12)+전설 1종(🪙50), 캐릭터 없는 게임은 게임 아이템 2~6종(🪙4~15), RPG 는 게임 안 화폐 꾸미기+items.json. 겉모습만, 코인은 무료 획득만(현금·거래·뽑기 금지). 상점·플레이 스크린샷을 `/mnt/project-files/5raksil-<slug>/` 에 남긴다. 테스트 `tests/test_raksil_skins.py` 가 검사하고, 예외는 BK 확인 후 meta.json `"noskin"`. 자세한 것은 docs/GAME_QUALITY.md 5장 (BK 2026-11-16).
-11. numpy·ffmpeg 를 쓰는 테스트에는 `@unittest.skipUnless(...)`(test_live 의 `@NEED_RENDER`)를 붙인다. daily·youtube 등 가벼운 워크플로도 테스트 전체를 돌리는데 numpy 가 없어서, 안 붙이면 그 워크플로가 통째로 실패한다. `tests/test_heavy_deps_guard.py` 가 검사한다 (2026-11-19).
+11. numpy·ffmpeg 를 쓰는 테스트에는 `@unittest.skipUnless(...)`(test_live 의 `@NEED_RENDER`)를 붙인다. daily·youtube 등 가벼운 워크플로도 테스트 전체를 돌리는데 numpy 가 없어서, 안 붙이면 그 워크플로가 통째로 실패한다. `tests/test_heavy_deps_guard.py` 가 검사한다 (2026-11-19). 같은 까닭으로 테스트는 `unittest.TestCase` 로 쓰고 `pytest` 를 import 하지 않는다: 가벼운 워크플로에는 pytest 가 없어 그 파일이 통째로 오류가 되고, 함수식 테스트는 `unittest discover` 가 아예 돌리지 않는다. 서브에이전트에게 테스트를 맡길 때 지시에 적는다 (2026-12-25, 같은 파일이 검사).
 12. AI 영상(Veo·Sora) 프롬프트를 쓰거나 BK 가 만든 클립을 등록할 때는 docs/AI_CLIPS.md '제작 지침'을 따른다: 영상 안에 글자·숫자·간판·로고·화면 표시 금지(숫자는 편집 자막으로만), 한 장면 한 동작·카메라 하나, 손·얼굴 단순하게, 프롬프트 틀 순서대로. 등록 전 프레임을 보고 깨진 것은 넣지 않는다 (BK 2026-11-19).
 13. 쇼츠를 만들거나 새 형식을 만들 때는 docs/BGM.md 를 따른다: 먼저 'BGM 이 필요한 구성인지' 판정(목소리 없음 = BGM 주인공, 목소리 있음 = 낮게+자동 낮춤, 음악 변화·게임 소리가 내용이면 안 넣음), 곡은 BK Suno 곡만 `pipeline.bgm.pick` 순번으로(5락실 4곡, 삼촌 만화 은은한 3곡, 실사 특별편·밈은 없음), 장면 전환은 박(`bgm.snap`)에 맞춘다. 유행 음원·남의 곡 금지 (BK 2026-11-20).
 14. BK 개인 텔레그램(관리자 대화) 알림은 `pipeline.api_check.send`(scripts 는 `cf_usage_alert.telegram`)로만 보내고, 예약 시각은 밤 23:00~07:00 KST 를 피한다. 함수가 20:00~23:00 밖에는 소리 없이 보낸다(BK 12/12). 자세한 시간표: docs/DIRECTION.md 2-6 (BK 2026-11-21).
@@ -48,6 +48,7 @@
 | **유지보수기** | 품절·가격 변동·링크 오류 감지 후 글 갱신/교체 | 수익 DB | 수정 PR | 주간 |
 | **리포터** | 주간 리포트(수익·상위 콘텐츠·이상 징후·할 일) | 수익 DB | 주간 요약 | 주 1회 |
 | **기획자** (팀장과 동급) | 만들기 전 '왜·무엇을': 한 장 기획(재미·감동·중독, 독창성 3문, 훅, 그만두기 기준), '안 함' 판정, 만든 뒤 목표 확인. 정의 `.claude/agents/planner.md`, 팀 구조 docs/TEAM.md (2026-12-16~) | 새 일·큰 변경 | 기획-한장.md + 판정 | 새 일마다·그만두기 날짜 |
+| **게임 스토리 작가** | 이야기 있는 게임의 사건·대사·선택 쓰기, 다른 작가의 대본 읽기 판정. 정의 `.claude/agents/game-writer.md` (2026-12-25~) | 기획서·인물표 | 이야기 자료 + 대본 | 새 장·인물·사건 묶음마다 |
 | **게임 비평가** | 게임 제작 중 항목마다 실제 플레이·PC+휴대폰 스크린샷·블라인드 비교로 통과/불합격, 불합격이면 고친 뒤 새 비평가로 재검(통과할 때까지, 한도 없음). 정의 `.claude/agents/game-critic.md`, 방법 docs/GAME_QUALITY.md 8장 (2026-12-12~) | 항목+게임 주소 | 판정 | 항목마다 |
 | **게임 시험관** | 게임을 험하게 써 보며 버그·회귀 확인. 정의 `.claude/agents/game-qa.md`, 자동 점검 `tools/game_qa.js`, 방법 docs/GAME_QUALITY.md 10장 (12/13~) | 게임 주소 | 버그 목록·회귀 목록 | 비평 통과 뒤·저장/코인 고친 라운드 |
 | **밸런스 설계자** | 게임 숫자로 난이도 곡선·꼼수·코인 흐름, 고칠 숫자·안전 범위. 정의 `.claude/agents/game-balance.md`, 양식 docs/game-templates/ (2026-12-13~) | 게임 코드 | 난이도-곡선.md | 품질 올리기 시작·난이도 지적 때 |
