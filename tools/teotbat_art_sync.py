@@ -132,16 +132,39 @@ def extra():
 # 장터 그림(FarmArt2)과 대화 얼굴(Portraits): 밭 그림 도구와 이름이 겹치지 않게 따로 가둔다
 for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('portraits')),):
     assert '})(window);' in q
+    if n=='face': q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = window.FarmArt._')   # 얼굴은 장터 도구(FarmArt2)와 묶이는데 이 둘은 밭 도구에만 있다
     if n=='face': q=ed(q,("veg(s, 'radish', 66, 62); s.part(rr(65, 82, 26, 16, 3)",'s.part((x, y) => { const d = Math.hypot(x - 78, y - 82); return d < 10 && d > 7 && y < 83; }, P.cream, { r: 1, base: .5 }); s.part(rr(65, 82, 26, 16, 3)'))   # 새댁 장바구니는 비워 둔다: 장터 손님으로 나올 때 얼굴에서 답이 보이지 않게
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+quick(mkGame(q),0)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
-    else: q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
+    else: q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = { ...window.FarmArt, ...window.FarmArt._, ...G.FarmArt, ...G.FarmArt._ }');q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
     put('teotbat-fa-%s.js'%n,B+'(function(){\n'+q+'\n})();\n')
 
 # 이야기 장소 그림: 부엌·버스 정류장·마루의 밤·내 방 창·요리 여섯·옛 사진·물건. 밭 그림 도구(FarmArt)를 같이 쓰고, 무거워서 게임이 열린 뒤 뒤에서 불러온다
 q=''
 def pt(s,a,b,n=1):
     assert s.count(a)==n,('못 찾음',s.count(a),a[:70]); return s.replace(a,b)
+def feastq(t):   # 23일 한 상 고침. 원본 moments.js 에도 넣어 두었으니, 옛 원본을 가져올 때만 여기서 넣는다
+    if 'F.feastPrep' in t: return t
+    # 23일 한 상을 나눠 굽기: F.feastPrep(종류, 값) 이 큰 조각(사람·집·산·나무·상)을 하나씩 굽는 일 목록을 돌려준다. 다 하고 나서 SCREENS.feast 를 부르면 금방 모인다
+    t=pt(t,"SCREENS: SC, hanok, ridges, fig } = F,","SCREENS: SC, stage: stage0, hanok: hanok0, ridges: ridges0, fig: fig0 } = F,"); i=t.index("SCREENS: SC, stage: stage0"); j=t.rindex("const F = G.FarmArt",0,i); t=t[:j]+t[j:i].replace(" stage,","")+t[i:]
+    t=pt(t,"const oldFeast = SC.feast,","""const PRE = { on: 0, q: [], m: new Map() }, tiny = F._.mk(2, 2), dum = () => { const s = new Px(4, 4); s.top = () => 0; return s; }, lazy = (k, f) => { if (PRE.on) { if (!PRE.m.has(k)) { PRE.m.set(k, 0); PRE.q.push(() => PRE.m.set(k, withSnow(0, f))); } return dum(); } return PRE.m.get(k) || f(); };
+const hanok = (...a) => lazy('hanok' + a, () => hanok0(...a)), ridges = (...a) => lazy('ridges' + a, () => ridges0(...a)), plum = (...a) => lazy('plum' + JSON.stringify(a), () => F.plum(...a)), fig = (n, q) => { if (!PRE.on) return fig0(n, q); PRE.q.push(() => fig0(n, q)); return { c: tiny, s: dum(), cx: 0, foot: 0 }; };
+const stage = (kind, o, build) => { if (!PRE.on) return stage0(kind, o, build); const ph = kind === 'phone', ents = [], push = () => ents.push({}), Z = { W: ph ? 440 : 800, H: ph ? 940 : 450, ph, bg: new Px(1, 1), tm: 0, sun: F.SUN.day, lamps: [], ents, add: push, put: push, who: push }; build(Z, o); };
+F.feastPrep = (kind, o) => { const Q = Px.prototype, ks = ['part', 'each', 'blit', 'outline', 'box', 'cv'], old = ks.map(k => Q[k]); PRE.on = 1; PRE.q = []; try { ks.forEach(k => { Q[k] = k === 'cv' ? () => tiny : function () { return this; }; }); SC.feast(kind, o); } finally { ks.forEach((k, i) => { Q[k] = old[i]; }); PRE.on = 0; } return PRE.q; };
+F.feastFree = () => PRE.m.clear();
+const oldFeast = SC.feast,""")
+    t=pt(t,"cvOf = (k, f) => memo(k, () => f().cv());","cvOf = (k, f) => { const w = () => memo(k, () => f().cv()); if (!PRE.on || cache[k]) return w(); PRE.q.push(w); return tiny; };")
+    t=t.replace("F.plum(","plum(").replace("() => plum(...a))","() => F.plum(...a))")
+    t=pt(t,"{ const s = new Px(pw + 4, pd + 24); for","{ const s = lazy('deck' + pw + ',' + pd, () => { const s = new Px(pw + 4, pd + 24); for")
+    t=pt(t," Z.put(s.outline(), px + pw / 2, py, 0);"," return s.outline(); }); Z.put(s, px + pw / 2, py, 0);")
+    t=pt(t,"M.spot(ph ? 350 : 664, ph ? 320 : 160, 80, 90, 2.6);","M.spot(ph ? (across ? 214 : 106) : 640, ph ? 414 : 306, ph && across ? 200 : 90, 80, ph ? 1.6 : 3.4);")   # 남매 자리에 볕
+    # 23일 남매: 서 있던 만석·미경을 앉힌다. 나란히(side) = 둘이 붙어 앞만, 마주(across) = 서로 본다. 그 자리에 있던 사람은 뒤에 선다. 화가 그림이 새로 오면 이 묶음은 지운다
+    t=pt(t,"sit = (n, x, y, q, fps = .7, ck = 1) => { if (nn++ >= came) return;","sit = (n, x, y, q, fps = .7, ck = 1) => { if (nn++ >= came) return; if (SB[n]) [x, y, q, ck] = SB[n];")
+    t=pt(t,"\n  if (ph) { const y1 = 446; sit('bonggu'","""
+  const M1 = d => E({ turn: d, look: d, arms: 'lap', mood: 'calm', lean: d * 2, k: 1.08 }, { ...eats(d, 'chew'), k: 1.08 }), M2 = d => E({ turn: d, look: d, arms: 'lap', mood: 'calm', lean: d * 2, k: 1.08 }, { ...eats(d), k: 1.08 }), up = (x, y, t) => [x, y, std(t, 'chew'), 0];
+  const SB = ph ? (across ? { boss: [86, 450, M1(1), 1], mikyung: [342, 452, M2(-1), 1], bonggu: up(70, 376, 1), junho: up(372, 376, -1) } : { boss: [80, 450, M1(0), 1], mikyung: [132, 452, M2(0), 1], bonggu: up(322, 374, -1), jiyoung: up(376, 376, -1) }) : across ? { boss: [604, 336, M1(1), 1], mikyung: [674, 336, M2(-1), 1], h1: up(690, 218, -1), mom: up(112, 214, 1) } : { boss: [618, 336, M1(0), 1], mikyung: [666, 338, M2(0), 1], h1: up(700, 220, -1), mom: up(656, 216, -1) };
+  if (ph) { const y1 = 446; sit('bonggu'""")
+    return t
 for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotbat_cook_sync.py 가 따로
     t=src(n)
     if n=='places':
@@ -160,25 +183,7 @@ for n in ('figures','places','moments','props2','scenes2'):   # 요리는 teotba
         t=pt(t,"top(g, t) { F.petals(g, W, H, t, 12); }, ui","top(g, t) { if (!o.cold) F.petals(g, W, H, t, 12); }, ui")
     if n=='moments':
         # 첫날 버스는 눈 덮인 옛 그림, 24일은 할머니가 내리는 새 그림
-        # 23일 한 상을 나눠 굽기: F.feastPrep(종류, 값) 이 큰 조각(사람·집·산·나무·상)을 하나씩 굽는 일 목록을 돌려준다. 다 하고 나서 SCREENS.feast 를 부르면 금방 모인다
-        t=pt(t,"SCREENS: SC, hanok, ridges, fig } = F,","SCREENS: SC, stage: stage0, hanok: hanok0, ridges: ridges0, fig: fig0 } = F,"); i=t.index("SCREENS: SC, stage: stage0"); j=t.rindex("const F = G.FarmArt",0,i); t=t[:j]+t[j:i].replace(" stage,","")+t[i:]
-        t=pt(t,"const oldFeast = SC.feast,","""const PRE = { on: 0, q: [], m: new Map() }, tiny = F._.mk(2, 2), dum = () => { const s = new Px(4, 4); s.top = () => 0; return s; }, lazy = (k, f) => { if (PRE.on) { if (!PRE.m.has(k)) { PRE.m.set(k, 0); PRE.q.push(() => PRE.m.set(k, withSnow(0, f))); } return dum(); } return PRE.m.get(k) || f(); };
-const hanok = (...a) => lazy('hanok' + a, () => hanok0(...a)), ridges = (...a) => lazy('ridges' + a, () => ridges0(...a)), plum = (...a) => lazy('plum' + JSON.stringify(a), () => F.plum(...a)), fig = (n, q) => { if (!PRE.on) return fig0(n, q); PRE.q.push(() => fig0(n, q)); return { c: tiny, s: dum(), cx: 0, foot: 0 }; };
-const stage = (kind, o, build) => { if (!PRE.on) return stage0(kind, o, build); const ph = kind === 'phone', ents = [], push = () => ents.push({}), Z = { W: ph ? 440 : 800, H: ph ? 940 : 450, ph, bg: new Px(1, 1), tm: 0, sun: F.SUN.day, lamps: [], ents, add: push, put: push, who: push }; build(Z, o); };
-F.feastPrep = (kind, o) => { const Q = Px.prototype, ks = ['part', 'each', 'blit', 'outline', 'box', 'cv'], old = ks.map(k => Q[k]); PRE.on = 1; PRE.q = []; try { ks.forEach(k => { Q[k] = k === 'cv' ? () => tiny : function () { return this; }; }); SC.feast(kind, o); } finally { ks.forEach((k, i) => { Q[k] = old[i]; }); PRE.on = 0; } return PRE.q; };
-F.feastFree = () => PRE.m.clear();
-const oldFeast = SC.feast,""")
-        t=pt(t,"cvOf = (k, f) => memo(k, () => f().cv());","cvOf = (k, f) => { const w = () => memo(k, () => f().cv()); if (!PRE.on || cache[k]) return w(); PRE.q.push(w); return tiny; };")
-        t=t.replace("F.plum(","plum(").replace("() => plum(...a))","() => F.plum(...a))")
-        t=pt(t,"{ const s = new Px(pw + 4, pd + 24); for","{ const s = lazy('deck' + pw + ',' + pd, () => { const s = new Px(pw + 4, pd + 24); for")
-        t=pt(t," Z.put(s.outline(), px + pw / 2, py, 0);"," return s.outline(); }); Z.put(s, px + pw / 2, py, 0);")
-        t=pt(t,"M.spot(ph ? 350 : 664, ph ? 320 : 160, 80, 90, 2.6);","M.spot(ph ? (across ? 214 : 106) : 640, ph ? 414 : 306, ph && across ? 200 : 90, 80, ph ? 1.6 : 3.4);")   # 남매 자리에 볕
-        # 23일 남매: 서 있던 만석·미경을 앉힌다. 나란히(side) = 둘이 붙어 앞만, 마주(across) = 서로 본다. 그 자리에 있던 사람은 뒤에 선다. 화가 그림이 새로 오면 이 묶음은 지운다
-        t=pt(t,"sit = (n, x, y, q, fps = .7, ck = 1) => { if (nn++ >= came) return;","sit = (n, x, y, q, fps = .7, ck = 1) => { if (nn++ >= came) return; if (SB[n]) [x, y, q, ck] = SB[n];")
-        t=pt(t,"\n  if (ph) { const y1 = 446; sit('bonggu'","""
-  const M1 = d => E({ turn: d, look: d, arms: 'lap', mood: 'calm', lean: d * 2, k: 1.08 }, { ...eats(d, 'chew'), k: 1.08 }), M2 = d => E({ turn: d, look: d, arms: 'lap', mood: 'calm', lean: d * 2, k: 1.08 }, { ...eats(d), k: 1.08 }), up = (x, y, t) => [x, y, std(t, 'chew'), 0];
-  const SB = ph ? (across ? { boss: [86, 450, M1(1), 1], mikyung: [342, 452, M2(-1), 1], bonggu: up(70, 376, 1), junho: up(372, 376, -1) } : { boss: [80, 450, M1(0), 1], mikyung: [132, 452, M2(0), 1], bonggu: up(322, 374, -1), jiyoung: up(376, 376, -1) }) : across ? { boss: [604, 336, M1(1), 1], mikyung: [674, 336, M2(-1), 1], h1: up(690, 218, -1), mom: up(112, 214, 1) } : { boss: [618, 336, M1(0), 1], mikyung: [666, 338, M2(0), 1], h1: up(700, 220, -1), mom: up(656, 216, -1) };
-  if (ph) { const y1 = 446; sit('bonggu'""")
+        t=feastq(t)
         t=pt(t,"SC.bus = (kind, o = {}) => stage(","const bus0 = SC.bus; SC.bus = (kind, o = {}) => o.snow ? bus0(kind, o) : stage(")
     q+=t+'\n'
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
