@@ -70,7 +70,7 @@ function sync(dt){const m=mk(),cu=K.cust,sc=G().scene;if(sc!=='market'||!m){ACT.
   if(a.src&&!c&&!m.q.includes(a.src)&&a.t>6&&a.st!=='out')leave(a);           // 오지 않게 된 손님은 돌아선다
   if(c&&!cu.includes(c)&&a.st!=='out'&&a.st!=='got'&&a.st!=='sad')leave(a);
   if(a.st==='in'||a.st==='out'){const late=c&&(c.st==='ask'||c.st==='visit'),dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),v=(a.st==='out'?72:late?135:m.ph==='prep'?80:86)*dt;if(d<=v){a.x=a.tx;a.y=a.ty;if(a.st==='out'){ACT.splice(i,1);continue}a.st='wait';a.t=0}else{a.x+=dx/d*v;a.y+=dy/d*v;a.fl=dx<0;a.walk=1}}
-  if(a.st==='wait'){a.walk=0;a.pose=c&&c.pose==='up'?(Math.floor(tm*3)%2?'joy':'joy2'):a.wp;if(a.cl>0)a.pose=Math.floor(tm*7)%2?'clap0':'clap1'}
+  if(a.st==='wait'){a.walk=0;a.pose=c&&c.hand?'reach':c&&c.pose==='up'?(Math.floor(tm*3)%2?'joy':'joy2'):a.wp;if(a.cl>0)a.pose=Math.floor(tm*7)%2?'clap0':'clap1'}
   else if(a.st==='got'){a.walk=0;const stay=c&&cu.includes(c)&&c.st==='stay'||a.gu&&K.RUN;a.pose=a.t<.62?'reach':a.t<1.05?'hug':a.t<1.9||stay?'lift':'lift';if(a.t>1.9&&!stay)leave(a)}
   else if(a.st==='sad'){a.walk=0;a.pose='sad';if(a.t>.9)leave(a)}}}
 function leave(a){const l=a.x<map().tc;a.st='out';a.t=0;a.tx=l?K.VIEW.x-34:K.VIEW.x+K.L.W+34;a.ty=map().ty+240;if(Math.abs(a.tx-a.x)>420)a.tx=a.x+(l?-420:420)}
@@ -95,7 +95,7 @@ let GU='';
 function draw(lx,ox,oy,dt){tm+=dt||0;const L=K.L,V=K.VIEW;if(!S2||feastOn()){loading(lx);return}const S=G(),m=mk(),s=S2,cam=[V.x-ox,V.y-oy],mkOn=S.scene==='market';
  sync(dt);s.cam=cam;s.deck=deck;s.quiet=1;s.time=m&&m.ph&&m.ph!=='prep'&&m.ph!=='sell'?'dusk':undefined;/* 장이 끝나면 노을 */{const o=K.modal;s.pick=o&&o.k==='pick'?o.slot:o&&o.k==='back'?2:m&&m.press&&m.press.t>.1?m.press.k:undefined}s.noMag=!!(m&&(m.mag||m.st&&m.st.mag));const D=[],here=new Set();
  for(const a of ACT){here.add(a.n);const c=a.c,wait=a.st!=='in'&&a.st!=='out';a.cush=a.wp==='sit'&&wait;const hop=a.st==='got'&&a.t>1.05&&a.t<1.5?Math.sin((a.t-1.05)/.45*Math.PI)*8:c&&c.hop>0?Math.max(0,Math.sin(c.hop*12)*4+2):0,sh=c&&c.shake>0?Math.sin(tm*50)*2:0;
-  D.push(fig(a,a.x+sh,a.y,{f:wait,bold:wait,dy:Math.round(hop),after(g,X,Y){if(c&&c.hatB)ART.bundle(g,c.hatB,X-14,Y-topOf(a)-22,2);if(c&&c.box)ART.box(g,X+2,Y+3);if(DAYU())g.drawImage(umb(a.ph),X-14,Y-(KID(a.n)?35:46)-18+(sitting(a.pose)?7:0));if(a.st==='got'&&a.t>.6&&a.t<1.9&&c&&c.got&&c.got!==1)ART.bundle(g,c.got,X-14,Y-(a.t<1.05?36:topOf(a)+22),2)}}))}
+  D.push(fig(a,a.x+sh,a.y,{f:wait,bold:wait,dy:Math.round(hop),after(g,X,Y){if(c&&c.hatB)ART.bundle(g,c.hatB,X-14,Y-topOf(a)-22,2);if(c&&c.box)ART.box(g,X+2,Y+3);if(c&&c.hand)ART.icon(g,'hand',X-9,Y-topOf(a)-20+Math.round(Math.sin(tm*5)*2),2);if(DAYU())g.drawImage(umb(a.ph),X-14,Y-(KID(a.n)?35:46)-18+(sitting(a.pose)?7:0));if(a.st==='got'&&a.t>.6&&a.t<1.9&&c&&c.got&&c.got!==1)ART.bundle(g,c.got,X-14,Y-(a.t<1.05?36:topOf(a)+22),2)}}))}
  if(m&&m.kind==='feast')for(const w of K.WALK)if(!/^v\d/.test(w.who))D.push(fig({n:who(w.who),walk:1,ph:w.t%1*0+hs(w.who)%9},w.x,w.y));   // 23일 꽃길: 다 같이 마당으로
  s.gone=m&&m.od?m.od.length:0;
  // 이야기 인물
