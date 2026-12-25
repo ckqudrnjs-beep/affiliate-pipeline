@@ -31,6 +31,8 @@ function setup(){const A=F();if(!A||A.SCREENS.room)return;const {Px,P,Items}=A,{
   // 불 켜진 창과 거기서 나오는 손(소매 빛깔이 집마다 다르다)
   arm_hall:()=>arm(P.coral),arm_truck:()=>arm(P.navy),arm_jihouse:()=>arm(P.sky),arm_bus:()=>arm(P.lime),
   litwin:()=>spr(164,112,s=>{s.part(rr(2,2,158,104,4),P.wood,{r:3,base:.5});s.part(rect(10,10,142,86),P.must,{r:1,base:.85,line:false,fn:(x,y)=>(x+y*2)%46<3?.2:0});for(const x of [44,116])s.part(rect(x,10,3,86),P.wood,{r:1,base:.4,line:false});s.part(rect(10,52,70,3),P.wood,{r:1,base:.4,line:false});s.part(rect(80,10,36,86),P.brown,{r:1,base:.12,line:false});s.part(rr(0,96,162,10,2),P.wood,{r:2,base:.7})}),
+  // 문고리: 집마다 다른 문(한지 문·초록 철문·파란 나무 문)
+  door_jiyoung:()=>door(P.must,1),door_mikyung:()=>door(P.leaf,0),door_junho:()=>door(P.sky,2),
   // 창문 손·문고리로 돌아오는 것 열여섯(기획-2판-방식 「점수 올리기 1」)
   candy:()=>spr(42,34,s=>{for(const [x,y,c] of [[13,20,P.red],[27,13,P.must]]){s.part(poly([[x-11,y-5],[x-5,y],[x-11,y+5]]),c,{r:1,base:.75});s.part(poly([[x+11,y-5],[x+5,y],[x+11,y+5]]),c,{r:1,base:.75});s.part(ell(x,y,7,6),c,{r:2,base:.6,fn:a=>(a-x)%5===0?.25:0})}}),
   pop:()=>spr(42,38,s=>{s.part(poly([[8,20],[32,20],[29,34],[11,34]]),P.cream,{r:2,base:.75});for(const [x,y,r] of [[12,17,6],[20,11,7],[29,17,6],[21,18,6]])s.part(ell(x,y,r,r-1),P.straw,{r:2,base:.75})}),
@@ -57,6 +59,7 @@ function setup(){const A=F();if(!A||A.SCREENS.room)return;const {Px,P,Items}=A,{
   word:()=>spr(46,40,s=>{s.part(or(rr(3,3,38,24,9),poly([[16,25],[26,25],[18,35]])),P.white,{r:1,base:.9});sprout(s,22,22)})};
  for(const k of ['dallae','bomdong','ssuk'])if(!C['v'+k])C['v'+k]=A.plant(k,3).cv();
  function arm(c){return spr(92,56,s=>{s.part(cap(2,14,44,30,11,9),c,{r:4,base:.6});s.part(cap(40,29,48,32,9.4,9),P.cream,{r:2,base:.75});s.part(ell(60,36,12,9),P.skin||P.cream,{r:3,base:.72});for(const [x,y] of [[78,32],[80,37],[78,42],[73,46]])s.part(cap(66,37,x,y,3.4,3),P.skin||P.cream,{r:1,base:.76});s.part(cap(58,30,66,22,3.4,3),P.skin||P.cream,{r:1,base:.76})})}
+ function door(c,k){return spr(96,132,s=>{s.part(rr(2,2,90,126,3),P.wood,{r:3,base:.4});s.part(rect(9,9,76,118),c,{r:2,base:.55,line:false,fn:(x,y)=>k===2&&x%13===0?-.3:vn(x/5,y/30,k+3)>.6?-.08:0});if(k===1){s.part(rect(15,16,64,56),P.cream,{r:1,base:.9,line:false});for(let i=1;i<4;i++)s.part(rect(15+i*16-1,16,2,56),P.wood,{r:1,base:.4,line:false});for(let i=1;i<4;i++)s.part(rect(15,16+i*14-1,64,2),P.wood,{r:1,base:.4,line:false})}else if(k===0){s.part(rr(16,17,62,34,3),c,{r:2,base:.35});s.part(rr(16,84,62,34,3),c,{r:2,base:.35})}else{s.part(rect(9,34,76,6),P.wood,{r:1,base:.6,line:false});s.part(rect(9,100,76,6),P.wood,{r:1,base:.6,line:false})}s.part((x,y)=>{const q=Math.hypot(x-68,y-80);return q<8&&q>4.6},P.must,{r:2,base:.65});s.part(ell(68,72,3.4,3.4),P.must,{r:1,base:.75})})}
  function sprout(s,x,y){s.part(cap(x,y,x,y-7,1.2,1),P.leaf,{r:1});s.part(rot(x-5,y-10,5,2.8,.6),P.leaf,{r:1,base:.6});s.part(rot(x+5,y-10,5,2.8,-.6),P.lime,{r:1,base:.7})}
  C.sprout=spr(26,26,s=>sprout(s,12,20))}
 // 이 나간 접시: 4일에 건네고 8일에 돌아오는 바로 그 접시(여기 한 곳에서만 그린다)
@@ -82,7 +85,7 @@ ART.place=function(g,id,o,t,w,h,phone){if(!ART.placeReady()){ART.loadPlaces();g.
 // 남의 창 그림자: 접시 하나에 머리 여럿(사람 수 n)
 ART.silhouette=n=>(s,w,h,c)=>{const b=h-12;for(let i=0;i<n;i++){const x=w/2+(i-(n-1)/2)*(n>3?26:40),r=n>3?9:11,y=b-34+(i%2)*4;s.each((X,Y,q)=>q&&(Math.hypot(X-x,Y-y)<r||(Y>y+r-4&&Y<b&&Math.abs(X-x)<r*(.7+(Y-y-r)*.03)))?c:undefined)}s.each((X,Y,q)=>q&&Y>b-9&&Y<b-4&&Math.abs(X-w/2)<24?c:undefined)};
 // ── 이야기 신호 그림. 없으면 false(소리만)
-const CARDS=['tear','photo_old','slip_fall','slip_fit','bojagi','sign_up','cushions','two_shadow','lights'];
+const CARDS=['tear','photo_old','slip_fall','slip_fit','bojagi','sign_up','cushions','two_shadow','lights','foot_marks'];
 ART.cueCard=function(g,id,cx,cy,t,o){const A=F();if(!CARDS.includes(id)||!A||!A.SCREENS.room)return false;const I=A.Items,a=Math.min(1,t/.35);g.globalAlpha=a;g.fillStyle='rgba(43,27,44,.62)';g.fillRect(0,0,g.canvas.width,g.canvas.height);const put=(c,x,y,k)=>g.drawImage(c,Math.round(x-c.width*k/2),Math.round(y-c.height*k/2),c.width*k,c.height*k);
  if(id==='tear')put(once('tb0',()=>I.tornBook(0).cv()),cx,cy,1.5);
  else if(id==='slip_fit'){const f=Math.round(Math.max(0,Math.min(1,(t-.8)/1.6))*8)/8;put(once('tb'+f,()=>I.tornBook(f).cv()),cx,cy,1.5)}
@@ -91,6 +94,7 @@ ART.cueCard=function(g,id,cx,cy,t,o){const A=F();if(!CARDS.includes(id)||!A||!A.
  else if(id==='slip_fall'){const q=Math.min(1,t/.9);put(once('nt',()=>I.note().cv()),cx+Math.sin(q*6)*14*(1-q),cy-90+q*q*90,1)}
  else if(id==='sign_up'){const k=Math.max(0,((o&&o.sign)||1)-1);put(once('sg'+k,()=>I.sign(k).cv()),cx,cy+Math.min(0,-70+t*120),2)}
  else if(id==='cushions'){for(let i=0;i<20;i++)if(t>i*.07)put(once('cu'+i%8,()=>I.cushion(i%8).cv()),cx+(i%5-2)*42,cy+(Math.floor(i/5)-1.5)*28,1)}
+ else if(id==='foot_marks'){const c=once('fm',()=>A.Props.foot_marks().cv()),k=Math.min(1,t/1.3);cx=Math.round(cx);cy=Math.round(cy);ART.panel(g,cx-112,cy-40,224,80,'paper');g.fillStyle='#c79a63';g.fillRect(cx-106,cy-34,212,66);g.fillStyle='#b5854f';for(let i=0;i<46;i++)g.fillRect(cx-104+(i*53)%206,cy-32+(i*37)%62,2+i%3,1);g.drawImage(c,0,0,Math.max(1,Math.round(c.width*k)),c.height,Math.round(cx-c.width/2),Math.round(cy-c.height/2),Math.max(1,Math.round(c.width*k)),c.height)}
  else if(id==='two_shadow'){g.fillStyle='#f2a643';g.fillRect(cx-100,cy-60,200,84);g.fillStyle='#f3c24f';g.fillRect(cx-100,cy-60,200,30);g.fillStyle='#7f4b38';g.fillRect(cx-100,cy+24,200,30);g.fillStyle='#3d2027';for(const [x,k] of [[-22,1],[24,.92]]){g.beginPath();g.ellipse(cx+x,cy-6,11*k,12*k,0,0,7);g.fill();g.beginPath();g.ellipse(cx+x,cy+22,17*k,20*k,0,Math.PI,0);g.fill()}}
  else if(id==='lights'){for(let i=0;i<9;i++){const x=cx-104+i*24,y=cy-6+(i*17)%30;g.fillStyle='#34467f';g.fillRect(x-1,y-6,21,6);g.fillStyle='#232c4a';g.fillRect(x,y,19,40);if(t>.3+i*.2){g.fillStyle='#ffd985';g.fillRect(x+5,y+9,8,8)}}}
  g.globalAlpha=1;return true};
