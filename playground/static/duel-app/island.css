@@ -76,6 +76,7 @@ body.mob #crosshair .d { width: 2px; height: 2px; left: -1px; top: -1px; box-sha
 .dmg { position: absolute; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); animation: dmgUp .75s ease-out forwards; }
 .dmg.head { color: #ffd36b; font-size: 22px; }
 .dmg.ar { color: #8fc7ff; }
+.dmg.leg { font-size: 15px; opacity: .8; }
 @keyframes dmgUp { to { transform: translate(14px, -38px); opacity: 0; } }
 .tag { position: absolute; transform: translate(-50%, -100%); text-align: center; font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); white-space: nowrap; }
 .tag .hp { width: 46px; height: 4px; margin: 2px auto 0; background: rgba(0, 0, 0, .5); border-radius: 2px; overflow: hidden; }
@@ -583,6 +584,7 @@ body.mob #items { justify-content: flex-start; }
 
 /* 12/15 손맛: 맞힘 표시 종류 — 조끼(파랑), 조끼 깨짐(크게·파란 고리), 머리(금색·조금 크게), 처치(빨강 + 퍼지는 고리) */
 #hitmark.ar i { background: #9fd4ff; }
+#hitmark.leg i { width: 6px; opacity: .75; }
 #hitmark.brk i { background: #7cc8ff; width: 14px; box-shadow: 0 0 6px rgba(120, 200, 255, .95); }
 #hitmark.head i { width: 13px; box-shadow: 0 0 5px rgba(255, 211, 107, .9); }
 #hitmark::after { content: ""; position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; opacity: 0; pointer-events: none; }

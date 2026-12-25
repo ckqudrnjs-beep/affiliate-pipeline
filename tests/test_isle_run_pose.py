@@ -12,7 +12,7 @@ class RunPose(unittest.TestCase):
         self.assertEqual(len(rows), 2)   # 주무기, 권총
         for r in rows:
             v = [float(x) for x in r.strip("[]").split(",")]
-            self.assertLessEqual(abs(v[4]), 0.12, "옆으로 꺾임은 7도 안")
+            self.assertLessEqual(abs(v[4]), 0.03, "옆으로 꺾임은 2도 안 (12/26 BK: 6도도 왼쪽으로 꺾여 보임)")
             self.assertLessEqual(abs(v[5]), 0.04, "비스듬히 기울임은 2도 안")
         self.assertNotIn("sprintK", JS)   # 한 번에 꺾던 옛 길
 
