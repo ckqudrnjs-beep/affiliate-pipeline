@@ -169,4 +169,40 @@ const hint=m=>{const S=G();return S.day===3&&m.served<4?(m.dumHint?'꾹 누르�
 const P0=ART.photo;ART.photo=function(g,x,y,w,h,ph,ck){const f=(ph&&ph.f)||[];if(!f.length||!ART.faceS||h<44)return P0(g,x,y,w,h,ph,ck);x=Math.round(x);y=Math.round(y);w=Math.round(w);h=Math.round(h);const R=(c,a,b,d,e)=>{g.fillStyle=c;g.fillRect(a,b,d,e)};R('#3d2027',x-1,y-1,w+2,h+2);R('#fff7e2',x,y,w,h);R('#b5e0ea',x+3,y+3,w-6,h-6);R('#c99a62',x+3,y+h-12,w-6,9);
  for(let i=0;i*9<w-6;i++){R(i%2?'#f3e4c6':'#df5043',x+3+i*9,y+3,Math.min(9,w-6-i*9),6);R(i%2?'#dcc4a4':'#bd343b',x+3+i*9,y+9,Math.min(9,w-6-i*9),1)}const n=Math.min(f.length,Math.floor((w-8)/20)),st=Math.min(27,(w-12)/n);for(let i=0;i<n;i++)ART.faceS(g,f[i],Math.round(x+w/2+(i-(n-1)/2)*st-13),y+h-30-((ph.w||[]).includes(f[i])||(ph.c||[]).includes(f[i])?Math.round(Math.abs(Math.sin((ck||0)*4+i))*2):0))};
 window.TBMk={bind(k){K=k},wait:()=>!!K&&(!S2&&(G().scene==='market'||K.viewMk())||feastOn()),tick,draw,world,day,dock,hint,pt,tap,bye,get scene(){return S2},get job(){return job},acts:ACT,left:()=>QB.length};
+// ───────── 가게 물건 그림(56×42 한 칸, 물건마다 한 번 굽는다). 천·울타리·모자는 사면 게임에 걸리는 모습 그대로
+const SHC={},SW=58,SHh=44;
+const shopMake={
+ pack(t,col){const {Px,P,Goods:Gd}=F1,{poly,rr,rect,ell,rot}=F1._,s=new Px(SW,SHh);
+  s.part(poly([[13,5],[43,3],[45,42],[12,42]]),P[col],{r:3,k:1.2,base:.62});s.part(poly([[13,3],[43,1],[43,9],[13,11]]),P[col],{r:1,base:.44});s.box(15,12,27,1,P[col].c[1]);
+  s.part(rr(16,14,25,25,4),P.cream,{r:1,base:.9});const v=Gd[t]();s.blit(v,14,11);
+  for(const [x,y] of [[48,38],[52,35],[50,41],[54,40],[5,40],[8,37]])s.part(ell(x,y,1.9,1.5),P.brown,{r:1,base:.6});return s.outline()},
+ tray(){const {Px,P}=F1,{poly,rr,rect,rot,cap}=F1._,s=new Px(SW,SHh);
+  for(const x of [14,29,44]){s.part(poly([[x-7,26],[x+7,26],[x+5,40],[x-5,40]]),P.black,{r:2,base:.5});s.part(rr(x-8,23,16,5,2),P.black,{r:1,base:.7});s.part(rr(x-6,23,12,3,1),P.soil,{r:1,base:.4,line:false});
+   for(const [a,b,q,w] of [[-5,16,-.7,6],[5,16,.7,6],[-2.5,11,-.25,5],[3,10,.35,5],[0,17,0,5]])s.part(rot(x+a,b,3.8,w,q),P.lime,{r:2,k:1.8,base:.55,fn:(X,Y)=>Math.abs(X-x-a)<.8?.2:0});}return s.outline()},
+ vinyl(){const {Px,P}=F1,{cap,ell,poly}=F1._,s=new Px(SW,SHh);
+  s.part(poly([[8,30],[30,20],[52,30],[30,41]]),P.sky,{r:2,base:.78,fn:(x,y)=>(x+y*2)%13<2?.25:0});
+  for(const [dy,dx] of [[0,0],[-10,3]]){s.part(cap(13+dx,28+dy,43+dx,18+dy,6,6),P.snow,{r:4,k:1.8,base:.55});s.part(ell(43+dx,18+dy,4,6),P.snow,{r:1,base:.8});s.part(ell(43+dx,18+dy,2,3),P.wood,{r:1,base:.5});s.part(cap(18+dx,23+dy,36+dx,17+dy,.9,.7),P.white,{r:1,base:.95,line:false});s.part(cap(26+dx,18+dy,29+dx,29+dy,1.1,1.1),P.red,{r:1,base:.6,line:false})}return s.outline()},
+ cloth(k){const {Px,P}=F1,{poly,rr,or,ell}=F1._,s=new Px(SW,SHh),A={cred:P.red,cblue:P.sky,cflower:P.pink}[k];
+  /* 좌판 위에 걸친 천: 윗면은 비스듬, 앞은 물결 단 */
+  s.part(rr(10,20,3,22,1),P.wood,{r:1,base:.4});s.part(rr(44,20,3,22,1),P.wood,{r:1,base:.4});
+  const st=(x,y)=>k==='cflower'?0:Math.floor((x-(y<17?(x-28)*(17-y)*.018:0))/6)%2;
+  const top=poly([[12,5],[45,5],[52,17],[5,17]]),fr=(x,y)=>x>=5&&x<=52&&y>=17&&y<=31+Math.round(Math.abs(Math.sin((x-5)*Math.PI/12))*4);
+  for(const [f,b] of [[top,.78],[fr,.55]]){s.part((x,y)=>f(x,y)&&!st(x,y),k==='cflower'?P.cream:A,{r:2,k:.9,base:b,line:false});s.part((x,y)=>f(x,y)&&st(x,y),P.white,{r:2,k:.9,base:b+.12,line:false})}
+  if(k==='cflower')for(const [x,y,c] of [[16,10,'pink'],[29,9,'must'],[41,11,'purple'],[11,24,'purple'],[22,26,'red'],[33,23,'pink'],[45,26,'must']]){for(const [a,b] of [[-2,0],[2,0],[0,-2],[0,2]])s.box(x+a-1,y+b-1,2,2,P[c].c[2]);s.box(x-1,y-1,2,2,c==='must'?P.red.c[2]:P.must.c[3]);s.box(x+3,y+2,2,1,P.leaf.c[2])}
+  s.box(6,17,46,1,(k==='cflower'?P.pink:A).c[0]);return s.outline()},
+ hat(k){const {Px,P}=F1,{ell,rr,or,poly,cap,rect}=F1._,s=new Px(SW,SHh),x0=29;
+  /* 짚 머리에 씌운 모자 */
+  s.part(ell(x0,29,12,11),P.straw,{r:4,k:1.6,base:.68,fn:(x,y)=>(x*3+y)%7===0?-.12:0});for(const a of [-8,-4,0,4,8])s.part(cap(x0+a*.6,39,x0+a,43,1,.6),P.straw,{r:1,base:.55});
+  s.box(x0-6,30,2,3,P.brown.c[0]);s.box(x0+4,30,2,3,P.brown.c[0]);s.box(x0-3,35,6,1,P.red.c[1]);s.box(x0-9,33,3,2,P.pink.c[2]);s.box(x0+6,33,3,2,P.pink.c[2]);
+  if(k==='hknit'){s.part((x,y)=>ell(x0,20,14,14)(x,y)&&y<21,P.must,{r:4,k:1.6,base:.6,fn:(x,y)=>x%4===0?-.16:y%4===0?.1:0});s.part(rr(x0-15,19,30,7,3),P.must,{r:2,base:.75,fn:x=>x%3===0?-.22:0});s.part(ell(x0,5,4.6,4.4),P.white,{r:2,base:.75})}
+  else{s.part((x,y)=>ell(x0,21,14,13)(x,y)&&y<22,P.red,{r:4,k:1.7,base:.55,fn:x=>Math.abs(x-x0)===7?-.18:0});s.part(poly([[x0-14,20],[x0+15,20],[x0+24,25],[x0+8,26],[x0-13,24]]),P.red,{r:2,base:.42});s.part(ell(x0,8,2,1.6),P.red,{r:1,base:.8});s.part(ell(x0+3,15,4.5,4),P.white,{r:1,base:.9});s.box(x0+2,13,3,4,P.leaf.c[2])}return s.outline()},
+ fence(k){const {Px,P}=F1,{rect,poly,cap,rot,ell}=F1._,s=new Px(SW,SHh),B=k==='fpaint'?[P.sky,P.white]:[P.wood,P.straw];
+  for(const y of [20,32])s.part(rect(2,y,54,4),B[0],{r:1,base:.5});for(let i=0;i<5;i++){const x=4+i*11;s.part(poly([[x,14],[x+3.5,8],[x+7,14],[x+7,42],[x,42]]),i%2&&k==='fpaint'?B[1]:B[k==='fpaint'?0:1],{r:2,k:1.3,base:.6,fn:(X,Y)=>k!=='fpaint'&&(Y*3+X)%11===0?-.2:0});s.box(x+3,21,1,1,P.brown.c[0]);s.box(x+3,33,1,1,P.brown.c[0])}
+  if(k==='fflower'){for(let x=2;x<56;x+=1.2)s.part(ell(x,24+Math.sin(x/5)*7,1.4,1.3),P.leaf,{r:1,base:.4,line:false});for(let i=0;i<13;i++){const x=4+i*4.2,y=24+Math.sin(x/5)*7;s.part(rot(x,y+(i%2?4:-4),3.4,2,i%2?.6:-.6),P.leaf,{r:1,base:.6})}
+   for(const [x,y,c] of [[8,29,'pink'],[20,16,'red'],[30,24,'pink'],[40,31,'must'],[50,18,'red']]){for(let i=0;i<5;i++){const a=i*1.257-1.57;s.part(ell(x+Math.cos(a)*2.8,y+Math.sin(a)*2.8,2.1,2.1),P[c],{r:1,base:.7,line:false})}s.box(x-1,y-1,2,2,c==='must'?P.red.c[2]:P.must.c[3])}}return s.outline()},
+ go(){const {Px,P}=F1,{poly,rr,rect,ell}=F1._,s=new Px(SW,SHh);s.part(rect(27,20,4,22),P.wood,{r:1,base:.5});s.part(poly([[8,7],[40,7],[51,15],[40,23],[8,23]]),P.straw,{r:2,k:1.2,base:.7,fn:(x,y)=>y%6===0?-.12:0});s.part(poly([[17,16],[25,10],[33,16]]),P.red,{r:1,base:.55});s.part(rect(20,16,11,5),P.cream,{r:1,base:.9});s.box(24,17,3,4,P.brown.c[0]);s.part(ell(29,42,11,2.4),P.grass,{r:1,base:.6});return s.outline()}};
+const SHF={jjokpa:()=>shopMake.pack('jjokpa','sky'),yeolmu:()=>shopMake.pack('radish','must'),sangchu:shopMake.tray,vinyl:shopMake.vinyl,go:shopMake.go};for(const k of ['cred','cblue','cflower'])SHF[k]=()=>shopMake.cloth(k);for(const k of ['hknit','hred'])SHF[k]=()=>shopMake.hat(k);for(const k of ['fpaint','fflower'])SHF[k]=()=>shopMake.fence(k);
+ART.shopItem=(g,id,cx,y)=>{const c=SHC[id]||(SHC[id]=SHF[id]().cv());g.drawImage(c,Math.round(cx-c.width/2),Math.round(y))};
+// 동전 하나 + 숫자(가게 창에서만). al: 'center' 가운데 맞춤, 'right' 오른쪽 맞춤. sz 글자 크기, tx 는 게임의 글자 함수
+let CN=null;ART.price=(g,n,x,y,sz,col,al,tx)=>{CN=CN||F1.Goods.coin(5).cv();const w=CN.width+3+String(n).length*sz*.5,X=Math.round(al==='right'?x-w:x-w/2);g.drawImage(CN,X,Math.round(y+(sz*1.02-CN.height)/2));tx(String(n),X+CN.width+3,y,sz,col,'left')};
 })();
