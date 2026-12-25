@@ -108,7 +108,7 @@ ART.silhouette=n=>(s,w,h,c)=>{const b=h-12;for(let i=0;i<n;i++){const x=w/2+(i-(
 const CARDS=['tear','photo_old','slip_fall','slip_fit','bojagi','sign_up','cushions','two_shadow','lights','foot_marks'];
 ART.cueCard=function(g,id,cx,cy,t,o){const A=F();if(!CARDS.includes(id)||!A||!okd)return false;const I=A.Items,a=Math.min(1,t/.35);g.globalAlpha=a;g.fillStyle='rgba(43,27,44,.62)';g.fillRect(0,0,g.canvas.width,g.canvas.height);const put=(c,x,y,k)=>g.drawImage(c,Math.round(x-c.width*k/2),Math.round(y-c.height*k/2),c.width*k,c.height*k);
  if(id==='tear')put(once('tb0',()=>I.tornBook(0).cv()),cx,cy,1.5);
- else if(id==='slip_fit'){const f=Math.round(Math.max(0,Math.min(1,(t-.8)/1.6))*8)/8;put(once('tb'+f,()=>I.tornBook(f).cv()),cx,cy,1.5)}
+ else if(id==='slip_fit'){const f=Math.round(Math.max(0,Math.min(1,(t-.8)/1.6))*8)/8;put(once('tb'+f,()=>I.tornBook(f).cv()),cx,cy,g.canvas.width<440?1.75:2)}
  else if(id==='bojagi')put(once('boj',()=>I.bojagi(0).cv()),cx,cy,3);
  else if(id==='photo_old')put(once('oph',()=>I.photo(150,104).cv()),cx,cy,2);
  else if(id==='slip_fall'){const q=Math.min(1,t/.9);put(once('nt',()=>I.note().cv()),cx+Math.sin(q*6)*14*(1-q),cy-90+q*q*90,1)}
