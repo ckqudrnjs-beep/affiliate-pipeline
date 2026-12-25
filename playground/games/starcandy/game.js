@@ -19,7 +19,7 @@ const G=640,H=1/240,DAMP=0.998,ITER=4;
 // ── 상태
 let balls=[],fx=[],R=null,seq=0,cur=0,nxt=0,aim=JW/2,cool=0,score=0,best=0,run=false,over=false,overT=0,combo=0,comboT=0,maxT=0,last=0,acc=0,tm=0,keys={},drag=false,muted=false,uid=1,merges=0,dropped=0;
 let shk=0,shkA=0,endT=0,endBtn=false,tick=0,PH=false,LOWQ=false,ft=[];// PH: 휴대폰 세로, LOWQ: 느린 기기 자동 품질(최근 30프레임 평균 33ms 넘으면 shadowBlur·접촉 그림자·윤기 덧그림·반짝임·합침 빛 끔)
-try{best=+localStorage.getItem('nr_best_starcandy_'+KST)||0;muted=localStorage.getItem('sc_mute')==='1'}catch(e){}
+try{best=+localStorage.getItem('sc_best_'+KST)||0;muted=localStorage.getItem('sc_mute')==='1'}catch(e){}
 const B=()=>window.Bonus;
 const design=()=>B()?B().design('starcandy'):'base',theme=()=>B()?B().theme('starcandy'):'base';
 const neon=()=>{const k=B()&&B().skin();return k?k.c:['#f5edff','#b06bff','#6b21a8']};
@@ -244,7 +244,8 @@ function blitB(b){const set=spr[b.t];if(!set)return;let s=b.born>-9?spring(tm-b.
 // ── 루프
 function frame(now){if(!run)return;const raw=now-last,dt=Math.min(.05,raw/1000);last=now;if(!LOWQ){ft.push(raw);if(ft.length>30)ft.shift();if(ft.length===30&&ft.reduce((a,v)=>a+v,0)/30>33)LOWQ=true}if(!over)update(dt);else endStep(dt);draw();requestAnimationFrame(frame)}
 function start(){size();warm();toGame();reset();run=true;over=false;last=performance.now();cab.classList.remove('done');$('sc-go').style.display='none';$('sc-ov').style.display='none';$('sc-msg').textContent='';requestAnimationFrame(frame);try{AC&&AC.resume()}catch(e){}}
-function end(){if(over)return;over=true;endT=0;endBtn=false;tick=0;const s=score;if(s>best){best=s;try{localStorage.setItem('nr_best_starcandy_'+KST,s)}catch(e){}}
+// 이 게임 오늘 최고는 sc_best_ 에 둔다(2026-12-25): 예전엔 nr_best_starcandy_ 에 먼저 적어서 submitScore 가 '최고 아님'으로 보고 순위 서버에 한 번도 안 보냈다
+function end(){if(over)return;over=true;endT=0;endBtn=false;tick=0;const s=score;if(s>best){best=s;try{localStorage.setItem('sc_best_'+KST,s)}catch(e){}}
  // 위에서부터 차례로 사라질 시각(그림만, 점수 그대로)
  for(const b of balls)b.ov=b.y-RAD[b.t]<LINE;const ord=balls.slice().sort((p,q)=>p.y-q.y);ord.forEach((b,i)=>b.vt=.6+1.4*i/Math.max(1,ord.length));
  tone(200,.4,.12,'sawtooth');$('sc-go').textContent='↻ 다시 시작';

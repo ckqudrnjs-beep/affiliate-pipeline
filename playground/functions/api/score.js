@@ -138,6 +138,11 @@ export async function onRequestPost({ request, env }) {
   if (!have) {
     // 바뀌기 전에 같은 IP 줄로 오늘 올린 내 기록(같은 별명)이 있으면 새 열쇠로 옮긴다(배포한 날 같은 사람이 두 줄로 보이지 않게)
     const r0 = await env.DB.prepare("UPDATE OR IGNORE scores SET h = ?, ih = ? WHERE day = ? AND game = ? AND h = ? AND nick = ?").bind(h, ih, day, game, ih, nick).run();
+    // 프로필을 이은 날(2026-12-25): 같은 IP·같은 별명으로 프로필 없이 올린 오늘 줄이 있으면 프로필 줄로 옮긴다(오늘 순위에 같은 사람이 두 줄로 안 보이게. IP 가 바뀌었으면 못 옮김)
+    if (!(r0.meta && r0.meta.changes) && mine) {
+      const ah = (await sha(`${ip}|${game}|${day}|${nick}|${env.VOTE_SALT || ""}`)).slice(0, 32);
+      await env.DB.prepare("UPDATE OR IGNORE scores SET h = ?, ih = ? WHERE day = ? AND game = ? AND h = ? AND nick = ?").bind(h, ih, day, game, ah, nick).run();
+    }
     if (!(r0.meta && r0.meta.changes) && !mine) {
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE day = ? AND game = ? AND ih = ? AND h NOT LIKE 'p%'").bind(day, game, ih).first();
       if (n && n.n >= IPCAP) return json(isle ? { ok: true, score, left } : { ok: true });

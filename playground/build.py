@@ -669,11 +669,16 @@ if(score<=best){load();return}
 const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}};
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
 async function post(score){try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:G,day:KST,score,nick:myNick(),code:(window.Profile&&Profile.code())||undefined})});
-const j=await r.json().catch(()=>({}));return r.ok&&j.ok?1:r.status===400?2:0}catch(e){return 0}}
+const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;if(k&&window.Profile&&Profile.code())try{localStorage.setItem('nr_bp_'+G,bpk())}catch(e){}return k}catch(e){return 0}}
+// 프로필을 이은 날(2026-12-25 '냄새나는토끼 기록 저장 안 됨'): 프로필 없이 먼저 올린 오늘 최고 기록은 이 기기 최고(nr_best_)라서 다시 안 보내져 프로필 기록·7일 순위에 빠졌다.
+// 그래서 프로필이 있고 오늘 이 프로필로 이 게임 기록을 아직 안 보냈으면, 게임을 열 때 이 기기 오늘 최고를 복구 코드와 함께 한 번 보낸다(서버가 같은 별명 익명 줄을 프로필 줄로 옮김).
+function bpk(){return KST+'|'+String((window.Profile&&Profile.code())||'').slice(-4)}
 // 같은 날 이미 대기 중인 더 높은 기록은 낮은 점수로 덮지 않는다(2026-12-15 시험관: 5,731점 실패 뒤 785점 실패 → 785 로 덮여 높은 기록이 사라짐)
 function pend(score){try{let o=null;try{o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null')}catch(e){}if(o&&o.d===KST&&o.s>score)score=o.s;localStorage.setItem('nr_pend_'+G,JSON.stringify({d:KST,s:score}))}catch(e){}}
 (async function(){let p=null;try{p=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');localStorage.removeItem('nr_pend_'+G)}catch(e){}
-if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k===1)return load(1);if(!k)pend(p.s)}load()})()})();
+if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k===1)return load(1);if(!k)pend(p.s)}
+let b0=0,mk='';try{b0=+localStorage.getItem('nr_best_'+G+'_'+KST)||0;mk=localStorage.getItem('nr_bp_'+G)||''}catch(e){}
+if(b0>0&&window.Profile&&Profile.code()&&mk!==bpk()){const k=await post(b0);if(k===1)return load(1)}load()})()})();
 """
 
 RANK_PAGE_JS = """

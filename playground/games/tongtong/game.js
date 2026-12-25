@@ -347,7 +347,7 @@ function die(){twoTapClear();state='dead';deadT=0.85;stopT=0.07;flash=1;sfx.die(
  // 맞는 순간 70ms 멈춤(히트스톱: 하얗게 된 통통이 + 흰 섬광 α0.5) → 터짐(burst)
  dsh=0.3;wfl=0.16;hit=0;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
  lastDist=dist;newBest=dist>best&&best>0;if(dist>best){best=dist;try{localStorage.setItem('tt_best_'+KST,best)}catch(e){}}
- held=false;if(!DEBUG&&window.Bonus)Bonus.played('tongtong');submit()}
+ held=false;if(!DEBUG){try{window.nrPlay&&nrPlay('tongtong',dist)}catch(e){}if(window.Bonus)Bonus.played('tongtong')}submit()}
 // 죽으면 멈추고 결과 화면: 거리·오늘 최고·다시 시작(가운데)·공유·순위. 버튼을 눌러야 새 판 시작.
 function over(){state='over';overT=performance.now();try{if(IOS&&attempts===1&&!navigator.standalone&&!localStorage.getItem('tt_ios_tip')){localStorage.setItem('tt_ios_tip','1');$('tt-ios').style.display='block';setTimeout(()=>$('tt-ios').style.display='none',6000)}}catch(e){}$('tt-go').hidden=false;$('tt-go').textContent='↻ 다시 시작';$('tt-ov').style.display='flex';
  const co=$('tt-co');co.hidden=contUsed||DEBUG||!window.Bonus;if(!co.hidden)co.textContent='🪙3 이어 달리기 (보유 '+Bonus.coins()+')';draw()}
