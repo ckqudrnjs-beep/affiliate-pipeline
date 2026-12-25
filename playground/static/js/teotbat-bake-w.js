@@ -32,5 +32,5 @@ function step(){if(!ok||!J.length)return;let i=J.findIndex(m=>m.k==='f'&&(full||
 onmessage=e=>{const m=e.data;if(m.k==='hurry'){const i=J.findIndex(q=>q.k==='field'&&q.key===m.key);if(i>0)J.unshift(...J.splice(i,1));return}if(m.k==='figs'){for(const a of m.l)J.push({k:'fg',a})}else if(m.k==='drop'){ST.delete(m.key);return}if(m.k==='warm'){const l=m.l.map(([f,...a])=>({k:'one',f,a,ns:m.ns}));if(m.ns===4||m.now)for(const j of l)j.now=1;if(m.ns===4||m.now)J.unshift(...l);else J.push(...l)}else if(m.k==='f'){const i=J.findIndex(q=>q.k==='f'&&q.key===m.key);if(i>=0)J[i]=m;else J.push(m)}else J.push(m);go()};
 try{const c=new OffscreenCanvas(4,4);if(!c.getContext('2d')||!c.transferToImageBitmap)throw new Error('canvas');
  for(const n of ['-art','-draw','-map','-fa-season','-fa-art','-fa-people','-fa-light','-fa-field','-fa-mk','-fa-face','-fa-items','-fa-ui','-fa-screens','-fa-talk','-skin'])if(!(n==='-fa-face'&&/#f/.test(self.location.hash)))load(n);
- F=self.FarmArt;A=F;ok=1;if(/#f/.test(self.location.hash))J.push({k:'places'});else full=1;{const g=new OffscreenCanvas(8,8).getContext('2d');F.wisp=k=>F.smoke(g,0,0,0,k)}postMessage({k:'ready'});go();
+ F=self.FarmArt;A=F;ok=1;if(/#f/.test(self.location.hash))J.push({k:'places'});else full=1;postMessage({k:'ready'});go();
 }catch(e){postMessage({k:'die',why:String(e&&e.message)})}
