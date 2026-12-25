@@ -80,7 +80,7 @@ store.nr_pcode = "AAAAAAAAAAAA"; store.nr_bonus = JSON.stringify({ coins: 1, isl
 P = boot(); out.backA = P.get().xp;
 // 사이트 Profile 합치기(build.py MI)
 const bsrc = fs.readFileSync(process.argv[2], "utf8");
-const mi = bsrc.match(/const MI=(.*?);\nlet t=0/s)[1];
+const mi = bsrc.match(/const MI=(.*?);\n\/\/ 5락실 꾸러미/s)[1];
 const MI = eval("(" + mi + ")");
 out.mi = MI({ xp: 50, w: 2, m: 5, t: 9, eq: { suit: "snow" } }, { xp: 10, w: 7, m: 1, t: 1, eq: { suit: "desert" } });
 out.miNoLocal = MI(undefined, { xp: 3 });
