@@ -256,8 +256,9 @@ for a_,b_ in (("wx: (o && o.wx) || T.wx || '' }; };", "wx: (o && o.wx) || T.wx |
   ("mood: 'day', near: 6, light(M) { M.fill(5.5).edge = 1.5;", "mood: 'dusk', near: 5.4, light(M) { M.fill(5.5).edge = 1.5;"),): q=q.replace(a_,b_)   # 12일 밤 먹구름, 24일 저녁상과 얼굴 그림은 노을 빛
 put('teotbat-fa-place.js',B+q+'window.FarmArt3=window.FarmArt;\n')
 from teotbat_fast import fast                                        # 굽기 빠르게(점은 그대로): 밭·빛·얼굴·장터 그림에 저절로 끼운다
+from teotbat_fit import fit                                          # 글과 그림 맞춤(손으로 고친 자리)을 맨 끝에 다시 입힌다
 for n,x in OUT.items():
-    x=fast(n[11:-3],x)
+    x=fit(n,fast(n[11:-3],x))
     if os.environ.get('ONLY') and n[11:-3] not in os.environ['ONLY'].split(','): continue
     p=J+n;old=open(p).read() if os.path.exists(p) else ''
     if old!=x: open(p,'w').write(x);print('바뀜',n,len(x)//1024,'KB')
