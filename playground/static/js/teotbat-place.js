@@ -28,6 +28,9 @@ function setup(){const A=F();if(!A||A.SCREENS.room)return;const {Px,P,Items}=A,{
   button:()=>spr(34,34,s=>{s.part(ell(16,16,13,13),P.sky,{r:4,base:.55});s.part(ell(16,16,8.6,8.6),P.sky,{r:1,base:.35});for(const [x,y] of [[12,12],[20,12],[12,20],[20,20]])s.box(x-1,y-1,3,3,P.navy.c[0])}),
   glove:()=>spr(38,42,s=>{s.part(rr(8,16,20,20,6),P.red,{r:3,base:.6});for(let i=0;i<4;i++)s.part(cap(11+i*5,18,11+i*5,8+(i%2)*2,2.6,2.4),P.red,{r:1,base:.65});s.part(cap(29,26,34,20,2.6,2.2),P.red,{r:1});s.part(rr(8,34,20,6,2),P.cream,{r:1})}),
   strawberry:()=>spr(36,38,s=>{s.part(or(ell(17,18,12,9),poly([[6,20],[28,20],[17,34]])),P.red,{r:4,base:.6});for(const [x,y] of [[12,18],[18,22],[23,17],[15,26],[20,29]])s.box(x,y,2,1,P.must.c[3]);s.part(poly([[7,11],[17,4],[27,11],[17,16]]),P.leaf,{r:2,base:.6})}),
+  // 불 켜진 창과 거기서 나오는 손(소매 빛깔이 집마다 다르다)
+  arm_hall:()=>arm(P.coral),arm_truck:()=>arm(P.navy),arm_jihouse:()=>arm(P.sky),arm_bus:()=>arm(P.lime),
+  litwin:()=>spr(164,112,s=>{s.part(rr(2,2,158,104,4),P.wood,{r:3,base:.5});s.part(rect(10,10,142,86),P.must,{r:1,base:.85,line:false,fn:(x,y)=>(x+y*2)%46<3?.2:0});for(const x of [44,116])s.part(rect(x,10,3,86),P.wood,{r:1,base:.4,line:false});s.part(rect(10,52,70,3),P.wood,{r:1,base:.4,line:false});s.part(rect(80,10,36,86),P.brown,{r:1,base:.12,line:false});s.part(rr(0,96,162,10,2),P.wood,{r:2,base:.7})}),
   // 창문 손·문고리로 돌아오는 것 열여섯(기획-2판-방식 「점수 올리기 1」)
   candy:()=>spr(42,34,s=>{for(const [x,y,c] of [[13,20,P.red],[27,13,P.must]]){s.part(poly([[x-11,y-5],[x-5,y],[x-11,y+5]]),c,{r:1,base:.75});s.part(poly([[x+11,y-5],[x+5,y],[x+11,y+5]]),c,{r:1,base:.75});s.part(ell(x,y,7,6),c,{r:2,base:.6,fn:a=>(a-x)%5===0?.25:0})}}),
   pop:()=>spr(42,38,s=>{s.part(poly([[8,20],[32,20],[29,34],[11,34]]),P.cream,{r:2,base:.75});for(const [x,y,r] of [[12,17,6],[20,11,7],[29,17,6],[21,18,6]])s.part(ell(x,y,r,r-1),P.straw,{r:2,base:.75})}),
@@ -53,6 +56,7 @@ function setup(){const A=F();if(!A||A.SCREENS.room)return;const {Px,P,Items}=A,{
   apron2:()=>spr(48,40,s=>{s.part(poly([[6,6],[38,4],[42,32],[24,36],[4,30]]),P.pink,{r:3,base:.6,fn:(x,y)=>(x+y*2)%9===0?-.2:0});s.part(ell(12,14,6,5),P.straw,{r:2,base:.75});s.part(ell(33,17,6,5),P.straw,{r:2,base:.75})}),
   word:()=>spr(46,40,s=>{s.part(or(rr(3,3,38,24,9),poly([[16,25],[26,25],[18,35]])),P.white,{r:1,base:.9});sprout(s,22,22)})};
  for(const k of ['dallae','bomdong','ssuk'])if(!C['v'+k])C['v'+k]=A.plant(k,3).cv();
+ function arm(c){return spr(92,56,s=>{s.part(cap(2,14,44,30,11,9),c,{r:4,base:.6});s.part(cap(40,29,48,32,9.4,9),P.cream,{r:2,base:.75});s.part(ell(60,36,12,9),P.skin||P.cream,{r:3,base:.72});for(const [x,y] of [[78,32],[80,37],[78,42],[73,46]])s.part(cap(66,37,x,y,3.4,3),P.skin||P.cream,{r:1,base:.76});s.part(cap(58,30,66,22,3.4,3),P.skin||P.cream,{r:1,base:.76})})}
  function sprout(s,x,y){s.part(cap(x,y,x,y-7,1.2,1),P.leaf,{r:1});s.part(rot(x-5,y-10,5,2.8,.6),P.leaf,{r:1,base:.6});s.part(rot(x+5,y-10,5,2.8,-.6),P.lime,{r:1,base:.7})}
  C.sprout=spr(26,26,s=>sprout(s,12,20))}
 // 이 나간 접시: 4일에 건네고 8일에 돌아오는 바로 그 접시(여기 한 곳에서만 그린다)
