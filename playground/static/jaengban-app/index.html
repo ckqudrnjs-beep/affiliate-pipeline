@@ -89,6 +89,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pause" class="off"><div>잠깐 멈췄어요<br><button class="go" type="button" id="cont" style="margin-top:16px">이어서 달리기</button></div></div>
 <div id="sw" class="off"><div id="swt"></div></div>
 <div id="load">시장 문 여는 중…</div>
-<script>function jbNo(){var l=document.getElementById("load");if(l)l.innerHTML='<div>게임을 다 받지 못했어요.<br><button class="go" type="button" onclick="location.reload()">다시 열기</button></div>'}</script>
+<script>function jbNo(){var l=document.getElementById("load");if(l)l.innerHTML='<div>게임을 다 받지 못했어요.<br><button class="go" type="button" onclick="location.reload()">다시 열기</button></div>'}
+// 파일이 서로 안 맞아 게임이 시작조차 못 하면(12/26) '여는 중'에 멈춰 있지 않게 한다
+addEventListener('error',function(e){var l=document.getElementById('load');if(e.message&&l&&/여는 중/.test(l.textContent))jbNo()});</script>
 <script type="module" src="main.js" onerror="jbNo()"></script>
 </body></html>
