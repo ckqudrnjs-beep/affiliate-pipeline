@@ -65,6 +65,8 @@ const GAP={ui:.05,step:.09,shake:.07,rub:.075,coin:.06,root:.06,drop:.04,crumble
  cut(){N(.03,.26,2600,'bandpass',0,1.4);T(170,.07,'sine',.28,90,.01)},
  brush(){N(.13,.15,3200,'bandpass',0,.5,null,1700,.03)},
  nice(){[784,988,1175,1568].forEach((f,i)=>{T(f,.3,'triangle',.1,null,i*.045);T(f*2,.16,'sine',.025,null,i*.045)})},
+ gust(q){N(.55,.05+.13*q,420+q*520,'bandpass',0,.6,null,900+q*900,.18);if(q>.6)N(.3,.05*q,2600,'bandpass',.1,.7,null,1500,.1)},
+ puff(){N(.34,.1,1500,'bandpass',0,.6,null,600,.05)},
  near(){T(392,.07,'triangle',.09,440);T(494,.09,'triangle',.07,523,.06)},
  note(i){const f=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568][Math.min(8,i|0)];T(f,.24,'triangle',.13);T(f*2,.12,'sine',.03)},
  // 밭일 리듬: 이어서 할수록 한 음씩 오른다. 십의 자리 0 심기 1 물 2 뽑기 3 괭이

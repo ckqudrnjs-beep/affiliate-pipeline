@@ -109,12 +109,14 @@ function tteok(K){const {cx,cy,P2}=K,gap=P2?112:138,y0=cy+(P2?8:4),r0=(K.day||5)
 // 뻥튀기 사람 몸짓: 미리 굽는 것과 그리는 것이 같은 표를 쓴다. s 0 보통 1 귀 막음(외침) 2 귀 막음 3 웃음
 const EARS=[[-23,-2,-15,-11],[23,-2,15,-11]],POSE={kid:(k,s)=>({k,turn:1,legs:'stand',mood:['smile','tense','laugh','oh'][s],arms:s===1?EARS:s===2?'up':'down'}),bonggu:(k,s,q)=>{const a=q/6*6.283;return {k,turn:-1,legs:'stand',mood:['smile','oh','smile','laugh'][s],arms:s===1||s===2?EARS:s===3?'hips':[[-20,9,-27,Math.round(8+Math.sin(a)*5)],[18,12,10,Math.round(16+Math.sin(a)*4)]]}}};
 // 장면이 시작될 때 조금씩 구워 둔다(누르는 순간 멈칫하지 않게)
+const FE_=()=>(window.TBFeel&&window.TBFeel.MORE)||{};   // 둘째 묶음(teotbat-hands.js)의 미리 굽기 목록
 const DONE={};function warm(id,P2){if(DONE[id+P2])return;DONE[id+P2]=1;const J=[],k=P2?1.2:1.3,bk=window.TBBake&&TBBake.on?TBBake:null;   // 사람 몸짓(fig)은 일꾼이 있으면 일꾼이 굽는다
  const fg=(n,q)=>bk?bk.figs([['fig',n,q]]):J.push(()=>{const A=FA();if(!A||!A.fig)return 1;A.fig(n,q)});
  if(id==='popcorn'){J.push(()=>drum(0),()=>drum(1),()=>{const A=FA();if(!A||!A.fig)return 1;if(!A.popCrew)return;const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');J.splice(1,0,...[[0,0,0],[.4,0,0],[0,.9,0],[.4,.9,0],[0,0,1],[.25,0,1]].map(([t,m,hit])=>()=>{const q={m,hit,phone:P2?1:0};if(bk)bk.figs([['popCrew',null,0,0,640,t,q]]);else A.popCrew(g,0,0,640,t,q)}))});if(!(FA()||{}).popCrew){for(const s of [0,3,1,2])fg('kid',POSE.kid(k,s));for(let q=0;q<6;q++)fg('bonggu',POSE.bonggu(k,0,q));for(const s of [1,2,3])fg('bonggu',POSE.bonggu(k,s,0))}J.push(...puffs([1,1.5,2,2.5,3,3.5]),...faceJobs('doyun',['glad','laugh']))}
  else if(id==='ball'){for(const m in MEP)fg('me',MEP[m](P2));for(const m in KIP)fg('doyun',KIP[m](P2));J.push(...puffs([1]),...faceJobs('doyun',['wait','near','glad','shy','laugh','wow']))}
  else if(id==='tteok'){J.push(()=>{stamp()},()=>{board(P2?328:426)});for(const c of [0,1,2])for(const q of [32,34,36,40])J.push(()=>{cake(P2?q*.98:q*1.14,18+(q>34?2:0),c)});J.push(...faceJobs('sunja',['glad','laugh','smile']))}
  else if(EAT[id]){const h=EAT[id].how;if(h==='fry')J.push(()=>{turner()});else for(const o of [0,1])J.push(()=>{tool(h,HEAP[id],o)});J.push(...faceJobs(EAT[id].w).slice(0,6),...puffs({soup:[3,2,2.5,3.5,4,4.5],pajeon:[2.5,2,3,3.5,4,4.5],dallae:[2.5,2],beomuri:[3]}[id]||[]),...faceJobs(EAT[id].w).slice(6))}
+ else if(FE_()[id])J.push(...FE_()[id](P2));
  let n=0;const f=()=>{const t0=performance.now();while(J.length&&performance.now()-t0<9){let r=0;try{r=J[0]()}catch(e){}if(r===1){if(n++>150)return;break}J.shift()}if(J.length)setTimeout(f,24)};setTimeout(f,150)}
 // 통·도마: 놀이와 미리 굽기가 같은 그림을 쓴다
 const drum=open=>{const A=FA();return A&&A._?mem('drum'+(open?1:0),()=>{const {Px,P}=A,{ell,rr}=A._,q=new Px(196,120);q.part(rr(22,20,150,80,34),P.iron,{r:14,k:1.6,base:.5});q.part(ell(38,60,17,38),P.iron,{r:4,base:.68});if(open)q.part(ell(35,60,13,31),{l:A._.hx('#1c0a12'),c:['#1c0a12','#2b1440','#4a1319'].map(A._.hx)},{r:4,k:-1,base:.3});else{q.part(ell(33,60,6,8),P.iron,{r:2,base:.85})}q.part(ell(158,60,15,36),P.iron,{r:4,base:.6});return q.outline().cv()}):null};
@@ -188,5 +190,5 @@ function popcorn(K){const {cx,cy,P2,W,H}=K,S={a:0,w:0,heat:0,on:0,mv:0,ev:0,evn:
    if(hot||S.st==='hush'){const F=U.L.f,t=S.st==='hush'?'귀 막아!':'뻥이—',X=P2?cx+W*.2:bx-10,Y=gy-(P2?200:186)+(calm?0:Math.sin(clock*24)*2);U.tx(t,X,Y,F.x,'#ffe486','center',{ol:INK})}
    if(S.st==='hush'){const q=clamp(S.t*5,0,1);for(const s of [0,1])for(let i=0;i<7;i++){g.globalAlpha=.13*q;g.fillStyle='#2b1440';const w=W*(.05+.035*i);g.fillRect(s?W-w:0,0,w,H)}g.globalAlpha=1}
    if(S.st==='boom'){if(S.t<.22&&!calm){g.globalAlpha=1-S.t*4.5;g.fillStyle=CREAM;g.fillRect(0,0,W,H);g.globalAlpha=1}if(S.t<1.35){const F=U.L.f,z=S.t<.14?1.7-S.t*5:1;U.tx('뻥!',cx,cy-(P2?170:146),F.x*1.5*z,CREAM,'center',{ol:INK})}}}}}
-window.TBFeel={EAT,taste:(id,K)=>taste(id,K),tteok,popcorn,ball,react,warm,smokeFix};
+window.TBFeel={kit:{clamp,lerp,rnd,rn,blob,mem,FA,ART,side,puffs,faceJobs,bust,bubble,INK,CREAM},EAT,taste:(id,K)=>taste(id,K),tteok,popcorn,ball,react,warm,smokeFix};
 })();

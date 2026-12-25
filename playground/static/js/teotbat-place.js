@@ -67,6 +67,8 @@ ART.emptyDish=()=>{const A=F();if(!A)return null;return once('edish',()=>{const 
 const PROP=id=>{for(const A of [F(),window.FarmArt]){const f=A&&A.Props&&A.Props[id];if(typeof f==='function')try{const c=f();return c&&c.cv?c.cv():c}catch(e){}}return null};
 ART.hasProp=id=>!!PROP(id);
 const ALIAS={twig:'twig_0',rglove:'rglove_f',tag:'tag_f',tub:'tub_f'};
+// 작은 물건 그림은 일꾼이 한가할 때 미리 구워 넣어 둔다(아직이면 예전처럼 여기서 굽는다)
+let wi=0;ART.warmItems=l=>{const b=bk();if(wi||!b||!F())return;wi=1;b.items([...new Set(Object.keys(IT).concat(l))].map(id=>ALIAS[id]||id).filter(id=>!C['i'+id]),(id,c)=>{if(!C['i'+id])C['i'+id]=c})};
 ART.itemC=id=>{id=ALIAS[id]||id;if(C['i'+id])return C['i'+id];if(!F())return null;const q=PROP(id);if(q)return C['i'+id]=q;if(IT[id])return C['i'+id]=IT[id]();return null};
 // 물건을 가운데 (x,y) 에. k = 배율
 ART.item=function(g,id,x,y,k){const c=ART.itemC(id);k=k||1;if(ALIAS[id]){ART.fit(g,id,x,y,54*k,54*k);return}if(c)g.drawImage(c,Math.round(x-c.width*k/2),Math.round(y-c.height*k/2),c.width*k,c.height*k);else if(ART.bundle)ART.bundle(g,id,x-15,y-15,2)};
@@ -88,12 +90,15 @@ ART.placeReady=()=>!!(F()&&okd);
 function stageOf(id,kind,o){const k=id+kind+JSON.stringify(o||{},(a,b)=>typeof b==='function'?'f':b)+(o&&o.key||'');let s=ST.get(k);if(!s){const A=F();if(o&&o.sn!=null)o=Object.assign({},o,{sil:o.sn?ART.silhouette(o.sn):()=>{}});s=A.SCREENS[id](kind,o||{});ST.set(k,s);if(ST.size>3)ST.delete(ST.keys().next().value)}return [s,k]}
 // 일꾼(TBBake)이 있으면 장면은 일꾼이 그려 보낸 한 장을 받아 깐다. 첫 장이 오기 전엔 어두운 판, 오면 스르르 밝아진다
 const DIM={phone:[440,940],pc:[800,450]},bk=()=>window.TBBake&&TBBake.on?TBBake:null;let vw=0,vh=0;ART.placeView=(w,h)=>{vw=w;vh=h};
-const ask=(b,id,o,t,w,h,phone)=>{const kind=phone?'phone':'pc',[sw,sh]=DIM[kind],q=Math.max(1,w/sw,h/sh),W=Math.ceil(w/q),H=Math.ceil(h/q),key=id+'|'+kind+(id==='alley'?'':JSON.stringify(o||{}));/* 골목은 값(고른 고리)이 매 장 바뀌는 한 장면 */return {key,W,H,bmp:b.frame(key,id,kind,o||{},t,W,H)}},SEEN={},PV={};
+const ask=(b,id,o,t,w,h,phone,lo)=>{const kind=phone?'phone':'pc',[sw,sh]=DIM[kind],q=Math.max(1,w/sw,h/sh),W=Math.ceil(w/q),H=Math.ceil(h/q),key=id+'|'+kind+(id==='alley'?(o&&o.lamp?'L'+o.lamp:''):JSON.stringify(o||{}));/* 골목은 값(고른 고리)이 매 장 바뀌는 한 장면. 등은 지을 때 굽는 것이라 열쇠에 넣는다 */return {key,W,H,bmp:b.frame(key,id,kind,o||{},t,W,H,0,lo)}},SEEN={},PV={};
 ART.placePrep=(id,o,phone)=>{const b=bk();if(b){if(vw)ask(b,id,o,0,vw,vh,phone);return}if(ART.placeReady())try{stageOf(id,phone?'phone':'pc',o)}catch(e){}};
+// 오늘 나올 곳들을 가까운 것부터 한가할 때 굽는다(지금 보이는 것·사람이 먼저). 다 와 있으면 다시 부탁하지 않는다
+ART.placeSoon=(l,phone)=>{const b=bk();if(b&&vw)for(const [id,o] of l)ask(b,id,o,0,vw,vh,phone,1)};
 // 이 곳의 첫 장이 와 있나(없으면 부탁만 해 둔다)
 ART.placeHot=(id,o,phone)=>{const b=bk();if(!b)return true;if(!vw)return false;const r=ask(b,id,o,0,vw,vh,phone);return !!r.bmp||b.bad(r.key)};
-ART.place=function(g,id,o,t,w,h,phone){const b=bk();if(b){const r=ask(b,id,o,t,w,h,phone);if(!b.bad(r.key)){g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);const u=PV.id===id&&PV.p===!!phone&&PV.key!==r.key?b.peek(PV.key):null;/* 같은 곳의 다른 모습을 기다리는 동안엔 아까 그림을 그대로 둔다 */if(u)g.drawImage(u,0,0,u.width,u.height,0,0,w,h);if(!r.bmp){delete SEEN[r.key];return !!u}const n=performance.now(),a=Math.min(1,(n-(SEEN[r.key]||(SEEN[r.key]=n-60)))/220),ga=g.globalAlpha;g.globalAlpha=ga*a;g.drawImage(r.bmp,0,0,r.bmp.width,r.bmp.height,0,0,w,h);g.globalAlpha=ga;if(a>=1){PV.id=id;PV.p=!!phone;PV.key=r.key}return true}}
- if(!ART.placeReady()){ART.loadPlaces();g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h);return false}
+const back=(g,w,h)=>{if(ART.backdrop)ART.backdrop(g,w,h);else{g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h)}};
+ART.place=function(g,id,o,t,w,h,phone){const b=bk();if(b){const r=ask(b,id,o,t,w,h,phone);if(!b.bad(r.key)){const u=PV.id===id&&PV.p===!!phone&&PV.key!==r.key?b.peek(PV.key):null;/* 같은 곳의 다른 모습을 기다리는 동안엔 아까 그림을 그대로 둔다. 다른 곳이면 바로 앞 화면을 살짝 어둡게 */ART.placeA=0;const n0=SEEN[r.key];if(!r.bmp||!n0||performance.now()-n0<220){if(u)g.drawImage(u,0,0,u.width,u.height,0,0,w,h);else back(g,w,h)}if(!r.bmp){delete SEEN[r.key];return !!u}const n=performance.now(),a=Math.min(1,(n-(SEEN[r.key]||(SEEN[r.key]=n-60)))/220),ga=g.globalAlpha;g.globalAlpha=ga*a;g.drawImage(r.bmp,0,0,r.bmp.width,r.bmp.height,0,0,w,h);g.globalAlpha=ga;ART.placeA=a;if(a>=1){PV.id=id;PV.p=!!phone;PV.key=r.key}return true}}
+ ART.placeA=1;if(!ART.placeReady()){ART.loadPlaces();back(g,w,h);return false}
  const [s,k]=stageOf(id,phone?'phone':'pc',o),q=Math.max(1,w/s.W,h/s.H),W=Math.ceil(w/q),H=Math.ceil(h/q),tt=Math.floor(t*12); ART.placeQ=q;if(!pc)pc=document.createElement('canvas');
  if(pk!==k+W+'x'+H||pt!==tt){if(pc.width!==W||pc.height!==H){pc.width=W;pc.height=H}pk=k+W+'x'+H;pt=tt;const c=pc.getContext('2d');c.setTransform(1,0,0,1,0,0);s.draw(c,t,W,H)}
  g.drawImage(pc,0,0,W,H,0,0,w,h);return true};
