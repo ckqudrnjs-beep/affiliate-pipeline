@@ -489,7 +489,7 @@ Object.assign(CAST, {                                           // 장터에만 
   jg2: { skin: 'tan', hair: 'silver', top: 'red', quilt: 1, scarf: 'cream', bottom: 'brown', turn: -1, old: 1, brow: 'silver', eyes: 'smile', mouth: 'grin', wd: 7, tor: 13, armL: [-9, 5, -12, 8], armR: [8, 8, 0, 12] },
   sweet: { skin: 'tan', hair: 'black', hat: { k: 'knit', c: 'red', p: 'white' }, top: 'green', coat: 3, scarf: 'must', bottom: 'brown', turn: -1, wd: 8, eyes: 'smile', mouth: 'open', armL: [-10, 4, -15, 1], armR: [10, 7, 8, 11] },
   /* 13일 하품하는 청년: 뻗친 머리 한 가닥, 입 앞의 손, 한쪽 깃이 올라가고 단추가 비뚤게 잠긴 하늘색 셔츠 */
-  yawn: { hair: 'brown', top: 'sky', bottom: 'navy', shoe: 'white', turn: 1, wd: 6, leg: 11, mood: 'worry', mouth: 'open', armL: [-8, 7, -8, 12], armR: [11, 5, 8, -3], extra: (s, q) => { const X = Math.round(q.hc), Y = Math.round(q.hy), r = P.brown, w = P.white, face = [2, 3, 5].some(k => P.skin.c.includes(s.get(X, Y + k))), lift = P.sky.c; s.each((x, y, c) => { const i = lift.indexOf(c); if (i >= 0) return i > 2 ? w.c[3] : lift[i + 1]; }); if (face) { /* 반쯤 감긴 눈 */ s.each((x, y, c) => { if (c === C.eye && (s.get(x, y - 1) !== C.eye) && y > Y - 2 && y < Y + 3 && s.get(x, y + 2) === C.eye) return P.skin.c[2]; }); }
+  yawn: { xi: 1, hair: 'brown', top: 'sky', bottom: 'navy', shoe: 'white', turn: 1, wd: 6, leg: 11, mood: 'worry', mouth: 'open', armL: [-8, 7, -8, 12], armR: [11, 5, 8, -3], extra: (s, q) => { const X = Math.round(q.hc), Y = Math.round(q.hy), r = P.brown, w = P.white, face = [2, 3, 5].some(k => P.skin.c.includes(s.get(X, Y + k))), lift = P.sky.c; s.each((x, y, c) => { const i = lift.indexOf(c); if (i >= 0) return i > 2 ? w.c[3] : lift[i + 1]; }); if (face) { /* 반쯤 감긴 눈 */ s.each((x, y, c) => { if (c === C.eye && (s.get(x, y - 1) !== C.eye) && y > Y - 2 && y < Y + 3 && s.get(x, y + 2) === C.eye) return P.skin.c[2]; }); }
     for (const [a, b, c] of [[-7, -8, 1], [-8, -8, 2], [-9, -8, 2], [-8, -9, 2], [-9, -9, 3], [-10, -9, 2], [-10, -10, 2], [-11, -10, 3], [-11, -11, 2], [-12, -12, 2], [-7, -9, 1], [-3, -10, 2], [-2, -10, 1], [3, -10, 2], [4, -10, 1], [-10, 1, 2], [-10, 4, 1], [9, -6, 2]]) s.set(X + a, Y + b, r.c[c], r.l); if (!face) return;
     for (const [a, b] of [[-7, 6], [-6, 6], [-7, 7], [-6, 7], [-5, 7], [-5, 8], [-4, 8], [-4, 9], [-3, 9], [-3, 10], [-2, 10]]) s.set(X + a, Y + b, w.c[a === -7 || b === 6 ? 3 : 2], P.sky.l); for (const [a, b] of [[4, 10], [5, 10], [5, 11], [6, 11]]) s.set(X + a, Y + b, w.c[2], P.sky.l);
     for (const [a, b] of [[1, 12], [2, 15], [1, 18]]) s.set(X + a, Y + b, P.navy.c[1]); for (const [a, b] of [[-2, 14], [-3, 15], [-1, 17], [-2, 18], [4, 13], [5, 12]]) s.set(X + a, Y + b, P.sky.c[1]); } },
@@ -752,7 +752,7 @@ function* marketG(kind, opt = {}) {
   if (D.bloom > .6) for (const [x, y, sd] of phone ? [[128, 190, 1], [16, 690, 2], [368, 700, 3], [214, 806, 4]] : [[196, 104, 1], [250, 106, 2], [384, 108, 3], [606, 116, 4], [20, 316, 5], [664, 300, 6], [-50, 120, 7]]) { yield; mid(Jang.forsythia(58, 34, sd), x + L.pad[0], y + L.pad[1], 32); }
   /* 사람 */
   yield;
-  const umb = {}, umbC = r => umb[r] || (umb[r] = Jang.umbrella(...r.split('+')).wv()), UR = ['red+cream', 'sky', 'must', 'purple', 'green+lime'];
+  const umb = {}, umbC = r => umb[r] || (umb[r] = Jang.umbrella(...r.split('+')).wv()), UR = ['red+cream', 'must+cream', 'must', 'coral+cream', 'lime+cream'];
   yield;
   const drawUmb = (g, r, x, y, tall) => g.drawImage(umbC(r), Math.round(x - 14), Math.round(y - tall - 18));
   yield;
@@ -765,7 +765,7 @@ function* marketG(kind, opt = {}) {
   yield;
   const parade = (names, y, dir, solo) => { const span = solo ? Math.max(W + 90, names.length * (L.core[0] + 70)) : W + 90, gap = span / names.length; names.forEach((n, i) => { const a = { walk: walkSide(n, !!D.umb) }, pos = () => { const k = Math.floor(tm * WALK.fps) / WALK.fps; return Math.round((((i * gap + 60 + dir * spd * k) % span) + span) % span - 45); }, flip = dir < 0, fr = () => a.walk[Math.floor(tm * WALK.fps + i * 2) % 6];
     const put = (g, c, x) => { if (!flip) return g.drawImage(c, x - 24, y - PF); g.save(); g.translate(x + 24, y - PF); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); };
-    add(y, g => { put(g, dim(fr().c), pos()); if (D.umb) drawUmb(g, UR[(i + y) % 5], pos(), y, 50); }, g => g.drawImage(fr().sh, pos() - 24, y));
+    add(y, g => { put(g, D.umb ? fr().c : dim(fr().c), pos()); if (D.umb) drawUmb(g, UR[(i + y) % 5], pos(), y, 50); }, g => g.drawImage(fr().sh, pos() - 24, y));
     if (n === 'grandpa' || n === 'dogman') { const d = Array.from({ length: 6 }, (_, i) => { const s = Goods.dog(i); return { c: s.wv(), sh: castShadow(s, 26) }; }), k = () => d[Math.floor(tm * 9) % 6]; add(y + 2, g => { const X = pos() + 14; g.fillStyle = '#8f2638'; for (let i = 0; i < 12; i++) g.fillRect(X - 5 + i * 2, y - 22 + Math.round(Math.sin(i / 11 * Math.PI) * 3 + i * .5), 2, 1); g.drawImage(k().c, X, y - 24); }, g => g.drawImage(k().sh, pos() + 14, y + 2)); } }); };
   /* 좌판 하나 */
   yield;
@@ -862,7 +862,7 @@ function* marketG(kind, opt = {}) {
   yield;
   if (D.look) { const F = L.stalls.find(s => s[2] === 'fruit'), B = L.stalls.find(s => s[2] === 'bun'); stand('dad', B[0] + 89, B[1] + 97, { pose: 'look', dim: 1 }); stand('student', F[0] + 9, F[1] + 100, { pose: 'lookR', dim: 1 }); }
   yield;
-  { const f = L.stalls[0]; stand('shopper', f[0] + 86, f[1] + 94, { pose: 'look', dim: 1, umb: D.umb && 'sky' }); }
+  { const f = L.stalls[0]; stand('shopper', f[0] + 86, f[1] + 94, { pose: 'look', dim: !D.umb, umb: D.umb && 'must+cream' }); }
   yield;
   const mg = yield* listG([0, 1, 2], i => Goods.magpie(i).wv()); let mgHide = 0;
   yield;

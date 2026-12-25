@@ -10,7 +10,7 @@ const rev=(v,A)=>{if(!v||typeof v!=='object'||ArrayBuffer.isView(v))return v;if(
 const NS={1:()=>window.FarmArt,2:()=>window.FarmArt2,3:()=>window.Portraits,4:()=>window.Portraits},cacheOf=n=>{const A=NS[n]();return A&&(n===3?A.memo:n===4?A.bmemo:A._.cache)};
 function die(){B.on=0;B.dead=1;for(const x of [w,v])if(x)try{x.terminate()}catch(e){}w=v=null;Q.length=0}
 function got(e){const m=e.data;if(m.k==='ready'){if(++up===1)B.on=1;return}if(m.k==='die'){die();return}
- if(m.k==='f'){const q=FR.get(m.key);if(!q){if(m.bmp)m.bmp.close();return}q.busy=0;if(!m.bmp){q.bad=1;return}if(q.bmp)q.bmp.close();q.bmp=m.bmp;q.tt=m.tt;return}Q.push(m)}
+ if(m.k==='f'){const q=FR.get(m.key);if(!q){if(m.bmp)m.bmp.close();return}q.busy=0;if(!m.bmp){q.bad=1;return}if(q.bmp)q.bmp.close();q.bmp=m.bmp;q.tt=m.tt;q.ppl=m.ppl;q.dim=m.dim;return}Q.push(m)}
 if(typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&me&&!/tbnoworker/.test(location.hash))try{const mk=h=>{const x=new Worker(me.replace('teotbat-bake.js','teotbat-bake-w.js')+h);x.onmessage=got;x.onerror=e=>{if(e.preventDefault)e.preventDefault();die()};return x};w=mk('#f');v=mk('#b')}catch(e){die()}else B.dead=1;
 B.tick=ms=>{const t0=performance.now();while(Q.length&&performance.now()-t0<ms){const m=Q.shift();B.n.got++;
   if(m.k==='c'){const c=cacheOf(m.ns);if(!c){if(Q.length<999)Q.push(m);break}if(!(m.key in c)){const v=c[m.key]=rev(m.v,m.ns>2?window.FarmArt2:NS[m.ns]());if(m.v&&m.v.$p&&/^K:/.test(m.key)){const q=v.cv();v.cv=()=>q}}}
@@ -18,9 +18,10 @@ B.tick=ms=>{const t0=performance.now();while(Q.length&&performance.now()-t0<ms){
  B.n.ms=Math.max(B.n.ms,performance.now()-t0)};
 B.CAP=innerWidth<700||innerHeight<500?8:10;
 B.frame=(key,id,kind,o,t,W,H,rate,low)=>{if(!w)return null;let q=FR.get(key);if(!q){q={tt:-1,busy:0,bmp:null,t0:performance.now()};FR.set(key,q);if(FR.size>B.CAP){const k=FR.keys().next().value,z=FR.get(k);FR.delete(k);if(z.bmp)z.bmp.close();w.postMessage({k:'drop',key:k})}}else if(FR.size>1){FR.delete(key);FR.set(key,q)}
- if(q.bad||low&&(q.bmp||q.busy))return q.bmp||null;const tt=Math.floor(t*(rate||12));if((!q.busy||q.low&&!low)&&(q.tt!==tt||q.W!==W||q.H!==H)){q.busy=1;q.low=low;if(!low&&!q.bmp)q.t0=performance.now();q.W=W;q.H=H;w.postMessage({k:'f',cap:B.CAP,low,key,live:id==='alley'?1:0,id,kind,o,t,tt,W,H,iw:innerWidth,ih:innerHeight})}return q.bmp};
+ if(q.bad||low&&(q.bmp||q.busy))return q.bmp||null;const hd=low?0:window.TBHand?(window.TBHand.g?1:0)+(window.TBHand.m?2:0):0,tt=Math.floor(t*(rate||12))+hd*1e6;/* hd: 요리 놀이의 손 자세(쥐기·무치기). 바뀌면 새 장을 부탁한다 */if((!q.busy||q.low&&!low)&&(q.tt!==tt||q.W!==W||q.H!==H)){q.busy=1;q.low=low;if(!low&&!q.bmp)q.t0=performance.now();q.W=W;q.H=H;w.postMessage({k:'f',hd,cap:B.CAP,low,key,live:id==='alley'?1:0,id,kind,o,t,tt,W,H,iw:innerWidth,ih:innerHeight})}return q.bmp};
 B.bad=key=>{const q=FR.get(key);return !w||!!(q&&(q.bad||!q.bmp&&performance.now()-q.t0>30000))};
 // 밭: key = 방향+날+빛. 다 되면 LT[key] 에 빛판이, FarmArt._.cache 에 큰 그림들이 들어와 있다
+B.ppl=key=>{const q=FR.get(key);return q&&q.bmp&&q.ppl&&q.dim?{ppl:q.ppl,W:q.dim[0],H:q.dim[1],lowY:q.dim[2]}:null};
 B.peek=key=>{const q=FR.get(key);return q&&q.bmp||null};
 B.field=(key,job,cb)=>{let j=FJ[key];if(j){if(cb)if(j.ok)cb();else j.cb=cb;return j}if(!v)return null;j=FJ[key]={t0:performance.now(),ok:0,cb};v.postMessage(Object.assign({k:'field',key},job));return j};
 B.hurry=key=>{if(v)v.postMessage({k:'hurry',key})};B.fieldState=key=>FJ[key]||null;B.forget=f=>{for(const k in FJ)if(f(k)){delete FJ[k];delete B.LT[k]}};

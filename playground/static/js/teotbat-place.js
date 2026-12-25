@@ -96,6 +96,8 @@ ART.placePrep=(id,o,phone)=>{const b=bk();if(b){if(vw)ask(b,id,o,0,vw,vh,phone);
 ART.placeSoon=(l,phone)=>{const b=bk();if(b&&vw)for(const [id,o] of l)ask(b,id,o,0,vw,vh,phone,1)};
 // 이 곳의 첫 장이 와 있나(없으면 부탁만 해 둔다)
 ART.placeHot=(id,o,phone)=>{const b=bk();if(!b)return true;if(!vw)return false;const r=ask(b,id,o,0,vw,vh,phone);return !!r.bmp||b.bad(r.key)};
+// 그림 속 사람들의 화면 자리 [[이름,가운데 x,머리 위 y]…]. 모르면 빈 목록
+ART.placeWho=(id,o,w,h,phone)=>{const kind=phone?'phone':'pc',b=bk();let s=null;try{s=b?b.ppl(id+'|'+kind+JSON.stringify(o||{})):ART.placeReady()?stageOf(id,kind,o)[0]:null}catch(e){}if(!s||!s.ppl||!s.ppl.length)return [];const q=Math.max(1,w/s.W,h/s.H),W=Math.ceil(w/q),H=Math.ceil(h/q),ox=-Math.round((s.W-W)/2),oy=s.lowY?H-s.H:-Math.round((s.H-H)/2);return s.ppl.map(([n,x,y])=>[n,(x+ox)*q,(y+oy)*q])};
 const back=(g,w,h)=>{if(ART.backdrop)ART.backdrop(g,w,h);else{g.fillStyle='#2b1b2c';g.fillRect(0,0,w,h)}};
 ART.place=function(g,id,o,t,w,h,phone){const b=bk();if(b){const r=ask(b,id,o,t,w,h,phone);if(!b.bad(r.key)){const u=PV.id===id&&PV.p===!!phone&&PV.key!==r.key?b.peek(PV.key):null;/* 같은 곳의 다른 모습을 기다리는 동안엔 아까 그림을 그대로 둔다. 다른 곳이면 바로 앞 화면을 살짝 어둡게 */ART.placeA=0;const n0=SEEN[r.key];if(!r.bmp||!n0||performance.now()-n0<220){if(u)g.drawImage(u,0,0,u.width,u.height,0,0,w,h);else back(g,w,h)}if(!r.bmp){delete SEEN[r.key];return !!u}const n=performance.now(),a=Math.min(1,(n-(SEEN[r.key]||(SEEN[r.key]=n-60)))/220),ga=g.globalAlpha;g.globalAlpha=ga*a;g.drawImage(r.bmp,0,0,r.bmp.width,r.bmp.height,0,0,w,h);g.globalAlpha=ga;ART.placeA=a;if(a>=1){PV.id=id;PV.p=!!phone;PV.key=r.key}return true}}
  ART.placeA=1;if(!ART.placeReady()){ART.loadPlaces();back(g,w,h);return false}
