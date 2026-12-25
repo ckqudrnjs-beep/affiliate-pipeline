@@ -101,7 +101,9 @@ function tteok(K){const {cx,cy,P2}=K,gap=P2?112:138,y0=cy+(P2?8:4),r0=(K.day||5)
 // 뻥튀기 사람 몸짓: 미리 굽는 것과 그리는 것이 같은 표를 쓴다. s 0 보통 1 귀 막음(외침) 2 귀 막음 3 웃음
 const EARS=[[-23,-2,-15,-11],[23,-2,15,-11]],POSE={kid:(k,s)=>({k,turn:1,legs:'stand',mood:['smile','tense','laugh','oh'][s],arms:s===1?EARS:s===2?'up':'down'}),bonggu:(k,s,q)=>{const a=q/6*6.283;return {k,turn:-1,legs:'stand',mood:['smile','oh','smile','laugh'][s],arms:s===1||s===2?EARS:s===3?'hips':[[-20,9,-27,Math.round(8+Math.sin(a)*5)],[18,12,10,Math.round(16+Math.sin(a)*4)]]}}};
 // 장면이 시작될 때 조금씩 구워 둔다(누르는 순간 멈칫하지 않게)
-const DONE={};function warm(id,P2){if(DONE[id+P2])return;DONE[id+P2]=1;const J=[],k=P2?1.2:1.3,fg=(n,q)=>J.push(()=>{const A=FA();if(!A||!A.fig)return 1;A.fig(n,q)});
+const DONE={};function warm(id,P2){if(DONE[id+P2])return;DONE[id+P2]=1;const J=[],k=P2?1.2:1.3;
+ if(id==='popcorn'&&window.TBBake&&TBBake.on){/* 사람 몸짓은 일꾼이 굽는다 */warmFaces('doyun');const c=[[0,0,0],[.4,0,0],[0,.9,0],[.4,.9,0],[0,0,1],[.25,0,1]].map(([t,m,hit])=>['popCrew',null,0,0,640,t,{m,hit,phone:P2?1:0}]);TBBake.figs(c);return}
+ const fg=(n,q)=>J.push(()=>{const A=FA();if(!A||!A.fig)return 1;A.fig(n,q)});
  if(id==='popcorn'){warmFaces('doyun');J.push(()=>{const A=FA();if(!A||!A.fig)return 1;if(!A.popCrew)return;const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');J.push(...[[0,0,0],[.4,0,0],[0,.9,0],[.4,.9,0],[0,0,1],[.25,0,1]].map(([t,m,hit])=>()=>{A.popCrew(g,0,0,640,t,{m,hit,phone:P2?1:0})}));return});if(!(FA()||{}).popCrew)for(const s of [0,3,1,2])fg('kid',POSE.kid(k,s));for(let q=0;q<6;q++)fg('bonggu',POSE.bonggu(k,0,q));for(const s of [1,2,3])fg('bonggu',POSE.bonggu(k,s,0))}
  else if(id==='tteok'){warmFaces('sunja');J.push(stamp)}else if(EAT[id]){warmFaces(EAT[id].w);if(EAT[id].how==='fry')J.push(turner);else for(const o of [0,1])J.push(()=>{tool(EAT[id].how,HEAP[id],o)})}
  let n=0;const f=()=>{if(!J.length||n++>120)return;try{if(J[0]()!==1)J.shift()}catch(e){J.shift()}setTimeout(f,60)};setTimeout(f,150)}
