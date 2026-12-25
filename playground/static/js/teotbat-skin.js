@@ -17,16 +17,16 @@ MAP.farmPhone=farm('farmP','phone',{top:236,solid:[[128,170,354,284],[92,230,118
  spot:{maru:{x:242,y:298},seat:{x:234,y:279},pump:{x:62,y:332},home:{x:228,y:314},sunja:{x:312,y:318},scare:{x:350,y:640},kid:{x:262,y:322},gift:{x:262,y:322},persimmon:{x:414,y:718},ball:{x:338,y:580},doorway:{x:234,y:268}},zone:{maru:[128,210,340,290],pump:[34,266,110,326],scare:[322,576,380,646],sunja:[284,252,340,324]}}});
 // ───────── 밭 장면 한 장. 해(o.f 0~1)와 장면 이름으로 빛을 고른다: 새벽·아침 → 낮 → 노을 → 밤, 비 오는 날은 비. 세상 전체를 한 장에 그려 두고 보이는 곳만 옮긴다
 const SC={},scene=k=>SC[k]||(SC[k]=F.field(k,null));let wc=null,wg=null,old=null,og=null,lk='',mixT=-9,sun=[.95,.36],sa=.34;
-const wx=d=>{const s=window.SEASON.at(d).weather;return s==='rain'?'rain':null},timeAt=(sc,f)=>sc==='night'?'night':sc==='end'?'dusk':sc==='dawn'?'morning':f<.13?'morning':f<.7?'day':'dusk';
-const plan=d=>d===19?[['day','fog'],['day',null],['dusk',null],['night',null]]:wx(d)?[['day',wx(d)],['night',null]]:[['morning',null],['day',null],['dusk',null],['night',null]];let jobs=[],jt=0;
+const wx=d=>{const s=window.SEASON.at(d).weather;return s==='rain'?'rain':null},timeAt=(sc,f)=>sc==='night'?'night':sc==='end'?'dusk':sc==='dawn'?'night':f<.13?'morning':f<.7?'day':'dusk';
+const plan=d=>window.SEASON.at(d).market||[3,8,13,18,23].includes(d)?[['night',null],['dusk',null]]:d===19?[['day','fog'],['day',null],['dusk',null],['night',null]]:wx(d)?[['day',wx(d)],['night',null]]:[['morning',null],['day',null],['dusk',null],['night',null]];let jobs=[],jt=0;
 const work=()=>{jt=0;const j=jobs.shift();if(!j)return;scene(j[0]).prep(j[1],j[2],j[3]);if(jobs.length)jt=setTimeout(work,220)};
 ART.farm={lit:1,ready:()=>true,
  prep(M,sp,day){day=day||1;const k=M.kind;scene(k);if(!wc)scene(k).prep(day,...plan(day)[0]);jobs=plan(day).map(([t,w])=>[k,day,t,w]);if(!jt)jt=setTimeout(work,400)},
  draw(g,M,o){const m=g.getTransform(),W=M.W,H=M.H;if(o.scene==='title'){titleArt(g,o,M.kind);g.setTransform(m);return}
-  const day=o.day||1,time=timeAt(o.scene,o.f||0),w=time==='night'?null:wx(day)||(day===19&&o.scene==='field'&&(o.f||0)<.36?'fog':null),mood=w||time;if(!wc||wc.width!==W||wc.height!==H){wc=F._.mk(W,H);wg=wc.getContext('2d',{willReadFrequently:true});old=F._.mk(W,H);og=old.getContext('2d');lk=''}
-  const key=M.kind+day+mood;if(key!==lk){if(lk.startsWith(M.kind+day)){og.globalCompositeOperation='copy';og.drawImage(wc,0,0);mixT=o.t}else mixT=-9;lk=key;scene(M.kind).keep([day,day+1])}
+  const day=o.day||1,time=timeAt(o.scene,o.f||0),w=time==='night'?(o.scene==='dawn'?wx(day):null):wx(day)||(day===19&&o.scene==='field'&&(o.f||0)<.36?'fog':null),mood=w||time;if(!wc||wc.width!==W||wc.height!==H){wc=F._.mk(W,H);wg=wc.getContext('2d',{willReadFrequently:true});old=F._.mk(W,H);og=old.getContext('2d');lk=''}
+  const key=M.kind+day+mood+(time==='night'?'n':'');if(key!==lk){if(lk.startsWith(M.kind+day)){og.globalCompositeOperation='copy';og.drawImage(wc,0,0);mixT=o.t}else mixT=-9;lk=key;scene(M.kind).keep([day,day+1])}
   sun=F.SUN[mood]||F.SUN.day;sa=mood==='day'||mood==='morning'?.34:.22;const sw=o.swap,ents=o.ents.map(e=>({y:e.y,draw:q=>{const a=sw(q);try{e.draw()}finally{sw(a)}}}));
-  scene(M.kind).draw(wg,o.t,W,H,{day,time,weather:w,plots:o.plots,ng:o.ng,ngm:o.ngm,ents,noUI:1,cam:[0,0],view:[-m.e,-m.f,o.w,o.h],lamp:time==='night'&&o.lamp||null});
+  scene(M.kind).draw(wg,o.t,W,H,{day,time,weather:w,plots:o.plots,ng:o.ng,ngm:o.ngm,ents,noUI:1,cam:[0,0],view:[-m.e,-m.f,o.w,o.h],lamp:time==='night'&&o.lamp||null,glow:o.glow});
   const X=Math.max(0,-m.e),Y=Math.max(0,-m.f),w2=Math.min(W-X,o.w+4),h2=Math.min(H-Y,o.h+4);g.drawImage(wc,X,Y,w2,h2,X,Y,w2,h2);const q=(o.t-mixT)/1.6;if(q>=0&&q<1){g.globalAlpha=1-q;g.drawImage(old,X,Y,w2,h2,X,Y,w2,h2);g.globalAlpha=1}}};
 // ───────── 첫 화면 그림(초당 12장이면 넉넉하다)
 let tc=null,tk='';function titleArt(g,o,kind){const s=once('title'+kind,()=>F.SCREENS.title(kind,{})),q=Math.max(1,o.w/s.W,o.h/s.H),W=Math.ceil(o.w/q),H=Math.ceil(o.h/q),k=kind+W+'x'+H+Math.floor(o.t*12);if(!tc)tc=document.createElement('canvas');
