@@ -2,6 +2,7 @@
 /* 할머니 텃밭 — 손놀이 둘째 묶음(teotbat-feel.js 다음에 읽는다. 단계 모양·연장 K 는 그 파일과 같다)
    bury 7일 준호와 비닐 끝 묻기: 풀이 누우면 꾹, 바람이 자면 떼고 한 걸음 옆으로. 못 밟으면 준호가 엎드려 막는다
    root 12일 마른 뿌리 번갈아 뽑기: 준호가 당기면 쉬고, 준호가 숨 쉬면 꾹. 어긋나면 둘 다 엉덩방아. 뿌리는 어차피 뽑힌다
+   dry  14일 젖은 사진 눌러 말리기 · pack 6일 버스 창에서 짐 받기
    지는 일이 없다. 때는 눈금이 아니라 풀·바람 소리·사람 몸짓이 알려 준다 */
 (function(){'use strict';
 const FE=window.TBFeel;if(!FE||!FE.kit)return;
@@ -106,4 +107,42 @@ FE.root=K=>{const {cx,cy,P2,W}=K,gy=cy+(P2?92:84),dx=P2?82:98,S={st:'his',t:0,ag
     if(sp){const w=calm?0:Math.sin(S.t*5)*.34*Math.max(.25,1.6-S.t*.6),X=cx+38,Yy=Math.round(Y+106);g.save();g.translate(X,Yy);g.rotate(1.35+w);g.scale(1.25,1.25);g.drawImage(sp,-60,-10);g.restore();if(S.t>.8){const q=(S.t*1.1)%1,s=Math.round(Math.sin(q*3.14)*9),gx=X-12-Math.round(w*52),gyy=Yy-0+66;g.fillStyle='#ffffff';g.fillRect(gx-s,gyy-1,s*2+1,3);g.fillRect(gx-1,gyy-s,3,s*2+1)}}}
    if(ART().icon&&S.st==='mine'&&!S.on&&!S.ok)ART().icon(g,'hand',cx-dx-10,gy-(P2?196:206)+Math.sin(t*12)*5,2);
    if(!K.over())side(U,K,S,'junho')}}};
+
+// ───────── 14일. 젖은 사진 눌러 말리기: 천이 물을 다 먹으면 뗀다. 얼굴이 하나씩 나온다. 맨 끝 두 사람은 끝까지 축축하다(그림에도 누구인지 넣지 않는다)
+const DG=P2=>P2?{w:352,h:240,k:1.42,s:62,e:88,ft:198}:{w:470,h:226,k:1.85,s:86,e:98,ft:204},FACES=[['jeongho',{mood:'smile',arms:'down',tilt:-.05}],['sunja',{mood:'smile',arms:'lap',blink:1,tilt:.12}],['halmoni',{mood:'laugh',arms:'lap'}],['bonggu',{mood:'laugh',arms:'up'}]],FQ=(i,P2)=>Object.assign({k:DG(P2).k,legs:'none'},FACES[i][1]);
+const SEPIA=['#5a4038','#7d5c4a','#a3805f','#c6a67c','#e2caa0','#f5e6c4'].map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))),BY4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function photo(P2){const A=FA();if(!A||!A.fig)return null;return mem('dryph'+P2,()=>{const D=DG(P2),iw=D.w-24,ih=D.h-44,c=document.createElement('canvas');c.width=iw;c.height=ih;const g=c.getContext('2d',{willReadFrequently:true});
+ g.fillStyle='#fff7e2';g.fillRect(0,0,iw,ih);g.fillStyle='#d9c6b0';for(let x=0;x<iw;x+=4)g.fillRect(x,ih*.3-Math.round(12*Math.sin(x*.02)+8*Math.sin(x*.07)),4,ih);const ry=Math.round(ih*.16),rh=Math.round(ih*.2);
+ for(let y=0;y<rh;y++){const u=y/rh,x0=iw*.1-u*u*iw*.07;g.fillStyle=y%6<2?'#4a3a3a':'#7a6a66';g.fillRect(Math.round(x0),ry+y,Math.round(iw-x0*2),1)}g.fillStyle='#fff0d0';g.fillRect(iw*.08|0,ry+rh,iw*.84|0,ih*.3|0);g.fillStyle='#7d5c4a';for(let i=0;i<=5;i++)g.fillRect(Math.round(iw*(.08+.168*i))-2,ry+rh,5,ih*.3|0);g.fillStyle='#c9a67a';g.fillRect(0,Math.round(ih*.66),iw,ih);
+ FACES.forEach(([n],i)=>{const f=A.fig(n,FQ(i,P2)),x=D.s*(i+.5)+4;g.drawImage(f.c,Math.round(x-f.cx),Math.round(D.ft-f.foot))});/* 끝의 두 사람은 누구인지 모를 덩어리로만 */const E=D.s*4+D.e*.5,hy=D.ft-D.k*47;for(const d of [-1,1]){blob(g,E+d*20,hy+4+d*3,15*D.k*.8,15*D.k*.8,'#6f625c');blob(g,E+d*22,D.ft+6,25*D.k*.8,34*D.k,'#8a7c74')}
+ const d=g.getImageData(0,0,iw,ih);for(let i=0;i<d.data.length;i+=4){const x=(i/4)%iw,y=(i/4/iw)|0,l=(d.data[i]*.4+d.data[i+1]*.45+d.data[i+2]*.15)/255*1.34-.2,v=Math.max(0,Math.min(5,Math.round(l*5.3+(BY4[(y&3)*4+(x&3)]-8)/34))),q=SEPIA[v];d.data[i]=q[0];d.data[i+1]=q[1];d.data[i+2]=q[2]}g.putImageData(d,0,0);
+ const o=document.createElement('canvas');o.width=D.w;o.height=D.h;const h=o.getContext('2d');h.fillStyle=INK;h.fillRect(0,0,D.w,D.h);h.fillStyle='#fff7e2';h.fillRect(2,2,D.w-4,D.h-4);h.fillStyle='#e8d6b4';h.fillRect(2,D.h-7,D.w-4,5);h.fillRect(D.w-6,2,4,D.h-4);h.fillStyle='#a3805f';h.fillRect(11,11,iw+2,ih+2);h.drawImage(c,12,12);return o})}
+// 젖은 자리: 사진의 그 자리를 굵게 뭉개고 물빛을 섞는다. q 5(흠뻑)~1(거의 마름)로 갈수록 성글어진다. 끝자리(i 4)는 아래 그림부터가 누구인지 모를 덩어리다
+const WR=(P2,i)=>{const D=DG(P2),w=i<4?D.s+16:D.e+14,h=P2?164:176,x=12+(i<4?D.s*(i+.5)+4:D.s*4+D.e*.5+6);return [Math.round(x-w/2),Math.round(12+D.ft-D.k*47-h*.46),w,h]};
+const wet=(P2,i,q)=>q>0&&photo(P2)?mem('wet'+[P2,i,q],()=>{const [X0,Y0,w,h]=WR(P2,i),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#f5e6c4';g.fillRect(0,0,w,h);g.drawImage(photo(P2),-X0,-Y0);const m=g.getImageData(0,0,w,h),d=m.data,B=i<4?9:15,src=d.slice(),sd=i*1.7+1;
+ const av=(x,y)=>{let R=0,G=0,b=0,n=0;for(let v=y*B;v<Math.min(h,y*B+B);v+=2)for(let u=x*B;u<Math.min(w,x*B+B);u+=2){const k=(v*w+u)*4;R+=src[k];G+=src[k+1];b+=src[k+2];n++}return n?[R/n,G/n,b/n]:[200,180,150]},T=[];for(let y=0;y<=h/B;y++)for(let x=0;x<=w/B;x++)T.push(av(x,y));const nx=Math.floor(w/B)+1;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4,u=(x/w-.5)*2,v=(y/h-.5)*2,a=Math.atan2(v,u),rr=Math.pow(Math.pow(Math.abs(u),3.4)+Math.pow(Math.abs(v),3.4),1/3.4)+.045*Math.sin(a*5+sd)+.03*Math.sin(a*9+sd*2),lim=.66+.062*q,n=(BY4[(y&3)*4+(x&3)]+.5)/16;if(rr>lim||q<5&&n>(q+.4)/5.2){d[k+3]=0;continue}
+  // 물결처럼 어긋난 칸에서 색을 가져온다
+  const sx=clamp(Math.floor((x+Math.sin(y*.11+sd)*4)/B+(n-.5)*.7),0,nx-1),sy=Math.max(0,Math.min(Math.floor(h/B),Math.floor((y+Math.sin(x*.09+sd)*4)/B+(n-.5)*.7))),t=T[sy*nx+sx]||T[0],edge=rr>lim-.035,m2=edge?.5:i<4?.34:.42,K=edge?[166,132,92]:[176,164,142];d[k]=t[0]*(1-m2)+K[0]*m2;d[k+1]=t[1]*(1-m2)+K[1]*m2;d[k+2]=t[2]*(1-m2)+K[2]*m2;d[k+3]=255}
+ g.putImageData(m,0,0);return c}):null;
+const cloth=()=>px('drycloth',112,84,(s,P,{rr,cap,ell,or})=>{s.part(rr(6,18,100,60,9),P.cream||P.white,{r:5,k:1.4,base:.72});s.part(rr(6,18,100,28,9),P.white,{r:4,k:1.3,base:.8});for(const y of [58,64])s.part(rr(8,y,96,3,1),P.pink,{r:1,base:.6,line:false});for(const d of [0,1]){const x=d?74:26;s.part(cap(x+(d?16:-16),4,x+(d?4:-4),20,9,8),P.must,{r:3,base:.6});s.part(ell(x,27,13,10),P.skin,{r:4,k:1.5,base:.66});for(let i=0;i<4;i++)s.part(cap(x-9+i*6,28,x-9+i*6,40-(i===0||i===3?3:0),2.8,2.5),P.skin,{r:1,base:.72})}});
+WARM.dry=P2=>{const D=DG(P2),J=figJobs(FACES.map(([n],i)=>[n,FQ(i,P2)])),t0=performance.now();J.push(()=>{const A=FA(),C=A&&A._&&A._.cache;if(!C||!A.paint)return 1;if(window.TBBake&&TBBake.on&&performance.now()-t0<3000&&!FACES.every(([n],i)=>C[['fig',n,JSON.stringify(FQ(i,P2))].join()]))return 1},()=>{photo(P2)},()=>{cloth()},()=>{wet(P2,4,5)});for(let i=0;i<4;i++)for(const q of [5,4,3,2,1])J.push(()=>{wet(P2,i,q)});return J};
+FE.dry=K=>{const {cx,cy,P2,W}=K,D=DG(P2),X=Math.round(cx-D.w/2),Y=Math.round(cy-D.h/2)-(P2?0:8),fx=i=>X+12+(i<4?D.s*(i+.5)+4:D.s*4+D.e*.5+8),fy=Y+12+D.ft-D.k*47,wh=P2?164:176,wy=Math.round(fy-wh*.46),need=[1.05,.8,1.3,.95],S={st:'pick',t:0,age:0,on:0,i:0,n:0,p:[0,0,0,0],d:[0,0,0,0],r:[0,0,0,0],c:0,dr:0,x:cx,y:cy,sw:0,end:0,best:0,fin:0},next=()=>S.d.findIndex(v=>!v),q=i=>S.d[i]?0:Math.max(1,Math.ceil((1-S.p[i])*5));
+ const lift=()=>{S.on=0;const i=S.i;if(i===4){K.snd('drop');K.say('여기는 아직 많이 축축하다',1.3);S.c=0;S.sw=.3;return}if(S.p[i]>=.92){S.d[i]=1;S.n++;if(S.c<1.45)S.best++;K.snd('brush');K.snd('note',i*2+1);K.snd('ready');K.bump(.7);K.stars(fx(i),fy-20,8);K.burst(fx(i),fy+10,10,['#bcd3ea','#e6f3ff','#ffffff'],80);if(S.n>=4){S.st='end';S.t=0}}else{K.snd('near');K.say(['아직 촉촉하다. 한 번 더 꾹','물이 덜 배었다. 조금만 더'][(S.lo=(S.lo||0)+1)%2],1.1)}S.c=0;S.sw=.3};
+ return {S,tip:null,down(x,y){if(S.on||S.st!=='pick')return;let b=next(),bd=D.s*.62;if(x!=null&&y>Y-20&&y<Y+D.h+20){if(x>fx(3)+D.s*.55)b=4;else for(let i=0;i<4;i++){const d=Math.abs(x-fx(i));if(d<bd&&!S.d[i]){bd=d;b=i}}}if(b<0)return;S.i=b;S.on=1;S.au=0;S.c=b<4?S.p[b]*.5:0;S.sg=0;K.snd('plant');K.snd('rub',.2);K.bump(.35)},move(x,y){S.mx=x;S.my=y},up(){if(S.on)lift()},
+  bot(){if(S.st!=='pick'||S.sw>0)return;if(!S.on){const i=next();if(i>=0)this.down(fx(i),fy)}else if(S.p[S.i]>=1)this.up()},
+  upd(dt){S.t+=dt;S.age+=dt;S.sw=Math.max(0,S.sw-dt);for(let i=0;i<4;i++)if(S.d[i])S.r[i]=Math.min(1,S.r[i]+dt*3);
+   // 가만히 있으면 5초 뒤 손이 알아서 대 준다
+   if(S.on)S.id=0;else if(S.st==='pick'&&(S.id=(S.id||0)+dt)>(S.au?.5:5)){const i=next();if(i>=0){this.down(fx(i),fy);S.au=1}}
+   if(S.on){const i=S.i;S.c+=dt/(i<4?need[i]:.9);if(i<4)S.p[i]=Math.min(1,S.p[i]+dt/need[i]);S.tk=(S.tk||0)-dt;if(S.tk<=0){S.tk=.15;K.snd('rub',Math.min(1,S.c)*.7)}if(i<4&&S.p[i]>=1&&!S.sg){S.sg=1;K.snd('drop');K.snd('ready')}if(S.sg||i===4&&S.c>.8){S.dr-=dt;if(S.dr<=0){S.dr=.22;K.snd('drop');K.burst(fx(i)+rnd(-34,34),fy+42,2,['#7fb0dd','#bcd9f2'],16,-10)}}if(S.c>(i<4?2.3:1.5))lift()}
+   const ti=S.on?S.i:S.st==='end'?-1:Math.max(0,next()),tx=ti<0?(P2?cx+D.w*.3:X+D.w+34):fx(ti),ty=ti<0?(P2?Y+D.h+64:Y+D.h-24):S.on?fy:fy+(P2?86:66);S.x=lerp(S.x,tx,Math.min(1,dt*(S.on?24:11)));S.y=lerp(S.y,ty,Math.min(1,dt*(S.on?24:11)));
+   if(S.st==='end'&&S.t>1.05&&!S.fin){S.fin=1;K.snd('nice');K.done('얼굴이 보인다!',P2?Y-60:Y+D.h+10)}},
+  draw(U){const {g,clock:t}=U,calm=U.calm,ph=photo(P2);g.fillStyle='rgba(43,20,64,.3)';g.fillRect(X+8,Y+9,D.w,D.h);if(!ph)return;g.drawImage(ph,X,Y);
+   for(let i=0;i<4;i++){const lv=q(i);if(lv){const c=wet(P2,i,lv),R=WR(P2,i);if(c)g.drawImage(c,X+R[0],Y+R[1])}else if(S.r[i]<1){g.globalAlpha=(1-S.r[i])*.8;g.fillStyle='#fffdf2';g.fillRect(Math.round(fx(i)-D.s/2),Y+12,D.s,D.h-44);g.globalAlpha=1}
+    if(!lv&&!calm&&S.r[i]<1)for(let j=0;j<4;j++){g.globalAlpha=.5*(1-S.r[i]);blob(g,fx(i)-24+j*16,fy-20-S.r[i]*40-j%2*10,5,5,'#ffffff')}g.globalAlpha=1}
+   const ec=wet(P2,4,5),R4=WR(P2,4);if(ec)g.drawImage(ec,X+R4[0],Y+R4[1]);for(let j=0;j<3;j++){const u=(t*.28+j*.37)%1;g.globalAlpha=1-u;g.fillStyle='#dbe8f4';g.fillRect(Math.round(fx(4)-26+j*24),Math.round(wy+26+u*(wh-50)),3,7)}g.globalAlpha=1;
+   if(S.st==='pick'&&!S.on&&ART().mark){const i=next();if(i>=0)ART().mark(g,Math.round(fx(i)-D.s*.42),Math.round(fy-D.s*.55),Math.round(D.s*.84),Math.round(D.s*1.05),.45+.35*Math.sin(t*5))}
+   const c=cloth();if(c){const full=S.on&&(S.sg||S.c>1),sh=full&&!calm?Math.round(Math.sin(t*36)*1.4):0,k=P2?.82:1,w=Math.round(c.width*k),h=Math.round(c.height*k*(S.on?.95:1)),x=Math.round(S.x-w/2+sh),y=Math.round(S.y-h*.55+(S.on?0:Math.sin(t*3)*3));if(!S.on)blob(g,S.x,S.y+h*.44,w*.42,7,'rgba(43,20,64,.3)');g.drawImage(c,x,y,w,h);
+    // 천에 물이 번진다
+    if(S.on){const m=Math.min(1,S.c);g.globalAlpha=.55;blob(g,S.x+sh,S.y+h*.16,w*.43*m,h*.24*Math.min(1,m*1.3),'#7f9fbd');g.globalAlpha=.5;if(m>.35)blob(g,S.x+sh,S.y+h*.18,w*.34*m,h*.17*m,'#5d86ad');g.globalAlpha=1}}}}};
 })();
