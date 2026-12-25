@@ -402,8 +402,8 @@ const idle=()=>!DLG.length&&!modal&&!RUN;
 const waitScene=()=>{const Q=ST();if(!Q||S.scene!=='field'||S.ev.eve===S.day)return null;const s=Q.next(S,{slot:'day',f:S.f,at:'kitchen'});return s&&s.wait?s:null};
 function pump(dt){const Q=ST();if(!Q||!idle())return;pumpT-=dt;if(pumpT>0)return;pumpT=.2;const sc=S.scene,d=S.day,ev=S.ev;let s=null;
  if(sc==='field'||sc==='dawn'){if(ev.mo!==d){s=Q.next(S,{slot:'morning'});const nw=ev.nw!==d?Q.day(S).news:null;if(nw)ev.nw=d;if(s){if(nw)s.steps.unshift(nw)}else{ev.mo=d;save();if(nw){runSteps([nw]);return}}}
-  else if(fenceReply())return;else if(sc==='field')seedBag();
-  else if(sc==='field'){if(ev.eve===d||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;s=Q.next(S,{slot:'eve'});if(!s&&ev.eve===d){eveT-=.2;if(eveT<=0)endDay();return}}
+  else if(fenceReply())return;
+  else if(sc==='field'){seedBag();if(ev.eve===d||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;s=Q.next(S,{slot:'eve'});if(!s&&ev.eve===d){eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;s=Q.next(S,{slot:'day',f:S.f});const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
  else if(sc==='night'){if(ev.ni!==d){s=Q.next(S,{slot:'night'});if(!s)ev.ni=d}else if(!ev.hkl){const h=hooksNow();if(h&&h.steps.length){ev.hkl=1;runSteps(h.steps);return}}}
  else if(sc==='market'&&S.mk){const m=S.mk;if(m.ph==='prep'){if(!m.k0||m.kind==='feast'){s=Q.next(S,{slot:'mk0'});if(!s){m.k0=1;save();if(m.kind==='feast'){feastGo();return}}}}else if(m.ph==='after'&&m.a2){s=Q.next(S,{slot:'mk2'});if(!s){if(m.kind==='feast'){endMarket();return}m.ph='shop';modal={k:'shop',t0:clock};save()}}}
