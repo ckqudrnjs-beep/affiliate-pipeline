@@ -14,7 +14,7 @@ const img = src => new Promise(ok => { const i = new Image(); let done = false; 
 export function loadLook(q) {
   const arr = (v, f) => { const t = new THREE.DataArrayTexture(new Uint8Array(v), 1, 1, 1); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; t.name = f; return t; };
   const flat = (v, rep) => { const t = new THREE.DataTexture(new Uint8Array(v), 1, 1); t.wrapS = t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
-  const L = { ok: { value: 0 }, wall: { value: arr([128, 128, 128, 255], 'wall') }, wallN: { value: arr([128, 128, 170, 255], 'wallN') }, road: { value: flat([128, 128, 128, 255], true) }, sky: { value: flat([150, 205, 240, 255]) }, skyOk: { value: 0 }, sun: { value: new THREE.Vector3(-.52, .62, .54).normalize() }, time: { value: 0 } };
+  const L = { ok: { value: 0 }, wall: { value: arr([128, 128, 128, 255], 'wall') }, wallN: { value: arr([128, 128, 170, 255], 'wallN') }, road: { value: flat([128, 128, 128, 255], true) }, sky: { value: flat([150, 205, 240, 255]) }, skyOk: { value: 0 }, sun: { value: new THREE.Vector3(-.52, .62, .54).normalize() }, time: { value: 0 }, tint: { value: new THREE.Vector4(1, 1, 1, 1) }, haze: { value: new THREE.Vector3() }, sunC: { value: new THREE.Vector3(1, .72, .36) }, lamp: { value: 0 }, pave: { value: 1 } };
   const cut = (im, u, n) => { // 한 장 → 16겹
     const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true }), out = new Uint8Array(n * n * 4 * 16), w = im.width / 4; x.translate(0, n); x.scale(1, -1); // v 는 아래에서 위로
     for (let i = 0; i < 16; i++) { x.drawImage(im, (i % 4) * w, Math.floor(i / 4) * w, w, w, 0, 0, n, n); out.set(x.getImageData(0, 0, n, n).data, i * n * n * 4); }
@@ -30,12 +30,13 @@ export function loadLook(q) {
   return L;
 }
 
-const SKY = `uniform sampler2D uSky;uniform float uSkyOk;uniform vec3 uSun;
+const mood = L => ({ uSky: L.sky, uSkyOk: L.skyOk, uSun: L.sun, uTint: L.tint, uHaze: L.haze, uSunC: L.sunC });
+const SKY = `uniform vec4 uTint;uniform vec3 uHaze,uSunC;uniform sampler2D uSky;uniform float uSkyOk;uniform vec3 uSun;
 vec3 skyAt(vec3 n){float e=asin(clamp(n.y,0.,1.))/1.5707963;vec2 u=vec2(atan(n.z,n.x)/6.2831853+.215,.5);
  vec3 g=mix(vec3(1.,.80,.56),vec3(.30,.62,.90),smoothstep(0.,.3,e));g=mix(g,vec3(.06,.25,.65),smoothstep(.2,.9,e));
- if(uSkyOk>.5){vec3 t=texture2D(uSky,vec2(u.x,clamp(e,.004,.996))).rgb;g=pow(t,vec3(2.2));}return g;}`;
+ if(uSkyOk>.5){vec3 t=texture2D(uSky,vec2(u.x,clamp(e,.004,.996))).rgb;g=pow(t,vec3(2.2));}g=mix(vec3(dot(g,vec3(.3,.5,.2))),g,uTint.w)*uTint.rgb+uHaze*exp(-e*5.);return g;}`;
 export function skyMesh(L, q) { // PC: 밝기 원값을 내고 톤 처리는 다른 재질과 같은 길로. 휴대폰: 화면 색 그대로
-  const m = new THREE.Mesh(new THREE.SphereGeometry(460, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: !q.phone, uniforms: { uSky: L.sky, uSkyOk: L.skyOk, uSun: L.sun }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;' + SKY + 'void main(){vec3 n=normalize(d);vec3 c=skyAt(n);' + (q.phone ? '' : '{float g=dot(c,vec3(.3,.5,.2));c=max(mix(vec3(g),c,1.6),0.);vec3 t=min(c,vec3(.93));c=((.59*t-.03)*-1.+0.)*0.+(sqrt(max(vec3(0.),(.59*t-.03)*(.59*t-.03)+4.*(2.51-2.43*t)*.14*t))+(.59*t-.03))/(2.*(2.51-2.43*t))*1.36;}') + 'float s=max(dot(n,uSun),0.);c+=vec3(1.,.72,.36)*(pow(s,6.)*.07+pow(s,60.)*.25+pow(s,900.)*3.);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); m.renderOrder = -1; return m;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(460, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: !q.phone, uniforms: mood(L), vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;' + SKY + 'void main(){vec3 n=normalize(d);vec3 c=skyAt(n);' + (q.phone ? '' : '{float g=dot(c,vec3(.3,.5,.2));c=max(mix(vec3(g),c,1.6),0.);vec3 t=min(c,vec3(.93));c=((.59*t-.03)*-1.+0.)*0.+(sqrt(max(vec3(0.),(.59*t-.03)*(.59*t-.03)+4.*(2.51-2.43*t)*.14*t))+(.59*t-.03))/(2.*(2.51-2.43*t))*1.36;}') + 'float s=max(dot(n,uSun),0.);c+=uSunC*(pow(s,6.)*.07+pow(s,60.)*.25+pow(s,900.)*3.);gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); m.renderOrder = -1; return m;
 }
 
 // 나뭇잎: 세계 자리에서 잎 뭉치를 하나씩 만든다(펴 붙인 무늬처럼 결지지 않는다). 돌려주는 값 = 밝기, 면 기울기
@@ -48,11 +49,11 @@ vec4 leaf(vec3 w){vec3 p=w*vec3(6.4,7.6,6.4),b=floor(p-.5);float m=9.,id=0.;vec3
 export function wallMat(L, q) {
   const m = q.phone ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: .55 });
   m.onBeforeCompile = s => {
-    s.uniforms.uWall = L.wall; s.uniforms.uWallN = L.wallN;
+    s.uniforms.uWall = L.wall; s.uniforms.uWallN = L.wallN; s.uniforms.uLamp = L.lamp;
     s.vertexShader = 'attribute vec4 mt;attribute vec2 tuv;varying vec4 vM;varying vec2 vT;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvM=vec4(mt.x,mt.yzw/255.);vT=tuv;vP=position;');
-    let f = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision mediump sampler2DArray;uniform sampler2DArray uWall;varying vec4 vM;varying vec2 vT;varying vec3 vP;vec3 lfN;float lfK;' + LEAF + (q.phone ? '' : 'uniform sampler2DArray uWallN;vec3 nT;'));
+    let f = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision mediump sampler2DArray;uniform sampler2DArray uWall;uniform float uLamp;varying vec4 vM;varying vec2 vT;varying vec3 vP;vec3 lfN;float lfK;' + LEAF + (q.phone ? '' : 'uniform sampler2DArray uWallN;vec3 nT;'));
     f = f.replace('#include <color_fragment>', '#include <color_fragment>\nfloat ly=floor(vM.x+.5);vec3 tc=texture(uWall,vec3(vT,ly)).rgb;lfK=step(.97,vM.z);if(lfK>.5){vec4 lf=leaf(vP);tc=vec3(.5);diffuseColor.rgb*=lf.x*mix(vec3(1.),vec3(1.14,1.04,.72),lf.x-.85);lfN=lf.yzw;}diffuseColor.rgb*=tc*tc*4.;' + (q.phone ? '' : 'nT=texture(uWallN,vec3(vT,ly)).rgb;'));
-    f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vM.w*1.6;');
+    f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(vM.w*(1.6+uLamp*1.4)+uLamp*vec3(1.,.62,.30)*(1.-smoothstep(1.2,5.2,vP.y))*(.55+.35*sin(vP.x*.42)*sin(vP.z*.42)));');
     if (!q.phone) {
       f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vM.y*(.55+nT.b*.75),.06,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vM.z*(1.-lfK);');
       f = f.replace('#include <normal_fragment_maps>', `{vec3 q0=dFdx(vViewPosition),q1=dFdy(vViewPosition);vec2 s0=dFdx(vT),s1=dFdy(vT);vec3 a1=cross(q1,normal),a0=cross(normal,q0);vec3 T=a1*s0.x+a0*s1.x,B=a1*s0.y+a0*s1.y;float dt=max(dot(T,T),dot(B,B));float k=dt==0.?0.:inversesqrt(dt);vec2 b=(nT.rg-.502)*2.4;normal=normalize(normal-(T*b.x+B*b.y)*k*faceDirection*-1.);}`);
@@ -67,10 +68,10 @@ export function wallMat(L, q) {
 export function roadMat(L, q, HW, rows) {
   const m = q.phone ? new THREE.MeshLambertMaterial({ color: '#ffffff' }) : new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: 0, envMapIntensity: .25 });
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uRoad: L.road, uSky: L.sky, uSkyOk: L.skyOk, uSun: L.sun, uTexOk: L.ok });
+    Object.assign(s.uniforms, mood(L), { uRoad: L.road, uTexOk: L.ok, uLamp: L.lamp, uPave: L.pave });
     s.vertexShader = 'attribute vec2 rp;varying vec2 vR;varying vec3 vWp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=rp;vWp=(modelMatrix*vec4(position,1.)).xyz;');
     let f = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vR;varying vec3 vWp;uniform sampler2D uRoad;uniform float uTexOk;${SKY}
+varying vec2 vR;varying vec3 vWp;uniform sampler2D uRoad;uniform float uTexOk,uLamp,uPave;${SKY}
 float wetK;vec2 rN;vec3 totalYellow=vec3(0.);
 float h1(vec2 p){p=mod(p,vec2(97.,${rows}.));vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 float h2(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
@@ -82,6 +83,9 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
  c=mix(c,mix(vec3(.80,.70,.52),vec3(.87,.77,.59),r1),step(abs(ax-1.62),.24));   // 가운데 밝은 두 줄
  c=mix(c,mix(vec3(.60,.235,.15),vec3(.72,.31,.19),r1),step(4.55,ax));c=mix(c,vec3(.42,.17,.13),step(4.55,ax)*step(.84,r2));
  c=mix(c,mix(vec3(.84,.74,.56),vec3(.90,.80,.62),r1),step(4.1,ax)*step(ax,4.55));
+ if(uPave<.5){c=mix(vec3(.80,.77,.70),vec3(.88,.86,.79),r1);c=mix(c,vec3(.72,.71,.68),step(.86,r2));c=mix(c,mix(vec3(.38,.60,.55),vec3(.47,.68,.61),r1),step(4.55,ax));c=mix(c,vec3(.94,.92,.85),step(4.1,ax)*step(ax,4.55));c=mix(c,vec3(.96,.95,.9),step(abs(ax-1.62),.24));}
+ else if(uPave>1.5){c=mix(vec3(.335,.325,.35),vec3(.41,.395,.42),r1);c=mix(c,vec3(.27,.265,.30),step(.8,r2));c=mix(c,mix(vec3(.47,.44,.46),vec3(.54,.51,.51),r1),step(4.55,ax));c=mix(c,vec3(.84,.82,.76),step(abs(ax-4.33),.24)*step(.12,r2));c=mix(c,vec3(.95,.74,.18),step(ax,.24)*step(.5,fract(vR.y/1.6)));}
+ else c=mix(c,mix(vec3(dot(c,vec3(.33))),vec3(.62,.44,.36),.6),.38*step(4.55,ax));
  float x=abs(vR.x),yk=0.;
  { float t0=${(HW - .78).toFixed(2)},t1=${(HW - .34).toFixed(2)};                 // 노란 점자블록 줄
    if(x>t0){vec2 g=vec2((x-t0)/.44,vR.y*8.4);vec2 c2=fract(g*vec2(4.,4.))-.5;float d=length(c2),e=max(fwidth(g.x),fwidth(g.y))*4.;float dot0=smoothstep(.34,.24,d)*clamp(1.4-e*1.3,0.,1.);
@@ -92,7 +96,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
  float edge=smoothstep(${(HW - 1.5).toFixed(2)},${(HW + .1).toFixed(2)},x);c*=1.-.20*edge*(1.-yk*.8);    // 턱 밑 그늘과 때
  wetK=smoothstep(.63,.74,n1*.62+n2*.34+edge*.16+(.55-det*.5)*.22);wetK*=(1.-yk)*${q.phone ? '.8' : '1.'};
  c*=mix(det,mix(det,1.,.25)*.62,wetK);c*=vec3(1.09,1.06,1.0);diffuseColor.rgb=c*c*(1.42-.3*c);if(yk>.5)totalYellow=diffuseColor.rgb*.16;`);
-    f = f.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=totalYellow+diffuseColor.rgb*.05;');
+    f = f.replace('#include <emissivemap_fragment>', 'float lpS=(fract(vR.y/3.)-.5)*11.1,lpX=abs(vR.x)-5.;float lp=exp(-lpS*lpS/11.-lpX*lpX/16.);totalEmissiveRadiance+=totalYellow+diffuseColor.rgb*(.05+uLamp*vec3(1.,.66,.34)*(.22+1.15*lp));');
     f = f.replace('#include <normal_fragment_maps>', `{vec3 nw=normalize(vec3(0.,1.,0.));vec2 b=rN*mix(1.,.16,wetK);vec3 dx=dFdx(vWp),dy=dFdy(vWp);vec2 a=dFdx(vR),d=dFdy(vR);vec3 tx=normalize(dx*d.y-dy*a.y+vec3(1e-6,0.,0.));tx=sign(a.x*d.y-a.y*d.x)*tx;vec3 tz=vec3(-tx.z,0.,tx.x);tz*=sign(dot(dx,tz)*a.y+dot(dy,tz)*d.y);nw=normalize(vec3(0.,1.,0.)+(tx*b.x+tz*b.y)*${q.phone ? '.9' : '1.0'});normal=normalize((viewMatrix*vec4(nw,0.)).xyz);}`);
     if (!q.phone) f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.78,.16,wetK);');
     f = f.replace('#include <opaque_fragment>', `{vec3 V=normalize(cameraPosition-vWp);vec3 N=normalize(vec3(0.,1.,0.)+vec3(rN.x,0.,rN.y)*mix(.35,.05,wetK));vec3 r=reflect(-V,N);r.y=abs(r.y);float F=.03+.97*pow(1.-clamp(dot(N,V),0.,1.),4.);
@@ -106,7 +110,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 // ---------- 환경 반사(하늘 + 시장 벽 띠) ----------
 export function makeSkyEnv(renderer, L) {
   try {
-    const s = new THREE.Scene(), g = new THREE.SphereGeometry(50, 32, 20), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uSky: L.sky, uSkyOk: L.skyOk, uSun: L.sun }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;' + SKY + 'void main(){vec3 n=normalize(d);vec3 c=skyAt(n)*1.15;float a=atan(n.z,n.x);vec3 w=mix(vec3(.62,.36,.20),vec3(.70,.62,.48),step(.5,fract(a*3.)));w=mix(w,vec3(1.6,1.15,.6),step(.9,fract(a*3.7))*step(n.y,.12));c=mix(w,c,smoothstep(.16,.26,n.y));c=mix(vec3(.34,.27,.20),c,smoothstep(-.05,.02,n.y));c+=vec3(1.,.8,.5)*pow(max(dot(n,uSun),0.),240.)*14.;gl_FragColor=vec4(c,1.);}' }));
+    const s = new THREE.Scene(), g = new THREE.SphereGeometry(50, 32, 20), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: mood(L), vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;' + SKY + 'void main(){vec3 n=normalize(d);vec3 c=skyAt(n)*1.15;float a=atan(n.z,n.x);vec3 w=mix(vec3(.62,.36,.20),vec3(.70,.62,.48),step(.5,fract(a*3.)));w=mix(w,vec3(1.6,1.15,.6),step(.9,fract(a*3.7))*step(n.y,.12));c=mix(w,c,smoothstep(.16,.26,n.y));c=mix(vec3(.34,.27,.20),c,smoothstep(-.05,.02,n.y));c+=vec3(1.,.8,.5)*pow(max(dot(n,uSun),0.),240.)*14.;gl_FragColor=vec4(c,1.);}' }));
     s.add(m); const p = new THREE.PMREMGenerator(renderer), rt = p.fromScene(s, .01); p.dispose(); g.dispose(); m.material.dispose(); return rt.texture;
   } catch (e) { return null; }
 }

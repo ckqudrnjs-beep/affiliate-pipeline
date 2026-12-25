@@ -54,6 +54,14 @@ class JaengbanNetTest(unittest.TestCase):
         self.assertTrue(all(a[k] for k in ("took", "back", "ai", "aiBack", "wait", "dead", "alive", "done", "same")), a)
         self.assertGreater(a["moved"], 100)
 
+    def test_course(self):
+        o = self.o["course"]
+        self.assertEqual((o["join"], o["lobby"], o["run"]), ([2, 2], [0, 0], [2, 2, True]), o)
+        self.assertEqual((o["still"], o["next"], o["run2"]), ([2, 2], 0, [0, 0, True]), o)
+        self.assertFalse(o["guest"] or o["bad"] or o["mid"], o)
+        self.assertTrue(o["ok"] and o["same"] and o["walls"], o)
+        self.assertLess(o["lead"], 0.1)
+
     def test_bad_messages(self):
         o = self.o["bad"]
         self.assertTrue(o["on"] and o["ok"] and o["same"], o)
