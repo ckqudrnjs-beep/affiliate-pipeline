@@ -210,7 +210,7 @@ Date.now = realNow; console.log(JSON.stringify(out));
         self.assertIn("for(let k=0;k<12;k++)FX.push", src)
         self.assertIn("'톡',P.white,12", src)
         self.assertIn("다음 장 냉이, 꼭 맡아 둘게요!", src)
-        self.assertIn("function belowLife()", src)
+        self.assertIn("function drawFarm(M", src)
         # 한 줄 주석이 뒤 코드를 삼키지 않았는지(라운드 6에서 한 번 생긴 실수)
         for line in src.splitlines():
             if "//" in line and "m.prevN=n" in line:

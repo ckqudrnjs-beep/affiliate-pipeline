@@ -1,52 +1,11 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 /* 할머니 텃밭 — 지도(타일 표 + 물건 자리 + 화면 모서리 표). 그림도 규칙도 없다: 어디에 무엇이 있는지만 적는다.
-   한 칸 = 24픽셀, 세상 = 48×40칸(1152×960). 한 화면 = PC 640×360(26칸), 휴대폰 세로 390×844. 물건 x·y 는 발밑 가운데(그림이 바닥에 닿는 점).
+   장터 한 칸 = 24픽셀, 48×40칸(1152×960). 한 화면 = PC 640×360, 휴대폰 세로 390×844. 밭 지도(farmPc 800×450, farmPhone 440×940)는 그림 배치를 그대로 쓰므로 teotbat-skin.js 에 있다. 물건 x·y 는 발밑 가운데(그림이 바닥에 닿는 점).
    타일 글자
     g 풀밭  l 들(냉이 나는 마른 풀)  m 뒷산  k 물가 풀  w 개울(못 지나감)  B 가로 다리  b 세로 다리
     y 마당 흙  s 텃밭 둘레 흙  r 흙길  p 오솔길  t 갈아 둔 이웃 밭  h 보리밭  c 장터 돌바닥  d 장터 흙바닥 */
 (function(){
 'use strict';
-const FARM=[
-  'mmmmmmmmmmmmmwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
-  'mmmmmmmmmmmmmwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
-  'mmmmmmmmmmmmwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
-  'mmmmmmmmmmmmwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
-  'mmmmmmmmmmmmwwmmmmmmmmmmmtttttttttmmmmmmmmmmmmmm',
-  'mmmmmmmmmmmwwmmmmmmmmmmmmtttttttttmmmmmmmmmmmmmm',
-  'mmmmmmmmmmmwwmmmmmmmmmmmmtttttttttmmmmmmmmmmmmmm',
-  'mmmmmmmmmmwwkkggggggggggggggggggggggmmmmmmmmmmmm',
-  'mmmmmmmmmmwwkgggggggggggggggggggggggmmmmmmmmmmmm',
-  'mmmmmmmmmwwkkggggggggggggggggggggggggggggggggggg',
-  'mmmmmgggkwwkgggggggggggggggggggggggggggggggggggg',
-  'mmmmmgggkwwkgggggggggggggggggggggggggggggggggggg',
-  'mmmmmggkkwwkyyyyyggggggggggggggggggggggggggggggg',
-  'gggggggkwwkkyyyyyyyyyyyyyyyyyyyygggyyyyyyyyygggg',
-  'hhhhhhhkwwkgyyyyyyyyyyyyyyyyyyyygggyyyyyyyyygggg',
-  'hhhhhhhkwwkgyyyyygsssssssssssggggggyyyyyyyyygggg',
-  'hhhhhhhkwwkgglllllsssssssssssggggggyyyyyyyyygggg',
-  'hhhhhhhkwwkgglllllsssssssssssggggggggggggggggggg',
-  'hhhhhhhkwwkkglllllsssssssssssggggggttttttttggggg',
-  'hhhhhhhkwwwkklllllsssssssssssggggggttttttttggggg',
-  'hhhhhhhkkwwwklllllsssssssssssggggggttttttttggggg',
-  'hhhhhhhgkkwwklllllsssssssssssggggggttttttttggggg',
-  'gggggggggkkwwlllllsssssssssssggggggttttttttggggg',
-  'ggggggggggkwwkggggggggppgggggggggggggggggggggggg',
-  'ggggggggggkwwkggggggggppgggggggggggggggggggggggg',
-  'rrrrrrrrrrrBBrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
-  'rrrrrrrrrrrBBrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
-  'gggggggggggkwwkgggggggppgggggggggggggggggggggggg',
-  'hhhhhhhhhhgkwwkkkkkkkkppkkkkkkkkkkkkkkkkkkkkkkkk',
-  'hhhhhhhhhhgkwwwwwwwwwwbbwwwwwwwwwwwwwwwwwwwwwwww',
-  'hhhhhhhhhhgkwwwwwwwwwwbbwwwwwwwwwwwwwwwwwwwwwwww',
-  'hhhhhhhhhhgkkktttttttkppkhhhhhhhhhkktttttttttttk',
-  'hhhhhhhhhhggggtttttttgppghhhhhhhhhggtttttttttttg',
-  'hhhhhhhhhhggggtttttttgppghhhhhhhhhggtttttttttttg',
-  'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr',
-  'ggggggggggggggggggggggggggttttttttttgggggggggggg',
-  'ggggggggggggggyyyyyyyyyyygttttttttttgggggggggggg',
-  'ggggggggggggggyyyyyyyyyyygttttttttttgggggggggggg',
-  'ggggggggggggggyyyyyyyyyyygttttttttttgggggggggggg',
-  'ggggggggggggggggggggggggggttttttttttgggggggggggg'];
 const MARKET_PC=[
   'mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
   'mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm',
@@ -132,31 +91,6 @@ const MARKET_PHONE=[
 // 물건: [이름, x, y, 옵션]. solid:[왼쪽, 위, 오른쪽, 아래] = 못 지나가는 네모(발 기준 상대 좌표)
 const O=(n,x,y,o)=>Object.assign({n,x,y},o||{});
 const PINE={k:'pine',solid:[-6,-8,6,0]},BARE={k:'bare',solid:[-6,-8,6,0]},PLUM={k:'plum',solid:[-6,-8,6,0]},HOUSE=[-88,-120,88,-2],STACK={solid:[-18,-12,18,0]};
-const farm={
- name:'farm',rows:FARM,
- focus:{pc:{x:576,y:384},phone:{x:554,y:486}},                     // 카메라 기본 자리(화면 가운데)
- plots:{x:446,y:366,dx:56,dy:58,w:48,cols:4,rows:3},              // 밭 12칸: 칸 48×48 + 고랑
- naengi:[{x:392,y:392},{x:366,y:452},{x:396,y:510}],
- spot:{maru:{x:470,y:344},seat:{x:470,y:326},pump:{x:642,y:346},home:{x:500,y:348},sunja:{x:818,y:420},scare:{x:716,y:486},kid:{x:552,y:596},gift:{x:600,y:350},persimmon:{x:736,y:332},ball:{x:420,y:548}},
- zone:{maru:[384,278,556,334],pump:[630,268,696,340],scare:[684,404,748,492],sunja:[788,356,852,432]},
- bubble:{home:[64,44]},                                           // 옛 저장(px·py)에서 집 앞에 해당하는 값
- lanes:[610,630],
- obj:[
-  O('house',470,330,{solid:[-92,-130,92,-4]}),O('jars',606,326,{solid:[-34,-40,32,0]}),O('woodpile',344,330,{solid:[-26,-20,26,0]}),
-  O('laundry',300,384,{solid:[-44,-6,44,0]}),O('coop',292,300,{solid:[-50,-54,50,0]}),O('stack',352,574,STACK),
-  O('persimmon',736,332,{solid:[-8,-10,8,0]}),O('pump',664,330,{solid:[-14,-12,26,0]}),O('scarecrow',716,486,{solid:[-6,-6,6,0]}),
-  O('wallV',790,176,{len:176,solid:[-6,0,16,176]}),O('fenceV',790,362,{len:212,solid:[-5,-8,7,212]}),
-  O('fenceH',384,574,{len:136,solid:[0,-8,136,2]}),O('fenceH',586,574,{len:204,solid:[0,-8,204,2]}),
-  O('neighbor',950,322,{solid:HOUSE}),O('jarsS',838,330,{solid:[-18,-16,18,0]}),O('laundry',910,392,{solid:[-44,-6,44,0],v:1}),O('tree',850,560,PLUM),O('tree',1030,420,PLUM),
-  O('tree',330,580,PLUM),O('mailbox',600,592,{solid:[-6,-6,6,0]}),O('bench',400,680,{solid:[-28,-12,28,0]}),
-  O('pole',360,664,{wire:380,solid:[-4,-4,6,0]}),O('pole',740,664,{wire:380,solid:[-4,-4,6,0]}),O('pole',1120,664,{solid:[-4,-4,6,0]}),O('pole',-20,664,{wire:380}),
-  O('sign',496,664,{solid:[-6,-6,6,0]}),O('snowman',672,684,{solid:[-14,-12,14,0]}),O('tree',740,694,BARE),O('tree',900,690,PINE),O('tree',330,700,PINE),
-  O('vinylhouse',1000,820,{solid:[-92,-68,92,0]}),O('vinylhouse',100,520,{solid:[-92,-68,92,0]}),O('stack',620,740,STACK),O('stack',330,800,STACK),
-  O('neighbor',440,914,{solid:HOUSE,v:2}),O('neighbor',150,920,{solid:HOUSE,v:1}),O('neighbor',900,932,{solid:HOUSE,v:1}),O('pole',620,814,{solid:[-4,-4,6,0]}),O('tree',560,930,PLUM),O('tree',322,930,PINE),O('jarsS',556,890,{solid:[-18,-16,18,0]}),
-  O('bamboo',340,232,{solid:[-52,-20,52,0]}),O('bamboo',296,190,{solid:[-52,-20,52,0]}),O('tree',630,216,PINE),O('tree',700,196,BARE),O('tree',744,232,PINE),O('tree',590,172,PINE),
-  O('tree',380,120,PINE),O('tree',450,70,PINE),O('tree',520,130,PINE),O('tree',560,60,BARE),O('tree',850,150,PINE),O('tree',900,110,PINE),O('tree',960,190,PINE),O('tree',1010,130,BARE),O('tree',1070,200,PINE),O('tree',1110,110,PINE),O('tree',860,230,BARE),
-  O('tree',30,120,PINE),O('tree',90,80,PINE),O('tree',160,170,BARE),O('tree',70,230,PINE),O('tree',180,90,PINE),O('tree',130,300,PINE),O('tree',30,320,PINE),O('tree',170,560,BARE),O('tree',50,680,PINE),O('tree',220,660,BARE),
-  O('tree',1100,360,PINE),O('tree',1090,560,BARE),O('stack',1040,560,STACK)]};
 // ── 장터: 화면 모양마다 배치 표가 다르다(후보 그림의 장터 화면과 같은 자리). TC = 우리 좌판 가운데, TY = 좌판 차양 꼭대기, 손님 발 = TY+188
 const TC=576;
 function mkMarket(name,rows,TY,p){const F=TY+188;return Object.assign({name,rows,tc:TC,ty:TY,
@@ -182,5 +116,5 @@ const marketPhone=mkMarket('marketP',MARKET_PHONE,456,{focus:{x:TC,y:506},boss:{
   ['tree',-150,408,{k:'bare'}],['tree',150,408,{k:'pine'}],['sign',44,420]]});
 // ───────── 화면 모서리 표(장터·밭 공통). 왼쪽 위에서 잰 값, 오른쪽·아래에 붙는 것은 음수
 const UI={pc:{day:[8,8],btn:{r:8,y:8,w:26,h:28,gap:3},dock:[8,-8],guests:[-8,-8,132,47,5]},phone:{day:[8,8],btn:{r:8,y:8,w:38,h:36,gap:6},dock:[8,-8],guests:[-8,-8,150,47,5]}};
-window.TBMap={T:24,W:48,H:40,farm,marketPc,marketPhone,UI};
+window.TBMap={T:24,W:48,H:40,marketPc,marketPhone,UI};
 })();
