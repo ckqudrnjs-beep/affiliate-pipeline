@@ -7,9 +7,10 @@ const ART=window.TBDraw;if(!ART)return;
 const me=document.currentScript&&document.currentScript.src,F=()=>window.FarmArt3,C={},once=(k,f)=>C[k]||(C[k]=f());let asked=0;
 ART.loadPlaces=function(){if(asked||F())return;asked=1;const s=document.createElement('script');s.src=me?me.replace('teotbat-place','teotbat-fa-place'):'/js/teotbat-fa-place.js';s.async=true;s.onerror=()=>{setTimeout(()=>{asked=0},4000)};s.onload=setup;document.head.appendChild(s)};
 let IT={},spr=null;
-function setup(){const A=F();if(!A||A.SCREENS.room)return;const J=window.FarmArt2;if(J&&J.CAST)for(const k of ['twiglady','grinder'])if(A.CAST[k]&&!J.CAST[k])J.CAST[k]=A.CAST[k];const {Px,P,Items}=A,{ell,rect,rr,cap,poly,rot,or,vn}=A._;spr=(w,h,f)=>{const s=new Px(w,h);f(s);return s.outline().cv()};
+let did=0; // 화가 묶음에 방이 들어온 뒤로 방이 있는지로 가리면 물건 그림(공·편지·호미…)이 안 만들어진다
+function setup(){const A=F();if(!A||did)return;did=1;const J=window.FarmArt2;if(J&&J.CAST)for(const k of ['twiglady','grinder'])if(A.CAST[k]&&!J.CAST[k])J.CAST[k]=A.CAST[k];const {Px,P,Items}=A,{ell,rect,rr,cap,poly,rot,or,vn}=A._;spr=(w,h,f)=>{const s=new Px(w,h);f(s);return s.outline().cv()};
  // 방(첫날 밤): 한지 문·선반·이불. 화가가 그려 주면 이 함수만 바꾼다
- A.SCREENS.room=(kind,o)=>A.stage(kind,o,Z=>{const {W,H,ph,bg}=Z,fl=ph?560:270,cx=W/2;bg.each((x,y)=>{if(y>=fl){const b=Math.floor((y-fl)/44),e=(y-fl)%44===0||(x+b*37)%110===0;return e?P.must.c[1]:P.straw.c[vn(x/50,y/20,b)>.6?3:2]}if(y>fl-12)return P.wood.c[y===fl-12?3:1];return P.cream.c[vn(x/50,y/40,5)>.56?2:3]});
+ if(!A.SCREENS.room)A.SCREENS.room=(kind,o)=>A.stage(kind,o,Z=>{const {W,H,ph,bg}=Z,fl=ph?560:270,cx=W/2;bg.each((x,y)=>{if(y>=fl){const b=Math.floor((y-fl)/44),e=(y-fl)%44===0||(x+b*37)%110===0;return e?P.must.c[1]:P.straw.c[vn(x/50,y/20,b)>.6?3:2]}if(y>fl-12)return P.wood.c[y===fl-12?3:1];return P.cream.c[vn(x/50,y/40,5)>.56?2:3]});
   for(const x of ph?[14,412]:[92,392,694])bg.part(rect(x,0,14,fl),P.wood,{r:3,base:.5,fn:(a,b)=>vn(a/3,b/24,3)>.62?-.15:0});bg.part(rect(-2,ph?150:48,W+4,12),P.wood,{r:2,base:.5,line:false});
   const dx=ph?60:150,dy=ph?210:74,dw=ph?130:150,dh=ph?210:150;bg.blit(A.paperDoor(dw,dh,1),dx,dy);
   const sh=A.Room.shelf(ph?150:160,[Items.bojagi(0),A.Goods.jar(20,26)].concat(ph?[]:[A.Goods.jar(24,30)]));bg.blit(sh,ph?236:420,ph?240:92);
