@@ -1590,7 +1590,7 @@ const COOK={
  geotjeori:{i:6,n:'열무겉절이',hand:'toss',need:{yeolmu:1},vague:'살살.',word:'자는 애 이불 덮어 주는 만큼.',from:'bonggu',a:'아침에 바로',b:'하룻밤 재워서',tip:'손가락을 천천히 움직여요. 빠르면 풋내가 나요.',lend:'봉: 열무? 트럭에 있다. 뻥튀기랑 같이 실려서 좀 고소해.'}};
 for(const k in COOK){COOK[k].id=k;COOK[k].lend=line(COOK[k].lend)}
 const DISH=['','namul','dallae','soup','pajeon','beomuri','geotjeori'];
-const PLAY={sprout:'씨감자를 볕 쪽으로 뒤집어요',ball:'공이 발에 오면 꾹. 도윤이한테 닿을 만큼에서 떼요',popcorn:'빙빙 고르게 돌려요. "뻥이—" 하면 손을 떼요',tteok:'꾹 누르다가, 떡이 볼록해지면 떼요',vinyl:'날아가는 비닐 끝을 잡아요',ditch:'낮은 쪽으로 길게 그어요',fog:'소리 나는 쪽을 눌러요',table:'먼지를 문질러 닦아요',eyes:'눈이 하나씩 남게 잘라요',plant:'할머니가 가리키는 데에 심어요',bury:'풀이 누우면 꾹. 바람이 자면 떼요',root:'준호가 당기면 쉬고, 숨을 고르면 꾹 눌러요',dry:'얼굴에 천을 꾹. 물이 다 배면 떼요',pack:'짐이 손에 닿을 때 꾹 받아요'};
+const PLAY={sprout:'씨감자를 볕 쪽으로 뒤집어요',ball:'공이 발에 오면 꾹. 도윤이한테 닿을 만큼에서 떼요',popcorn:'빙빙 고르게 돌려요. "뻥이—" 하면 손을 떼요',tteok:'꾹 누르다가, 떡이 볼록해지면 떼요',vinyl:'날아가는 비닐 끝을 잡아요',ditch:'낮은 쪽으로 길게 그어요',fog:'소리 나는 쪽을 눌러요',table:'먼지를 문질러 닦아요',eyes:'눈이 하나씩 남게 잘라요',plant:'씨감자를 받아, 눈을 위로 돌리고, 꾹 덮어요',bury:'풀이 누우면 꾹. 바람이 자면 떼요',root:'준호가 당기면 쉬고, 숨을 고르면 꾹 눌러요',dry:'얼굴에 천을 꾹. 물이 다 배면 떼요',pack:'짐이 손에 닿을 때 꾹 받아요'};
 const ITEM={letter:'할머니 쪽지',hoe:'작은 호미',button:'파란 단추',glove:'왼손 장갑 한 켤레',photo:'젖은 사진',slips:'이름 없는 쪽지',strawberry:'첫 딸기 반쪽',ball:'도윤이 공',dish:'나물 접시',word:'들은 말',paper:'접힌 종이',apron:'앞치마 주머니',bowl:'국 한 그릇',rope:'천막 끈',slip:'쪽지',pencil:'몽당연필',invite:'초대장',bojagi:'반찬통 보자기'};
 
 // ═════════ 공책 24칸: 맛 기억 8 · 요리 6 · 들풀 5 · 장날 사진 5. [갈래, 이름, 글, 귀띔]
