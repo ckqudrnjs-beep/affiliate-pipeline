@@ -132,6 +132,7 @@ def extra():
 # 장터 그림(FarmArt2)과 대화 얼굴(Portraits): 밭 그림 도구와 이름이 겹치지 않게 따로 가둔다
 for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('portraits')),):
     assert '})(window);' in q
+    if n=='face': q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = window.FarmArt._')   # 얼굴은 장터 도구(FarmArt2)와 묶이는데 이 둘은 밭 도구에만 있다
     if n=='face': q=ed(q,("veg(s, 'radish', 66, 62); s.part(rr(65, 82, 26, 16, 3)",'s.part((x, y) => { const d = Math.hypot(x - 78, y - 82); return d < 10 && d > 7 && y < 83; }, P.cream, { r: 1, base: .5 }); s.part(rr(65, 82, 26, 16, 3)'))   # 새댁 장바구니는 비워 둔다: 장터 손님으로 나올 때 얼굴에서 답이 보이지 않게
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+quick(mkGame(q),0)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
