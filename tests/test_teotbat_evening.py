@@ -14,8 +14,7 @@ SIM = r"""
 const fs=require('fs'),Q=require(%(story)s),src=fs.readFileSync(%(game)s,'utf8');
 const a=src.indexOf('const EVE={'),b=src.indexOf('// 마치기 전에 꼭 볼 장면');
 const MARKET=d=>d%%5===3,ST=()=>Q;let S;
-const {nx}=new Function('MARKET','ST','getS',src.slice(a,b).replace(/\bS\b(?!\w)/g,'getS()')
-  .replace(/^/,'const lateFix=s=>s;')+';return {nx}')(MARKET,ST,()=>S);
+const {nx}=new Function('MARKET','ST','getS',src.slice(a,b).replace(/\bS\b(?!\w)/g,'getS()')+';return {nx}')(MARKET,ST,()=>S);
 const out=[];
 for(let run=0;run<60;run++){
  S=Q.fresh();let r=run+1;const rnd=n=>{r=(r*1103515245+12345)&0x7fffffff;return r%%n};

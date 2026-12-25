@@ -7,8 +7,8 @@
 const BIG=[{id:'bench',n:'긴 의자',p:14,from:8},{id:'lamp',n:'골목 등',p:22,from:13},{id:'seat',n:'할머니 밭의자',p:30,from:8}],
  FOOD=[{id:'tofu',n:'두부',p:3},{id:'oil',n:'들기름',p:4},{id:'tteok',n:'절편',p:5}],ALL=BIG.concat(FOOD);
 // 글(이야기 편 줄 모양 그대로)
-const LINES={bench:['손: 이제 서서 안 기다려도 되네. 오래 있다 갈게.'],lamp:['*막차 타러 뛰던 지영 씨가 오늘은 걸어간다.'],seat:['할: 이런 걸 뭐 하러 샀냐.','*앉아서 안 일어나신다.'],
- tofu:['손: 씹을 게 없네. 오늘은 입으로 먹는다.'],oil:['*냄새에 담 너머로 얼굴이 셋 올라온다.'],tteok:['도: 꿀은요? 꿀은 제가 들고 있을게요.'],errand:['정: 읍내 가는 김에요. 제 것도 아닌데 신나네요.']};
+const LINES={bench:['손: 이제 서서 안 기다려도 되네. 오래 있다 갈게.'],lamp:['*골목이 환하다. 막차 타러 뛰던 지영 씨가 오늘은 걸어간다.'],seat:['할: 이런 걸 뭐 하러 샀냐.','*앉아서 안 일어나신다.'],
+ tofu:['손: 두부가 있네! 우리 돌쟁이도 먹겠다. 이제 막 이가 났거든.'],oil:['*들기름 냄새가 난다. 담 너머로 얼굴이 셋 올라온다.'],tteok:['도: 떡이다! 꿀은요? 꿀은 제가 들고 있을게요.'],errand:['정: 읍내 가는 김에 사 올게요. 제 것도 아닌데 신나네요.']};
 const of=S=>S&&S.buy||{},has=(S,id)=>!!of(S)[id],int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
 function valid(b){return b===undefined||!!b&&typeof b==='object'&&!Array.isArray(b)&&Object.entries(b).every(([k,v])=>k==='hold'?BIG.some(x=>x.id===v):ALL.some(x=>x.id===k)&&int(v,1,24))}
 const bigs=S=>BIG.filter(x=>S.day>=x.from||has(S,x.id)),foods=S=>S.day>=18&&S.day<=22?FOOD:[],left=S=>foods(S).filter(x=>!has(S,x.id));

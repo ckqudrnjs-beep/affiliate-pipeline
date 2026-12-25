@@ -546,25 +546,23 @@ const idle=()=>!DLG.length&&!modal&&!RUN;
 const waitScene=()=>{if(!ST()||S.scene!=='field'||S.ev.eve===S.day)return null;const s=nx({slot:'day',f:S.f,at:'kitchen'},k=>k!=='K'&&(S.f<1||k==='D'));return s&&s.wait?s:null};
 // ───────── 저녁은 장면 둘까지. 낮 장면은 셋으로 나뉜다: E 마루에 앉은 뒤에 봐도 됨 · C 못 봤으면 다음 날 낮으로 · D 나머지, 그날 낮에 꼭(부엌일 포함) · K 어제서 넘어온 것(아침에 저절로 틀지 않고 그 사람 머리 위 표시. 오늘은 D 처럼 꼭)
 const EVE={4:['seed'],7:['knee'],10:['paper'],12:['radio'],14:['photo'],15:['relay'],16:['ssuk'],19:['upside'],21:['seat'],22:['dish'],24:['plant']},
- CAR={5:['egg','tteok'],6:['bomdong'],9:['jjokpa'],10:['bento','doyun'],11:['yeolmu','nose'],14:['mine','class','half'],16:['friends','alone'],21:['beomuri','sign']},
- LATE={d10_doyun:['어제 텃밭','그제 텃밭']};   // 하루 늦게 들을 때 어긋나는 말
+ CAR={5:['egg','tteok'],6:['bomdong'],9:['jjokpa'],10:['bento','doyun'],11:['yeolmu','nose'],14:['mine','class','half'],16:['friends','alone'],21:['beomuri','sign']};   // 다음 날로 넘어갈 수 있는 장면(CAR)의 글에는 '어제'를 쓰지 않는다
 const kOf=e=>{if(e.d<S.day)return MARKET(S.day)?'D':'K';const n=e.id.slice(e.id.indexOf('_')+1);return e.s!=='day'?'D':(EVE[e.d]||[]).includes(n)?'E':(CAR[e.d]||[]).includes(n)?'C':'D'},satD=()=>S.ev.sd===S.day||S.ev.eve===S.day;
 // 고른 갈래만 남기고 이야기 편에 다음 장면을 묻는다
-function nx(ctx,keep){const Q=ST(),sc=S.ev.sc||[],B=Q._.SC.filter(e=>e.d===S.day||S.due.some(x=>x[1]===e.n)).filter(e=>!sc.includes(e.n)&&!keep(kOf(e),e)).map(e=>e.n),s=Q.next(B.length?Object.assign({},S,{ev:Object.assign({},S.ev,{sc:sc.concat(B)})}):S,ctx);return lateFix(s)}
+function nx(ctx,keep){const Q=ST(),sc=S.ev.sc||[],B=Q._.SC.filter(e=>e.d===S.day||S.due.some(x=>x[1]===e.n)).filter(e=>!sc.includes(e.n)&&!keep(kOf(e),e)).map(e=>e.n),s=Q.next(B.length?Object.assign({},S,{ev:Object.assign({},S.ev,{sc:sc.concat(B)})}):S,ctx);return s}
 // 마치기 전에 꼭 볼 장면(없으면 null). 있으면 마치기 자리에 그 사람 얼굴이 뜬다
 const mustNow=()=>!ST()||S.scene!=='field'||S.ev.mo!==S.day||satD()?null:nx({slot:'day',f:1,at:'kitchen'},k=>k==='D'||k==='K');
 const askW=s=>s.who.find(w=>!['halmae','guest'].includes(w)&&s.steps.some(q=>q.k==='say'&&q.w===w&&!q.far&&!q.tel));
 // 머리 위 표시: 넘어온 장면은 아침부터, 오늘 것은 해가 다 기운 뒤에
 let MARKS=[];function marksUp(){const o=[];if(ST()&&S.scene==='field'&&S.ev.mo===S.day&&!satD()&&!callNow()){const got=[];for(let i=0;i<7;i++){const s=nx({slot:'day',f:1},(k,e)=>!got.includes(e.id)&&!e.wait&&(k==='K'||S.f>=1&&k!=='E'));if(!s)break;got.push(s.id);const w=askW(s);if(!o.some(m=>m.w?m.w===w:!w&&m.at===s.at))o.push({id:s.id,w,at:s.at})}}
  for(const p of NP)if(p.wait&&!o.some(m=>m.w===p.w)&&!(CALL&&CALL.w===p.w))p.wait=0;MARKS=o;for(const m of o)m.p=m.w?callNP(m):Object.assign({ph:1},spotOf(m.at,0))}
-function markGo(m){const p=m.w?callNP(m):spotOf(m.at,0),x=p.path&&p.hx!=null?p.hx:p.x,go=()=>{const s=lateFix(ST().scene(S,m.id));CALL=null;MARKS=[];BU.n=1;for(const q of NP)q.wait=0;if(s)runScene(s)};walkTo(x+(plyr.x<x?-34:34),p.y+2,{k:'talk',go});return true}
-const lateFix=s=>{if(s&&LATE[s.id]&&ST()._.BY[s.id].d<S.day)for(const t of s.steps)if(t.t)t.t=t.t.replace(...LATE[s.id]);return s};
+function markGo(m){const p=m.w?callNP(m):spotOf(m.at,0),x=p.path&&p.hx!=null?p.hx:p.x,go=()=>{const s=ST().scene(S,m.id);CALL=null;MARKS=[];BU.n=1;for(const q of NP)q.wait=0;if(s)runScene(s)};walkTo(x+(plyr.x<x?-34:34),p.y+2,{k:'talk',go});return true}
 function mustGo(s){modal=null;SND.sfx('ui');if(s.wait){const k=KDOOR();walkTo((k[0]+k[2])/2,FM().spot.maru.y,{k:'talk',go:()=>{plyr.dir=1;runScene(ST().scene(S,s.id))}});return}markGo({id:s.id,w:askW(s),at:s.at})}
 // 장 끝 장면: 좌판을 걷으며 만나는 것이 먼저, 국밥집에 들르는 것은 그 뒤. 비 오는 장의 반가운 둘은 손님 사이에
 const mkEnd=()=>nx({slot:'mk2'},(k,e)=>e.s!=='mk2'||e.at!=='soupshop')||ST().next(S,{slot:'mk2'}),mkMid=then=>{const s=nx({slot:'mk2'},(k,e)=>e.d===13&&e.s==='mk2'&&e.id!=='d13_bonggu');if(!s)return false;runScene(s,{then});return true};
 function pump(dt){const Q=ST();if(!Q||zz||!idle())return;pumpT-=dt;if(pumpT>0)return;pumpT=.2;if(noSv===1&&S.scene!=='title'){noSv=2;modal={k:'nosave',t0:clock};SND.sfx('nope');return}lampSet();const sc=S.scene,d=S.day,ev=S.ev;let s=null;
  if(sc==='field'||sc==='dawn'){if(ev.mo!==d){s=nx({slot:'morning'},k=>k!=='K');const nw=ev.nw!==d?Q.day(S).news:null;if(nw)ev.nw=d;if(s){if(nw)s.steps.unshift(nw)}else{ev.mo=d;save();if(nw){runSteps([nw]);return}}}
-  else if(d>=10&&d<=20&&!ev.pa&&sc==='field'){ev.pa=1;save();runSteps(['>할 파는 혼자 두지 말 것.','순: 옆에 누굴 심어 봐. 파가 말이 많아서 심심하질 않아.'].map(t=>Q._.line(t)));return}
+  else if(d>=10&&d<=20&&!ev.pa&&sc==='field'){ev.pa=1;save();runSteps(['>할 쪽파는 혼자 두지 말 것.','나: 쪽파를 왜 혼자 두지 말래요?','순: 말이 많거든. 옆에 열무나 상추를 심어 줘 봐.'].map(t=>Q._.line(t)));return}
   else if(fenceReply()||movedNow())return;
   else if(sc==='field'){seedBag();if(!ptr.hold&&!ptr.down&&(!plyr||plyr.tx==null&&!(plyr.act>0))&&lostFind())return;if(callNow()){callNP();return}marksUp();if(satD()||S.f>=1){if(ptr.hold||ptr.down)return;if(plyr&&(plyr.act>0||plyr.tx!=null))return;if(!satD())return;s=nx({slot:'eve'},k=>k!=='C');if(!s&&(ev.eve===d||ev.sd===d)){ev.eve=d;eveT-=.2;if(eveT<=0)endDay();return}}
    else{if(ptr.hold||ptr.down||S.tut<4&&d===1&&S.f<.2||plyr&&(plyr.act>0||plyr.tx!=null))return;if(mg&&mg.st!=='out')return;if(d===24&&!ev.sq&&(ev.sc||[]).includes(2404)&&BY()){ev.sq=1;save();if(buySay('seat'))return}s=nx({slot:'day',f:S.f},k=>k!=='K');const w=s&&waitScene();if(w&&w.id!==s.id)s=null;if(!s)magpieDay()}}}
