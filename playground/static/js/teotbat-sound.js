@@ -9,7 +9,7 @@
 const SND=window.TBArt&&window.TBArt.SND;if(!SND)return;
 const CEIL=.86,VOL=.7,BUS={sfx:1.55,vox:2.1,bgm:.36,amb:.42},rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 SND.vox=0;SND.scene=null;SND.stat={play:0,skip:0};
-let live=[],last={},bus=null,cur='',amb={},lastVox=0,tel=0,hushed=false,outN=null,ng={},rec={},voxF=0,voxT=-9;
+let live=[],last={},bus=null,cur='',amb={},lastVox=0,tel=0,hushed=false,outN=null,ng={},rec={},voxF=0,voxT=-9,lp=null;
 const now=()=>SND.ctx.currentTime;
 
 // ───────── 길 놓기. 시험할 때는 OfflineAudioContext 를 넣는다
@@ -128,19 +128,20 @@ SND.story=function(s){if(!s){if(tel){tel=0;SND.cue('hangup')}return}if(s.tel&&!t
 
 // ───────── 말소리: 사람마다 높이·빠르기·목청이 다르고, 글자의 홀소리(ㅏㅓㅗㅜ…)를 따라 입 모양이 바뀐다
 //  [높이, 빠르기(다음 소리까지), 길이, 결, 크기, 입 크기, 끝 억양, 숨소리]
-const WHO={me:[262,.095,.07,'triangle',.24,1.05,1.03,0],sunja:[205,.1,.085,'sawtooth',.14,1,.86,.02],halmae:[226,.15,.13,'triangle',.23,1,.93,.035],manseok:[112,.12,.095,'sawtooth',.16,.84,.9,.015],mikyung:[312,.078,.06,'sawtooth',.15,1.1,1.1,0],
- bonggu:[134,.17,.14,'triangle',.3,.86,.96,.03],doyun:[466,.066,.048,'triangle',.21,1.3,1.16,0],jiyoung:[294,.105,.08,'triangle',.25,1.1,1.02,.03],junho:[156,.09,.07,'triangle',.27,.94,.95,0],jeongho:[122,.135,.11,'triangle',.3,.88,.97,.02],guest:[218,.1,.075,'triangle',.21,1,1,0]};
+//  크기는 한 문장을 그 사람 빠르기로 말하게 해서 잰 평균이 서로 ±1dB 안에 들게 맞춘 값. 톱니 결(순자·만석·미경)은 리미터에 걸려 올려도 안 커지므로 나머지를 내려 맞췄다
+const WHO={me:[262,.095,.07,'triangle',.129,1.05,1.03,0],sunja:[205,.1,.085,'sawtooth',.2,1,.86,.029],halmae:[226,.15,.13,'triangle',.128,1,.93,.019],manseok:[112,.12,.095,'sawtooth',.22,.84,.9,.021],mikyung:[312,.078,.06,'sawtooth',.21,1.1,1.1,0],
+ bonggu:[134,.17,.14,'triangle',.198,.86,.96,.02],doyun:[466,.066,.048,'triangle',.089,1.3,1.16,0],jiyoung:[294,.105,.08,'triangle',.129,1.1,1.02,.015],junho:[156,.09,.07,'triangle',.2,.94,.95,0],jeongho:[122,.135,.11,'triangle',.208,.88,.97,.014],guest:[218,.1,.075,'triangle',.154,1,1,0]};
 SND.WHO=WHO;
 const VOW=[[800,1250],[650,1900],[800,1250],[650,1900],[560,950],[480,2050],[560,950],[480,2050],[450,800],[560,1100],[560,1800],[480,1700],[450,800],[340,900],[480,1100],[480,1900],[300,2200],[340,900],[340,1300],[320,2000],[290,2350]];
 // 부르는 소리: 왼쪽(-1)·가운데·오른쪽(1)에서 들린다(안개 놀이)
 SND.call=function(w,str,pan){if(!SND.ctx||SND.muted||SND.vox===2)return;const c=SND.ctx,o=c.createStereoPanner?c.createStereoPanner():c.createGain();if(o.pan)o.pan.value=pan||0;o.connect(bus.vox);[...str].forEach((h,i)=>setTimeout(()=>{lastVox=-9;SND.voice(w,0,h,o)},i*190));setTimeout(()=>{try{o.disconnect()}catch(e){}},1600)};
-SND.voice=function(w,far,ch,out){if(!SND.ctx||SND.muted||SND.vox===2)return false;const v=WHO[w]||WHO.guest,c=SND.ctx,t=now();if(t>=lastVox&&t-lastVox<v[1]*.92)return false;lastVox=t;voxF=v[0];voxT=t;
+SND.voice=function(w,far,ch,out,at){if(!SND.ctx||SND.muted||SND.vox===2)return false;const v=WHO[w]||WHO.guest,c=SND.ctx,t=now()+(at||0);if(t>=lastVox&&t-lastVox<v[1]*.92)return false;lastVox=t;voxF=v[0];voxT=t;
  const k=ch?ch.charCodeAt(0)-0xac00:-1,vi=k>=0&&k<11172?Math.floor(k%588/28):Math.floor(Math.random()*21),F=VOW[vi],end=/[.?!…]/.test(ch||''),f=v[0]*rnd(.95,1.07),d=v[2]*rnd(.9,1.15),L=v[4]*(far?.3:1)*(SND.vox===1?.38:1),o=c.createOscillator(),g=c.createGain();
  o.type=v[3];o.frequency.setValueAtTime(f*1.04,t);o.frequency.exponentialRampToValueAtTime(f*(end?v[6]*.9:v[6]),t+d);env(g,t,L,.008,d);
  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=far?700:2600*v[5];
  [[F[0]*v[5],1],[F[1]*v[5],.55]].forEach(([fr,a])=>{const b=c.createBiquadFilter(),ga=c.createGain();b.type='bandpass';b.frequency.value=fr;b.Q.value=2.2;ga.gain.value=a*1.7;o.connect(b);b.connect(ga);ga.connect(lp)});const dry=c.createGain();dry.gain.value=.4;o.connect(dry);dry.connect(lp);
  if(v[0]<170){const o2=c.createOscillator(),g2=c.createGain();o2.type='triangle';o2.frequency.setValueAtTime(f*2.08,t);o2.frequency.exponentialRampToValueAtTime(f*2*(end?v[6]*.9:v[6]),t+d);g2.gain.value=.55;o2.connect(g2);g2.connect(lp);o2.start(t);o2.stop(t+d+.03)}
- lp.connect(g);g.connect(out||bus.vox);o.start(t);o.stop(t+d+.03);if(v[7]&&!far)N(d*.8,v[7]*(SND.vox===1?.38:1),2400*v[5],'bandpass',0,.7,bus.vox,null,.01);
+ lp.connect(g);g.connect(out||bus.vox);o.start(t);o.stop(t+d+.03);if(v[7]&&!far)N(d*.8,v[7]*(SND.vox===1?.38:1),2400*v[5],'bandpass',at||0,.7,bus.vox,null,.01);
  if(!hushed){const q=bus.duck.gain;q.cancelScheduledValues(t);q.setTargetAtTime(.6,t,.08);q.setTargetAtTime(1,t+.5,.4)}return true};
 
 // ───────── 배경음 다섯. 음은 솔라도레미 다섯 소리(0~9 = 낮은 솔 ~ 높은 미), '-' 늘임, '.' 쉼. 한 글자 = 한 칸
@@ -148,7 +149,7 @@ const SC=[196,220,261.6,293.7,329.6,392,440,523.3,587.3,659.3];
 const SONG={
  morning:{bpm:132,n:6,mel:['2--4-5','4-----','3--2-1','2-----','2--4-5','7--6-5','4--3-2','3----.','5--7-6','5-----','4--5-4','3----.','2--3-4','5--4-3','2--1-0','2----.'],bass:[2,2,0,2,2,4,1,0,4,4,1,0,2,1,0,2],inst:'pluck',lead:.15,arp:1},
  day:{bpm:168,n:8,mel:['4-5-4-32','3---1-2-','3-4-5-43','2-----..','4-5-4-32','3-1-2-3-','4-32-1-0','2-----..','7-6-5-4-','5-6-5---','4-5-432-','3-----..','7-6-5-67','5-4-3-4-','5-43-2-1','2-----..'],bass:[2,0,1,2,2,0,1,2,2,4,1,0,2,1,0,2],inst:'pluck',lead:.15,tap:1},
- market:{bpm:330,n:12,mel:['4--5-47--6-5','4--3-24-----','3--4-35--4-3','2--1-22--...','7--7-67--5-6','5--4-35-----','4--5-43--2-1','2--2--2--...','5--5-67--9--','8--7-68-----','7--6-55--4-3','5-----5--...'],bass:[2,1,0,2,2,4,0,2,2,3,1,0],inst:'pluck',lead:.14,jang:1},
+ market:{bpm:330,n:12,mel:['4--5-47--6-5','4--3-24-----','3--4-35--4-3','2--1-22--...','7--7-67--5-6','5--4-35-----','4--5-43--2-1','2--2--2--...','5--5-67--9--','8--7-68-----','7--6-55--4-3','5-----5--...'],bass:[2,1,0,2,2,4,0,2,2,3,1,0],inst:'pluck',lead:.14,jang:.4,g:.95}   /* jang = 장구 쿵 소리 크기. 1 이면 가장 큰 50ms 가 다른 곡보다 3dB 커서 줄임 */,
  rain:{bpm:104,n:8,mel:['1---2-3-','4-------','3---2-1-','0-----..','1---3-4-','6---5-4-','3-2-----','1-----..','4---3-2-','3-----..','2---1-0-','1-----..'],bass:[1,2,0,0,1,4,2,1,2,0,0,1],inst:'soft',lead:.13,pad:1,g:.9},
  night:{bpm:84,n:8,mel:['4-------','5---4---','3-------','2-----..','1---2---','3---4---','2-------','........','7-------','6---5---','4---3---','........','2---3---','4---3---','2-------','........'],bass:[2,2,0,2,1,0,2,2,2,1,0,0,1,0,2,2],inst:'flute',lead:.12,pad:1,g:.62},
  // 1장 끝: 피리 혼자. 한 바퀴 돌 때마다 작아지고, 셋째 바퀴부터는 마디를 걸러 긴 소리만 남는다
@@ -163,7 +164,7 @@ function note(song,p,st,at,b,out){const S=SONG[song],bar=Math.floor(st/S.n)%S.me
   if(S.arp&&i%2===1&&(tier>=1||i%4===1))pluck(SC[(S.bass[bar]+i)%5]*1,b*2.4,.045,at,out);
   if(S.tap&&i%4===2){N(.04,.05,1900,'bandpass',at,3,out);if(i===6&&bar%2)N(.03,.035,2600,'bandpass',at+b/2,3,out)}
   if(S.tap&&i===4&&tier>=1)T(SC[S.bass[bar]]/2*1.5,b*2.5,'triangle',.08,null,at,out);
-  if(S.jang){if(i===0||i===8&&bar%2){T(104,.16,'sine',.24,64,at,out);T(208,.1,'triangle',.07,128,at,out);N(.03,.09,400,'lowpass',at,.7,out)}if(i===3||i===6||i===9||i===11)N(.035,i===6?.12:.07,2300,'bandpass',at,2.2,out)}}
+  if(S.jang){if(i===0||i===8&&bar%2){T(104,.16,'sine',.24*S.jang,64,at,out);T(208,.1,'triangle',.07*S.jang,128,at,out);N(.03,.09*S.jang,400,'lowpass',at,.7,out)}if(i===3||i===6||i===9||i===11)N(.035,i===6?.12:.07,2300,'bandpass',at,2.2,out)}}
  if(ch!=='.'&&ch!=='-'){let d=1;while(i+d<S.n&&S.mel[bar][i+d]==='-')d++;const f=SC[+ch],L=b*d;let v=S.lead*(soft?.7:1)*rnd(.9,1.05);
   if(song==='end'){v*=rep===0?1:rep===1?.6:.36;if(rep>=2&&bar%2)return}
   if(solo&&S.inst!=='flute'){if(i%4===0)flute(f*(f<300?2:1),Math.max(1,L*1.4),v*.58,at,out);return}   // 혼자 남는 장면: 가락의 뼈대만 피리로
@@ -185,7 +186,7 @@ const pick=()=>{let q=null;try{q=SND.scene&&SND.scene()}catch(e){}if(!q){const m
  return {song,day,solo,tier:!day?1:day>=18?3:day>=12?2:day>=6?1:0,hush:!!q.hush,loop:[q.sky==='rain'?'rain':'',q.sky==='wind'?'wind':'',song==='market'?'crowd':''].filter(Boolean)}};
 SND.pick=pick;
 function swap(song){const c=SND.ctx,t=now(),old=SND.bgmG;if(old){old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(0,t,.22);setTimeout(()=>{try{old.disconnect()}catch(e){}},2500)}const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.connect(bus.duck);SND.bgmG=g;cur=song;if(song)g.gain.linearRampToValueAtTime(SONG[song].g||1,t+(song==='end'?2.5:.9))}
-SND.fill=function(until){const p=pick(),t=now();if(p.hush){if(!hushed){hushed=true;swap('');loops([]);const g=bus.amb.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.1)}return}
+SND.fill=function(until){const p=lp=pick(),t=now();if(p.hush){if(!hushed){hushed=true;swap('');loops([]);const g=bus.amb.gain;g.cancelScheduledValues(t);g.setTargetAtTime(0,t,.1)}return}
  if(hushed){hushed=false;bus.amb.gain.cancelScheduledValues(t);bus.amb.gain.setTargetAtTime(BUS.amb,t,.5);cur=''}
  if(cur!==p.song){const first=!cur;swap(p.song);const S=SONG[p.song];SND.step=S.inst==='pluck'&&p.day%2?S.n*S.mel.length/2:0;/* 홀수 날은 뒤 절부터 */SND.nextT=t+(first?.1:.55);ambT=t+rnd(1,3)}loops(p.loop);
  if(SND.nextT<t-.2)SND.nextT=t+.08;const b=60/SONG[p.song].bpm;while(SND.nextT<until){note(p.song,p,SND.step++,Math.max(0,SND.nextT-t),b,SND.bgmG);SND.nextT+=b}
@@ -193,5 +194,6 @@ SND.fill=function(until){const p=pick(),t=now();if(p.hush){if(!hushed){hushed=tr
 SND.sched=function(){if(!SND.ctx||SND.muted||SND.ctx.state!=='running')return;SND.fill(now()+.45)};
 SND.tick=function(){if(SND.timer)SND.sched()};
 SND.bgm=function(on,mode){if(mode)SND.mode=mode;clearInterval(SND.timer);SND.timer=0;if(!SND.ctx)return;if(!on){if(cur)swap('');cur='';loops([]);tel=0;return}SND.timer=setInterval(SND.sched,110);SND.sched()};
-SND.now=()=>({song:cur,hush:hushed,live:live.length});
+// 지금 나는 것: 곡·멎음·겹(1~4)·피리 혼자인지. 시험과 점검에서 본다
+SND.now=()=>({song:cur,hush:hushed,live:live.length,day:lp?lp.day:0,tier:lp?lp.tier:1,layers:lp?lp.tier+1:2,solo:!!(lp&&lp.solo||cur&&SONG[cur]&&SONG[cur].solo)});
 })();
