@@ -369,7 +369,7 @@ const yardNow=()=>{const m=S.mk||{},sib=S.seat&&S.seat.m===2?'across':'side';ret
 let zz=0,rmD=0,rmK=0,rmT=0;const roomAt=v=>({id:'room',o:{day:S.day,v}}),roomOn=()=>{if(S.scene!=='night'||S.ev.ni!==S.day||!ART.placeReady())return false;if(rmD===S.day)return true;if(rmK!==S.day){rmK=S.day;rmT=clock}
  if(!ART.placeHot('room',roomAt('sit').o,L.mode==='P')&&clock-rmT<5)return false;rmD=S.day;fade=1;VIEW.k='';return true};   // 방 그림이 올 때까지는 밤 밭을 그대로 보여 준다
 const ALO={},ALLEY=()=>!!(ART.hasPlace&&ART.hasPlace('alley'));
-const placeNow=()=>modal&&(modal.k==='hook'||modal.k==='lost'&&modal.go)&&ALLEY()||RUN&&RUN.door&&ALLEY()?{id:'alley',o:ALO,dy:alleyDy()}:RUN&&RUN.place||(roomOn()?roomAt(zz?'bed':'sit'):S.scene==='market'&&S.mk&&S.mk.fe?yardNow():S.scene==='end'&&!S.ev.endShown?{id:'sunset',o:{},h:L.mode!=='P'&&L.H<330?56:0}:null);   // h: 눕힌 휴대폰 끝판은 그림을 조금 내려 새끼줄이 얼굴을 덜 가리게
+const placeNow=()=>modal&&(modal.k==='hook'||modal.k==='lost'&&modal.go)&&ALLEY()||RUN&&RUN.door&&ALLEY()?{id:'alley',o:ALO,dy:alleyDy()+alleyX(),h:alleyX()*2}:RUN&&RUN.place||(roomOn()?roomAt(zz?'bed':'sit'):S.scene==='market'&&S.mk&&S.mk.fe?yardNow():S.scene==='end'&&!S.ev.endShown?{id:'sunset',o:{},h:L.mode!=='P'&&L.H<330?56:0}:null);   // h: 눕힌 휴대폰 끝판은 그림을 조금 내려 새끼줄이 얼굴을 덜 가리게
 // 그 장면에서 말하는 사람 모두(고른 뒤에 말하는 사람도). 배경 그림에 미리 앉혀 둔다
 function whoAll(sc){const Q=ST(),e=Q&&Q._&&Q._.BY[sc.id];if(!e)return sc.who;const a=e.pre.concat(e.post||[],...((e.pick&&e.pick.opts)||[]).map(o=>o.body||[])).filter(s=>s.k==='say'&&s.w!=='me'&&!s.far&&!s.tel&&(!Q._.ok||Q._.ok(s.if,S))).map(s=>s.w);return [...new Set(sc.who.concat(a))]}
 const NEWPL={d1_box:['shed',{v:'stuck'}],d23_side:['sibs',{v:'day'}],d23_face:['across',{v:'day'}],d24_button:['deck',{v:'button'}],d24_lunch:['deck',{v:'meal'}]};   // 큰 장면 그림
@@ -471,8 +471,9 @@ function lostEve(){if(S.ev.lo2)return false;const l=lostNow();if(!l||!l.eve.leng
 function movedNow(){const Q=ST();if(!Q||!Q.moved||S.ev.mv===S.day)return false;const a=Q.moved(S);if(!a)return false;S.ev.mv=S.day;save();runSteps(a.steps);if(RUN)RUN.door=a;return true}
 // ── 밤 골목의 세 집 대문. 고리 자리는 그림이 알려 준다(FarmArt.GATES). 휴대폰은 고른 집이 가운데 오게 골목이 올라간다
 const ALY={y:0};
-function gates(){const A=window.FarmArt,P2=L.mode==='P',q=ART.placeQ||1,[W,H]=P2?[440,940]:[800,450];return (A.GATES&&A.GATES[P2?'phone':'pc']||[]).map(g=>({w:g.home,x:L.W/2+(g.x-W/2)*q,y:L.H/2+(g.y-H/2)*q-ALY.y,q}))}
-function alleyDy(){const w=modal?modal.w:RUN&&RUN.door&&RUN.door.to;let to=0;if(w&&!(modal&&modal.k==='lost')){if(L.mode==='P'){const g=gates().find(g=>g.w===w);if(g)to=Math.max(0,Math.min(150,g.y+ALY.y-L.H*.46))}else if(modal&&!modal.done)to=40}ALY.y+=(to-ALY.y)*.16;if(Math.abs(to-ALY.y)<1)ALY.y=to;return ALY.y}
+function gates(){const A=window.FarmArt,P2=L.mode==='P',[W,H]=P2?[440,940]:[800,450],q=Math.max(1,L.W/W,L.H/H);return (A.GATES&&A.GATES[P2?'phone':'pc']||[]).map(g=>({w:g.home,x:L.W/2+(g.x-W/2)*q,y:L.H/2+(g.y-H/2)*q-ALY.y,q}))}
+const alleyX=()=>{const [W,H]=L.mode==='P'?[440,940]:[800,450];return Math.max(0,Math.floor((H*Math.max(1,L.W/W,L.H/H)-L.H)/2))};   // 골목 그림이 화면 위아래로 넘치는 만큼(이만큼까지만 밀어야 아래가 비지 않는다)
+function alleyDy(){const w=modal?modal.w:RUN&&RUN.door&&RUN.door.to;let to=0;if(w&&!(modal&&modal.k==='lost')){if(L.mode==='P'){const g=gates().find(g=>g.w===w);if(g)to=Math.max(0,Math.min(150,g.y+ALY.y-L.H*.46))}else if(modal&&!modal.done)to=40}to=Math.min(to,alleyX());ALY.y=Math.min(ALY.y,alleyX());ALY.y+=(to-ALY.y)*.16;if(Math.abs(to-ALY.y)<1)ALY.y=to;return ALY.y}
 const gateRing=(x,y,q)=>{const r=(19+Math.sin(clock*5)*1.6)*q;lx.fillStyle='#fff3d6';for(let u=0;u<40;u++){if(u%10>6)continue;const a=(u/40+.02)*6.283;lx.fillRect(Math.round(x+Math.cos(a)*r)-1,Math.round(y-2+Math.sin(a)*r)-1,3,3)}};
 // 고른 집에 물건을 건다: draw(x,y) 는 고리 아래에 그리는 일
 function gateUI(m,homes,lock,draw,tap){for(const g of gates()){if(!homes.includes(g.w))continue;const on=m.w===g.w,nm=NM(g.w),w=tw(nm,L.f.s)+14;tag(Math.round(g.x-12*g.q-w/2),Math.round(g.y+50*g.q),nm,on?'green':'red');if(on){if(!m.done)gateRing(g.x,g.y,g.q);const e=m.done?1:Math.min(1,m.ft/.3),sw=m.done?Math.sin(Math.min(3,clock-m.done)*6)*Math.max(0,3-(clock-m.done)*2):0;draw(g.x+sw,g.y+(1-e)*30)}
@@ -1257,7 +1258,7 @@ function modalUI(){const m=modal,F=L.f;
   have.forEach((t,i)=>{const X=Math.round(x0+(i%per)*(sz+g)),Y=b.y+b.h-10-(rn-Math.floor(i/per))*(sz+g)+g;ART.slot(lx,X,Y,sz,sz,m.k==='pick'&&S.mk.front[m.slot]===t);ART.bundle(lx,t,X+(sz-28)/2,Y+(sz-28)/2-4,2);const q=Math.min(8,inv(t));ART.pips(lx,X+Math.floor((sz-q*4)/2),Y+sz-10,q,q,'leaf','wall',1);hits.push({x:X-3,y:Y,w:sz+g,h:sz,fn:()=>{if(m.k==='pick'){const o=S.mk.front;const j=o.indexOf(t);if(j>=0&&j!==m.slot)o[j]=o[m.slot];o[m.slot]=t;modal=null;SND.sfx('ui');save()}else{modal=null;give(t,{x:MK.back.x,y:MK.back.y})}},id:'pick-'+t})});
   btn(b.x+b.w-L.ui.btn.w-6,b.y+6,L.ui.btn.w,L.phone?30:22,'',()=>{modal=null},{icon:'x',st:'red',id:'pickx'});return}
  if(m.k==='shop'){// 물건 열한 칸 + 마지막 칸은 '장 마치기' → 어느 화면에서나 칸이 꼭 찬다. 값은 동전 하나 + 숫자(숫자는 이 창에서만)
-  const cols=L.mode==='P'?3:L.phone?6:4,rows=12/cols,W2=Math.min(L.W-12,L.mode==='P'?L.W:cols*96+16),cw=Math.floor((W2-12)/cols),ls=Math.round(LH(F.s)*.92),ch=48+ls*2+ls+9,hd=LH(F.l)+12,b=frame(W2,hd+rows*(ch+4)+8),x0=b.x+Math.round((b.w-cw*cols+4)/2);
+  const cols=L.mode==='P'?3:L.phone?6:4,rows=12/cols,W2=Math.min(L.W-12,L.mode==='P'?L.W:cols*96+16),cw=Math.floor((W2-12)/cols),ls=Math.round(LH(F.s)*.92),ch=48+ls*2+ls+9,hd=LH(F.l)+12,bh=hd+rows*(ch+4)+8,B=L.ui.btn,/* 눕힌 휴대폰: 오른쪽 위 단추 아래로 내린다 */b=frame(W2,bh,'paper',L.mode==='P'?0:Math.max(0,Math.min(B.y+B.h+4,L.H-bh-3)-Math.round((L.H-bh)/2))),x0=b.x+Math.round((b.w-cw*cols+4)/2);
   tx('장터 가게',x0+3,b.y+9,F.l,P.redD);ART.price(lx,S.coins,b.x+b.w-12,b.y+9,F.l,P.ink,'right',tx);
   const cell=(i,st,art,name,col,id,fn,foot)=>{const X=x0+(i%cols)*cw,Y=Math.round(b.y+hd+Math.floor(i/cols)*(ch+4)),w=cw-4,cx=X+Math.round(w/2),ln=wrap(name,F.s,w-8).slice(0,2);panel(X,Y,w,ch,st);ART.shopItem(lx,art,cx,Y+5);ln.forEach((t,j)=>tx(t,cx,Y+50+(ln.length<2?ls/2:0)+j*ls,F.s,col,'center'));foot(cx,Y+51+ls*2);hits.push({x:X,y:Y,w,h:ch,fn,id})};
   const WORD={cloth:['깔아 둠','눌러서 깔기'],hat:['씌워 둠','눌러서 씌우기'],fence:['세워 둠','눌러서 세우기']};
@@ -1346,7 +1347,7 @@ async function open(){if(ov)return;ov=document.createElement('div');ov.id='tb-ov
  if(!ov)return;prepFarm(sp());bakePeople();
  running=true;last=0;raf=requestAnimationFrame(loop);
  if(DEBUG)expose()}
-addEventListener('resize',()=>{if(!ov)return;const a=S&&S.scene==='market'?mkMap():null,f0=FM();layout();if(!a&&S&&FM()!==f0)farmTurn(f0);if(a){const b=mkMap();if(b!==a){const dx=b.tc-a.tc,dy=b.ty-a.ty;cust.forEach(c=>{c.x+=dx;c.y+=dy});const g=S.mk&&S.mk.mag;if(g){for(const k of ['x','tx'])g[k]+=dx;for(const k of ['y','ty'])g[k]+=dy}GHOST.clear();WALK.length=0;if(plyr){plyr.x+=dx;plyr.y+=dy}}}});   // 세상 좌표라 창 크기가 바뀌어도 자리는 그대로. 장터만 가로·세로 배치 표가 다르다
+addEventListener('resize',()=>{if(!ov)return;const a=S&&S.scene==='market'?mkMap():null,f0=FM();layout();if(!a&&S&&FM()!==f0)farmTurn(f0);if(a){const b=mkMap();if(b!==a){const dx=b.tc-a.tc,dy=b.ty-a.ty;cust.forEach(c=>{c.x+=dx;c.y+=dy});const g=S.mk&&S.mk.mag;if(g){for(const k of ['x','tx'])g[k]+=dx;for(const k of ['y','ty'])g[k]+=dy}WALK.length=0;if(plyr){plyr.x+=dx;plyr.y+=dy}}}});   // 세상 좌표라 창 크기가 바뀌어도 자리는 그대로. 장터만 가로·세로 배치 표가 다르다
 addEventListener('keydown',e=>onKey(e,true));addEventListener('keyup',e=>onKey(e,false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ov&&S&&!S._title){storePos();save();mirror()}});
 addEventListener('pagehide',()=>{if(ov&&S&&!S._title){storePos();save();mirror()}});
