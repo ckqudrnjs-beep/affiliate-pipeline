@@ -15,7 +15,7 @@ function ser(v,tr,d){if(v===null||typeof v!=='object'){if(typeof v==='function')
 function ship(only){const all=CH();for(const ns of [1,2,3,4]){const c=all[ns];if(!c)continue;for(const k in c){if(seen[ns].has(k))continue;seen[ns].add(k);if(only&&!only(k,ns))continue;const tr=[];let v;try{v=ser(c[k],tr)}catch(e){continue}postMessage({k:'c',ns,key:k,v},tr)}}}
 const ST=new Map(),FD={};
 function stage(m){let s=ST.get(m.key);if(s){if(s.o)Object.assign(s.o,m.o);ST.delete(m.key);ST.set(m.key,s);return s}const o=Object.assign({},m.o);if(o.sn!=null)o.sil=o.sn?self.TBDraw.silhouette(o.sn):()=>{};s=A.SCREENS[m.id](m.kind,o);if(m.live)s.o=o;s.cv=new OffscreenCanvas(m.W,m.H);ST.set(m.key,s);if(ST.size>m.cap)ST.delete(ST.keys().next().value);return s}
-function frame(m){self.innerWidth=m.iw;self.innerHeight=m.ih;const s=stage(m),c=s.cv;if(c.width!==m.W||c.height!==m.H){c.width=m.W;c.height=m.H}s.draw(c.getContext('2d'),m.t,m.W,m.H);const bmp=c.transferToImageBitmap();postMessage({k:'f',key:m.key,tt:m.tt,bmp},[bmp])}
+function frame(m){self.innerWidth=m.iw;self.innerHeight=m.ih;self.TBHand=m.hd?{g:m.hd&1,m:m.hd&2}:null;const s=stage(m),c=s.cv;if(c.width!==m.W||c.height!==m.H){c.width=m.W;c.height=m.H}s.draw(c.getContext('2d'),m.t,m.W,m.H);const bmp=c.transferToImageBitmap();postMessage({k:'f',key:m.key,tt:m.tt,bmp,ppl:s.ppl,dim:[s.W,s.H,s.lowY]},[bmp])}
 const sent={};
 function field(m){const S=FD[m.kind]||(FD[m.kind]=F.field(m.kind,null)),{W,H}=S,c=FD.cv||(FD.cv=new OffscreenCanvas(W,H));if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  S.draw(c.getContext('2d'),0,W,H,{day:m.day,time:m.time,weather:m.weather,plots:m.plots,ng:m.ng,ngm:null,ents:[],noUI:1,cam:[0,0],lamp:null});ship((k,ns)=>ns===1);
