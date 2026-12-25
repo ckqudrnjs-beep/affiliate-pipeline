@@ -136,7 +136,7 @@ for n,q in (() if M=='-/' else (('mk',open(M+'art.js').read()),))+(('face',src('
     if n=='face': q=ed(q,("veg(s, 'radish', 66, 62); s.part(rr(65, 82, 26, 16, 3)",'s.part((x, y) => { const d = Math.hypot(x - 78, y - 82); return d < 10 && d > 7 && y < 83; }, P.cream, { r: 1, base: .5 }); s.part(rr(65, 82, 26, 16, 3)'))   # 새댁 장바구니는 비워 둔다: 장터 손님으로 나올 때 얼굴에서 답이 보이지 않게
     q=q.replace('})(window);','})(W2);')
     if n=='mk': q='var W2={};\n'+quick(mkGame(q),0)+extra()+'\nwindow.FarmArt2=W2.FarmArt;'
-    else: q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
+    else: q=q.replace('const { flat, rr } = G.FarmArt._','const { flat, rr } = { ...window.FarmArt, ...window.FarmArt._, ...G.FarmArt, ...G.FarmArt._ }');q='var W2={FarmArt:window.FarmArt2};\n'+q+'\nwindow.Portraits=W2.Portraits;'
     put('teotbat-fa-%s.js'%n,B+'(function(){\n'+q+'\n})();\n')
 
 # 이야기 장소 그림: 부엌·버스 정류장·마루의 밤·내 방 창·요리 여섯·옛 사진·물건. 밭 그림 도구(FarmArt)를 같이 쓰고, 무거워서 게임이 열린 뒤 뒤에서 불러온다
