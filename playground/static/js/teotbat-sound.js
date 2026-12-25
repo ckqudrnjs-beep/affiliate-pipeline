@@ -66,6 +66,10 @@ const GAP={ui:.05,step:.09,shake:.07,rub:.075,coin:.06,root:.06,drop:.04,crumble
  brush(){N(.13,.15,3200,'bandpass',0,.5,null,1700,.03)},
  nice(){[784,988,1175,1568].forEach((f,i)=>{T(f,.3,'triangle',.1,null,i*.045);T(f*2,.16,'sine',.025,null,i*.045)})},
  near(){T(392,.07,'triangle',.09,440);T(494,.09,'triangle',.07,523,.06)},
+ note(i){const f=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568][Math.min(8,i|0)];T(f,.24,'triangle',.13);T(f*2,.12,'sine',.03)},
+ flip2(){T(260,.09,'sine',.16,520);N(.07,.14,900,'bandpass',.02,1);T(120,.09,'sine',.26,75,.15)},
+ sim(q){N(.42,.045*q+.012,5000,'bandpass',0,.6,null,4200,.06);if(q>.6)N(.012,.06,rnd(3500,6500),'bandpass',rnd(0,.3),2)},
+ bubble2(q){for(let i=0;i<1+q*3;i++)T(rnd(220,360),.06,'sine',.035+.03*q,rnd(460,640),i*.09)},
  poof(){T(74,.4,'sine',.55,34);N(.34,.5,1700,'lowpass',0,.7,null,300);for(let i=0;i<9;i++)N(.025,.13,rnd(1800,4200),'bandpass',.1+i*.035,2)}
 };
 const busy=()=>{const t=now();live=live.filter(e=>e>t);return live.length};
@@ -116,12 +120,14 @@ const WHO={me:[262,.095,.07,'triangle',.24,1.05,1.03,0],sunja:[205,.1,.085,'sawt
  bonggu:[134,.17,.14,'triangle',.3,.86,.96,.03],doyun:[466,.066,.048,'triangle',.21,1.3,1.16,0],jiyoung:[294,.105,.08,'sine',.28,1.1,1.02,.03],junho:[156,.09,.07,'triangle',.27,.94,.95,0],jeongho:[122,.135,.11,'sine',.36,.88,.97,.02],guest:[218,.1,.075,'triangle',.21,1,1,0]};
 SND.WHO=WHO;
 const VOW=[[800,1250],[650,1900],[800,1250],[650,1900],[560,950],[480,2050],[560,950],[480,2050],[450,800],[560,1100],[560,1800],[480,1700],[450,800],[340,900],[480,1100],[480,1900],[300,2200],[340,900],[340,1300],[320,2000],[290,2350]];
-SND.voice=function(w,far,ch){if(!SND.ctx||SND.muted||SND.vox===2)return false;const v=WHO[w]||WHO.guest,c=SND.ctx,t=now();if(t>=lastVox&&t-lastVox<v[1]*.92)return false;lastVox=t;
+// 부르는 소리: 왼쪽(-1)·가운데·오른쪽(1)에서 들린다(안개 놀이)
+SND.call=function(w,str,pan){if(!SND.ctx||SND.muted||SND.vox===2)return;const c=SND.ctx,o=c.createStereoPanner?c.createStereoPanner():c.createGain();if(o.pan)o.pan.value=pan||0;o.connect(bus.vox);[...str].forEach((h,i)=>setTimeout(()=>{lastVox=-9;SND.voice(w,0,h,o)},i*190));setTimeout(()=>{try{o.disconnect()}catch(e){}},1600)};
+SND.voice=function(w,far,ch,out){if(!SND.ctx||SND.muted||SND.vox===2)return false;const v=WHO[w]||WHO.guest,c=SND.ctx,t=now();if(t>=lastVox&&t-lastVox<v[1]*.92)return false;lastVox=t;
  const k=ch?ch.charCodeAt(0)-0xac00:-1,vi=k>=0&&k<11172?Math.floor(k%588/28):Math.floor(Math.random()*21),F=VOW[vi],end=/[.?!…]/.test(ch||''),f=v[0]*rnd(.95,1.07),d=v[2]*rnd(.9,1.15),L=v[4]*(far?.3:1)*(SND.vox===1?.38:1),o=c.createOscillator(),g=c.createGain();
  o.type=v[3];o.frequency.setValueAtTime(f*1.04,t);o.frequency.exponentialRampToValueAtTime(f*(end?v[6]*.9:v[6]),t+d);env(g,t,L,.008,d);
  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=far?700:2600*v[5];
  [[F[0]*v[5],1],[F[1]*v[5],.55]].forEach(([fr,a])=>{const b=c.createBiquadFilter(),ga=c.createGain();b.type='bandpass';b.frequency.value=fr;b.Q.value=2.2;ga.gain.value=a*1.7;o.connect(b);b.connect(ga);ga.connect(lp)});const dry=c.createGain();dry.gain.value=.4;o.connect(dry);dry.connect(lp);
- lp.connect(g);g.connect(bus.vox);o.start(t);o.stop(t+d+.03);if(v[7]&&!far)N(d*.8,v[7]*(SND.vox===1?.38:1),2400*v[5],'bandpass',0,.7,bus.vox,null,.01);
+ lp.connect(g);g.connect(out||bus.vox);o.start(t);o.stop(t+d+.03);if(v[7]&&!far)N(d*.8,v[7]*(SND.vox===1?.38:1),2400*v[5],'bandpass',0,.7,bus.vox,null,.01);
  if(!hushed){const q=bus.duck.gain;q.cancelScheduledValues(t);q.setTargetAtTime(.6,t,.08);q.setTargetAtTime(1,t+.5,.4)}return true};
 
 // ───────── 배경음 다섯. 음은 솔라도레미 다섯 소리(0~9 = 낮은 솔 ~ 높은 미), '-' 늘임, '.' 쉼. 한 글자 = 한 칸
