@@ -22,7 +22,7 @@ const kind=()=>K.L.mode==='P'?'phone':'pc',G=()=>K.S,mk=()=>K.S.mk,now=()=>perfo
 const dayFor=d=>DAYS.find(x=>x>=d)||23,TARP={cred:'red',cblue:'sky',cflower:'pink'};
 // 이야기 사람(정호·준호·새댁·모자 할아버지)이 지나가는 사람으로 먼저 보이지 않게 행인을 고른다
 const FRONT={3:['dogman','girl'],8:['dogman','girl','dad','student','v2'],13:['dad'],18:['dogman','girl','v7'],23:['dogman','girl','dad']},BACK={3:['student','dad'],8:['student','dad','shopper2'],13:['student'],18:['dad','student','shopper2'],23:['dad','shopper2','student']};
-function want(){const d=dayFor(G().day),k=kind()+d+(G().eq&&G().eq.cloth||'');if(k===key)return;if(S2&&(G().scene==='market'||K.viewMk())&&S2.kind===kind()&&S2.day===d)return;/* 장날 중에 천막 천을 사도 오늘 장면은 그대로, 다음 장부터 새 천막 */key=k;S2=null;QB.length=0;job=prepare(kind(),{day:d,game:1,spots:[],front:FRONT[d],back:BACK[d],tarp:TARP[G().eq&&G().eq.cloth]||'sky',time:'dusk',time2:'night'})}
+function want(){const d=dayFor(G().day),k=kind()+d+(G().eq&&G().eq.cloth||'');if(k===key)return;if(S2&&(G().scene==='market'||G().scene==='night'||K.viewMk())&&S2.kind===kind()&&S2.day===d)return;/* 장날 중에 천막 천을 사도 오늘 장면은 그대로, 다음 장부터 새 천막 */key=k;S2=null;QB.length=0;job=prepare(kind(),{day:d,game:1,spots:[],front:FRONT[d],back:BACK[d],tarp:TARP[G().eq&&G().eq.cloth]||'sky',time:'dusk',time2:'night'})}
 const QB=[],QS=new Set();                                          // 뒤에서 구울 몸짓
 const ask=(n,p)=>{const k=n+'/'+p;if(!cache[k]&&!QS.has(k)){QS.add(k);QB.push([k,()=>actorG(n,p)])}},askW=n=>{const k='side/'+n;if(!cache[k]&&!QS.has(k)){QS.add(k);QB.unshift([k,()=>walkSideG(n)])}};
 let gen=null;
@@ -137,7 +137,7 @@ function draw(lx,ox,oy,dt){tm+=dt||0;const L=K.L,V=K.VIEW;if(!S2||feastOn()){loa
  const pl=K.plyr;s.clerk.mx=mkOn&&pl?Math.round(pl.x-map().me.x):0;s.clerk.base=m&&m.mag&&m.mag.st==='hold'?'oh':ACT.some(a=>a.c&&a.c.st==='wait')?'look':ACT.some(a=>a.st==='got'&&a.t<.6)?'give':ACT.some(a=>a.st==='got'&&a.t<1.6)?'hold':ACT.some(a=>a.st==='sad')?'oh':undefined;if(s.clerk.base&&!cache['clerk/'+s.clerk.base]){ask('clerk',s.clerk.base)}
  s.dyn=D;s.top=top;const e=lx.getTransform();s.draw(lx,tm,L.W,L.H);lx.setTransform(e);lx.globalAlpha=1}
 const DAYU=()=>S2&&S2.day===13;
-function loading(g){const L=K.L,w=Math.min(160,L.W*.6),x=Math.round((L.W-w)/2),y=Math.round(L.H/2);g.fillStyle='#2b1b2c';g.fillRect(-4,-4,L.W+8,L.H+8);K.tx('장터로 가는 길…',L.W/2,y-L.f.m*1.8,L.f.m,'#f8ecd2','center');const q=(tm*.6)%1;g.fillStyle='#5c3330';g.fillRect(x,y,w,6);g.fillStyle='#f3c24f';g.fillRect(x+Math.round(q*(w-30)),y+1,30,4)}
+function loading(g){const L=K.L,w=Math.min(160,L.W*.6),x=Math.round((L.W-w)/2),y=Math.round(L.H/2);if(ART.backdrop)ART.backdrop(g,L.W,L.H);else{g.fillStyle='#2b1b2c';g.fillRect(-4,-4,L.W+8,L.H+8)}K.tx('장터로 가는 길…',L.W/2,y-L.f.m*1.8,L.f.m,'#f8ecd2','center',{ol:'#2b1b2c'});const q=(tm*.6)%1;g.fillStyle='#5c3330';g.fillRect(x,y,w,6);g.fillStyle='#f3c24f';g.fillRect(x+Math.round(q*(w-30)),y+1,30,4)}
 // ───────── 말풍선: 찾는 채소 그림. 급하면 빨간 테두리. 숫자·물음표 없음
 const bub=(w,hot,tl,say)=>once(['bb',herbOK(),w,hot,tl,say].join(),()=>(say?UI.say(w,tl):UI.bubble(vg(w),hot,tl)).cv());
 let TELL=null;const tell=c=>{if(c&&c.line&&(!TELL||TELL.c!==c))TELL={c,t:tm};return !!(c&&c.line)};
