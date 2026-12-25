@@ -2025,6 +2025,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         # 시작 전 공유(BK 11/13): 하기 전에도 친구에게 보낼 수 있게. 선택 사항, 공유해야 시작되는 것 아님.
         pshare = (f'<p class="preshare"><button type="button" class="share" data-pre="1" data-t="{esc("5락실 " + g["name"])}" '
                f'data-d="{esc(g["short"] + " · 가입 없이 무료, 같이 해 볼래?")}">{UI_ICON["share"]} 친구에게 이 게임 공유</button> <small class="muted">첫 공유 🪙+2</small></p>')
+        if g.get("hidden"):  # 테스터 전용은 받은 친구가 열 수 없으니 공유 단추를 빼 둔다(12/25)
+            pshare = ""
         m = re.search(r'<h1>.*?</h1>(\s*<p class="lead">.*?</p>)?', body, re.S)
         body = body[:m.end()] + pshare + body[m.end():] if m else pshare + body
         if any(d["g"] == g["slug"] for d in GAME_ITEMS) or g["slug"] in GSHOP_SHARED or g["slug"] in DESIGN_GAMES or any(t["g"] == g["slug"] for t in THEMES):  # 게임별 미니 상점(그 게임 아이템만). DESIGNS·THEMES 만 있는 새 게임도 자동
