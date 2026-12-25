@@ -64,19 +64,27 @@ const lsg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lss=(k,v
 // tb_own = 이 기기 저장이 누구 것인지(복구 코드를 짧게 줄인 표. 코드 자체는 적지 않음, '' = 프로필 없음). S.gid = 농장마다 다른 이름표: 프로필 사본의 이름표가 같으면 같은 사람.
 // 주인이 바뀌면 앞사람 저장은 지우지 않고 tb_keep_<표> 로 옮겨 두고, 그 사람 코드를 다시 불러오면 도로 꺼낸다. tagOf 는 build.py PROFILE_JS 의 TBT·TBC 와 같아야 한다
 const OWN='tb_own',newGid=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2,8)),tagS=c=>{let h=5381;for(const x of String(c))h=(Math.imul(h,33)^x.charCodeAt(0))>>>0;return h.toString(36)},tagOf=c=>tagS(String(c).toUpperCase().replace(/[^A-Z0-9]/g,'')),owner=()=>{const c=lsg('nr_pcode');return c?tagOf(c):''};
-const PARK=[KEY,BAK,OLD,OLDB,'tb_log'],hasLocal=()=>PARK.slice(0,4).some(k=>lsg(k));let sess=null,mark=null,lock=0;   // sess 이 창이 본 코드, mark 이 창이 연 저장의 주인, lock 옮겨 둘 자리가 없어 이번엔 덮지 않음
+const PARK=[KEY,BAK,OLD,OLDB,'tb_log'],hasLocal=()=>PARK.slice(0,4).some(k=>lsg(k));let sess=null,mark=null,lock=0,apart=0;   // sess 이 창이 본 코드, mark 이 창이 연 저장의 주인, lock 옮겨 둘 자리가 없어 이번엔 덮지 않음
 function lsd(k){try{localStorage.removeItem(k)}catch(e){}}
 function keepS(str){const k='tb_keep_'+tagS(str);return lsg(k)===str||lss(k,str)}
 function park(tag){const o={};for(const k of PARK){const v=lsg(k);if(v)o[k]=v}const k='tb_keep_'+(tag||'x'),old=lsg(k),str=JSON.stringify(o);if(old&&old!==str&&!keepS(old))return false;if(!lss(k,str)||lsg(k)!==str)return false;for(const q in o)lsd(q);return true}
 function unpark(tag){const k='tb_keep_'+tag;let o=null;try{o=JSON.parse(lsg(k))}catch(e){}if(!isO(o)||hasLocal())return;for(const q of PARK)if(typeof o[q]==='string'&&!lss(q,o[q])){for(const z of PARK)lsd(z);return}lsd(k)}
 // 이 저장(loc)이 지금 코드의 사람 것인가. 프로필이 없던 저장은 에잇섬 기록처럼 처음 만든·불러온 프로필에 붙는다. 주인 표시가 없던 옛 저장은 프로필에 다른 농장이 있으면 섞지 않는다
 function mine(loc,m){const cur=owner(),pt=profTb(),pr=profCopy(),g=loc&&loc.gid;if(m===cur||(m===null&&!cur)||(pt&&lsg(KEY)&&lsg(KEY)===pt.s))return true;if(pr&&g&&pr.gid===g)return true;
- if(!cur)return !!pr&&(!g||!pr.gid);if(!m)return !pr||m==='';return false}
-function settle(){lock=0;const cur=owner(),m=lsg(OWN);if(hasLocal()&&!mine(parse(lsg(KEY))||parse(lsg(BAK)),m)&&!park(m))lock=1;
+ if(!cur)return m==='x'||(!!pr&&(!g||!pr.gid));if(!m)return !pr;return false}   // 프로필 없이 하던 텃밭도 불러온 프로필에 다른 텃밭이 있으면 섞지 않고 비켜 둔다(서버 기록을 따름, 12/25 2판-2)
+function settle(){lock=0;apart=0;const cur=owner(),m=lsg(OWN);if(hasLocal()&&!mine(parse(lsg(KEY))||parse(lsg(BAK)),m)&&!park(m))lock=1;
  if(!lock){if(cur&&!hasLocal())unpark(cur);if(cur||!m||!hasLocal())lss(OWN,cur)}sess=cur;mark=lsg(OWN)}
 // 창이 열려 있는 동안 다른 창에서 코드가 바뀌었나: 같은 사람이면 이어 가고, 아니면 이 창은 저장을 멈춘다
 function guard(){if(!S)return true;const c=owner(),dm=lsg(OWN);if(sess===null||(c===sess&&dm===mark))return true;if(dm!==mark){const d=parse(lsg(KEY));if(!(d&&d.gid&&d.gid===S.gid))return false}if(!mine(S,dm))return false;
  if(c)lss(OWN,c);sess=c;mark=lsg(OWN);return true}
+// 이 기기에 있던 텃밭(tb_keep_x: 프로필 없이 하다가 다른 코드를 불러와 비켜 둔 것)과 지금 것을 맞바꾼다. 어느 쪽도 지우지 않는다.
+// 바꿔 온 텃밭은 주인 표시 'x'(어느 프로필 것도 아님)로 두고 프로필로 올리지 않는다(apart). 게임을 다시 열면 프로필 텃밭이 도로 오고 이 텃밭은 다시 tb_keep_x 로 간다
+let kxS=null,kxO=null;function keptX(){const a=lsg('tb_keep_x');if(a===kxS)return kxO;let o=null;try{o=JSON.parse(a)}catch(e){}kxS=a;return kxO=isO(o)&&(parse(o[KEY])||parse(o[BAK]))?o:null}
+function swapKept(){const K='tb_keep_x',a=lsg(K),o=keptX();if(!o||lock||stale)return false;const m=lsg(OWN),kb='tb_keep_'+(m||'x'),B={};for(const k of PARK){const v=lsg(k);if(v)B[k]=v}
+ const bs=JSON.stringify(B),has=Object.keys(B).length>0,old=kb===K?null:lsg(kb);if(has){if(old&&old!==bs&&!keepS(old))return false;if(!lss(kb,bs)||lsg(kb)!==bs)return false}   // 지금 것을 먼저 보관
+ if(kb!==K||!has)lsd(K);for(const k of PARK)lsd(k);
+ for(const k of PARK)if(typeof o[k]==='string'&&!lss(k,o[k])){for(const z of PARK)lsd(z);for(const z in B)lss(z,B[z]);if(has&&kb!==K)lsd(kb);lss(K,a);return false}   // 못 옮기면 그대로 되돌림
+ lss(OWN,'x');sess=owner();mark=lsg(OWN);apart=1;S=parse(lsg(KEY))||parse(lsg(BAK));lastT=(parse(lsg(KEY))||{}).t||0;return true}
 function profTb(){try{const b=JSON.parse(lsg('nr_bonus')||'{}');return b&&isO(b.tb)?b.tb:null}catch(e){return null}}
 function profCopy(){const t=profTb();return t&&typeof t.s==='string'?parse(t.s):null}
 // 8일판(v1) 기록: 새 이야기는 첫째 날부터 새로 하고, 모은 동전과 산·받은 꾸미기만 옮긴다. 옛 기록 자체는 그대로 둔다
@@ -100,7 +108,7 @@ function resumeHere(){const g=guard()&&S,r=loadSave();S=r.s||g||fresh();lastT=(p
 addEventListener('storage',e=>{if(!ov||!S||stale)return;if(e.key===KEY&&e.newValue){const d=parse(e.newValue);if(d&&d.t!==lastT&&prog(d)>(S._title?prog(Object.assign({},S,{scene:S._scene||S.scene})):prog(S))){if(S._title)resumeHere();else goStale()}}});
 function backup(){if(S&&!stale&&!lock&&guard()){const b=parse(lsg(BAK));if(!b||prog(b)<=prog(S))lss(BAK,ser(S))}}
 // 5락실 프로필로 사본 보내기(nr_bonus.tb → 'bonus-save' → 복구 코드 서버). 하루가 바뀔 때·장 마칠 때·살 때·닫을 때만(서버 부담)
-function mirror(){if(!S||S._title)return;if(!guard()){goStale();return}try{const b=JSON.parse(lsg('nr_bonus')||'{}')||{};const str=ser(S);if(str.length>6000)return;
+function mirror(){if(!S||S._title||apart)return;if(!guard()){goStale();return}try{const b=JSON.parse(lsg('nr_bonus')||'{}')||{};const str=ser(S);if(str.length>6000)return;
  const old=b.tb;if(stale||(old&&old.s===str))return;if(old&&old.v===V&&typeof old.p==='number'&&old.p>prog(S))return;   // 프로필 사본은 절대 줄이지 않는다
  if(old&&old.v===V&&typeof old.s==='string'){const q=parse(old.s);if(q&&q.gid!==S.gid&&!keepS(JSON.stringify(old)))return}   // 다른 농장 사본을 밀어낼 때는 먼저 남긴다
  const o1=old?old.v===1?{p:old.p,t:old.t,s:old.s}:old.o:null;b.tb={v:V,p:prog(S),t:S.t||Date.now(),s:str};if(o1)b.tb.o=o1;   // 8일판 사본은 o 칸에 따로 남긴다
@@ -1343,7 +1351,7 @@ function endUI(){if(DLG.length)return;const F=L.f,P2=L.mode==='P',A=WA();
 function duskGuests(){const h=FM().spot.seat,a=(who,x,k)=>{person(who,x,h.y+18,0,0,null);ent(h.y+19,()=>ART.plate(lx,x+(x<h.x?18:-18),h.y+4,k))};if(S.ev.pick3==='new'&&PEOPLE.party)a('party',h.x-46,'cake');if(S.ev.pick8==='new'&&PEOPLE.bride)a('bride',h.x+46,'')}
 function modalUI(){const m=modal,F=L.f;
  if(m.k==='nosave'){const b=frame(E(200),LH(F.l)+LH(F.s)*3+BH()+40),w=(b.w-26)/2;tx('이 기기에 저장이 안 되고 있어요',b.cx,b.y+12,F.l,P.redD,'center');wrap(m.re?'아직 안 돼요. 놀이는 계속할 수 있지만 창을 닫으면 오늘 한 일이 남지 않아요.':'저장 공간이 꽉 찼거나 막혀 있어요. 비밀 창이라면 보통 창에서 열어 주세요.',F.s,b.w-28).slice(0,3).forEach((t,i)=>tx(t,b.x+14,b.y+16+LH(F.l)+i*LH(F.s),F.s,P.ink));
-  btn(b.x+10,b.y+b.h-BH()-12,w,BH(),'다시 시도',()=>{save();if(noSv){m.re=1;SND.sfx('nope')}else{modal=null;SND.sfx('happy');mirror();toast('저장했어요')}},{st:'green',id:'svre'});btn(b.x+16+w,b.y+b.h-BH()-12,w,BH(),'그냥 하기',()=>{modal=null;SND.sfx('ui')},{st:'wood',id:'svno'});return}
+  btn(b.x+10,b.y+b.h-BH()-12,w,BH(),'다시 시도',()=>{if(lock)settle();save();if(noSv){m.re=1;SND.sfx('nope')}else{modal=null;SND.sfx('happy');mirror();toast('저장했어요')}},{st:'green',id:'svre'});btn(b.x+16+w,b.y+b.h-BH()-12,w,BH(),'그냥 하기',()=>{modal=null;SND.sfx('ui')},{st:'wood',id:'svno'});return}
  if(m.k==='errand'){errandUI(m);return}
  if(m.k==='ask'){const u=m.u,b=frame(E(190),E(u?74:62)),w=(b.w-E(18))/2;if(u){// 마치기 자리에 기다리는 사람 얼굴
   const f=u.wait?null:askW(u),h=E(34),X=b.x+E(6),Y=b.y+b.h-h-E(6);tx(f?NM(f)+' 쪽에 먼저 가 볼까요?':u.wait?'부엌에 먼저 가 볼까요?':'저기 먼저 가 볼까요?',b.cx,b.y+E(9),F.l,P.ink,'center');btn(X,Y,w,h,'',()=>mustGo(u),{st:'green',id:'yes'});const z=Math.min(h-8,56);if(f)ART.face(lx,spriteOf(f),Math.round(X+(w-z)/2),Math.round(Y+(h-z)/2)-1,z);else ART.icon(lx,u.wait?'bowl':'arrow',Math.round(X+w/2-14),Math.round(Y+h/2-14),2);btn(b.x+b.w-E(6)-w,Y,w,h,'더 하기',()=>{modal=null},{st:'wood',id:'no'});return}
@@ -1366,7 +1374,7 @@ function modalUI(){const m=modal,F=L.f;
   SHOP.forEach((it,i)=>{const own=it.k!=='seed'&&it.k!=='tool'&&ownIt(it.id),eq=own&&S.eq[it.k]===it.id,can=S.coins>=it.p;cell(i,eq?'green':own?'wood':'paper',it.id,it.n,own?P.white:P.ink,'shop-'+it.id,()=>shopBuy(it),(cx,y)=>own?tx(WORD[it.k][eq?0:1],cx,y,F.s,eq?P.coin:P.white,'center'):ART.price(lx,it.p,cx,y,F.s,can?P.ink:P.red,'center',tx))});
   cell(11,'red','go','장 마치기',P.white,'shopdone',endMarket,()=>{})}}
 function titleUI(){const F=L.f,P2=L.mode==='P',cx2=P2?L.W/2:Math.round(L.W*.8),y=Math.round(P2?L.H*.075+30:12);if(ART.titleLogo){ART.titleLogo(lx,L.W,L.H,P2)}else{tx('할머니 텃밭',cx2,y,F.x,P.coin,'center',{ol:P.ink,olw:.24});tx('겨울 끝, 빈집에 불을 켰다',cx2,y+F.x*1.25,F.l,P.white,'center',{ol:P.ink})}
- const has=!!(S&&S._has),bw=E(110),bh=E(28),by=Math.round(P2?L.H*.79:L.H-E(28)-LH(F.s)*2-18);btn(cx2-bw/2,by,bw,bh,has?'이어 하기':'시작하기',startGame,{st:'red',size:F.l*1.15,id:'start'});
+ const has=!!(S&&S._has),bw=E(110),bh=E(28),by=Math.round(P2?L.H*.79:L.H-E(28)-LH(F.s)*2-18);btn(cx2-bw/2,by,bw,bh,has?'이어 하기':'시작하기',startGame,{st:'red',size:F.l*1.15,id:'start'});if(!stale&&!lock&&keptX()){const w=Math.min(L.W-16,E(150)),h=Math.max(BH(),E(17));btn(Math.round(cx2-w/2),by-h-6,w,h,'이 기기에 있던 텃밭 이어 하기',()=>{if(swapKept()){S._scene=S.scene;S._title=1;S._has=true;S.scene='title';opts.restored='';SND.sfx('happy')}else SND.sfx('nope')},{st:'cream',col:P.ink,size:F.s,id:'kept'})}
  if(ART.strip){const h=Math.round(LH(F.s)*(P2?1:2)+8),w=Math.min(L.W-12,E(P2?250:196));ART.strip(lx,cx2-w/2,by+bh+5,w,h);if(P2)ART.strip(lx,L.W/2-E(90),L.H-F.s-17,E(180),F.s+12)}tx(has?dayName()+' · 기록이 이 기기'+(opts.restored==='profile'?'(프로필에서 되살림)':'')+'에 있어요':opts.restored==='v1'?'새 이야기는 첫째 날부터 · 모은 동전과 꾸미기는 그대로':'첫째 이야기 · 겨울 끝 텃밭',cx2,by+bh+8,F.s,P.white,'center',{ol:P.ink});
  tx(L.phone?'꾹 눌러 뽑고, 톡 눌러 심어요':'마우스로 누르기 · 방향키+스페이스',cx2,ART.strip&&!P2?by+bh+9+LH(F.s):L.H-F.s-12,F.s,P.snowS,'center',{ol:P.ink});cornerBtns(false)}
 
@@ -1524,5 +1532,5 @@ function expose(){window.__tb={guide:()=>guide1(),toCss(x,y){return this.css(x-V
   setInterval(()=>{if(ptr.hold)ptr.hold.t=.36;puff(st.x,st.y-14,3,[P.soilL,P.soil],16,10)},300);
   return new Promise(r=>{let ok=0,n=0;const t=setInterval(()=>{ok=cover||S.scene!=='field'?0:ok+1;if(ok>5&&n>3||++n>300){clearInterval(t);r()}},100)})}}}   // 밭이 다 구워져 그려진 뒤에 찍게(굽는 동안은 표지가 보임)
 
-window.TeotbatGame={boot,_test:{fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale,pairs,pull:i=>takePlot(i),rowDry,lampShow:()=>lampShow(),tagOf,resumeHere}};
+window.TeotbatGame={boot,_test:{swapKept,keptX,fresh,valid,parse,prog,loadSave,save,mirror,oldSave,carry,ser,tidyEv,spend,startDay,set:o=>{S=o;stale=false},get:()=>S,lastT:v=>{if(v!==undefined)lastT=v;return lastT},stale:()=>stale,pairs,pull:i=>takePlot(i),rowDry,lampShow:()=>lampShow(),tagOf,resumeHere}};
 })();

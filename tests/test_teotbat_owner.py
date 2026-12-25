@@ -74,6 +74,15 @@ for (const [k, viaSite] of [["old1", 1], ["old2", 0]]) { const [d, ca] = await m
 { const [d] = await make("🎮 꽉참", 9, 95), [, cb] = await make("🎮 꽉남", 2, 26); await d.site().P.load(cb); d.full = true; const p = d.open(); out.full = [cur(p), d.disk().coins]; play(p, 3, 27); out.full2 = [d.disk().coins, d.tb().coins]; d.full = false; const q = d.open(); out.full3 = [cur(q), has(d, 95)]; }
 // 8) 에잇섬 기록의 움직임은 그대로
 { const isle = xp => ({ v: 1, xp, lv: 3, m: 1, w: 0, st: 0, t3: 0, eq: {}, d: 20261225, dw: 0, t: 5 }), d = device(); d.nick("🎮 섬사람"); d.m.set("nr_bonus", JSON.stringify({ coins: 3, isle: isle(900) })); await d.site().P.create(); const e = device(); e.nick("🎮 섬남"); e.m.set("nr_bonus", JSON.stringify({ coins: 1, isle: isle(100) })); const ce = (await e.site().P.create()).code; await d.site().P.load(ce); await zz(); out.isle = [d.bonus().isle.xp, d.bonus().coins, (await get(ce)).isle.xp]; }
+// 9) 시험관 2판-2 5번: 프로필 없이 8일째까지 한 기기에서 4일째인 남의 코드를 불러옴 → 서버는 그대로, 이 기기 것은 tb_keep_x 에. 단추로 맞바꿔도 서버는 안 덮이고 어느 쪽도 안 사라짐
+{ const d = device(), kx = () => dc({ s: (JSON.parse(d.m.get("tb_keep_x") || "{}")).tb_save_v2 || "{}" }); { const p = d.open(); play(p, 8, 80); } const [, cb] = await make("🎮 코드주인", 4, 53);
+  await d.site().P.load(cb); await zz(); out.nopSrv0 = await srvT(cb); out.nopBonus = dc(d.bonus().tb);
+  const p = d.open(); out.nopGame = cur(p); p.T.save(); p.T.mirror(); await push(p); await zz(2100); out.nopSrv1 = await srvT(cb); out.nopKept = kx();
+  play(p, 5, 54); await push(p); out.nopSrv2 = await srvT(cb);
+  const q = d.open(); out.nopBtn = !!q.T.keptX(); out.nopSwap = q.T.swapKept(); out.nopSwapGame = cur(q); play(q, 9, 81); await push(q); await zz(2100); out.nopSrv3 = await srvT(cb); out.nopSwapKept = has(d, 54); out.nopBtn2 = !!q.T.keptX();
+  const r = d.open(); out.nopBack = cur(r); out.nopBackKept = kx(); play(r, 6, 55); await push(r); out.nopSrv4 = await srvT(cb);
+  // 코드를 불러온 바로 뒤(이 기기에 프로필 텃밭 저장이 아직 없을 때) 맞바꾸기, 그리고 한 번 더 맞바꾸기
+  const e = device(); { const p = e.open(); play(p, 7, 70); } await e.site().P.load(cb); await zz(); const s = e.open(); out.nop2 = [cur(s), s.T.swapKept(), cur(s)]; play(s, 8, 71); await push(s); await zz(2100); out.nop2Srv = await srvT(cb); const t = e.open(); out.nop2Back = [cur(t), !!t.T.keptX(), has(e, 71)]; }
 const w = device().open(); out.tag = !!w.T.tagOf && w.T.tagOf("abcd-efgh-jklm") === w.P.tbTag("ABCDEFGHJKLM");
 console.log(JSON.stringify(out)); process.exit(0);
 """
@@ -144,6 +153,26 @@ class Owner(unittest.TestCase):
         self.eq("full", [[2, 26], 95])
         self.eq("full2", [95, 27])
         self.eq("full3", [[3, 27], True])
+
+    def test_profileless_device_never_overwrites_code_owner(self):
+        self.eq("nopSrv0", [4, 53], "남의 코드를 불러와도 그 사람 서버 기록은 그대로")
+        self.eq("nopBonus", [4, 53])
+        self.eq("nopGame", [4, 53], "서버(코드 주인)의 텃밭이 열려야 함")
+        self.eq("nopSrv1", [4, 53], "게임을 열고 저장·올리기를 해도 서버는 그대로")
+        self.eq("nopKept", [8, 80], "이 기기에서 하던 텃밭은 tb_keep_x 에 남음")
+        self.eq("nopSrv2", [5, 54], "그 뒤 그 프로필로 이어 한 것은 올라감")
+
+    def test_swap_kept_farm_keeps_both_and_never_uploads(self):
+        self.assertTrue(self.o["nopBtn"] and self.o["nopSwap"])
+        self.eq("nopSwapGame", [8, 80], "단추를 누르면 이 기기에 있던 텃밭")
+        self.eq("nopSrv3", [5, 54], "맞바꾼 텃밭으로 놀아도 서버의 남의 기록은 안 덮임")
+        self.assertTrue(self.o["nopSwapKept"], "밀려난 프로필 텃밭도 이 기기에 남음")
+        self.eq("nopBack", [5, 54], "다시 열면 프로필 텃밭")
+        self.eq("nopBackKept", [9, 81], "이 기기 텃밭은 한 것까지 다시 보관")
+        self.eq("nopSrv4", [6, 55])
+        self.eq("nop2", [[6, 55], True, [7, 70]], "코드를 불러온 바로 뒤에도 맞바꿔짐")
+        self.eq("nop2Srv", [6, 55])
+        self.eq("nop2Back", [[6, 55], True, True], "다시 열면 프로필 텃밭, 이 기기 텃밭은 한 것까지 보관")
 
     def test_isle_unchanged_and_same_tag(self):
         self.eq("isle", [100, 1, 100])
