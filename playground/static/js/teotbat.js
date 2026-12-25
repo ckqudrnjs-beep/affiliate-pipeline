@@ -961,7 +961,7 @@ function custSpawn(c){const m=S.mk;
  const x0=MX(-12-cust.length*3);
  cust.push(Object.assign({x:x0,y:MK.counter.y,dir:2,moving:true,st:'walk',pat:P0,pat0:P0,flip:false},c));
  if(c.lead&&!c.regular&&(S.day===3||S.day===8)){const g=GRP3.find(o=>o.id===c.gname),cu=cust.find(o=>o.gid===c.gid);if(cu)cu.line=bk('wait',g?g.line:'')}}
-function updMarket(dt){const m=S.mk;if(m&&m.kind){updVisit(dt);return}if(!m||m.ph!=='sell'||DLG.length||modal||RUN)return;m.t+=dt;if(S.day===8&&m.t>m.len*.4&&!m.mag)cornerVisit(m);if(RUN)return;
+function updMarket(dt){const m=S.mk;if(m&&m.kind){updVisit(dt);return}if(!m||m.ph!=='sell'||DLG.length||modal||RUN)return;if(!(S.day===3&&!m.st.served&&cust.length>=4))m.t+=dt;/* 첫 장은 첫 단을 건넬 때까지 새 손님도 넷에서 멈춘다(말풍선이 한 덩어리로 겹치던 것) */if(S.day===8&&m.t>m.len*.4&&!m.mag)cornerVisit(m);if(RUN)return;
  for(let i=m.pend.length-1;i>=0;i--){const p=m.pend[i];p.t-=dt;if(p.t<=0){m.pend.splice(i,1);p.fn()}}
  if(m.press)m.press.t+=dt;
  while(m.q.length&&m.q[0].at<=m.t)custSpawn(m.q.shift());
