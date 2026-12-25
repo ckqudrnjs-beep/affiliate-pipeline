@@ -14,11 +14,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #tl b{font-size:40px;font-weight:400;color:var(--red)}#tl i{font-style:normal;font-size:17px;margin-left:2px}#tl .lap{border-left:2px dashed #cdb98f;padding-left:10px;font-size:15px;color:#6b5238}#tl .lap em{display:block;font-style:normal;font-size:22px;color:var(--ink)}
 #tr{right:calc(12px + var(--sr));top:calc(12px + var(--st));text-align:right;min-width:138px}
 #tr b{display:block;font-size:29px;font-weight:400;font-variant-numeric:tabular-nums}#tr span{font-size:15px;color:#6b5238}#tr.hit span{color:var(--red)}
-#btns{position:fixed;right:calc(12px + var(--sr));top:calc(80px + var(--st));display:flex;gap:8px}
+#btns{z-index:6;position:fixed;right:calc(12px + var(--sr));top:calc(80px + var(--st));display:flex;gap:8px}
 .ib{width:44px;height:44px;border:0;border-radius:12px;background:var(--cream);box-shadow:0 3px 0 #0000002e;display:grid;place-items:center;color:var(--ink);cursor:pointer;font:15px Jua5,sans-serif;padding:0}.ib svg{width:24px;height:24px}.ib.sure{width:88px;background:var(--yel)}.ib.sure svg{display:none}.ib span{display:none}.ib.sure span{display:block}
 #map{position:fixed;left:calc(12px + var(--sl));top:calc(82px + var(--st));width:112px;height:128px}
 #msg{position:fixed;left:0;right:0;top:19%;text-align:center;pointer-events:none;font-size:clamp(38px,6.4vw,74px);color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;line-height:1.05}
-#msg.pop{animation:pop .95s cubic-bezier(.2,1.5,.4,1) both}#msg.red{color:#ffd9cc;-webkit-text-stroke-color:#8f1a0e}#msg.yel{color:#ffe05a}#msg small{display:block;font-size:.42em;-webkit-text-stroke-width:6px;margin-top:.15em}
+#msg.gone{display:none}#tip{position:fixed;left:50%;bottom:7%;transform:translateX(-50%) scale(.8);opacity:0;transition:.12s;pointer-events:none;white-space:nowrap;font-size:26px;color:var(--ink);background:#fff6df;padding:8px 20px 7px;border-radius:99px;box-shadow:0 4px 0 #0000002e}#tip.on{opacity:1;transform:translateX(-50%)}#tip.now{background:var(--yel);font-size:36px}#dr.blink{animation:bk .4s infinite alternate}@keyframes bk{to{box-shadow:0 0 0 10px #ffe05acc}}#msg.pop{animation:pop .95s cubic-bezier(.2,1.5,.4,1) both}#msg.red{color:#ffd9cc;-webkit-text-stroke-color:#8f1a0e}#msg.yel{color:#ffe05a}#msg small{display:block;font-size:.42em;-webkit-text-stroke-width:6px;margin-top:.15em}
 @keyframes pop{0%{transform:scale(.35) rotate(-5deg);opacity:0}18%{transform:scale(1.1) rotate(-3deg);opacity:1}30%,72%{transform:scale(1) rotate(-2deg);opacity:1}100%{transform:translateY(-26px) scale(1) rotate(-2deg);opacity:0}}
 .plus{position:fixed;pointer-events:none;font-size:30px;color:#fff;-webkit-text-stroke:7px #a51f10;paint-order:stroke fill;animation:up .9s ease-out both}@keyframes up{0%{transform:translate(-50%,0) scale(.5);opacity:0}15%{transform:translate(-50%,-14px) scale(1.25);opacity:1}100%{transform:translate(-50%,-92px) scale(1);opacity:0}}
 #mir{position:fixed;right:calc(16px + var(--sr));top:calc(140px + var(--st));width:min(290px,46vw);aspect-ratio:16/9;border:5px solid var(--ink);border-radius:20px;box-shadow:0 0 0 4px var(--yel),0 6px 18px #0006;pointer-events:none;display:none}
@@ -27,6 +27,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #pad{left:calc(14px + var(--sl));width:204px;height:104px;border-radius:26px;overflow:hidden;background:#fff6dfd9;box-shadow:0 4px 0 #0000002e}#pad i{position:absolute;top:0;bottom:0;width:50%;display:grid;place-items:center}#pad i:first-child{left:0;border-right:2px dashed #cdb98f}#pad i:last-child{right:0}#pad i.on{background:var(--yel)}#pad svg{width:42px;height:42px}
 #dr{right:calc(16px + var(--sr));width:118px;height:118px;border-radius:50%;border:0;background:var(--red);color:#fff;font:25px Jua5,sans-serif;box-shadow:0 6px 0 #8f1a0e;line-height:1.05}#dr.on{transform:translateY(5px);box-shadow:0 1px 0 #8f1a0e;background:#f04a34}
 .touch #pad,.touch #dr{display:block}
+@media (max-width:359px){#pad{width:160px}#dr{width:100px;height:100px;font-size:22px}}
 .off{display:none!important}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:0 0 4vh calc(6vw + var(--sl));pointer-events:none}
 #title h1{margin:0;font-weight:400;font-size:clamp(52px,8.4vw,118px);line-height:.98;color:#fff;-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;letter-spacing:-.02em}#title h1 u{text-decoration:none;color:var(--yel)}
@@ -41,12 +42,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #bill .keep{text-align:center;font-size:19px;margin:6px 0 10px}#bill .r{display:flex;justify-content:space-between;font-size:18px;padding:4px 0;font-variant-numeric:tabular-nums}#bill .r.red{color:var(--red)}#bill hr{border:0;border-top:2px dashed #cdb98f;margin:7px 0}
 #bill .me{background:#ffe27a;border-radius:8px;padding:4px 8px;margin:0 -8px}#bill .say{text-align:center;font-size:17px;margin:9px 0 12px;color:#5c4630;line-height:1.35}#bill .go{display:block;width:100%;padding:13px 0 11px;font-size:26px}#bill .go small{font-size:15px;opacity:.7;margin-left:8px}
 #pause{position:fixed;inset:0;background:#2b1a12b8;color:#fff;display:grid;place-items:center;font-size:30px;text-align:center}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:#e9c591;font-size:24px}
+#load{position:fixed;inset:0;z-index:9;display:grid;place-items:center;text-align:center;line-height:1.6;background:#e9c591;font-size:24px}
 @media (orientation:portrait){
  #title{align-items:center;justify-content:flex-start;padding:calc(58px + var(--st)) 16px 0;text-align:center}#title h1{font-size:17.5vw}#title p{font-size:19px;margin-top:8px}#title .sp{flex:1}#how{font-size:16px;margin-top:0;text-align:left}#title .go{margin:14px 0 calc(26px + var(--sb));width:min(330px,86vw)}#key{display:none}
- #bill{place-items:end center;padding:12px 12px calc(14px + var(--sb))}#bill .big{font-size:52px}#map{width:84px;height:96px}#tl b{font-size:32px}#tr{min-width:120px}#tr b{font-size:24px}#btns{top:calc(74px + var(--st))}#msg{top:23%;font-size:13vw}#mir{top:calc(134px + var(--st));width:50vw}
+ #bill{place-items:end center;padding:12px 12px calc(14px + var(--sb))}#bill .big{font-size:52px}#map{width:84px;height:96px}#tl b{font-size:32px}#tr{min-width:120px}#tr b{font-size:24px}#btns{top:calc(74px + var(--st))}#msg{top:23%;font-size:13vw}#tip{bottom:24%}#mir{top:calc(134px + var(--st));width:50vw}
 }
-@media (orientation:landscape) and (max-height:480px){#title h1{font-size:50px;-webkit-text-stroke-width:10px}#title p{margin-top:4px;font-size:16px}#how{margin-top:8px;font-size:14px;line-height:1.42;padding:9px 14px 8px}#title .go{margin-top:10px;font-size:22px;padding:9px 30px 8px}#key{display:none}#msg{left:24%;font-size:44px;top:15%}#map{width:78px;height:88px;top:calc(68px + var(--st))}#tl b{font-size:30px}#btns{top:calc(72px + var(--st))}#msg{font-size:40px;top:15%}#bill .big{font-size:42px}#bill .p{padding:12px 20px 18px}#bill .r{font-size:15px;padding:2px 0}#bill .say{margin:5px 0 7px;font-size:15px}#bill .keep{font-size:16px;margin:2px 0 4px}#bill .go{padding:9px 0 8px;font-size:21px}#mir{width:172px;top:calc(58px + var(--st));right:auto;left:calc(112px + var(--sl))}#mir span{font-size:15px}#bill .p{width:min(600px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;padding:16px 20px 22px}#bill hr{display:none}}
+@media (orientation:landscape) and (max-height:480px){#title h1{font-size:50px;-webkit-text-stroke-width:10px}#title p{margin-top:4px;font-size:16px}#how{margin-top:8px;font-size:14px;line-height:1.42;padding:9px 14px 8px}#title .go{margin-top:10px;font-size:22px;padding:9px 30px 8px}#key{display:none}#msg{left:24%;font-size:44px;top:15%}#map{width:78px;height:88px;top:calc(68px + var(--st))}#tl b{font-size:30px}#btns{top:calc(72px + var(--st))}#msg{font-size:34px;top:15%}#tip{bottom:5%;font-size:20px}#tip.now{font-size:26px}#bill{padding-right:calc(66px + var(--sr))}#bill .big{font-size:42px}#bill .p{padding:12px 20px 18px}#bill .r{font-size:15px;padding:2px 0}#bill .say{margin:5px 0 7px;font-size:15px}#bill .keep{font-size:16px;margin:2px 0 4px}#bill .go{padding:9px 0 8px;font-size:21px}#mir{width:172px;top:calc(58px + var(--st));right:auto;left:calc(112px + var(--sl))}#mir span{font-size:15px}#bill .p{width:min(600px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;padding:16px 20px 22px}#bill hr{display:none}}
 </style></head><body>
 <canvas id="c"></canvas><div id="lines"></div><div id="vig"></div>
 <div id="hud" class="off">
@@ -58,12 +59,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
  <button id="dr" type="button">드리<br>프트</button>
 </div>
 <div id="btns"><button class="ib off" id="re" type="button" aria-label="처음부터 다시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5"/></svg><span>한 번 더!</span></button><button class="ib" id="snd" type="button" aria-label="소리 켜고 끄기"></button></div>
-<div id="msg"></div>
+<div id="msg"></div><div id="tip"></div>
 <div id="title"><h1>쟁반<br><u>드리프트</u></h1><p>머리에 쟁반을 이고 달리는 시장 배달 한 판</p><div class="sp"></div>
- <div id="how">꺾으면서 <b>드리프트</b>를 누르면 쟁반이 휘청해요.<br>쓰러지기 직전에 놓으면 <b>슝!</b> 빨라져요.<br>쏟으면 한 층에 <b>1초</b>씩 늦어져요.<div id="key"><span><kbd>←</kbd><kbd>→</kbd> 꺾기</span><span><kbd>스페이스</kbd> 드리프트</span></div></div>
+ <div id="how">꺾으면서 <b>드리프트</b>를 누르면 쟁반이 휘청해요.<br>쓰러지기 직전에 놓으면 <b>슝!</b> 빨라져요.<br>쏟으면 그 자리에서 <b>확 느려져요.</b><div id="key"><span><kbd>←</kbd><kbd>→</kbd> 꺾기</span><span><kbd>스페이스</kbd> 드리프트</span></div></div>
  <button class="go" id="go" type="button">배달 출발</button></div>
 <div id="bill" class="off"><div class="p" id="bp"></div></div>
 <div id="pause" class="off"><div>잠깐 멈췄어요<br><button class="go" type="button" id="cont" style="margin-top:16px">이어서 달리기</button></div></div>
 <div id="load">시장 문 여는 중…</div>
-<script type="module" src="main.js"></script>
+<script>function jbNo(){var l=document.getElementById("load");if(l)l.innerHTML='<div>게임을 다 받지 못했어요.<br><button class="go" type="button" onclick="location.reload()">다시 열기</button></div>'}</script>
+<script type="module" src="main.js" onerror="jbNo()"></script>
 </body></html>

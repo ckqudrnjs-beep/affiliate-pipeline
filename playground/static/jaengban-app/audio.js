@@ -3,7 +3,7 @@
 const LS = 'jb_mute'; let AC = null, out = null, eng = null, skid = null, bgm = null, noiseBuf = null, mute = false; try { mute = localStorage.getItem(LS) === '1'; } catch (e) { mute = false; }
 const now = () => AC.currentTime;
 function init() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return true; }
+  if (AC) { if (AC.state !== 'running' && AC.state !== 'closed') AC.resume(); return true; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return false; }
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; out = AC.createGain(); out.gain.value = mute ? 0 : .8; out.connect(comp); comp.connect(AC.destination);
   noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

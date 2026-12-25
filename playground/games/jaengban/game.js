@@ -13,7 +13,7 @@ function open(){if($('jb-ov'))return;
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});ov._chk=watch(f)}
 // 판이 끝난 순간 한 번만 Bonus.played 를 부른다.
 function watch(f){let was=false;const chk=()=>{try{const B=f.contentWindow.__jb,s=B&&B.S&&B.S();const over=!!(s&&s.over);if(over&&!was&&window.Bonus)Bonus.played('jaengban');was=over}catch(e){}};
- const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},700);return chk}
+ const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},250);return chk}
 function gate(cb){const m=$('jb-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
  if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
 $('jb-go').addEventListener('click',()=>{$('jb-msg').textContent='확인 중…';gate(()=>{$('jb-msg').textContent='테스터·관리자 기기에서만 열려요. PC는 ← → 와 스페이스, 휴대폰은 화면 단추로 달려요.';open()})});

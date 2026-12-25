@@ -44,7 +44,7 @@ function face(o, brow = '#33261f', o2 = {}) {
   o.put(G.sph, '#eeb48c', 0, -.03, .372, .04, .035, .035); o.put(G.sph, '#7c2b25', 0, -.135, .325, .058, .046, .03); o.put(G.sph, '#e8776d', 0, -.158, .338, .036, .02, .02);
 }
 export function kart(id, env, atlas) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58, metalness: 0, envMap: env, envMapIntensity: .55, alphaHash: id > 0 }), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .58, metalness: 0, envMap: env, envMapIntensity: .55 }), root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const add = (B, p, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(B.geo(), mat); m.castShadow = true; m.receiveShadow = true; m.position.set(x, y, z); p.add(m); return m; };
   const b = new Build(), o = on(b, I), t = new Build(), to = on(t, I), h = new Build(), ho = on(h, I);
   // 밑판·축

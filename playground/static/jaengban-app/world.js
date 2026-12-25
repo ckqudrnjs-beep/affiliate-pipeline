@@ -136,10 +136,11 @@ export function buildWorld(T, scene, atlas, q) {
   };
   const lowProps = (s, sd, d = 1.1) => { // 안쪽 코너: 낮은 것만(앞이 보이게)
     const off = HW + d; const f = frame(s, sd, off), o = on(Z[zone(s)], f.m), t = Math.floor(rnd() * 4);
-    if (t === 0) { for (let i = 0; i < 3; i++) o.box(pick(['#cf8f4a', '#b97a3b', '#dca35d']), R(-.6, .6), .3 + i * .46, R(-.2, .2), .95, .46, .7, R(-.2, .2)); }
+    const os = on(ZS[zone(s)], f.m); if (d > 2 && rnd() < .6) { const c = pick(AWN); o.cyl('#efe9dc', 0, 1.25, 0, .06, 2.5); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; o.box(c[i % 2], Math.sin(a) * .78, 2.38, Math.cos(a) * .78, .78, .06, 1.42, a, .34); } o.cyl('#8a5b38', 0, .62, 0, .8, .1); for (const [x, z, q] of [[1.15, .3, '#d9473a'], [-1.1, .5, '#2e74bd'], [.1, 1.2, '#3b8f58']]) o.cyl(q, x, .24, z, .24, .48); o.put(G.pot, '#4a3a32', .15, .74, 0, .24, .16, .24); return; }
+    if (t === 0) { for (let i = 0; i < 3; i++) { const x = R(-.3, .3), y = .3 + i * .46, c = pick(['#cf8f4a', '#b97a3b', '#dca35d']); o.box(c, x, y, 0, .95, .42, .7); for (const e of [-.13, .13]) o.box('#7a4a22', x, y + e, 0, .98, .035, .73); os.sign(atlas.uv['c' + Math.floor(rnd() * atlas.cards)], x, y, .37, .5, .24); } for (let i = 0; i < 5; i++) o.put(G.ico1, pick(['#e5533d', '#f3a52c', '#7fbf4a']), (i - 2) * .17, 1.5, (i % 2) * .2 - .1, .13, .13, .13); }
     else if (t === 1) { o.put(G.pot, '#c63b2f', 0, .3, 0, .75, .55, .75); for (let i = 0; i < 6; i++) o.put(G.ico1, i % 2 ? '#7fbf4a' : '#eef3d8', Math.cos(i) * .36, .62 + (i % 2) * .16, Math.sin(i) * .36, .25, .22, .25); }
     else if (t === 2) { for (const x of [-.45, .45]) { o.put(G.cone, '#ff6a1c', x, .45, 0, .26, .85, .26); o.cyl('#fff', x, .42, 0, .19, .14); o.box('#e0560f', x, .04, 0, .62, .08, .62); } }
-    else { for (let i = 0; i < 4; i++) o.box(i % 2 ? '#efe6cf' : '#e3d6b8', (i % 2) * .15, .16 + i * .28, 0, 1.15, .27, .72, (i % 2) * .1); }
+    else { for (let i = 0; i < 4; i++) { const y = .16 + i * .28; o.box(i % 2 ? '#efe6cf' : '#dccaa2', (i % 2) * .15, y, 0, 1.15, .25, .72, (i % 2) * .1); o.box('#c5402f', (i % 2) * .15, y, 0, .3, .255, .73, (i % 2) * .1); } }
   };
   for (const sd of [1, -1]) { let s = 2; const end = T.L - 1; while (s < end) {
     const i = T.at(s), k = T.k[i] * sd, off = HW + 2.9; // k > 0 = 이쪽이 안쪽
