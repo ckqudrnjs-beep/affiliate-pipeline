@@ -923,8 +923,9 @@ const homePos=()=>{const h=FM().spot.home;if(plyr){plyr.x=h.x;plyr.y=h.y;plyr.di
 function endMarket(){modal=null;S.mk=null;cust.length=0;S.scene='field';homePos();syncHere();endDay()}
 
 // ───────── 업데이트
+let mkw=0;   // 장터 그림을 기다리는 중: 어두운 막을 걷어 안내 글이 보이게, 다 되면 다시 밝아지며 들어간다
 let TBW=null;   // 시험용: 매 걸음 지켜보기(__tb.watch)
-function update(dt){if(TBW)TBW();clock+=dt;if(stale||NK.wait&&NK.wait())return;if(shake>0)shake-=dt;cam.x*=.86;cam.y*=.86;if(basketBump>0)basketBump-=dt;if(coinBump>0)coinBump-=dt;if(S.ev.scw>0)S.ev.scw-=dt;
+function update(dt){if(TBW)TBW();clock+=dt;if(stale)return;if(NK.wait&&NK.wait()){fade=0;mkw=1;return}if(mkw){mkw=0;fade=1}if(shake>0)shake-=dt;cam.x*=.86;cam.y*=.86;if(basketBump>0)basketBump-=dt;if(coinBump>0)coinBump-=dt;if(S.ev.scw>0)S.ev.scw-=dt;
  const paused=DLG.length||modal||RUN;if(fade>0)fade=Math.max(0,fade-dt*2.4);if(banner>0&&!hush1())banner-=dt;
  if(plyr)updPlayer(dt,paused);
  updDlg(dt);updRun(dt);updNpc(dt);updMagpie(dt);updWalkers(dt);
@@ -953,7 +954,7 @@ function render(dt){hits=[];uiA=0;if(window.TBBake){TBBake.tick(4);if(ART.farm.w
  lx.translate(-VIEW.x,-VIEW.y);
  if(farm){if(drawScene()===false){lx.restore();coverUI();return}if(cover){cover=0;fade=1}if(S.scene!=='title'&&!dusk)hintsWorld();if(S.scene!=='title')ambient(dt)}
  drawFX(hitStop>0?0:dt);lx.restore();grade(dusk);
-  lx.save();lx.translate(-VIEW.x,-VIEW.y);if(S.scene==='night'&&!dusk&&!LIT())nightGlow();if(!farm){NK.world(lx);mkExtras()}lx.restore();
+  lx.save();lx.translate(-VIEW.x,-VIEW.y);if(S.scene==='night'&&!dusk&&!LIT())nightGlow();if(!farm)NK.world(lx);lx.restore();
   if(farm&&!LIT())vignette();if(S.scene==='title'){titleUI();return}
  if(farm&&fogEve())fogOver();
  if(RUN&&RUN.sc&&RUN.sc.at==='soupshop'&&S.day===8&&/_rat$/.test(RUN.sc.id))gukbap();uiAll(dt,dusk)}
@@ -1262,7 +1263,7 @@ function simDay(){// fast(): 그날 할 일을 바로 끝낸 것으로(물·심�
  for(const p of S.plots){if(p.s===1){const t=SEEDS.find(k=>S.seeds[k]>0);if(t){S.seeds[t]--;Object.assign(p,{s:2,c:t,g:0,w:0,q:3,fr:0,th:0,tq:0})}}}
  for(const p of S.plots){if(p.s===2&&!mature(p)&&p.c!=='gamja'){p.w=1;p.th=0;p.fr=0;p.g=Math.min(CR[p.c].d,p.g+.34);if(FROST(d)){p.cv=1}}}
  if(FROST(d)&&!S.ev.vin){S.ev.vin=1;S.vinyl+=8}S.tut=4;S.ev[d+'m']=S.ev[d+'f']=1;endDay()}
-if(NK.bind)NK.bind({SELL,NP,WALK,DLG,HP,VIEW,cust,tx,inv,viewMk,spriteOf,area,first:counterCust,bump:()=>basketBump,get S(){return S},get L(){return L},get RUN(){return RUN},get modal(){return modal},get plyr(){return plyr},get clock(){return clock}});
+if(NK.bind)NK.bind({mkExtras,SELL,NP,WALK,DLG,HP,VIEW,cust,tx,inv,viewMk,spriteOf,area,first:counterCust,bump:()=>basketBump,get S(){return S},get L(){return L},get RUN(){return RUN},get modal(){return modal},get plyr(){return plyr},get clock(){return clock}});
 function expose(){window.__tb={G:()=>S,call:()=>callNow(),map:()=>FM(),free,herbs:()=>herbSpots(),watch(f){TBW=f},ready:()=>!!(S&&running&&L),L:()=>L,view:()=>({x:VIEW.x,y:VIEW.y,w:L.W,h:L.H}),ui:()=>L.uiShare,hits:()=>hits.map(h=>({id:h.id,x:h.x,y:h.y,w:h.w,h:h.h})),
  // 시험용: 이름 → 누를 화면 좌표(CSS 픽셀)
  css:(x,y)=>({x:x*L.s/dpr,y:y*L.s/dpr}),at(k,i){const M=mapNow(),q=k==='plot'?{x:PLOT(i).cx,y:PLOT(i).cy}:k==='ng'?NG(i):k==='front'?{x:M.front[i].x,y:M.front[i].y-14}:k==='back'?{x:M.back.x,y:M.back.y-14}:k==='mag'?S.mk.mag:k==='zone'?{x:(M.zone[i][0]+M.zone[i][2])/2,y:(M.zone[i][1]+M.zone[i][3])/2}:k==='me'?plyr:k==='call'&&callNow()?(p=>({x:p.x,y:p.y-24}))(callNP()):null;if(k==='hit'){const h=hits.find(h=>h.id===i);return h&&this.css(h.x+h.w/2,h.y+h.h/2)}return q&&this.css(q.x-VIEW.x,q.y-VIEW.y)},
