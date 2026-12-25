@@ -3,7 +3,7 @@
    node tools/teotbat_story_check.js [판 수]     검사(기본 3000판)
    node tools/teotbat_story_check.js --read 1    고르기를 모두 1번으로 1~24일 읽기(2, 3도 됨 · 0 = 이야기책처럼 고른 뒤 갈래를 모두) */
 'use strict';
-const path=require('path'),ST=require(path.join(__dirname,'../playground/static/js/teotbat-story.js')),{SC,BY,TALKS,TS,RAIN,ORDER,NEWS,REST,TALK_END,WAITT,EARLY,HANDL,HOOK}=ST._;
+const path=require('path'),ST=require(path.join(__dirname,'../playground/static/js/teotbat-story.js')),{SC,BY,TALKS,TS,RAIN,ORDER,NEWS,REST,TALK_END,WAITT,EARLY,HANDL,HOOK,ASK}=ST._;
 const FACE=['','(웃음) ','(속상) '];
 const args=process.argv.slice(2);
 
@@ -30,7 +30,7 @@ function read(want){let S=ST.fresh();const out=[];const p=x=>out.push(x);
    if(slot==='morning'){const a=ST.reply(S);if(a){a.steps.forEach(s=>p(show(s)));p('〔울타리에 · '+ST.NAME[a.w]+'네 답 · '+ST.ITEM[a.item]+'〕');p('');S=a.S}}
    if(slot==='night'){const k=ST.knock(S);if(k){const g=ST.give(S,'spinach');p('〔창 두드리기 · 시금치를 쥐여 줌〕');[...k.steps,...g.steps].forEach(s=>p(show(s)));p('〔받은 것 · '+ST.ITEM[k.gift]+'〕');p('');S=g.S}
     const h=ST.hooks(S);if(h){h.steps.forEach(s=>p(show(s)));const w=h.homes[S.day%3];p('〔문고리에 걸기 · '+ST.NAME[w]+'네〕');p('');S=ST.hang(S,w,'spinach').S}}}
-  p(show(ST.rest(S)));const n=ST.nextDay(S);S=n.S;if(n.end)break}
+  {const a=ST.ask(S);if(a)p('〔내일 물음〕 '+show(a))}p(show(ST.rest(S)));const n=ST.nextDay(S);S=n.S;if(n.end)break}
  return out.join('\n')}
 // process.exit 를 부르면 파이프에서 64KB 뒤가 잘린다. 다 내보내고 저절로 꺼지게 둔다
 if(args[0]==='--read'){process.stdout.write(read(+args[1]||1)+'\n');return}
@@ -44,6 +44,7 @@ TALKS.forEach(t=>t.l.forEach(s=>add('talk'+t.a+t.w,s)));for(const k in NEWS)add(
 for(const k in ST.BARK)ST.BARK[k].forEach(s=>add('bark_'+k,s));for(const g of [...RAIN,...ORDER])[...(g.say||[]),g.note,...g.ok,...g.no].forEach(s=>add('guest_'+g.id,s));
 for(const w in TS)[...TS[w].say,...TS[w].act].forEach(s=>add('taste_'+w,s));for(const k in ST.COOK)add('lend_'+k,ST.COOK[k].lend);
 const base=all.length;for(const k in EARLY)add('early_'+k,EARLY[k]);HANDL.forEach(s=>add('hand',s));HOOK.l.forEach(s=>add('hook',s));if(all.length-base>12)err('새 손놀림 글',(all.length-base)+'줄 > 12');
+for(const d in ASK)ASK[d].forEach(a=>add('ask'+d,a.s));
 const texts=all.map(x=>x.s.t);
 
 // 1 같은 줄 반복(글자·부호 뺀 비교). 일부러 다시 나오는 것만 허용
@@ -103,6 +104,8 @@ must(ST.orders().every(o=>o.note.w==='guest'&&o.note.anon),'18일 쪽지에 쓴 
  const keep=Object.assign({},ST.OPT);for(const k in ST.OPT)ST.OPT[k]=false;const S=F(10,{know:['elder'],hand:{5:'ssuk'},hook:{n:{junho:1},q:[[10,'junho',0]]}});must(!ST.hooks(S)&&!ST.reply(S)&&!ST.hang(S,'junho','ssuk').fx.length&&!ST.market(F(13)).early&&!ST.market(F(8,{hand:{5:'ssuk'}})).holds&&!ST.market(F(23)).bring&&ST.offer(F(13),'jeon','jjokpa').back===1,'끄면 없음');
  const off=[1,2,3].map(w=>read(w));for(const w of off)must((w.match(/\n## /g)||[]).length===24&&!/문고리에 걸기|울타리에 ·|창 두드리기/.test(w),'셋 다 꺼도 24일');Object.assign(ST.OPT,keep);
  const old=ST.fresh();for(const k of ['know','hand','hook'])delete old[k];must(ST.valid(old),'옛 저장')}
+// 내일 물음: 1~23일, 뒤에 나오는 장면이 풀어 줌, 짧게, 재촉 없음. 갈래 글이면 1~n 번이 다 있음
+for(let d=1;d<=24;d++){const L=ASK[d]||[];if(!!L.length!==(d<24))err('내일 물음',d+'일');for(const a of L){if(!BY[a.to]||BY[a.to].d<=d||(BY[a.to].must===0))err('물음을 푸는 장면',d+' '+a.to);if(a.s.t.length>30)err('물음이 김',d+' '+a.s.t);if(/꼭|잊지|놓치|서둘|기다리|해야/.test(a.s.t))err('재촉하는 물음',d+' '+a.s.t)}}
 // 말 걸기: 처음 만나는 장면보다 먼저 말하지 않기, 조건 있는 줄은 뒤에, 조건은 누구나 보는 장면으로
 for(const t of TALKS){let last=-1;for(const s of t.l){if(s.k==='act'&&!s.af)continue;const e=s.af&&BY[s.af];if(e&&(e.d>t.a||!e.must||(e.due&&!SC.some(x=>x.pick&&x.pick.opts.every(o=>o.due.includes(e.id))))))err('말 걸기 조건',s.af+' '+s.t);const f=e?(e.s==='morning'?0:e.f):-1;if(f<last)err('말 걸기 차례',t.a+t.w+' '+s.t);last=f;
   if(!e&&!SC.some(x=>(x.d<t.a||(x.d===t.a&&x.s==='morning'))&&!x.due&&[...x.pre,...x.post].some(y=>y.k==='say'&&y.w===t.w))&&!['jiyoung'].includes(t.w))err('만나기 전에 말함',t.a+t.w+' '+s.t)}}
@@ -138,8 +141,9 @@ for(let g=0;g<N;g++){let S=ST.fresh(),cnt=0,guard=0,c23=0;
    else if(slot==='day'){for(let f=0;f<=1;f+=.25)if(rnd()<.8)while(r=ST.next(S,{slot,f,at:rnd()<.5?'kitchen':'field'}))play(r)}
    else if(slot==='night'||rnd()<.9)while(r=ST.next(S,{slot}))play(r)}
   {const a=rnd()<.7&&ST.reply(S);if(a)S=a.S;if(rnd()<.6)S=ST.give(S,'spinach').S;if(rnd()<.6)S=ST.hang(S,Object.keys(HOOK.homes)[ri(3)],'ssuk').S;for(const g of m&&m.guests&&m.kind!=='feast'?m.guests:[])if(rnd()<.5)S=ST.offer(S,g.id,rnd()<.5?g.good[0]:'gamja').S;for(const o of m&&m.orders||[])if(rnd()<.5)S=ST.offer(S,o.id,o.id,o.good).S;if(!ST.valid(S))flag('valid 손놀림',JSON.stringify(S));maxLen=Math.max(maxLen,JSON.stringify(S).length)}
-  if(S.day===23){c23+=len([ST.day(S).news,ST.rest(S)]);for(const w of m.guests)c23+=len(ST.taste(S,w));max23=Math.max(max23,c23)}
+  if(S.day===23){c23+=len([ST.day(S).news,ST.ask(S),ST.rest(S)]);for(const w of m.guests)c23+=len(ST.taste(S,w));max23=Math.max(max23,c23)}
   const td=ST.todo(S,{f:1});if(!td.length||td.length>3)flag('할 일 수',S.day);if(!ST.day(S).news)flag('소식 없음',S.day);
+  {const a=(ASK[S.day]||[]).find(x=>ST._.ok(x.if,S));if(!!a!==(S.day<24)||!!ST.ask(S)!==(S.day<24))flag('내일 물음 없음',''+S.day);if(a){const e=BY[a.to];if(e.due&&!S.due.some(x=>x[1]===e.n))flag('물음이 안 풀리는 갈래',S.day+' '+a.to)}}
   maxDue=Math.max(maxDue,S.due.length);const nx=ST.nextDay(S);S=nx.S;if(nx.end)break}
  if(S.day!==24)flag('24일 못 감',''+S.day);if(Object.keys(S.pick).length<20)flag('안 고른 날',JSON.stringify(S.pick));if(S.memo.length!==24&&g<50)flag('공책 빈칸',S.memo.length+' '+[...Array(24)].map((_,i)=>i+1).filter(i=>!S.memo.includes(i)));
  if(ST.ifs(S).length<20)flag('더라면',''+ST.ifs(S).length);lines.push(cnt)}
