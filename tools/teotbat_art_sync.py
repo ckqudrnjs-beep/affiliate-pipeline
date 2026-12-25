@@ -48,6 +48,10 @@ s=ed(src('field'),
  ("frames(q, kind, se, t, vw, vh, ox, oy, st.noUI);","{ const V = st.view; if (V) frames(q, kind, se, t, V[2], V[3], -V[0], -V[1], false); else frames(q, kind, se, t, vw, vh, ox, oy, st.noUI); }"),
  ("setCell, wear });","setCell, wear, ICON, uiTool: tool, uiBtn: btn, uiDrop: drop, rim, dark, foot });"),
 )
+# 파 옆자리(3회차 3번): 짝이 된 두 칸은 서로 기운다
+s=ed(s,
+ ('add(yf, g => { if (sw) {','add(yf, g => { if (p.lean && p.st > 0) lean(g, q.c, x - 5 + DX, yf - 37 - UP, p.lean * (p.st * 4 + sw)); else if (sw) {'),
+ ('    st.plots.forEach((p, i) => { const [x, y] = cellAt(L, i), DX','    const lean = (g, c, x, y, d) => { for (let v = 0; v < 40; v += 4) { const k = Math.max(0, (36 - v) / 36), h = Math.min(4, c.height - v); if (h > 0) g.drawImage(c, 0, v, c.width, h, x + Math.round(d * k * k ** .3), y + v, c.width, h); } };   // 파 옆자리: 뿌리는 그대로, 위로 갈수록 짝 쪽으로\n    st.plots.forEach((p, i) => { const [x, y] = cellAt(L, i), DX'))
 put('teotbat-fa-field.js',B+s)
 # 덩어리 칠하기(Px.part) 빠르게: 그림은 한 점도 안 바뀐다(tools/teotbat_part_check.js 로 확인). 모양마다 테두리 네모(f.b)를 달아 그 안만 훑고, 둘레 기울기는 누적 합으로 센다
 def quick(q,bb=1):
