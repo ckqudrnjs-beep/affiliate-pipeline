@@ -293,7 +293,7 @@ let seenN=SEEN.size;const keepSeen=()=>{if(SEEN.size!==seenN){seenN=SEEN.size;ls
 function logLine(d){if(!d.t)return;SEEN.add(h32(d.t));LOG.push({w:d.who,t:d.t,k:d.k||'say',tel:d.tel});if(LOG.length>140)LOG.shift();lss('tb_log',JSON.stringify({d:S.day,l:LOG.slice(-80)}))}
 function loadLog(){LOG.length=0;try{const o=JSON.parse(lsg('tb_log')||'null');if(o&&o.d===S.day&&Array.isArray(o.l))LOG.push(...o.l)}catch(e){}}
 // 배경음 고르기에 쓰는 지금 형편(teotbat-sound.js 가 물어본다): 밤·장터·날씨·때, 그리고 이야기의 정적
-let skyD=-1,skyV='';SND.vox=OPT.vox|0;SND.scene=()=>{if(!S)return null;if(skyD!==S.day){skyD=S.day;skyV=ST()?ST().day(S).sky:''}return {mode:S.scene==='night'||S.scene==='market'?S.scene:'field',sky:skyV,f:S.f||0,hush:!!(RUN&&RUN.bgm)}};
+let skyD=-1,skyV='';SND.vox=OPT.vox|0;SND.scene=()=>{if(!S)return null;if(skyD!==S.day){skyD=S.day;skyV=ST()?ST().day(S).sky:''}return {mode:S.scene==='night'||S.scene==='market'?S.scene:'field',sky:skyV,f:S.f||0,hush:!!(RUN&&RUN.bgm),day:S.day,end:S.scene==='end',sc:RUN&&RUN.sc?RUN.sc.id:''}};
 // ── 사람: 이름·얼굴·말소리(낮고 둥글게 ~ 빠르고 높게)
 const OLDN={note:'할머니 공책',boss:'만석 아저씨',kid:'도윤',mom:'지영'},NM=w=>(ST()&&ST().NAME[w])||OLDN[w]||'손님';
 const GF={twig:'party',d3_magpie:'hatgp',d3_who:'party',d8_elder:'hatgp',d8_baker:'uncle',d8_who:'bride',d8_late:'hatgp',d8_hen:'uncle',d13_elder:'hatgp',d13_baker:'uncle',d21_elders:'hatgp',d23_walk:'party',elder:'hatgp',baker:'uncle',mom:'bride',gramps:'janggi',jeon:'party',d23_elders:'hatgp',d23_town:'party',spring:'yawn',kid:'doyun',daughter:'party',father:'unclehat',cough:'scarf',guest:'junho',next:'jiyoung',stand:'mikyung'};   // '손님'의 얼굴: 장면·손님 이름 → 얼굴
