@@ -125,7 +125,7 @@ h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .tb-ck{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}.tb-ck small{color:var(--muted);font-size:12px}.tb-btn{padding:10px 18px;font-size:15px}.tb-ok{color:var(--g);font-weight:800}
 .tb-mis,.tb-coin{color:var(--ink);text-decoration:none;min-width:0;min-height:44px}.tb-h{font-weight:700;font-size:15px}.tb-h b{color:var(--y)}.tb-bar{display:block;height:6px;border-radius:99px;background:#232838;margin:7px 0;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--y);border-radius:99px}
 .tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px;display:inline-flex;align-items:flex-start;gap:5px}.tb-l .cb{width:16px;height:16px;margin-top:2px}
-nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin>b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.5}.tb-coin small b{color:var(--ink);font-weight:700}
+nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}#vs{scroll-margin-top:84px}.tb-coin>b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.5}.tb-coin small b{color:var(--ink);font-weight:700}
 @media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:flex;margin:3px 0}.tb-ck{grid-column:1/-1;flex-direction:row;justify-content:space-between}.tb-btn{flex:1;justify-content:center}.tb-ck small{margin-left:10px}.tb-mis{grid-column:1/-1}}
 /* 오늘의 도전 */
 .secx{display:flex;align-items:baseline;gap:12px;margin:44px 0 16px}.secx h2{margin:0}.secx span{color:#747b90;font-size:14px}.secx a{margin-left:auto;color:#9aa0b4;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;margin-top:-12px;margin-bottom:-12px}
@@ -2008,10 +2008,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
 
     # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 장르별 고르는 법 글은 12/25 /guide/pick 으로 옮김(BK)
     pick = games_pick(listed)
-    pick_a = ' <a href="/guide/pick">무슨 게임부터 할지 고르기 ›</a>' if pick else ""
+    pick_a = '<p style="margin:0 0 8px"><a href="/guide/pick" style="display:inline-flex;min-height:44px;align-items:center">무슨 게임부터 할지 고르기 ›</a></p>' if pick else ""
     write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
           "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 자동 공격 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
-          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. '순위전' 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.{pick_a}</p>{trial}{genre_sections(listed)}", "if(location.hash==='#pick')location.replace('/guide/pick')", wide=True)
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. '순위전' 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{pick_a}{trial}{genre_sections(listed)}", "if(location.hash==='#pick')location.replace('/guide/pick')", wide=True)
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),
@@ -2068,7 +2068,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
               pick + '<p><a href="/guide">공략 전체 보기 →</a></p><!--AD-->', jsonld=[crumbs(cfg, [("공략", "guide"), ("게임 고르는 법", "guide/pick")])])
     if guides:
         base_u = cfg["baseUrl"].rstrip("/")
-        hub = ('<h1>공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
+        hub = ('<h1>공략·추천</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
                '처음 하는 분은 각 글의 앞부분만 읽어도 충분하고, 순위를 노린다면 뒤쪽 요령과 숫자 표를 참고하세요.</p>')
         if pick:
             hub += '<a class="gcard" href="/guide/pick"><b>무슨 게임부터 해 볼까? 장르별로 고르는 법</b><br><small class="muted">쉬는 시간 1~3분, 퍼즐, 액션, 오래 하는 게임으로 나눠 골라 드려요.</small></a>'
