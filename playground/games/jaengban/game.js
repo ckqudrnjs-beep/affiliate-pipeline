@@ -17,4 +17,6 @@ function watch(f){let was=false;const chk=()=>{try{const B=f.contentWindow.__jb,
 function gate(cb){const m=$('jb-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
  if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
 $('jb-go').addEventListener('click',()=>{$('jb-msg').textContent='확인 중…';gate(()=>{$('jb-msg').textContent='테스터·관리자 기기에서만 열려요. PC는 ← → 와 스페이스, 휴대폰은 화면 단추로 달려요.';open()})});
+// 친구가 보낸 링크(?room=방코드)로 들어오면 바로 연다. 방 코드는 본체(room.js)가 이 주소에서 읽는다.
+if(/[?&]room=[A-Za-z0-9]{6}(&|$)/.test(location.search))$('jb-go').click();
 })();
