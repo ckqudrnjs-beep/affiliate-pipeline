@@ -217,6 +217,28 @@ def static_ver(rel: str) -> str:
     return __import__("hashlib").md5(f.read_bytes()).hexdigest()[:8] if f.is_file() else ""
 
 
+def stamp_app(d: Path) -> str:
+    """따로 도는 게임 본체 폴더(out 안 사본)의 js·css 주소에 내용 해시 ?v= 를 붙인다(BK 12/26: 새 화면 + 브라우저에 4시간 남은 옛 js 가 섞여 코스 고르기가 안 보임).
+    파일 하나만 바뀌어도 묶음 전체 주소가 바뀌어 옛 파일과 섞이지 않는다. 이미 ?v= 가 있거나 이 폴더 밖(/duel-app/…)·vendor 는 그대로 둔다."""
+    import re
+    js = sorted(f for f in d.rglob("*") if f.suffix in (".js", ".css") and "vendor" not in f.relative_to(d).parts)
+    h = __import__("hashlib").md5()
+    for f in js:
+        h.update(f.relative_to(d).as_posix().encode() + f.read_bytes())
+    ver = h.hexdigest()[:8]
+    mine = {f.resolve() for f in js}
+
+    def tag(f, rx):
+        def rep(m):
+            return f"{m[1]}{m[2]}?v={ver}{m[3]}" if (f.parent / m[2]).resolve() in mine else m[0]
+        f.write_text(re.sub(rx, rep, f.read_text(encoding="utf-8")), encoding="utf-8")
+    for f in (f for f in js if f.suffix == ".js"):
+        tag(f, r"""(?m)((?:\bfrom|^import)\s*['"])(\.{1,2}/[^'"?]+\.js)(['"])""")
+    for f in d.glob("*.html"):
+        tag(f, r"""(<(?:script|link)\b[^>]*?\b(?:src|href)=")([^":?]+\.(?:js|css))(")""")
+    return ver
+
+
 def bust_imgs(html: str) -> str:
     """게임 본문의 /img/·/og/ 그림 주소에 내용 해시를 붙인다(BK 11/15: 포스터를 새로 찍어도 옛 그림이 보이지 않게). 예전 수동 ?v=2 같은 것은 바꿔 씀."""
     def rep(m):
@@ -2191,6 +2213,9 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                                   f'<description>{esc(cfg["description"])}</description><language>ko</language>{items}</channel></rss>', encoding="utf-8")
     import shutil
     shutil.copytree(HERE / "static", out, dirs_exist_ok=True)
+    for app in ("jaengban-app", "equity-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
+        if (out / app).is_dir():
+            stamp_app(out / app)
     # 끊어진 하늘 영어판(레딧 베타, BK 11/15): games/sky/en.html → /en/sky (번역 결과물 static/js/sky-en.js 는 src3d/sky/i18n/build-en.mjs 로 만들어 커밋)
     if (HERE / "games/sky/en.html").exists() and (HERE / "static/js/sky-en.js").exists():
         # 영어 제목 포스터·공유 미리보기가 있으면 그걸 쓴다(레딧 미리보기에 한글 제목이 뜨지 않게, posters.py 가 sky@en 으로 찍음)

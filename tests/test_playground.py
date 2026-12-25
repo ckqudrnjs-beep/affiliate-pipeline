@@ -73,6 +73,26 @@ class PlaygroundTest(unittest.TestCase):
         pg.build(Path(d), upto=date(2030, 1, 1), stats=stats, cfg=cfg)
         return Path(d)
 
+    def test_app_files_never_mix_old_and_new(self):
+        # 2026-12-26 BK '초급중급고급 선택? 안나와': 새 index.html 에 브라우저가 4시간 들고 있던 옛 js 가 섞였다 → 본체 폴더의 js·css 주소에는 모두 내용 해시가 있어야 한다
+        import re
+        d = self._build()
+        for app in ("jaengban-app", "equity-app", "duel-app"):
+            bad = [(f.name, m) for f in (d / app).glob("*.html")
+                   for m in re.findall(r'<(?:script|link)[^>]*?(?:src|href)="([^"?]+\.(?:js|css))"', f.read_text(encoding="utf-8")) if "vendor/" not in m]
+            self.assertEqual(bad, [], app)
+        app = d / "jaengban-app"
+        js = [f for f in app.rglob("*.js") if "vendor" not in f.parts]
+        refs = [m for f in js for m in re.findall(r"""(?:from|^import)\s*['"](\.{1,2}/[^'"]+)['"]""", f.read_text(encoding="utf-8"), re.M) if "vendor/" not in m]
+        self.assertGreater(len(refs), 20)
+        vers = {r.partition("?v=")[2] for r in refs} | set(re.findall(r'main\.js\?v=(\w+)', (app / "index.html").read_text(encoding="utf-8")))
+        self.assertEqual(len(vers), 1); self.assertNotIn("", vers)
+        # 파일 하나만 바뀌어도 묶음 전체 주소가 바뀐다
+        with tempfile.TemporaryDirectory() as t:
+            (Path(t) / "a.js").write_text("import { b } from './b.js';", encoding="utf-8"); (Path(t) / "b.js").write_text("export const b = 1;", encoding="utf-8")
+            v1 = pg.stamp_app(Path(t)); (Path(t) / "a.js").write_text("import { b } from './b.js';", encoding="utf-8"); (Path(t) / "b.js").write_text("export const b = 2;", encoding="utf-8")
+            self.assertNotEqual(v1, pg.stamp_app(Path(t)))
+
     def test_every_page_sends_visit_beacon(self):
         # 2026-11-16: /en/sky(레딧 유입)가 page()를 안 거쳐 방문자 신호가 빠져 있었다 → 모든 공개 HTML에 있어야 한다
         d = self._build()
