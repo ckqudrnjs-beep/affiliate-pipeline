@@ -17,11 +17,11 @@ B.tick=ms=>{const t0=performance.now();while(Q.length&&performance.now()-t0<ms){
   else if(m.k==='L')B.LT[m.key]=m;else if(m.k==='done'){const j=FJ[m.key];if(j){j.ok=1;j.t1=performance.now();if(j.cb)j.cb()}}}
  B.n.ms=Math.max(B.n.ms,performance.now()-t0)};
 B.frame=(key,id,kind,o,t,W,H,rate)=>{if(!w)return null;let q=FR.get(key);if(!q){q={tt:-1,busy:0,bmp:null,t0:performance.now()};FR.set(key,q);if(FR.size>5){const k=FR.keys().next().value,z=FR.get(k);FR.delete(k);if(z.bmp)z.bmp.close();w.postMessage({k:'drop',key:k})}}else if(FR.size>1){FR.delete(key);FR.set(key,q)}
- if(q.bad)return null;const tt=Math.floor(t*(rate||12));if(!q.busy&&(q.tt!==tt||q.W!==W||q.H!==H)){q.busy=1;q.W=W;q.H=H;w.postMessage({k:'f',key,id,kind,o,t,tt,W,H,iw:innerWidth,ih:innerHeight})}return q.bmp};
+ if(q.bad)return null;const tt=Math.floor(t*(rate||12));if(!q.busy&&(q.tt!==tt||q.W!==W||q.H!==H)){q.busy=1;q.W=W;q.H=H;w.postMessage({k:'f',key,live:id==='alley'?1:0,id,kind,o,t,tt,W,H,iw:innerWidth,ih:innerHeight})}return q.bmp};
 B.bad=key=>{const q=FR.get(key);return !w||!!(q&&(q.bad||!q.bmp&&performance.now()-q.t0>30000))};
 // 밭: key = 방향+날+빛. 다 되면 LT[key] 에 빛판이, FarmArt._.cache 에 큰 그림들이 들어와 있다
 B.field=(key,job,cb)=>{let j=FJ[key];if(j){if(cb)if(j.ok)cb();else j.cb=cb;return j}if(!v)return null;j=FJ[key]={t0:performance.now(),ok:0,cb};v.postMessage(Object.assign({k:'field',key},job));return j};
 B.hurry=key=>{if(v)v.postMessage({k:'hurry',key})};B.fieldState=key=>FJ[key]||null;B.forget=f=>{for(const k in FJ)if(f(k)){delete FJ[k];delete B.LT[k]}};
 B.keep=(kind,days)=>{if(v)v.postMessage({k:'keep',kind,days})};
-B.warm=(l,ns)=>{if(v)v.postMessage({k:'warm',l,ns:ns||1})};B.first=j=>{if(v)v.postMessage({k:'warm',l:[j],ns:1,now:1})};B.idle=()=>!Q.length;
+B.warm=(l,ns)=>{if(v)v.postMessage({k:'warm',l,ns:ns||1})};B.first=j=>{if(v)v.postMessage({k:'warm',l:[j],ns:1,now:1})};B.figs=l=>{if(w)w.postMessage({k:'figs',l})};B.idle=()=>!Q.length;
 })();
