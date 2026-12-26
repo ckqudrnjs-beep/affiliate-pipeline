@@ -228,7 +228,25 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
             err.append("제목의 금액에 가정 조건이 없음: '7~8월 빼고 401kWh면 약 ○원'·'(월 1,200km·휘발유 1,850원 기준)'처럼 "
                        "숫자나 구체적인 조건을 적거나 제목에서 숫자를 빼기. '(계산기 기준)'·'(위 가정)'처럼 무엇을 가정했는지 "
                        "안 보이는 말은 조건으로 치지 않음")
+    if max(a.get("date", ""), a.get("updated", "")) >= DESC_RULE_FROM:
+        err += desc_condition_problems(a)
     return err
+
+
+# 정책 검사 2026-12-26(해외여행 전압 플러그 글): 제목 검사(title_condition_ok)는 금액 낀 제목만 봐서, desc 가 가정 계산(열선 저항 일정)의
+# 결론을 '열이 거의 안 나는 이유를 계산으로 보여'처럼 확정해 말한 것을 못 잡았다. desc 엔 금액이 없어서 금액 검사도 비켜 갔다.
+# 본문이 '가정'한 계산을 쓰고 desc 가 그 계산을 말하면, desc 에도 '가정'을 적어야 한다(숫자나 '기준'만으로는 통과 안 함: 그 desc 는 220V 같은 숫자가 있었다).
+DESC_RULE_FROM = "2026-12-26"
+_DESC_CALC = re.compile(r"계산|따져\s?보|셈해")
+
+
+def desc_condition_problems(a: dict) -> list[str]:
+    """desc 가 본문의 가정 계산 결과를 확정처럼 말하면 문제. 빈 목록이면 통과."""
+    d, body = a.get("desc", ""), a.get("body", "")
+    if re.search(r"가정(?!용)", body) and _DESC_CALC.search(d) and not re.search(r"가정(?!용)", d):
+        return ["desc 가 본문의 가정 계산을 말하는데 '가정'이 없음: '○○로 가정해 계산하면'처럼 desc 에도 가정을 밝히고, "
+                "결론을 '~하는 이유'처럼 확정하지 말기"]
+    return []
 
 
 # 사람 냄새 나는 글 (BK 2026-12-14 '삼촌은 어필리에이트 상관없이 애드센스를 위해 글을 올려, AI 글이 아닌 사람 냄새가 나는 것으로').
