@@ -4,6 +4,7 @@
 기록은 data/youtube/raksil_play.json 에만 남긴다(해설 쇼츠 기록 raksil_voice.json 은 7일 간격 계산용이라 건드리지 않음).
 사용: python tools/video-oss/upload_play.py <에피소드.json> <영상.mp4> <썸네일.jpg> [--update]
 --update: 이미 올린 편의 제목·설명·태그(에피소드 파일 값)와 썸네일만 바꾼다. 공개 상태는 건드리지 않는다(BK 12/12 '공개된것 바꿔줘').
+  단 에피소드에 publish_at(ISO, 예 2026-12-18T10:00:00Z)이 있으면 그 시각으로 공개 예약(BK OK 뒤에만 적는다, 12/17).
 """
 from __future__ import annotations
 
@@ -51,9 +52,16 @@ def update(ep: dict, thumb: pathlib.Path, log: dict) -> int:
           "categoryId": cur.get("categoryId", "20"), "defaultLanguage": "ko", "defaultAudioLanguage": "ko"}
     api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": sn})
     ok = set_thumbnail(tok, vid, thumb) if thumb.exists() else False
+    when = ""
+    if ep.get("publish_at"):   # 12/17: BK 가 비공개 링크를 보고 OK 한 뒤에만 에피소드에 공개 시각을 적고 update 로 예약(12/11 규칙)
+        api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
+            "privacyStatus": "private", "publishAt": ep["publish_at"], "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": bool(ep.get("synthetic", False)), "embeddable": True}})
+        log[ep["id"]]["publish_at"] = ep["publish_at"]
+        when = f", 공개 예약 {ep['publish_at']}"
     log[ep["id"]]["title"] = ep["title"]
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
-    summary(f"🎮 {vid} 제목 '{cur.get('title')}' → '{ep['title']}'" + (", 썸네일 바꿈" if ok else ", 썸네일 실패"))
+    summary(f"🎮 {vid} 제목 '{cur.get('title')}' → '{ep['title']}'" + (", 썸네일 바꿈" if ok else ", 썸네일 실패") + when)
     return 0 if ok else 1
 
 
@@ -63,6 +71,20 @@ def main() -> int:
     ep = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
     video, thumb = pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
+    if ep.get("stats_ids"):   # 읽기만: 영상별 지금 조회수(영상은 바꾸지 않는다)
+        from pipeline.youtube import VIDEOS_URL, api
+        tok = access_token(*(os.environ[k] for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")))
+        for v in api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status,statistics&id={','.join(ep['stats_ids'])}").get("items", []):
+            summary(f"📊 {v['id']} {v['status']['privacyStatus']} {v['snippet']['publishedAt']} {v['statistics']} {v['snippet']['title']}")
+        import urllib.parse
+        for q in ep.get("search", []):   # 수요 근거: 같은 주제 영상의 조회수
+            u = VIDEOS_URL.replace("/videos", "/search") + "?" + urllib.parse.urlencode({
+                "part": "id", "type": "video", "q": q, "maxResults": 25, "regionCode": "KR", "relevanceLanguage": "ko",
+                "order": "viewCount", "publishedAfter": ep["since"]})
+            ids = ",".join(i["id"]["videoId"] for i in api(tok, "GET", u).get("items", []))
+            for v in api(tok, "GET", f"{VIDEOS_URL}?part=snippet,statistics,contentDetails&id={ids}").get("items", []) if ids else []:
+                print(f"🔎 {q} | {v['statistics'].get('viewCount')} | {v['contentDetails'].get('duration')} | {v['snippet']['publishedAt'][:10]} | {v['snippet']['channelTitle']} | {v['snippet']['title']}")
+        return 0
     bad = title_issues(ep["title"])
     if bad:
         print("노출 규칙(BK 12/12) 위반: " + " / ".join(bad), file=sys.stderr)
@@ -80,7 +102,7 @@ def main() -> int:
     body = {"snippet": {"title": ep["title"], "description": ep["description"], "tags": ep.get("tags", []),
                         "categoryId": "20", "defaultLanguage": "ko", "defaultAudioLanguage": "ko"},
             "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False,
-                       "containsSyntheticMedia": False, "embeddable": True}}
+                       "containsSyntheticMedia": bool(ep.get("synthetic", False)), "embeddable": True}}
     r = upload(tok, body, video)
     ok = set_thumbnail(tok, r["id"], thumb)
     log[ep["id"]] = {"yt": r["id"], "title": ep["title"], "visibility": "private"}
