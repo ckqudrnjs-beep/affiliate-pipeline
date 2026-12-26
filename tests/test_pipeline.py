@@ -294,6 +294,16 @@ class ArticleDataTest(unittest.TestCase):
         for t in ("운전 전날 점검", "강풍 4시간·수면 20시간이면 약 2,160원", "효율 85% 가정 시 약 22원"):
             self.assertEqual(articles.validate({**base, "title": t}, set(), set(), set()), [], t)
 
+    def test_desc_assumption_needs_marker(self):  # 정책 검사 2026-12-26: desc 가 가정 계산 결론을 확정처럼(전압 플러그 글)
+        from pipeline import articles
+        base = {"slug": "x", "date": "2026-12-26", "title": "t", "body": "## a\n## b\n저항이 일정하다고 가정하면 " + "가" * 700}
+        bad = articles.validate({**base, "desc": "220V 전용 드라이어가 일본에서 열이 거의 안 나는 이유를 전력 계산으로 보여 드려요"}, set(), set(), set())
+        self.assertTrue(any("desc" in e and "가정" in e for e in bad), bad)
+        for d in ("열선 저항이 일정하다는 가정으로 계산해 봤어요", "나라별 플러그 표를 정리했어요"):
+            self.assertFalse(any("desc" in e and "가정" in e for e in articles.validate({**base, "desc": d}, set(), set(), set())), d)
+        old = {**base, "date": "2026-12-20", "desc": "전력 계산으로 보여 드려요"}  # 규칙 날짜 전 글은 그대로
+        self.assertFalse(any("desc" in e and "가정" in e for e in articles.validate(old, set(), set(), set())))
+
     def test_title_money_vague_marker(self):  # 정책 검사 2026-12-17: '(계산기 기준)'은 무엇을 가정했는지 안 보임
         from pipeline import articles
         base = {"slug": "x", "date": "2026-11-28", "updated": "2026-12-17", "desc": "d", "body": "## a\n## b\n" + "가" * 700}
