@@ -62,7 +62,7 @@ function events() {
     if (e.e === 'spill') { FX.spill(k, e.dir);
       if (me) { GR.secs.hit('쟁반을 쏟았어요'); Snd.crash(3); vib([35, 25, 60]); shake = Math.max(shake, .34); plus('쨍그랑!', W * (.5 + e.dir * -.1), H * .42); if (time - msgT > .55 || !$('msg').className.includes('red')) msg(e.by === 'bump' ? SAY.bump[0] : pick(SAY.spill), 'red'); } else if (dist(k) < 26) Snd.crash(0); }
     else if (e.e === 'boost') { if (me) boosted(e, k); v.pop = e.by === 'tap' ? .5 : 1; FX.boost(k, e.sup || e.by === 'dash'); }
-    else if (e.e === 'draft') { if (me && !(R.t < (R.airT || 0))) { R.airT = R.t + 14; sk('바람 탔다!', 'air'); Snd.air(); } }
+    else if (e.e === 'draft') { if (me && !(R.t < (R.airT || 0))) { R.airT = R.t + 14; if (!portrait) sk('바람 탔다!', 'air'); Snd.air(); } }
     else if (e.e === 'drift') { if (me) { Snd.drift(); vib(8); edge = 0; edge2 = 0; } }
     else if (e.e === 'land') { if (me) { Snd.land(); if (e.air > .4) shake = Math.max(shake, .16); } v.sq = Math.min(.34, .16 + e.air * .2); FX.land(k); }
     else if (e.e === 'soon' || e.e === 'on') banner(e.v, e.e === 'on');
@@ -71,6 +71,7 @@ function events() {
     else if (e.e === 'smash') { const p = T.pt(e.o.s, e.o.d); FX.knock(k, p.x, p.z, 'box'); if (me) { Snd.knock('box', 1); vib(30); shake = Math.max(shake, .26); GR.secs.hit('쌓아 둔 물건을 들이받았어요'); if (e.o.k !== 'burr') msg('와르르!', 'red'); } else if (dist(k) < 24) Snd.knock('box', .5); }
     else if (e.e === 'dud') { if (me) sk('헛손질! 천천히', 'air'); }
     else if (e.e === 'crash') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .32); msg('쿵! 핑그르르~', 'red'); GR.secs.hit('지나가던 것에 부딪혔어요'); } FX.wall(k, 0, 5); }
+    else if (e.e === 'gap') { if (me) { Snd.bonk(); vib(40); shake = Math.max(shake, .3); msg('빨랫줄에 튕!', 'red'); GR.secs.hit('지붕 틈에 빠졌어요'); } FX.land(k); }
     else if (e.e === 'bump') { if (me) { Snd.bump(); shake = Math.max(shake, .22); } }
     else if (e.e === 'wall') { if (me) { if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); Snd.wall(e.vn); vib(18); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
     else if (e.e === 'touch') { if (me || e.o.me) { Snd.touch(e.j || 1); if (e.j > 1.5) vib(12); shake = Math.max(shake, .08); } }
@@ -87,7 +88,7 @@ function events() {
 // 부스터 넷을 귀와 눈으로 가른다: 슝(작게) · 아슬아슬(크게) · 딱!(가장 크게) · 톡/출발 대시(카트 옆 작은 글)
 function boosted(e, k) {
   if (e.by === 'tap') { Snd.tap(); vib(10); sk('톡!', 'tap'); return; } if (e.by === 'dash') { Snd.boost(true); vib(24); sk('출발 대시!', 'best'); shake = Math.max(shake, .14); return; }
-  if (e.by === 'pad') { Snd.boost(false); vib(14); sk('부스터 발판!', 'tap'); return; } if (e.by === 'land') { Snd.tap(); vib(18); sk('착지 톡!', 'best'); return; } if (e.by === 'coin') { Snd.boost(true); vib(26); sk('꾸러미 부스터!', 'best'); shake = Math.max(shake, .12); return; }
+  if (e.by === 'pad') { Snd.boost(!!e.hi || e.n > 2); vib(e.hi ? 26 : 14); sk(e.n > 1 ? '이어 밟기 ' + e.n + '!' : e.hi ? '버티며 밟기!' : '부스터 발판!', e.n > 1 || e.hi ? 'best' : 'tap'); return; } if (e.by === 'land') { Snd.tap(); vib(18); sk('착지 톡!', 'best'); return; } if (e.by === 'coin') { Snd.boost(true); vib(26); sk('꾸러미 부스터!', 'best'); shake = Math.max(shake, .12); return; }
   Snd.boost(e.sup, e.best); vib(e.best ? 40 : e.sup ? 24 : 12); if (!e.sup) return; const n = k.run, more = n > 2 ? n + '연속 ' + pick(['시장이 술렁술렁', '배달의 달인', '떡집 할매도 기립']) : ''; if (e.best) msg('딱! 슝~', 'best', more || '쓰러지기 직전에 놓았어요'); else msg(n > 1 ? n + '연속 슝~' : pick(time - knT < 1.2 ? SAY.sup.slice(0, 2) : SAY.sup), 'yel', more && ''); shake = Math.max(shake, e.best ? .2 : .1);
 }
 let evOn = null; function banner(v, on) { evOn = v; const e = $('evb'); e.innerHTML = '<b>' + (on ? '' : '곧! ') + v.name + '</b><span>' + v.tip + '</span>'; e.className = on ? 'on now' : 'on'; if (on) { Snd.load(1); setTimeout(() => { if (evOn === v) $('evb').className = 'now'; }, 3200); } else Snd.edge(); }
@@ -110,7 +111,7 @@ function mirror(k, t) { pip = { k, t: 1.9 }; $('msg').className = 'gone'; $('mt'
 // ---------- 한 판 ----------
 function setup(pose) { R = newRace(T); R.tower = !NOTOWER; GR.secs.reset(); GR.ghost.clear(); gN = 0; GH = !pose && !NP.on && best ? GR.ghost.load(ci) : null; nD = nN = nT = 0; tipAt = -9; tip(''); if (pose) (portrait ? [] : [[15, 1.2], [10.2, 4.6], [6.6, 2.4], [3.2, 5]]).forEach(([s, d], i) => { const p = T.pt(s, d); Object.assign(R.karts[i], { x: p.x, z: p.z, yg: p.y, h: p.h + [-.12, .1, -.05, 0][i], mh: p.h + [-.12, .1, -.05, 0][i], s, idx: T.at(s) }); }); V.forEach((v, i) => { v.n = R.karts[i].n; v.tier = []; v.hist = new Float32Array(HN); v.hi = 0; v.c = new Float64Array(NF); v.p = new Float64Array(NF); v.q = new Float64Array(NF); v.snap = true; v.sh = 1; v.sq = v.roll = 0; v.pot.visible = false; }); ringT = 9; knT = -9; knN = kcP = 0; for (const v of V) { v.an = null; v.pop = 0; } FX.clear(); if (PH) PH.reset(R); pip = null; $('mir').style.display = 'none'; over = false; shake = edge = edge2 = 0; camH = R.karts[0].mh; bst = pre = laneX = laneZ = 0; hN = RULE.tiers[0]; camF = 0; camG = R.karts[0].yg; if (world) { world.stuff.reset(); EV.reset(R); } R.karts.forEach((k, i) => pose1(k, V[i], DT)); camSnap = true; camTick(DT); for (const v of V) v.p.set(v.c); acc = 0; }
 function start(n) {
-  if (want >= 0) { if (n !== 1) return; const w = want; want = -1; if (w === ci) $('sw').classList.add('off'); else applyCourse(w); } if (renderer.getContext().isContextLost()) { if (n === 1) late = 1; return; } if (n !== 1 && NP.busy) { NP.enter(); return; } if (n === 1) { retry = false; $('pause').classList.add('off'); }
+  if (want >= 0) { if (n !== 1) { book = 1; return; } const w = want; want = -1; if (w === ci) $('sw').classList.add('off'); else applyCourse(w); } if (renderer.getContext().isContextLost()) { if (n === 1) late = 1; return; } if (n !== 1 && NP.busy) { NP.enter(); return; } if (n === 1) { retry = false; $('pause').classList.add('off'); }
   if (sw) return; Snd.init(); setup(); state = 'count'; count = retry ? 1.7 : 2.4; swoop = retry ? 0 : 1; lastBeep = 9; $('title').classList.add('off'); $('bill').classList.add('off'); $('hud').classList.remove('off'); $('re').classList.remove('off'); Snd.music(true, false); if (retry) { lastBeep = 2; msg('준비'); Snd.count(false); } if (GR.runs(ci) < 3 || !GR.dashed) tip('‘출발!’에 맞춰 ' + BTN + ' 톡!'); retry = true; ks.v = 0; camSnap = true; camTick(DT); coinHud(R.karts[0]); $('evb').className = '';
 }
 let lastBeep = 9;
@@ -131,9 +132,9 @@ function applyCourse(i) {
   sw++; ci = i; T = buildTrack(COURSES[i]); best = GR.best(i); GR.set(i); MP = null; if (PH) PH.free(); const old = WG; mk(); sw = 0; if (old) { scene.remove(old); old.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { if (m.map && m.map !== mk.atlas) m.map.dispose(); m.dispose(); } if (o.isLight && o.shadow) o.shadow.dispose(); }); }
   setup(state === 'title' || state === 'load'); PH.load(); $('sw').classList.add('off');
 }
-let want = -1; function pickCourse(i) {
+let want = -1, book = 0; function pickCourse(i) { book = 0; // book = 맵을 여는 사이에 누른 출발: 열리면 바로 달린다
   if (state !== 'title' || want === i || (i === ci && want < 0)) return; want = i; GR.set(i); $('sw').classList.remove('off'); $('swt').textContent = COURSES[i].name + ' 여는 중…';
-  setTimeout(() => { if (want !== i) return; want = -1; if (state !== 'title') return; if (i === ci) { $('sw').classList.add('off'); return; } applyCourse(i); }, 60);
+  setTimeout(() => { if (want !== i) return; want = -1; if (state !== 'title') return; const go = book; book = 0; if (i === ci) $('sw').classList.add('off'); else applyCourse(i); if (go && !NP.busy) start(); }, 60);
 }
 
 // ---------- 조작 ----------
@@ -194,7 +195,7 @@ function drawKart(k, v, al, full) {
   put(m0, hv.x, hv.y, hv.z, q[MH] + q[SL] * .3, near * KS);
   const n = k.n, phi = .98 + (7 - n) * .03, rdy = k.drift && k.peak >= CFG.superQ, hot2 = rdy && k.peak >= CFG.bestQ, hot = rdy ? .72 + (hot2 ? .5 : .28) * Math.sin(t0 * (hot2 ? 60 : 26)) : k.drift ? 0 : clamp((a - .8) / .3, 0, .5); let px = 0, py = .02, pz = 0, pa = 0, pp = 0;
   for (let i = 0; i < n; i++) {
-    const f = (i + 1) / n, d = Math.min(HN - 2, i * .8 + 1 - al), di = Math.floor(d), h0 = v.hist[(v.hi - di + HN) % HN], h1 = v.hist[(v.hi - di - 1 + HN * 2) % HN], t = h0 + (h1 - h0) * (d - di), jit = Math.max(0, a - .45) * .075, A = clamp(t * phi * Math.pow(f, .75) + Math.sin(t0 * 39 + i * 1.9) * jit, -.95, .95), Pt = clamp(q[PT] * .55 * f, -.4, .4);
+    const f = (i + 1) / n, d = Math.min(HN - 2, i * .8 + 1 - al), di = Math.floor(d), h0 = v.hist[(v.hi - di + HN) % HN], h1 = v.hist[(v.hi - di - 1 + HN * 2) % HN], t = h0 + (h1 - h0) * (d - di), jit = Math.max(0, a - .45) * .075, A = clamp(t * phi * Math.pow(f, .75) + (k.wc || 0) * 1.15 * Math.pow(f, 1.5) + Math.sin(t0 * 39 + i * 1.9) * jit, -.95, .95), Pt = clamp(q[PT] * .55 * f, -.4, .4);
     if (i) { px += Math.sin(pa) * .34; py += Math.cos(pa) * .34; pz += Math.sin(pp) * .34; } pa = A; pp = Pt;
     const tr = v.tier[i], dy = Math.abs(Math.sin(t0 * 33 + i)) * jit * .35 + sq * .3 * f + (tr ? mix(tr.p, tr.y, al) : 0);
     m1.multiplyMatrices(m0, put(mt, px, py + dy, pz, 0, 1, Pt, -A)); D.add(0, m1, i + k.seat, hot);
@@ -204,10 +205,11 @@ function drawKart(k, v, al, full) {
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 function drawDebris(al) { for (const d of R.deb) { const o = d.px !== undefined, x = o ? mix(d.px, d.x, al) : d.x, y = o ? mix(d.py, d.y, al) : d.y, z = o ? mix(d.pz, d.z, al) : d.z; if (state !== 'title' && Math.abs(x - cam.position.x) + Math.abs(y - cam.position.y) + Math.abs(z - cam.position.z) < 3.6) continue; const s = (d.dead ? Math.max(.01, 1 - d.dead / .45) : 1) * 1.2 * KS; if (d.q) { _s.setScalar(s); D.add(d.type, mt.compose(_p.set(x, y, z), qa.fromArray(d.pq).slerp(qb.fromArray(d.q), al), _s), R.karts[d.own].seat + 1); continue; } D.add(d.type, put(mt, x, y, z, o ? mix(d.pa, d.a, al) : d.a, s, d.rest && d.type === 0 ? 0 : o ? mix(d.pb, d.b, al) : d.b), R.karts[d.own].seat + 1); } }
 // 내 최고 기록의 그림자: 푸른 유리 같은 카트가 그때 그대로 달린다
+let GL = null; const GA = { value: 1 };
 function drawGhost(al) {
   const on = GH && (state === 'race' || state === 'count') && R.go; if (!on) { if (GV) GV.visible = false; return; }
-  if (!GV) { const s = V[0], vis = []; GV = new THREE.Group(); const m = new THREE.MeshBasicMaterial({ color: '#7fe0ff', transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending }); s.root.updateMatrixWorld(true); const inv = s.root.matrixWorld.clone().invert(); s.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o !== s.pot && !s.flames.some(f => f.m === o || f.n === o)) { const q = new THREE.Mesh(o.geometry, m); q.matrixAutoUpdate = false; q.matrix.multiplyMatrices(inv, o.matrixWorld); GV.add(q); } }); void vis; GV.scale.setScalar(KS); GV.renderOrder = 4; scene.add(GV); }
-  const f = Math.max(0, (gN - 1 + al) / 6), i = Math.floor(f), u = f - i, n = GH.length / 4; if (i + 1 >= n) { GV.visible = false; return; } const a = i * 4, b = a + 4, x = mix(GH[a], GH[b], u) / 20, z = mix(GH[a + 1], GH[b + 1], u) / 20; GV.position.set(x, mix(GH[a + 2], GH[b + 2], u) / 20, z); GV.rotation.y = mixA(GH[a + 3] / 100, GH[b + 3] / 100, u); GV.visible = Math.hypot(x - cam.position.x, z - cam.position.z) > 5.5;
+  if (!GV) { const s = V[0], vis = []; GV = new THREE.Group(); const m = new THREE.ShaderMaterial({ transparent: true, uniforms: { a: GA }, vertexShader: 'varying float r;void main(){vec4 p=modelViewMatrix*vec4(position,1.);r=1.-abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float a;varying float r;void main(){gl_FragColor=vec4(mix(vec3(.02,.24,.95),vec3(.42,.86,1.),r*r),(.42+.5*r*r)*a);\n#include <colorspace_fragment>\n}' }); s.root.updateMatrixWorld(true); const inv = s.root.matrixWorld.clone().invert(); s.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o !== s.pot && !s.flames.some(f => f.m === o || f.n === o)) { let g = o.geometry; if (o.isSkinnedMesh) { const p = g.attributes.position, a = new Float32Array(p.count * 3), v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); v.toArray(a, i * 3); } g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setIndex(o.geometry.index); g.computeVertexNormals(); } const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.matrixAutoUpdate = false; q.matrix.multiplyMatrices(inv, o.matrixWorld); GV.add(q); } }); void vis; GV.scale.setScalar(KS); GV.traverse(o => { o.renderOrder = 4; }); { const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d'); g.font = '46px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 12; g.lineJoin = 'round'; g.strokeStyle = '#0d2f7a'; g.strokeText('내 최고', 128, 38); g.fillStyle = '#d8f2ff'; g.fillText('내 최고', 128, 38); GL = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); GL.scale.set(1.9, .53, 1); GL.position.y = 2.75; GL.renderOrder = 8; GV.add(GL); } scene.add(GV); }
+  const f = Math.max(0, (gN - 1 + al) / 6), i = Math.floor(f), u = f - i, n = GH.length / 4; if (i + 1 >= n) { GV.visible = false; return; } const a = i * 4, b = a + 4, x = mix(GH[a], GH[b], u) / 20, z = mix(GH[a + 1], GH[b + 1], u) / 20; GV.position.set(x, mix(GH[a + 2], GH[b + 2], u) / 20, z); GV.rotation.y = mixA(GH[a + 3] / 100, GH[b + 3] / 100, u); const gd = Math.hypot(x - cam.position.x, z - cam.position.z); GA.value = clamp((gd - 7) / 3.5, 0, 1) * clamp((150 - gd) / 40, 0, 1); GL.material.opacity = GA.value; GV.visible = GA.value > .02; // 내 카트와 겹칠 만큼 가까우면 스며들어 사라진다
 }
 function drawAll(al, full) { D.begin(); for (let i = 0; i < 4; i++) drawKart(R.karts[i], V[i], al, full); drawDebris(al); D.end(); if (PR) PR.draw(al, cam.position); }
 
@@ -215,7 +217,8 @@ function drawAll(al, full) { D.begin(); for (let i = 0; i < 4; i++) drawKart(R.k
 // 걸음마다 자리(CC)를 정하고 그릴 때 앞 걸음(CP)과 잇는다: 0~2 자리, 3~5 보는 곳, 6 화각, 7 기울기
 const CC = new Float64Array(8), CP = new Float64Array(8); let camSnap = true, bst = 0, pre = 0, laneX = 0, laneZ = 0, hN = 3, camF = 0, outX = 0, outZ = 0, camG = 0;
 // 가게나 길가 물건 속으로 들어가지 않게 길 안으로 당기는 거리(outX·outZ)
-function inLane(k, x, z) { let bi = k.idx, bd = 1e9; for (let q = -40; q <= 40; q += 2) { const i = (k.idx + q + T.N) % T.N, dx = x - T.x[i], dz = z - T.z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } } const nx = Math.cos(T.h[bi]), nz = -Math.sin(T.h[bi]), d = (x - T.x[bi]) * nx + (z - T.z[bi]) * nz, o = Math.sign(d) * Math.max(0, Math.abs(d) - T.w[bi] - .3); outX = -nx * o; outZ = -nz * o; }
+function inLane(k, x, z) { let bi = k.idx, bd = 1e9; for (let q = -40; q <= 40; q += 2) { const i = (k.idx + q + T.N) % T.N, dx = x - T.x[i], dz = z - T.z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } } const nx = Math.cos(T.h[bi]), nz = -Math.sin(T.h[bi]), d = (x - T.x[bi]) * nx + (z - T.z[bi]) * nz, o0 = Math.sign(d) * Math.max(0, Math.abs(d) - T.w[bi] - .3); let o = o0; const s = bi * T.ds; for (const i of T.isl) if (s > i.s0 - 2.5 && s < i.s1 + 2.5 && d > i.d0 - 1.1 && d < i.d1 + 1.1) o = k.d > (i.d0 + i.d1) / 2 ? d - i.d1 - 1.1 : d - i.d0 + 1.1; // 중앙 섬 속으로도 안 들어간다
+  outX = -nx * o; outZ = -nz * o; }
 function camTick(dt) {
   const k = R.karts[0]; CP.set(CC); camG += (k.yg - camG) * ex(9, dt);
   if (state === 'title' || state === 'load') { const a = k.h + Math.sin(time * .22) * .34 + 2.72 + (portrait ? .2 : 0), r = portrait ? 8.6 : 6, side = portrait ? 0 : 3; CC[0] = k.x - Math.sin(a) * r; CC[1] = camG + (portrait ? 2.5 : 1.8); CC[2] = k.z - Math.cos(a) * r; CC[3] = k.x + Math.cos(a) * side; CC[4] = camG + (portrait ? .1 : 1.75); CC[5] = k.z - Math.sin(a) * side; CC[6] = portrait ? 58 : 46; CC[7] = 0; }
@@ -313,7 +316,7 @@ async function boot() {
   PH = makePhys(T, KS); PR = makeProps(WG, PH.props, font, envW, Q.phone, T.co.id);
   blobs(); fit(); setup(true); await warm(); state = 'title'; setup(true); $('load').remove(); GR.title(); requestAnimationFrame(t => { last = t; frame(t); }); PH.load();
 }
-window.__jb = { S: () => ({ over, state, t: R && R.t, me: R && { spilled: R.karts[0].spilled, n: R.karts[0].n, lap: R.karts[0].lap, rank: R.karts[0].rank, th: R.karts[0].th, v: R.karts[0].v }, res: lastRes, best, ci }) };
+window.__jb = { S: () => ({ over, state, t: R && R.t, me: R && { spilled: R.karts[0].spilled, n: R.karts[0].n, lap: R.karts[0].lap, rank: R.karts[0].rank, th: R.karts[0].th, v: R.karts[0].v }, res: lastRes, best, ci, ghost: !!(GV && GV.visible) }) };
 if (DEBUG) Object.defineProperty(window.__jb, 'T', { get: () => T });
 if (DEBUG) Object.assign(window.__jb, { PH: () => PH, R: () => R, pip: () => pip, CFG, GR, pick: pickCourse, apply: applyCourse, V: () => V, cam, scene, renderer, start, fps: () => fps, bot: b => { bot = b; }, manual: b => { manual = b; }, q: () => ({ lvl, pr: Q.pr, shadow: Q.shadow, ft }), run(sec, each) { const n = Math.round(sec / DT); for (let i = 0; i < n; i++) { tick(DT); if (n - i < 150) { tNow = time; camera(1); world.stuff.draw(R, DT, 1, time); EV.update(R, time, DT, cam); } if (each && each(R) === true) break; } hudN = 0; draw(1); }, draw: () => draw(1), shot: () => { draw(1); } });
 boot().catch(fail);

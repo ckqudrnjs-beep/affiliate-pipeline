@@ -2,7 +2,7 @@
 // 쟁반 드리프트: 길 위의 것들 그림. 바닥(진창·얼음·물·벨트·발판), 뜀틀, 갈림 섬, 부서지는 더미, 오가는 것, 덤. 자리와 시각은 sim.js 가 정하고 여기는 그리기만 한다.
 import * as THREE from '/duel-app/vendor/three.module.js';
 import { LAY } from './look.js';
-import { kit, WB, S2, cellUV, M, G } from './kit.js';
+import { compose, kit, WB, S2, cellUV, M, G } from './kit.js';
 
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 6; return t; };
 const TEX = {}; const tex = k => TEX[k] || (TEX[k] = MAKE[k]());
@@ -39,7 +39,7 @@ const MOV = {
   rack: K => { for (const e of [-1, 1]) { K.m(LAY.paint, 90, 160).cyl('#cfd6da', e * 1.2, 1.35, 0, .05, 2.7).cyl('#cfd6da', e * 1.2, .1, 0, .05, 1.4, Math.PI / 2); WHEEL(K, e * 1.2, .14, .62, .14); WHEEL(K, e * 1.2, .14, -.62, .14); } K.m(LAY.paint, 90, 160).cyl('#cfd6da', 0, 2.68, 0, .05, 2.6, 0, Math.PI / 2); ['#ff7aa8', '#fff6e8', '#5aa8f0'].forEach((c, i) => K.m(LAY.cloth, 225, 0, 20).rb(c, (i - 1) * .78, 1.72, 0, .72, 1.8, .1, .04, 0, .04 * (i - 1))); },
   lamp: K => { K.m(LAY.wood, 170).rb('#7a3a1c', 0, .3, 0, 1.5, .26, 1.5, .05); for (const [x, z] of [[-.6, .6], [.6, .6], [-.6, -.6], [.6, -.6]]) WHEEL(K, x, .2, z, .2, .12); K.m(LAY.paint, 90, 100).cyl('#5a2a16', 0, .7, 0, .08, .7); K.m(LAY.cloth, 200, 0, 170).put(S2.ball, '#ff6a2a', 0, 1.75, 0, .92, .95, .92); K.m(LAY.cloth, 200, 0, 220).put(S2.pot, '#ffd23a', 0, 1.75, 0, .94, .34, .94); K.m(LAY.wood, 160).put(S2.pot, '#3a1c10', 0, 2.66, 0, .4, .14, .4).put(S2.pot, '#3a1c10', 0, .86, 0, .4, .14, .4); },
   barrel: K => { K.m(LAY.wood, 160).put(S2.pot, '#a8652e', 0, .78, 0, .74, 1.7, .74, 0, 0, Math.PI / 2).put(S2.pot, '#b87438', 0, .78, 0, .8, .9, .8, 0, 0, Math.PI / 2); for (const e of [-.6, .6]) K.m(LAY.paint, 90, 180).put(S2.pot, '#6a6f74', e, .78, 0, .8, .1, .8, 0, 0, Math.PI / 2); },
-  gyul: K => { K.m(LAY.skin, 95).put(S2.fine, '#ff8a12', 0, .9, 0, .98, .9, .98).put(S2.fine, '#ff8a12', 0, .9, 0, .98, -.9, .98); K.m(LAY.paint, 160).put(S2.cyl6, '#5a7a2a', 0, 1.8, 0, .08, .2, .08); K.m(LAY.skin, 170).put(S2.dome, '#3f9a34', .24, 1.8, 0, .34, .06, .2); },
+  gyul: K => { K.m(LAY.skin, 95).put(S2.ball, '#ff8a12', 0, .9, 0, .98, .9, .98).put(S2.pot, '#e06f08', 0, .06, 0, .16, .06, .16); K.m(LAY.paint, 160).put(S2.cyl6, '#5a7a2a', 0, 1.8, 0, .08, .2, .08); K.m(LAY.skin, 170).put(S2.dome, '#3f9a34', .24, 1.8, 0, .34, .06, .2); },
   buoy: K => { K.m(LAY.paint, 90).put(S2.pot, '#ff5a1e', 0, .5, 0, .95, .7, .95).put(S2.dome, '#ff5a1e', 0, .85, 0, .95, .4, .95).put(S2.pot, '#fff6e8', 0, .5, 0, .97, .22, .97); K.m(LAY.paint, 100).put(S2.taper || S2.pot, '#fff6e8', 0, 1.5, 0, .3, .9, .3).put(S2.pot, '#ff5a1e', 0, 1.55, 0, .32, .26, .32); K.m(LAY.paint, 60, 0, 230).put(S2.ball, '#ffe27a', 0, 2.1, 0, .24, .28, .24); },
   trolley: K => { K.m(LAY.paint, 100, 80).rb('#2f7fd0', 0, .34, 0, 1.6, .14, 2.2, .04); for (const [x, z] of [[-.6, .8], [.6, .8], [-.6, -.8], [.6, -.8]]) WHEEL(K, x, .17, z, .17); for (const e of [-1, 1]) K.m(LAY.paint, 90, 160).cyl('#d8dee2', e * .7, .95, -1.05, .045, 1.3); K.m(LAY.paint, 90, 160).cyl('#d8dee2', 0, 1.58, -1.05, .045, 1.45, 0, Math.PI / 2); BOX(K, -.36, .42, .3, .74, .62, .9, .05, 0); BOX(K, .4, .42, .35, .7, .74, .9, -.04, 1); BOX(K, 0, .42, -.6, 1.3, .66, .7, 0, 2); BOX(K, -.1, 1.06, .1, .9, .6, .8, .2, 1); BOX(K, .05, 1.66, 0, .6, .46, .6, -.2, 0); },
   pumpkin: K => { K.m(LAY.skin, 110); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; K.put(S2.ball, i % 2 ? '#f08a1c' : '#e87812', Math.cos(a) * .42, .82, Math.sin(a) * .42, .62, .8, .62); } K.m(LAY.wood, 190).put(S2.cyl6, '#5f7a2a', 0, 1.66, 0, .12, .34, .12, 0, .2); },
@@ -59,13 +59,23 @@ const OBS = {
 };
 export { JAR, BOX, WHEEL };
 
+// 지붕 사이 틈: 길바닥은 look.js 가 뚫고, 여기서는 안쪽 벽·난간 턱·빨랫줄을 단다
+function gapHole(X, p) {
+  const { T, scene, mat } = X, B = new WB(2048), K = kit(B, M()), sm = (p.s0 + p.s1) / 2, dm = (p.d0 + p.d1) / 2, len = p.s1 - p.s0, w = p.d1 - p.d0, a = T.pt(sm, dm), f = T.frame ? null : null; void f; const A = compose(a.x, a.y, a.z, a.h), Q = kit(B, A), H = 10.5;
+  Q.m(LAY.plaster, 220).box('#c98f72', 0, -H / 2 - .1, len / 2 + .12, w + .4, H, .24).box('#b9a07c', 0, -H / 2 - .1, -len / 2 - .12, w + .4, H, .24); Q.box('#a87a62', w / 2 + .12, -H / 2 - .1, 0, .24, H, len).box('#a87a62', -w / 2 - .12, -H / 2 - .1, 0, .24, H, len);
+  for (const e of [-1, 1]) for (let y = 0; y < 3; y++) for (let i = 0; i < 4; i++) { const x = (i - 1.5) * w * .24; Q.m(LAY.paint, 60, 0, (i + y) % 3 ? 20 : 190).box((i + y) % 3 ? '#38485a' : '#ffd88a', x, -2.2 - y * 3, e * len / 2, 1.3, 1.4, .06); Q.m(LAY.paint, 130).box('#efe6d4', x, -3 - y * 3, e * len / 2, 1.5, .1, .16); }
+  Q.m(LAY.cement, 220).box('#4d4640', 0, -H, 0, w, .2, len); // 골목 바닥
+  for (const e of [-1, 1]) for (let i = 0, n = Math.round(w / .8); i < n; i++) Q.m(LAY.paint, 130, 0, 16).box(i % 2 ? '#26231f' : '#ffc61c', (i + .5) / n * w - w / 2, .03, e * (len / 2 + .22), w / n, .08, .4); for (const e of [-1, 1]) for (let i = 0; i < 8; i++) Q.box(i % 2 ? '#26231f' : '#ffc61c', e * (w / 2 + .2), .03, (i + .5) / 8 * len - len / 2, .4, .08, len / 8);
+  for (let j = 0; j < 3; j++) { const z = (j - 1) * len * .3; Q.m(LAY.paint, 120).cyl('#f4f1e6', 0, -.35, z, .035, w, 0, Math.PI / 2); for (let i = 0; i < 6; i++) Q.m(LAY.cloth, 225, 0, 14).box(['#ff8fa3', '#8ecbff', '#fff6e8', '#ffe08a', '#c7a6ff', '#9fe0b0'][(i + j * 2) % 6], ((i + .5) / 6 - .5) * w * .94, -1.05, z, w * .11, 1.35, .05, 0, (i % 3 - 1) * .1); }
+  const m = new THREE.Mesh(B.geo(), mat); m.castShadow = m.receiveShadow = true; scene.add(m);
+}
 export function makeStuff(X) {
   const { T, scene, mat, q, W } = X, PH = q.phone, all = [], mats = {}, now = { v: 0 };
   const pm = (k, o = {}) => mats[k] || (mats[k] = Object.assign(new (PH ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ map: tex(k), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, ...o }), {}));
   const put = (g, m, order = 1) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = order; scene.add(o); return o; };
   const gloss = PH ? {} : { metalness: 0, envMapIntensity: 1.1 };
   // ---- 바닥 ----
-  for (const p of T.patch) {
+  for (const p of T.patch) { if (p.k === 'gap') { gapHole(X, p); continue; }
     const k = p.k, hard = k === 'pad' || k === 'belt', w = p.d1 - p.d0; let g;
     if (k === 'pad') g = strip(T, p.s0, p.s1, p.d0, p.d1, .045, (p.s1 - p.s0) / 2, false); // 화살 두 줄이 꼭 맞게
     else g = strip(T, p.s0, p.s1, p.d0, p.d1, hard ? .04 : .03, LEN[k], !hard, k === 'belt' ? 2.6 : 6);

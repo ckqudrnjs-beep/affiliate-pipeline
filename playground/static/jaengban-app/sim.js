@@ -29,7 +29,7 @@ export const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI :
 import { MAPS, RULE } from './maps.js';
 export const COURSES = MAPS;
 // 바닥 종류: v 빠르기 배수(부스터 중엔 bv) · g 방향이 따라오는 정도 · l 옆으로 밀리는 정도
-export const SURF = { mud: { v: .64, bv: .93, g: .85, l: 1.15 }, sand: { v: .7, bv: .95, g: .7, l: 1.5 }, wet: { v: 1, bv: 1, g: .5, l: 1.7 }, ice: { v: 1, bv: 1, g: .3, l: 2.3 }, belt: { v: 1, bv: 1, g: 1, l: 1 }, pad: { v: 1, bv: 1, g: 1, l: 1 } };
+export const SURF = { mud: { v: .5, bv: 1, g: .85, l: 1.15 }, sand: { v: .7, bv: .95, g: .7, l: 1.5 }, wet: { v: 1, bv: 1, g: .5, l: 1.7 }, ice: { v: 1, bv: 1, g: .3, l: 2.3 }, belt: { v: 1, bv: 1, g: 1, l: 1 }, pad: { v: 1, bv: 1, g: 1, l: 1 }, gap: { v: .99, bv: 1, g: 1, l: 1 } };
 const cyc = (P, L, N, def) => { const a = new Float32Array(N).fill(def); if (!P || !P.length) return a; const Q = [...P].sort((x, y) => x[0] - y[0]), n = Q.length; for (let i = 0; i < N; i++) { const s = i / N * L; let j = 0; while (j < n && Q[j][0] <= s) j++; const b = Q[j % n], c = Q[(j + n - 1) % n], s0 = c[0] - (j === 0 ? L : 0), s1 = b[0] + (j === n ? L : 0), u = s1 > s0 ? (s - s0) / (s1 - s0) : 0; a[i] = c[1] + (b[1] - c[1]) * (.5 - .5 * Math.cos(Math.PI * u)); } return a; };
 export function buildTrack(co = COURSES[0]) {
   const pts = co.pts, P = pts.map(p => ({ x: -p[0], z: p[1], r: p[2] })), n = P.length, seg = [];
@@ -40,7 +40,7 @@ export function buildTrack(co = COURSES[0]) {
   });
   for (let i = 0; i < n; i++) {
     const p = arcs[(i + n - 1) % n], c = arcs[i];
-    const len = Math.hypot(c.ax - p.bx, c.az - p.bz);
+    const len = Math.hypot(c.ax - p.bx, c.az - p.bz); if ((c.ax - p.bx) * Math.sin(c.h0) + (c.az - p.bz) * Math.cos(c.h0) < -1e-3) throw new Error('굽이가 겹침: ' + co.id + ' ' + i); // 이웃 모서리 둘이 직선보다 길면 길이 접힌다
     if (len > 1e-3) seg.push({ len, x: p.bx, z: p.bz, h: c.h0, k: 0 });
     seg.push({ len: Math.abs(c.t) * c.r, x: c.ax, z: c.az, h: c.h0, k: Math.sign(c.t) / c.r, corner: i });
   }
@@ -136,6 +136,11 @@ function release(R, k) {
 }
 // 부스터 주기: 남은 것보다 길면 갈아 끼우고, 빠르기는 센 쪽을 쓴다
 function give(k, dur, v) { k.vB = k.boost > .05 ? Math.max(k.vB, v) : v; k.boost = Math.max(k.boost, dur); }
+// 발판: 그냥 밟으면 짧게, 드리프트로 버티며 밟으면 길고 세게. 이어 밟는 맵(chain)은 끊기지 않을수록 커진다(1단 → 2단 → 3단)
+function pad(R, k) {
+  const q = k.drift ? clamp((k.peak - .3) / .4, 0, 1) : 0, ch = R.T.co.chain; k.pn = ch ? (R.t - (k.pt ?? -99) < ch ? Math.min(3, (k.pn || 0) + 1) : 1) : 0; k.pt = R.t;
+  const dur = (ch ? [0, .35, .75, 1.25][k.pn] : .6 + .8 * q) * (R.mod.pad || 1), hi = ch ? k.pn === 3 : q > .7; give(k, dur, hi ? CFG.vBest : CFG.vSuper); k.v += 2.5 + (hi ? 2.5 : 0); k.pv -= 2.6; ev(R, 'boost', k, { q: 1, sup: false, by: 'pad', dur, n: k.pn, hi });
+}
 function tap(R, k) { k.tapped = true; k.auto = 0; k.taps++; k.grip = .5; const p = clamp((k.lq - CFG.tapQ) / (.9 - CFG.tapQ), 0, 1), dur = .16 + .34 * p; k.boost += dur; k.v += 1.2 + 1.8 * p; k.vB = Math.max(k.vB, CFG.vSuper); k.pv -= 2; ev(R, 'boost', k, { q: .5, sup: false, by: 'tap', dur }); }
 export function stepKart(R, k, inp, dt) {
   const T = R.T; const steer = clamp(inp.steer || 0, -1, 1); const wantD = !!inp.drift, brake = !!inp.brake;
@@ -152,8 +157,8 @@ export function stepKart(R, k, inp, dt) {
   if (R.go && wantD && !k.lock && !k.drift && k.v > 11 && dir && k.spin <= 0 && k.y < .4) { k.drift = dir; k.lost = false; k.dT = 0; k.peak = 0; k.pv -= 1.6; k.om += k.drift * -1.1; k.vs += k.drift * 1.5; k.drifts++; ev(R, 'drift', k, { dir: k.drift }); }
   if (k.drift) { k.dT += dt; if (!wantD) release(R, k); else if (k.v < 8 || k.spin > 0) k.drift = 0; }
   // 발밑 바닥
-  const up = k.y > .3; let sf = null, mud = R.mod.wet && !up ? SURF.wet : null; if (!up) for (const p of T.patch) if (live(R, p) && k.s > p.s0 && k.s < p.s1 && k.d > p.d0 && k.d < p.d1) { sf = p; mud = SURF[p.k]; break; }
-  if (sf && sf.k === 'pad' && k.pad !== sf.i && R.go && !k.fin) { k.pad = sf.i; give(k, .85 * (R.mod.pad || 1), CFG.vSuper); k.v += 4; k.pv -= 2.6; ev(R, 'boost', k, { q: 1, sup: false, by: 'pad', dur: .85 }); } else if (!sf || sf.k !== 'pad') k.pad = -1; k.sf = sf ? sf.k : mud ? 'wet' : '';
+  const up = k.y > .3; let sf = null, mud = R.mod.wet && !up ? SURF.wet : null; if (!up) for (const p of T.patch) if (live(R, p) && k.s > p.s0 && k.s < p.s1 && k.d > p.d0 && k.d < p.d1) { sf = p; mud = SURF[p.k]; if (p.k === 'pad') break; } // 겹치면 발판이 먼저
+  if (sf && sf.k === 'pad' && k.pad !== sf.i && R.go && !k.fin) { k.pad = sf.i; pad(R, k); } else if (!sf || sf.k !== 'pad') k.pad = -1; if (sf && sf.k === 'gap' && R.go && !k.fin && !k.net && k.y < .05 && k.vy <= 0) drop(R, k); k.sf = sf ? sf.k : mud ? 'wet' : '';
   // 바람: 길 바깥(바다) 쪽일수록 세다. 몸은 옆으로 밀리고 탑은 바람 가는 쪽으로 휜다. dir 이 있으면 맵 한 방향으로 부는 돌풍
   let wind = 0; if (R.go) for (const g of T.gust) if (live(R, g) && k.s > g.s0 && k.s < g.s1) { if (g.dir !== undefined) { const h = T.h[k.idx] - g.dir; wind += Math.sin(h) * -g.w; k.tail = Math.cos(h) * g.w; } else wind += g.w * (.35 + .65 * clamp((k.d / T.w[k.idx] + 1) / 2, 0, 1)); } else if (g.dir !== undefined) k.tail = 0; k.wind = wind;
   // 회전
@@ -201,7 +206,7 @@ export function stepKart(R, k, inp, dt) {
   const hit = (sd, ex) => { k.x -= lx * sd * ex; k.z -= lz * sd * ex; k.d -= sd * ex;
     // 벽 쪽 속도만 지우고 벽을 따라 미끄러진다. 세게 박을 때만 느려진다.
     const rel = wrap(k.mh - H), vn = Math.sin(rel) * sd * k.v + k.lat * sd;
-    if (vn > 0) { if (k.wall <= 0 && vn > 2.6) { k.shed = Math.max(k.shed, Math.min(k.v * .14, vn * .24) * RULE.wall); if (!k.fin) { k.walls++; k.run = 0; k.tapped = true; if (vn > 5) k.boost *= .4; } k.om += sd * Math.min(CFG.wallOm, vn * .1); k.lat = -sd * Math.min(1.6, vn * .16); ev(R, 'wall', k, { vn, sd }); } else k.lat = Math.abs(k.lat) * -sd * .3; k.v -= Math.min(k.v * .25, vn * .5) * dt; k.mh = wrap(k.mh - rel * Math.min(1, dt * 13)); if (k.wall < .4) k.wall = .4; }
+    if (vn > 0) { if (k.wall <= 0 && vn > 2.6) { k.shed = Math.max(k.shed, k.v * clamp(.05 + (vn - 2.6) * .032, .05, .26) * RULE.wall); if (!k.fin) { k.walls++; k.run = 0; k.tapped = true; k.boost *= vn > 5 ? 0 : .4; } k.om += sd * Math.min(CFG.wallOm, vn * .1); k.lat = -sd * Math.min(1.6, vn * .16); ev(R, 'wall', k, { vn, sd }); } else k.lat = Math.abs(k.lat) * -sd * .3; k.v -= Math.min(k.v * .25, vn * .5) * dt; k.mh = wrap(k.mh - rel * Math.min(1, dt * 13)); if (k.wall < .4) k.wall = .4; }
     if (k.wall < .12) k.wall = .12; };
   const rad = .8 * CFG.KS, lim = T.w[bi] - rad; s = ((s % T.L) + T.L) % T.L;
   for (const o of T.isl) if (s > o.s0 && s < o.s1 && k.y < (o.h || 9)) { const g = T.islAt(o, s), e = k.d - g.c, m = g.h + rad; if (g.h > .02 && Math.abs(e) < m) { const sd = e > 0 ? -1 : 1, ex = m - Math.abs(e); if (ex > .9 && k.wall <= 0) { k.shed = Math.max(k.shed, k.v * .3); k.om += (R.rnd() - .5) * 3; } hit(sd, Math.min(ex, .25 + 14 * dt)); } }
@@ -211,7 +216,7 @@ export function stepKart(R, k, inp, dt) {
   // 탑: 꺾는 반대쪽으로 기운다. 드리프트를 끌수록 쌓이고, 놓으면 바로 선다.
   const drive = -k.w * k.v / 38, rN = (CFG.tilt0 + CFG.tiltN * k.n) * RULE.tilt;
   if (k.drift) { k.c += drive * rN * (Math.abs(k.c) > CFG.tense ? (CFG.slow + Math.max(0, k.n - 4) * (k.me ? CFG.slowN : 0)) * (k.me ? RULE.slow : 1) : 1) * dt; if (k.c * k.drift > 0) k.c *= 1 - Math.min(1, dt * 7); } else k.c += (drive * .26 - k.c) * Math.min(1, dt * 9);
-  if (wind && R.tower) { k.wc = (k.wc || 0) + (clamp(wind * .115, -.4, .4) - (k.wc || 0)) * Math.min(1, dt * 3); if (k.drift) k.c += wind * .055 * dt; } else if (k.wc) k.wc *= 1 - Math.min(1, dt * 4);
+  if (wind && R.tower) { k.wc = (k.wc || 0) + (clamp(wind * .15, -.5, .5) - (k.wc || 0)) * Math.min(1, dt * 3); if (k.drift) k.c += wind * .055 * dt; } else if (k.wc) k.wc *= 1 - Math.min(1, dt * 4);
   k.om += ((k.c + (k.wc || 0) - k.th) * CFG.K - k.om * CFG.C) * dt; k.th += k.om * dt;
   if (k.drift) k.peak = Math.max(k.peak, Math.min(1, Math.abs(k.c)));
   k.pv += (-k.pitch * 60 - k.pv * 6 - clamp((k.v - v0) / Math.max(dt, .001), -60, 60) * .16) * dt; k.pitch += k.pv * dt;
@@ -240,14 +245,14 @@ export function aiInput(R, k, dt, o = {}) {
   const look = 7 + k.v * .4, i = T.at(k.s + look), kk = T.k[i];
   let off = kk ? Math.sign(kk) * Math.min(1, Math.abs(kk) * 16) * HW * .5 : (k.r.lane || 0) * .8;
   // 가까운 부스터 발판은 셋 가운데 둘쯤 밟고 간다
-  if (!k.me && !k.fin) { const S0 = ((k.s % T.L) + T.L) % T.L; for (const p of T.patch) if (p.k === 'pad' && live(R, p) && p.s0 > S0 + 3 && p.s0 < S0 + 32 && (p.i + k.id + k.lap) % 3) { off = (p.d0 + p.d1) / 2; break; } }
+  if (!k.me && !k.fin) { const S0 = ((k.s % T.L) + T.L) % T.L; for (const p of T.patch) if (p.k === 'pad' && live(R, p) && p.s0 > S0 + 3 && p.s0 < S0 + 32 && (p.i + k.id + k.lap) % 3 && !T.patch.some(q => q.k === 'mud' && q.s0 > p.s0 && q.s0 < p.s1 + 12)) { off = (p.d0 + p.d1) / 2; break; } }
   // 앞의 그릇·카트 피하기
   if (!o.blind) { for (const D of R.deb) { if (D.y - (D.gy || 0) > .6 || D.dead || D.used || D.type === 0) continue; const g = gapTo(k, D); if (g.f > 1 && g.f < 15 && Math.abs(g.s) < 1.7) { off += g.s > 0 ? -2.2 : 2.2; break; } } }
   for (const c of R.karts) { if (c === k) continue; const g = gapTo(k, c); if (g.f > 0 && g.f < 7 && Math.abs(g.s) < 1.7 && c.v < k.v + 1) off += g.s > 0 ? -1.7 : 1.7; }
   if (k.fin) off = clamp(off, -1.6, 1.6);
   // 앞을 막는 것(중앙 섬·장애물·움직이는 것)은 가까운 빈 쪽으로 비킨다
   let lim = HW - 2.2; { const S0 = ((k.s % T.L) + T.L) % T.L, dodge = (a, b, c, m) => { if (a > S0 + 34 || b < S0) return; const e = k.offs - c; if (Math.abs(off - c) < m) { const w = T.w[T.at(Math.max(a, S0))] - 1.4; let sd = Math.abs(k.d - c) > .4 && a < S0 + 14 ? Math.sign(k.d - c) : Math.sign(e || off - c || 1); if (Math.abs(c + sd * m) > w) sd = -sd; off = c + sd * m; } };
-    for (const o of T.isl) dodge(o.s0, o.s1, (o.d0 + o.d1) / 2, (o.d1 - o.d0) / 2 + 1.6); for (const o of T.obs) if (live(R, o) && !(R.down[o.i] > R.t)) dodge(o.s, o.s + 1, o.d, o.r + 1.5); for (const p of T.patch) if (live(R, p) && SURF[p.k].v < 1) dodge(p.s0, p.s1, (p.d0 + p.d1) / 2, (p.d1 - p.d0) / 2 + .7);
+    for (const o of T.isl) dodge(o.s0, o.s1, (o.d0 + o.d1) / 2, (o.d1 - o.d0) / 2 + 1.6); for (const o of T.obs) if (live(R, o) && !(R.down[o.i] > R.t)) dodge(o.s, o.s + 1, o.d, o.r + 1.5); for (const p of T.patch) if (live(R, p) && SURF[p.k].v < 1) { if (p.k === 'gap' && (p.i + k.id) % 2) { if (p.s0 - 22 < S0 + 12 && p.s1 > S0) off = clamp((p.d0 + p.d1) / 2, -HW + 3, HW - 3); } else dodge(p.k === 'gap' ? p.s0 - 11 : p.s0, p.s1, (p.d0 + p.d1) / 2, (p.d1 - p.d0) / 2 + (p.k === 'gap' ? 1.6 : .7)); }
     for (const m of T.mov) { if (!live(R, m)) continue; const t = R.t + Math.max(0, m.s - S0) / Math.max(12, k.v), q = T.movAt(m, t); dodge(q.s, q.s + 1.5, q.d, m.r + 1.9); } }
   k.offs += (clamp(off, -lim, lim) - k.offs) * Math.min(1, dt * 3);
   const p = T.pt(k.s + look, k.offs), want = Math.atan2(p.x - k.x, p.z - k.z), e = wrap(want - k.mh);
@@ -261,6 +266,8 @@ export function aiInput(R, k, dt, o = {}) {
 }
 const gapTo = (k, o) => { const dx = o.x - k.x, dz = o.z - k.z, s = Math.sin(k.mh), c = Math.cos(k.mh); return { f: dx * s + dz * c, s: dx * c - dz * s }; };
 
+// 지붕 틈: 빨랫줄에 받혀 도로 튀어 오른다. 빠르기를 크게 잃고 탑이 출렁인다
+function drop(R, k) { k.vy = 6.4; k.y = .01; k.air = 0; k.vg = 0; k.drift = 0; k.boost = Math.min(k.boost, .1); k.hz++; k.run = 0; shed(k, .38); if (R.tower && Math.abs(k.th) > .5 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += (k.th >= 0 ? 1 : -1) * 2.6; ev(R, 'gap', k); }
 // 위아래: 길 높이와 뜀틀을 따라가다, 땅이 더 빨리 꺼지면 떠오른다. 내려앉는 순간 드리프트를 톡 누르면 '착지 부스터'
 export function fly(R, k, dt) {
   const T = R.T, s = ((k.s % T.L) + T.L) % T.L, g1 = T.yAt(s) + T.rampAt(s, k.d); if (Math.abs(g1 - k.yg) > 4) { k.yg = g1; k.vg = 0; }
@@ -268,9 +275,9 @@ export function fly(R, k, dt) {
   if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
   k.vy -= 19 * dt; k.y = abs + k.vy * dt - g1; k.air += dt;
   if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a }); if (k.net || k.fin) return;
-    if (a > .4) { k.lt = R.t; k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (k.hum ? k.press < .16 : R.rnd() < RULE.ai.tap) landTap(R, k); } }
+    if (a > .4) { k.lt = R.t; k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (k.hum ? k.press < .16 : R.rnd() < RULE.ai.tap) landTap(R, k); else shed(k, .07); } }
 }
-function landTap(R, k) { k.lt = -9; k.taps++; give(k, .6, CFG.vSuper); k.v += 2.4; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur: .6 }); }
+function landTap(R, k) { k.lt = -9; k.taps++; k.shed = 0; give(k, 1.1, CFG.vSuper); k.v += 3; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur: 1.1 }); }
 const byRank = (a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog;
 // 길 위의 것들: 부서지는 더미, 오가는 것, 줍는 것. 남이 모는 카트는 더미만 무너뜨린다
 function things(R) {
