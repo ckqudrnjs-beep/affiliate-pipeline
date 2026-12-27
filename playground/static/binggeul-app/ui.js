@@ -109,7 +109,7 @@ export function makeUI() {
   const only = id => { for (const s of scr) $(s).hidden = s !== id; };
   let last = {};
   UI.show = (name, d = {}) => {
-    last = {};
+    last = {}; UI.pause(false);   // 멈춤 화면에서 바로 새 판·첫 화면으로 가도 글자를 숨긴 채 남지 않게
     if (name === 'title') { only('s-title'); }
     else if (name === 'hud' || name === 'watch') {
       only('s-hud'); const el = $('s-hud'); el.classList.toggle('watch', name === 'watch'); kind = d.kind || kind;
@@ -245,11 +245,11 @@ export function makeUI() {
     $('t-week').textContent = d.weekMod ? '이번 주: ' + d.weekMod.name : '';
     $('t-night').hidden = !(d.ever > 30); last.tbest = d.best || null; last.tever = d.ever || 0; UI.titleRank(undefined);
   };
-  const rankList = (r, n) => r.list.slice(0, n).map((x, i) => `<li class="${x.me ? 'me' : ''}"><i>${i + 1}</i><span>${esc(x.nick)}</span><b>${stg(stOf(x), kind === 'endless')}</b></li>`).join('');
+  const rankList = (r, n, en = kind === 'endless') => r.list.slice(0, n).map((x, i) => `<li class="${x.me ? 'me' : ''}"><i>${i + 1}</i><span>${esc(x.nick)}</span><b>${stg(stOf(x), en)}</b></li>`).join('');
   UI.titleRank = r => {
     const el = $('t-rank'), b = last.tbest, ev = last.tever > (b ? stOf(b) : 0) ? `지금까지 최고 <b>${stg(last.tever)}</b>` : '';
     const mine = b || ev ? `<p class="mine">${b ? `내 오늘 최고 <b>${stg(stOf(b))}</b>` : ''}${b && ev ? ' · ' : ''}${ev}</p>` : '';
-    if (r && r.list && r.list.length) el.innerHTML = `<h3>오늘의 순위 <small>${r.total || r.list.length}명 도전</small></h3><ol>${rankList(r, innerHeight > innerWidth ? 1 : 3)}</ol>${mine}`;   // 세로 화면은 1위 한 줄만(뒤의 살아 있는 탑이 보이게)
+    if (r && r.list && r.list.length) el.innerHTML = `<h3>오늘의 순위 <small>${r.total || r.list.length}명 도전</small></h3><ol>${rankList(r, innerHeight > innerWidth ? 1 : 3, false)}</ol>${mine}`;   // 세로 화면은 1위 한 줄만(뒤의 살아 있는 탑이 보이게)
     else if (r === undefined || !r) el.innerHTML = mine;          // 아직 받는 중이거나 못 받음: 없는 척하지 않고 내 기록만
     else el.innerHTML = (r.off ? '' : '<p class="mine">오늘 순위는 비어 있어요. 첫 기록의 주인이 되어 보세요!</p>') + mine;
   };

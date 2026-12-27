@@ -243,3 +243,4 @@ body.paused #ring{display:none}
 @media (orientation:landscape) and (max-height:480px){.tcard{margin-top:32px}.tcard .trank li:nth-child(n+3){display:none}}
 @media (orientation:landscape) and (max-height:520px){#ring{width:58px;height:58px;margin:-29px 0 0 -29px}}
 @media (orientation:landscape) and (min-height:521px){body .hbub{top:calc(100px + var(--st))}}
+@media (max-width:340px){body #s-hud.watch .ib.txt{padding:0 6px;font-size:13px}body #s-hud.watch .chip{padding-left:7px;padding-right:7px;font-size:13px}}

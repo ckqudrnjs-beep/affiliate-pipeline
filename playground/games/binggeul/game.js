@@ -33,8 +33,8 @@ window.bgRank={
  async top(kind,key){return (await call({a:'top',kind,key})).j},
  async next(kind,key,score){return (await call({a:'next',kind,key,score})).j},
  // saved 는 '프로필에 남았다'는 뜻으로만 true: 프로필 없이 올린 기록은 순위에는 바로 보이지만 false 로 돌려줘서, 프로필을 만든 뒤 본체가 다시 보내 그 프로필에 붙는다
- async submit(run,key){const slim={v:run.v,kind:run.kind,seed:run.seed,opts:run.opts,score:run.score,inputs:run.inputs};
-  const r=await call({a:'run',kind:run.kind,key,run:slim});if(r.s===400||r.s===409||r.s===413)return {reject:true};if(r.s===429)return {limit:true};
+ async submit(run,key,dev){const slim={v:run.v,kind:run.kind,seed:run.seed,opts:run.opts,score:run.score,inputs:run.inputs};
+  const r=await call({a:'run',kind:run.kind,key,run:slim,dev});if(r.s===400||r.s===409||r.s===413)return {reject:true};if(r.s===429)return {limit:true};
   return r.j?Object.assign(r.j,{saved:!!r.j.saved&&!r.j.anon}):null},
  // 끝 화면의 '오늘의 다른 도전' 한 칸: 날짜마다 하나씩 바뀌는, 모두가 하는 순위 게임(판이 끝난 뒤에만 보임)
  other(){try{const L=window.bgOther||[];if(!L.length)return null;const d=Math.floor((Date.now()+9*3600e3)/864e5);return L[d%L.length]}catch(e){return null}}

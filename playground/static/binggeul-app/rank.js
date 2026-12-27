@@ -8,39 +8,42 @@ const LS = { get: k => { try { return JSON.parse(localStorage.getItem('bg_' + k)
 const keys = re => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const m = re.exec(localStorage.key(i)); if (m) out.push(m[1]); } } catch (e) {} return out; };
 const site = () => { try { const P = window.parent; return P && P !== window && P.bgRank ? P.bgRank : null; } catch (e) { return null; } };
 const nowKey = kind => { const B = boardOf(kind); return B ? B.board : null; };
-const better = (a, b) => !b || a.score > b.score;
+const better = (a, b) => !(b && b.score >= a.score);   // 저장된 것이 깨졌으면(점수 없음) 새 기록이 이김
+const okRec = r => (r && typeof r === 'object' && r.score > 0 ? r : null), obj = r => (r && typeof r === 'object' && !Array.isArray(r) ? r : null);   // 저장값의 꼴이 다르면 없는 것으로 봄
+// 이 기기만 아는 표: 프로필을 나중에 만들어 다시 보낼 때 '내가 올린 그 판'임을 서버가 알아보게(아무 정보도 안 담긴 난수, 순위에는 안 보임)
+function dev() { let d = LS.get('dev'); if (!/^[0-9a-f]{32}$/.test(d || '')) { try { d = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { return undefined; } if (!LS.set('dev', d)) return undefined; } return d; }
 const slim = r => ({ v: 1, kind: r.kind, key: r.key, seed: r.seed, opts: r.opts, stage: r.stage, score: r.score, combos: r.combos, secs: r.secs, win: !!r.win, inputs: r.inputs, at: Date.now() });
 
 // 이 기기 최고 기록. 돌려준 값: {best, prev, isNew, ever}. prev = 견줄 지난 최고(끝없는 탑은 날짜와 상관없이 전체 기간 최고), ever = 이 종류 전체 기간 최고(이번 판 앞)
 export function saveLocal(res) {
   if (res.kind === 'free' || !res.key) return { best: null, prev: null, isNew: false, ever: null };
-  const bk = 'best_' + res.key, day = LS.get(bk), ever = LS.get('ever_' + res.kind), prev = res.kind === 'endless' ? ever || day : day;
+  const bk = 'best_' + res.key, day = okRec(LS.get(bk)), ever = okRec(LS.get('ever_' + res.kind)), prev = res.kind === 'endless' ? ever || day : day;
   if (better(res, day)) {
     if (!LS.set(bk, slim(res))) { tidy(true); if (!LS.set(bk, slim(res))) { const s = slim(res); s.inputs = null; LS.set(bk, s); } }   // 저장 공간이 모자라면 다른 판 기록부터 비움
     LS.set('pending_' + res.key, 1);
   }
   if (better(res, ever)) LS.set('ever_' + res.kind, { stage: res.stage, score: res.score, win: !!res.win, at: Date.now() });
   tidy(false);
-  const top = LS.get('top') || 0; if (res.stage > top) LS.set('top', res.stage);
+  const top = everBest(); if (res.stage > top) LS.set('top', res.stage);
   const isNew = better(res, prev); return { best: isNew ? res : prev, prev, isNew, ever };
 }
 // 내 한 주(이 기기): 오늘의 탑을 끝까지 둔 날에 도장이 찍히고, 한 주에 사흘이면 꿀단지 리본이 하나 늘어난다(월요일마다 새로 셈, 받은 리본은 안 사라짐, 뽑기 없음)
 export const RIBBON_DAYS = 3;
-export const ribbons = () => { const r = LS.get('rib'); return r && r.n > 0 ? r.n : 0; };
+export const ribbons = () => { const r = obj(LS.get('rib')); return r && r.n > 0 ? r.n : 0; };
 const plus = (ymd, d) => { const t = new Date(Date.UTC(Math.floor(ymd / 1e4), Math.floor(ymd / 100) % 100 - 1, ymd % 100 + d)); return t.getUTCFullYear() * 1e4 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); };
 export function dayLog(key, stage) {
-  const m = /^d(\d{8})\./.exec(String(key)); if (!m) return null; const today = +m[1], log = LS.get('days') || {};
+  const m = /^d(\d{8})\./.exec(String(key)); if (!m) return null; const today = +m[1], log = obj(LS.get('days')) || {};
   if (stage) { log[today] = Math.max(stage, log[today] || 0); const cut = plus(today, -20); for (const k in log) if (+k < cut) delete log[k]; LS.set('days', log); }
   const back = (new Date(Date.UTC(Math.floor(today / 1e4), Math.floor(today / 100) % 100 - 1, today % 100)).getUTCDay() + 6) % 7, mon = plus(today, -back);
-  const week = [0, 1, 2, 3, 4, 5, 6].map(i => !!log[plus(mon, i)]), n = week.filter(Boolean).length, r = LS.get('rib') || { n: 0, wk: 0 };
+  const week = [0, 1, 2, 3, 4, 5, 6].map(i => !!log[plus(mon, i)]), n = week.filter(Boolean).length, rb = obj(LS.get('rib')), r = rb && rb.n >= 0 ? rb : { n: 0, wk: 0 };
   const got = n >= RIBBON_DAYS && r.wk !== mon; if (got) { r.n++; r.wk = mon; LS.set('rib', r); }
   return { week, at: back, n, left: Math.max(0, RIBBON_DAYS - n), got, ribbons: r.n, yesterday: Math.floor(log[plus(today, -1)] || 0) };
 }
 // 서버가 더는 받지 않는 지난 판 기록을 지운다(자리 아끼기). hard = 이미 올린 것도 지움. 전체 기간 최고(ever_*)는 지우지 않는다
 function tidy(hard) { for (const k of keys(/^bg_best_([dwe]\d.*)$/)) if (!boardAt(k) || (hard && !LS.get('pending_' + k))) { LS.del('best_' + k); LS.del('pending_' + k); } }
-export const localBest = (kind = 'day') => LS.get('best_' + nowKey(kind));
-export const ever = (kind = 'day') => LS.get('ever_' + kind);
-export const everBest = () => LS.get('top') || 0;       // 어느 판에서든 가장 높이 간 단계
+export const localBest = (kind = 'day') => okRec(LS.get('best_' + nowKey(kind)));
+export const ever = (kind = 'day') => okRec(LS.get('ever_' + kind));
+export const everBest = () => { const t = LS.get('top'); return t > 0 ? +t : 0; };       // 어느 판에서든 가장 높이 간 단계
 
 // 같은 판(이름·씨앗)의 겨룰 상대: 사이트에서 받아 둔 1위 기록, 없으면 내 최고 기록
 const topRec = {};
@@ -67,7 +70,7 @@ const settle = (key, r) => { if (r && (r.saved || r.reject)) LS.set('pending_' +
 export async function submit(res) {
   if (res.kind === 'free' || !res.key) return null;
   const S = site(); if (!S) return { off: true };
-  const best = LS.get('best_' + res.key); return settle(res.key, await S.submit(best && best.inputs && better(best, res) ? best : slim(res), res.key));
+  const best = LS.get('best_' + res.key); return settle(res.key, await S.submit(best && best.inputs && better(best, res) ? best : slim(res), res.key, dev()));
 }
 // 못 올린 기록을 모두 다시 보냄(어제 자정을 넘긴 판, 프로필을 나중에 만든 사람의 끝없는 탑). 보낸 것이 있으면 true
 export async function resend() {
@@ -75,7 +78,7 @@ export async function resend() {
   for (const key of keys(/^bg_pending_([dwe]\d.*)$/)) {
     if (!LS.get('pending_' + key)) continue; const b = LS.get('best_' + key), kind = kindOf(key);
     if (!boardAt(key) || !b || !b.inputs || b.kind !== kind) { LS.del('pending_' + key); continue; }
-    try { const r = settle(key, await S.submit(b, key)); if (r && r.saved) sent = true; } catch (e) {}
+    try { const r = settle(key, await S.submit(b, key, dev())); if (r && r.saved) sent = true; } catch (e) {}
   }
   return sent;
 }

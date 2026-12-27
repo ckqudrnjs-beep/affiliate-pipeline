@@ -437,8 +437,8 @@ function startGame(k = 'day') {
   G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; emptied = go = false; drag = null; kHold = false; kAim = -1; thiefTip = null; UI.ring(null);
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
-  setPace(B.board && RANK.rivalFor(B.board, seed));
-  if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play') setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
+  clearTimeout(nextT); pace = null; setPace(B.board && RANK.rivalFor(B.board, seed));
+  if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play' && !(pace && (pace.beat || pace.nx))) setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
   song(); UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last });
   if (!tut) UI.hint({ text: '층을 쓸면 시작해요' });
   if (old && B.board && old !== B.board) UI.toast(k === 'week' ? '새 주가 시작돼 조건이 바뀌었어요' : '밤 12시가 지나 새 탑으로 바뀌었어요', 'gold');
@@ -456,7 +456,7 @@ function paceCatch() {
 // 상대를 넘으면 그 위 사람을 새 상대로(한 단계에 한 번쯤만 바뀌게 서버가 다음 단계 사람부터 골라 줌)
 function nextPace() {
   const R = rec, p = pace; if (!R.key) return;
-  RANK.next(R.kind, R.key, SIM.finalScore(G)).then(r => { if (r && rec === R && pace === p && mode === 'play' && !G.over) setPace(r); }).catch(() => {});
+  RANK.next(R.kind, R.key, SIM.finalScore(G)).then(r => { if (r && rec === R && pace === p && mode === 'play' && !G.over) { setPace(r); if (pace) pace.nx = true; } }).catch(() => {});
 }
 function paceTick() {
   const g = pace.G; while (pace.i < pace.list.length && pace.list[pace.i][0] <= g.tick) SIM.replayInput(g, pace.list[pace.i++]);

@@ -1,7 +1,7 @@
 // 빙글 탑 순위(2026-12-27). 화면이 보낸 점수는 믿지 않고, 입력 기록을 게임과 같은 규칙(static/binggeul-app/sim.js)으로 처음부터 다시 돌려 나온 점수만 저장한다.
 // POST /api/bgrun {a:"top", kind, key, nick?, code?}      → {list:[{nick, score, me, t?}], total, rank?, ghost?, rival?}
 // POST /api/bgrun {a:"next", kind, key, score}          → {list:[], rival|null}  판 도중 상대를 넘었을 때 그 위 사람
-// POST /api/bgrun {a:"run", kind, key, run, nick, code?}  → {saved, anon?, need?, list, total, rank?, ghost?}  · 틀린 기록 400, 남의 판 베끼기 409, 하루 확인 횟수 넘음 429
+// POST /api/bgrun {a:"run", kind, key, run, nick, code?, dev?}  → {saved, anon?, need?, list, total, rank?, ghost?}  · 틀린 기록 400, 남의 판 베끼기 409, 하루 확인 횟수 넘음 429
 //   run = {v:1, kind, seed, opts:{mod, endless}, score, inputs:[[틱, 0, 층, ±1, 겨눈 줄(-1~5)] 돌리기 | [틱, 3, 층, ±1, 겨눈 줄] 잡으면서 돌리기 | [틱, 1, 층, 자리] 앉히기 | [틱, 2, 1|0, 겨눈 줄] 잡기·놓기, …]}
 // - 판 이름(key)·씨앗·조건은 게임과 같은 식(sim.js boardAt)으로 서버가 다시 만든다. 보낸 씨앗·조건이 다르면 400 bad, 이미 닫힌 판이면 400 closed.
 //   자정·월요일을 넘겨 끝낸 판은 2시간까지 그 판에, 끝없는 탑은 7일 뒤까지 받는다(나중에 프로필을 만든 사람의 기록을 지키려고). 이름 뒤 숫자 = 규칙 판(RULES)이라 규칙이 바뀌면 옛 기록을 새 규칙으로 돌리지 않는다.
@@ -17,6 +17,7 @@ import { banUntil, ipKey } from "./skyfb.js";
 import { IPCAP, ensureTries, kst, nickOk, onRequestPost as scorePost, sha } from "./score.js";
 const GAME = "binggeul";
 export const MAXBODY = 262144, MAXIN = 12000, MAXTICK = 60 * 60 * 45;   // 본문 크기 · 입력 줄 수(한 번 쓸기 = 두 줄, 45분을 꽉 채운 끝없는 탑도 들어가게) · 틱(sim.js replay 의 끝과 같음)
+const NEAR = 6, SAMEROWS = 80;                                          // 베낀 판 찾기: 이만큼(틱) 안에서 같은 손이면 같은 것으로 봄 · 견줄 기록 수(점수가 가까운 것부터)
 export const RUNS = 60, RUNSIP = 400;                                   // 하루 다시 돌리기 횟수: 사람마다 · 같은 IP(통신사 공유 IP 는 여러 사람)
 const KEEP_DAY = 8, KEEP_WEEK = 35, COPYMIN = 8, TOP = 10;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -42,11 +43,23 @@ export function runOk(run, B) {
     && Number.isInteger(run.score) && run.score > 0 && inputsOk(run.inputs));
 }
 
+// 같은 판을 베꼈나: 돌리기·앉히기만 보고(뜻 없는 잡기·놓기를 끼워도 소용없게), 거의 같은 때 같은 손이 둘 중 짧은 쪽의 절반을 넘으면 같은 판이다.
+// 같은 씨앗을 두어도 사람 둘이 0.1초 안에 같은 층을 같은 쪽으로 돌리는 일이 절반이나 겹치지는 않는다
+const acts = (L) => L.filter((r) => r[1] !== 2);
+export function sameRun(a, b) {
+  const A = acts(a), B = acts(b), need = Math.max(COPYMIN, Math.min(A.length, B.length) / 2), used = new Set(); let n = 0, j0 = 0;
+  for (const [t, ty, k, d] of A) {
+    while (j0 < B.length && B[j0][0] < t - NEAR) j0++;
+    for (let j = j0; j < B.length && B[j][0] <= t + NEAR; j++) if (!used.has(j) && (B[j][1] === 1) === (ty === 1) && B[j][2] === k && B[j][3] === d) { used.add(j); n++; break; }
+  }
+  return n >= need;
+}
+
 let ready = false;
 async function ensure(db) {
   if (ready) return;
   await db.batch([
-    db.prepare("CREATE TABLE IF NOT EXISTS bgruns (board TEXT NOT NULL, h TEXT NOT NULL, anon INTEGER NOT NULL DEFAULT 0, nick TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, ih TEXT, seed INTEGER NOT NULL, sig TEXT NOT NULL, inputs TEXT NOT NULL, PRIMARY KEY (board, h))"),
+    db.prepare("CREATE TABLE IF NOT EXISTS bgruns (board TEXT NOT NULL, h TEXT NOT NULL, anon INTEGER NOT NULL DEFAULT 0, nick TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, ih TEXT, seed INTEGER NOT NULL, own TEXT NOT NULL DEFAULT '', inputs TEXT NOT NULL, PRIMARY KEY (board, h))"),
     db.prepare("CREATE INDEX IF NOT EXISTS bgruns_top ON bgruns(board, score DESC, at)"),
     db.prepare("CREATE TABLE IF NOT EXISTS testers (h TEXT PRIMARY KEY, nick TEXT NOT NULL, t TEXT NOT NULL, hide INTEGER NOT NULL DEFAULT 0)"),   // admin.js 와 같은 표
   ]);
@@ -99,7 +112,7 @@ async function above(db, B, me, score) {
   const rank = (await db.prepare("SELECT COUNT(*) AS n" + FROM + " AND (r.score > ? OR (r.score = ? AND r.at < ?))").bind(B.board, r.score, r.score, r.at).first()).n + 1;
   return { nick: r.nick, seed: B.seed, opts: B.opts, inputs: JSON.parse(r.inputs), score: r.score, rank };
 }
-const PUT = "INSERT INTO bgruns (board, h, anon, nick, score, at, ih, seed, sig, inputs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(board, h) DO UPDATE SET nick = excluded.nick, score = excluded.score, at = excluded.at, ih = excluded.ih, seed = excluded.seed, sig = excluded.sig, inputs = excluded.inputs WHERE excluded.score > bgruns.score";
+const PUT = "INSERT INTO bgruns (board, h, anon, nick, score, at, ih, seed, own, inputs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(board, h) DO UPDATE SET nick = excluded.nick, score = excluded.score, at = excluded.at, ih = excluded.ih, seed = excluded.seed, own = excluded.own, inputs = excluded.inputs WHERE excluded.score > bgruns.score";
 
 // 하루 다시 돌리기 횟수(에잇섬과 같은 stries 표). 넘으면 false
 async function spend(db, me) {
@@ -153,13 +166,20 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!(await spend(db, me))) return json({ error: "limit" }, 429);
   const G = replay(B.seed, B.opts, run.inputs, MAXTICK);
   if (!G.over) return json({ error: "unfinished" }, 400);
-  const score = finalScore(G), inputs = JSON.stringify(run.inputs), sig = (await sha(inputs)).slice(0, 32);
-  // 같은 입력이 이미 있으면: 내가 프로필을 만들기 전 이 IP 에서 올린 줄이면 프로필 줄로 바꾸고, 다른 프로필의 판이면(1위 따라 보기로 받은 입력을 그대로 보냄) 받지 않는다. 몇 번 안 누른 판은 우연히 같을 수 있어 그냥 둔다
-  let old = null;
-  if (run.inputs.length >= COPYMIN) {
-    const { results } = await db.prepare("SELECT h, anon, ih FROM bgruns WHERE board = ? AND score = ? AND sig = ? AND h <> ?").bind(B.board, score, sig, me.h).all();
-    if ((results || []).some((r) => !r.anon)) return json({ error: "copy" }, 409);
-    if (!me.anon) old = (results || []).find((r) => r.ih === me.ih) || null;
+  const L = run.inputs.filter((r) => r[0] <= G.tick), score = finalScore(G), inputs = JSON.stringify(L);   // 판이 끝난 뒤의 줄은 버림
+  // 이 기기만 아는 표(rank.js dev, 순위로는 안 나감): 와이파이에서 올린 판을 다른 인터넷에서 프로필로 옮겨도, 남이 먼저 베껴 보냈어도 본인을 알아본다
+  const own = /^[0-9a-f]{32}$/.test(b.dev || "") ? (await sha(`${b.dev}|${GAME}|${env.VOTE_SALT || ""}`)).slice(0, 32) : "";
+  // 같은 판이 이미 있으면: 내가 올린 줄(프로필 만들기 전, 또는 지운 프로필)이면 지금의 나로 바꾸고, 남의 줄이면 받지 않는다. 몇 번 안 누른 판은 우연히 같을 수 있어 그냥 둔다
+  const old = [];
+  if (acts(L).length >= COPYMIN) {
+    const { results } = await db.prepare("SELECT r.h, r.anon, r.ih, r.own, r.score, r.inputs, p.h AS live FROM bgruns r LEFT JOIN profiles p ON p.h = r.h WHERE r.board = ? AND r.h <> ? ORDER BY ABS(r.score - ?) LIMIT ?").bind(B.board, me.h, score, SAMEROWS).all();
+    let copy = false;
+    for (const r of results || []) {
+      if (!sameRun(L, JSON.parse(r.inputs))) continue;
+      const mine = r.own ? r.own === own : r.anon && r.ih === me.ih;
+      if (!mine || r.live) copy = true; else if (r.score <= score) old.push(r.h);
+    }
+    if (copy && !old.length) return json({ error: "copy" }, 409);
   }
   if (me.anon && !cur) {   // 같은 IP 에서 별명만 바꿔 도배하지 못하게(score.js 와 같은 수)
     const n = await db.prepare("SELECT COUNT(*) AS n FROM bgruns WHERE board = ? AND anon = 1 AND ih = ?").bind(B.board, me.ih).first();
@@ -168,17 +188,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (B.kind === "day") {   // 사이트의 오늘·최근 7일 순위. 먼저 넣어야 중간에 실패해도 앱이 다시 보낼 때 같이 채워진다
     const r = await scorePost({ request: { json: async () => ({ game: GAME, day, nick: me.nick, code: b.code, score }), headers: request.headers }, env, verified: score });
     if (r.status !== 200) return r;
-    if (old) await db.prepare("DELETE FROM scores WHERE day = ? AND game = ? AND h = ?").bind(day, GAME, old.h).run();
+    for (const h of old) await db.prepare("DELETE FROM scores WHERE day = ? AND game = ? AND h = ?").bind(day, GAME, h).run();
     // _middleware.js 는 /api/score 로 온 기록만 순위 캐시를 비우므로 여기서 같은 주소를 비운다
     if (typeof caches !== "undefined" && waitUntil) {
       const base = new URL(request.url).origin + "/api/score?day=" + day + "&game=" + GAME;
       try { waitUntil(Promise.all([base, base + "&week=1"].map((k) => caches.default.delete(new Request(k, { method: "GET" })).catch(() => false)))); } catch { /* 캐시 실패 = 15초~2분 뒤 저절로 */ }
     }
   }
-  const at = Date.now(), put = (board) => db.prepare(PUT).bind(board, me.h, me.anon, me.nick, score, at, me.ih, B.seed, sig, inputs);
+  const at = Date.now(), put = (board) => db.prepare(PUT).bind(board, me.h, me.anon, me.nick, score, at, me.ih, B.seed, own, inputs);
   await db.batch([
     ...(B.list !== B.board ? [put(B.list)] : []), put(B.board),
-    ...(old ? [db.prepare("DELETE FROM bgruns WHERE board = ? AND h = ?").bind(B.board, old.h)] : []),
+    ...old.flatMap((h) => [...new Set([B.board, B.list])].map((x) => db.prepare("DELETE FROM bgruns WHERE board = ? AND h = ?").bind(x, h))),
   ]);
   if (Math.random() < 0.02) { try { await sweep(db); } catch { /* 다음에 */ } }
   return json({ saved: true, ...anon, ...(await view(db, B, me)) });

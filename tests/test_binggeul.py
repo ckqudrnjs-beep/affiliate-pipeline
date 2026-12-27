@@ -102,6 +102,17 @@ if (DatabaseSync) {
   // 다른 프로필이 1위 입력을 그대로 보내면 409
   const code2 = "NPQRSTUVWXYZ", P2 = "🐶 밤톨이", ph2 = await prof(code2, P2);
   T.copy = await send({ ...hi, nick: P2, code: code2 }, "2.2.2.2"); T.copyN = q("SELECT COUNT(*) AS n FROM bgruns WHERE h = ?", ph2)[0].n;
+  // 베끼기: 뜻 없는 놓기를 끼우거나 끝난 뒤 줄을 붙이거나 때를 조금 밀어도 같은 판으로 봄. 손님의 판을 남이 프로필로 먼저 보내도 못 가져가고, 본인은 다른 인터넷에서도 옮길 수 있음
+  { const D = "0123456789abcdef".repeat(2), D3 = "f".repeat(32), as = { nick: P2, code: code2, dev: D3 }, end = hi.run.inputs.at(-1)[0];
+    const pad = edit(hi, c => { c.run.inputs.push([end + 1, 2, 0, -1]); }), after = edit(hi, c => { c.run.inputs.push([srv.MAXTICK - 1, 0, 0, 1, -1]); }), shift = edit(hi, c => { c.run.inputs.forEach(r => { r[0] += 3; }); });
+    T.copies = [(await send({ ...pad, ...as }, "2.2.2.2")).s, (await send({ ...after, ...as }, "2.2.2.2")).s, (await send({ ...shift, ...as }, "2.2.2.2")).s];
+    db.prepare("DELETE FROM bgruns").run(); db.prepare("DELETE FROM scores").run();
+    const guest = await send({ ...hi, nick: A, dev: D }, "4.4.4.4"), steal = await send({ ...hi, ...as }, "2.2.2.2"), move = await send({ ...hi, nick: P, code, dev: D }, "5.5.5.5");
+    T.guard = [guest.s, steal.s, move.s, q("SELECT nick, anon FROM bgruns"), q("SELECT nick FROM scores WHERE game = 'binggeul'").map(r => r.nick)];
+    db.prepare("DELETE FROM profiles WHERE h = ?").run(ph);   // 프로필을 지우고 새로 만들어도 같은 기기의 기록은 따라옴
+    const code4 = "HJKLMNPQRSTU", P4 = "🐰 새봄이"; const ph4 = await prof(code4, P4); T.remade = [(await send({ ...hi, nick: P4, code: code4, dev: D }, "5.5.5.5")).s, q("SELECT nick FROM bgruns").map(r => r.nick)];
+    T.leak2 = /"own"|[0-9a-f]{32}/.test(JSON.stringify((await send({ a: "top", kind: "day", key: hi.key }, "8.8.4.4")).j)); T.different = day.map((x, i) => day.slice(i + 1).map(y => srv.sameRun(x.run.inputs, y.run.inputs))).flat().filter(Boolean).length;
+    db.prepare("DELETE FROM bgruns").run(); db.prepare("DELETE FROM scores").run(); db.prepare("DELETE FROM profiles WHERE h = ?").run(ph4); db.prepare("DELETE FROM pscores WHERE h = ?").run(ph4); await prof(code, P); await send({ ...hi, nick: P, code }); await send({ ...lo, nick: Z }); }
   // 주간·끝없는 탑: 프로필이 있어야 저장
   const wk = mkrun("week", "casual"), en = mkrun("endless", "casual"), en2 = mkrun("endless", "dumb");
   T.weekAnon = await send({ ...wk, nick: A }); T.week = await send({ ...wk, nick: P, code }); T.weekWant = wk.run.score;
@@ -123,12 +134,12 @@ if (DatabaseSync) {
     db.prepare("INSERT INTO bans (h, nick, until) VALUES (?, 'x', '2999-01-01')").run(await ipKey(env, "9.9.9.9"));
     const r = await send({ ...lo, nick: "신난 여우 8" }, "9.9.9.9"); T.ban = [r.s, r.j.saved, q("SELECT COUNT(*) AS n FROM bgruns WHERE nick = '신난 여우 8'")[0].n]; }
   // 같은 IP 에서 별명만 바꿔 도배: IPCAP 줄까지 · 하루 확인 횟수 넘으면 429(저장된 기록은 그대로)
-  { let ok = 0, no = 0; for (let i = 0; i < 23; i++) { const r = await send({ ...lo, nick: "빠른 수달 " + (20 + i) }, "3.3.3.3"); r.j.saved ? ok++ : no++; } T.cap = [ok, no, score.IPCAP]; }
+  { let ok = 0, no = 0; for (let i = 0; i < 23; i++) { const r = await send({ ...edit(lo, c => { c.run.inputs = [[10 + i, 0, 0, 1, -1]]; }), nick: "빠른 수달 " + (20 + i) }, "3.3.3.3"); r.j.saved ? ok++ : no++; } T.cap = [ok, no, score.IPCAP]; }
   db.exec("UPDATE stries SET n = 9999 WHERE game = 'binggeul'"); const before = q("SELECT COUNT(*) AS n FROM bgruns")[0].n;
   T.limit = (await send({ ...hi, nick: Z })).s; T.limitKept = q("SELECT COUNT(*) AS n FROM bgruns")[0].n === before;
   // 자정을 넘겨 끝낸 판: 새벽 1시에 보내도 어제 순위(그 사람의 어제 줄)에 들어가고 오늘 순위는 비어 있음. 끝없는 탑은 며칠 뒤 프로필을 만들어도 올라감(rank.js 가 다시 보냄)
   db.exec("DELETE FROM stries"); now = mid + 3600e3;
-  { const X = "졸린 부엉이 3", n0 = q("SELECT COUNT(*) AS n FROM bgruns WHERE board = ?", hi.key)[0].n, r = await send({ ...lo, nick: X }, "7.7.7.7");
+  { const X = "졸린 부엉이 3", n0 = q("SELECT COUNT(*) AS n FROM bgruns WHERE board = ?", hi.key)[0].n, r = await send({ ...day.at(1), nick: X }, "7.7.7.7");
     T.midnight = [r.s, r.j.saved, q("SELECT COUNT(*) AS n FROM bgruns WHERE board = ?", hi.key)[0].n - n0, q("SELECT day FROM scores WHERE game = 'binggeul' AND nick = ?", X).map(x => x.day), (await top("day")).total]; }
   { const res = { ...en.run, key: en.key, stage: Math.floor(en.run.score / 1e5), combos: 1, secs: 1, win: false }; let pc = null, calls = 0;   // 사이트 창구(games/binggeul/game.js)와 같은 뜻의 흉내
     globalThis.parent = { bgRank: { top: async (kind, key) => (await send({ a: "top", kind, key }, "8.8.8.8")).j, submit: async (run, key) => { calls++; const r = await send({ a: "run", kind: run.kind, key, run, nick: "꼼꼼한 거북이 5", code: pc }, "8.8.8.8"); return r.s === 400 || r.s === 409 ? { reject: true } : r.s === 429 ? { limit: true } : { ...r.j, saved: !!r.j.saved && !r.j.anon }; } } };
@@ -137,6 +148,8 @@ if (DatabaseSync) {
     now += 5 * 864e5; const nc = "BCDFGHJKLMNP", nh = await prof(nc, "🐢 꼼꼼이"); pc = nc; const sent = await R.resend(), row = q("SELECT score, anon FROM bgruns WHERE board = 'all' AND h = ?", nh), p2 = kv["bg_pending_" + en.key], again = await R.resend();
     T.later = { first: [first.isNew, low.isNew, low.best.score === res.score], anon: [a.saved, a.need, p1], sent, row, want: res.score, p2, again, calls, ghost: R.ghostFor(en.key, en.run.seed)?.score === res.score, wrongSeed: R.ghostFor(en.key, 1) };
     now += 5 * 864e5; R.saveLocal({ ...res, key: S.boardOf("endless").board, score: 1 }); T.later.tidy = [kv["bg_best_" + en.key] === undefined, JSON.parse(kv["bg_ever_endless"]).score === res.score];
+    { const sv = { ...kv }, k = S.boardOf("day").board; Object.assign(kv, { bg_days: "5", bg_rib: "7", ["bg_best_" + k]: "{}", bg_ever_day: "[]", bg_top: '"x"' }); const w = R.dayLog(k, 3), r = R.saveLocal({ kind: "day", key: k, seed: 1, opts: {}, stage: 3, score: 300001, combos: 1, secs: 1, win: false, inputs: [] });
+      const n = [[w.n, w.ribbons], r.isNew, JSON.parse(kv["bg_best_" + k]).score === 300001]; Object.assign(kv, { bg_rib: "7", bg_top: "{}", bg_ever_day: "3" }); T.broken = [...n, R.ribbons(), R.everBest(), R.ever("day")]; for (const x in kv) delete kv[x]; Object.assign(kv, sv); }
     delete globalThis.parent; db.prepare("DELETE FROM bgruns WHERE h = ?").run(nh); await send({ ...en, nick: P, code }); now = mid + 3600e3; await send({ ...en, nick: P, code }); }
   // 한 주 도장: 한 주에 사흘이면 리본 하나, 같은 주에 더 와도 그대로, 다음 주에 다시 셈. 빠져도 받은 리본은 남음. 주가 달을 넘어가도 같은 주
   { const D = (k, st = 5) => { const r = R.dayLog(k, st); return [r.n, r.left, r.got, r.ribbons, r.yesterday]; };
@@ -228,6 +241,18 @@ class BinggeulTest(unittest.TestCase):
         self.assertEqual(t["p7"], [{"nick": "🐱 섬지기", "score": t["hi"]}])
         self.assertEqual((t["again"]["j"]["saved"], t["againN"]), (True, 1))
         self.assertEqual((t["copy"]["s"], t["copyN"]), (409, 0))
+
+    def test_copied_runs_are_refused_and_owner_keeps_record(self):
+        t = self.server()
+        self.assertEqual(t["copies"], [409, 409, 409])
+        self.assertEqual(t["guard"], [200, 409, 200, [{"nick": "🐱 섬지기", "anon": 0}], ["🐱 섬지기"]])
+        self.assertEqual(t["remade"], [200, ["🐰 새봄이"]])
+        self.assertFalse(t["leak2"])
+        self.assertEqual(t["different"], 0)                      # 서로 다른 판을 베낀 판으로 보지 않음
+
+    def test_broken_storage_does_not_stop_the_end_screen(self):
+        t = self.server()["broken"]
+        self.assertEqual(t, [[1, 0], True, True, 0, 0, None])
 
     def test_run_finished_after_midnight_counts_for_its_own_day(self):
         self.assertEqual(self.server()["midnight"], [200, True, 1, ["2026-12-30"], 0])
