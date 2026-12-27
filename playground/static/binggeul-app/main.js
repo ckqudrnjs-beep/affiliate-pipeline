@@ -250,7 +250,7 @@ function tapAt(cx, cy) {   // 가장 가까운 자리(화면 거리)
   for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { const s = toScreen(slotWorld(k, j, w).setY(TIERS[k].y + 0.9)); const d = Math.hypot(s.x - cx, s.y - cy); if (d < bd) { bd = d; best = { k, j }; } }
   if (!best || bd > Math.max(46, innerWidth * 0.075)) return;
   if (G.slots[best.k][best.j]) { if (G.hand.length) UI.toast('빈 자리를 눌러요', 'dim'); return; }
-  if (!G.hand.length) { UI.toast(G.placed >= 16 && !G.bonus.length ? '보스를 막으면 새 친구가 와요' : '새 동물이 오면 앉힐 수 있어요', 'dim'); return; }
+  if (!G.hand.length) { UI.toast(G.placed >= 16 && !G.bonus.length ? '왕을 막으면 새 친구가 와요' : '새 동물이 오면 앉힐 수 있어요', 'dim'); return; }
   SIM.input(G, { type: 'place', k: best.k, j: best.j });
 }
 addEventListener('keydown', e => {

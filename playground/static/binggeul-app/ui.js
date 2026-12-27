@@ -13,7 +13,7 @@ const IC = {
 };
 const KST = () => { const d = new Date(Date.now() + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
 const stg = (n, endless) => (!endless && n > 30 ? '완주' : `${n}단계`), stOf = x => (x.stage != null ? x.stage : Math.floor((x.score || 0) / 100000));
-const mmss = s => `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`;
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const CW = { red: '빨강', blue: '파랑', yellow: '노랑', green: '초록' };   // 색 이름(말랑이의 약한 색 = 그 색 줄)
 // 합동 게이지 글자: 0 차는 중 · 1 줄을 맞춰 둠(차면 저절로 터짐) · 2 터짐 · 3·4 층을 잡고 있음 · 5 아직 시작 전 · 6 다 찼는데 새 줄이 없음
 const BADGE = [[0.05, '꿀 탑', '#f6b21b'], [0.15, '금 탑', '#e8c35a'], [0.35, '은 탑', '#c9ced6'], [0.65, '나무 탑', '#c08a54'], [1.01, '돌 탑', '#a79c8e']];   // 주간 리그: 몇 % 안인가(열 명이 넘을 때만)
@@ -81,7 +81,7 @@ export function makeUI() {
     <button class="btn big" data-act="resume"><span>계속하기</span></button>
     <div class="row2"><button class="btn sub" data-act="retry" data-twice="1"><span>처음부터 다시</span></button><button class="btn sub" data-act="home" data-twice="1"><span>나가기</span></button></div>
     <div class="row2 tg"><button class="btn sub" data-act="mus" id="p-mus"><span>음악 켜짐</span></button><button class="btn sub" data-act="mute" id="p-mute"><span>소리 켜짐</span></button></div>
-    <p class="onote">층을 잡고 있다가 말랑이 떼가 줄에 올 때 놓으면 한꺼번에 맞아요.<br>PC는 1·2·3으로 층을 고르고 ← → 로 돌려요(스페이스를 누르고 있으면 잡고 있기). 마우스 휠도 돼요.</p>
+    <p class="onote">층을 잡고 있다가 말랑이 떼가 줄에 올 때 놓으면 한꺼번에 맞아요.<span class="pconly"><br>1·2·3으로 층을 고르고 ← → 로 돌려요(스페이스를 누르고 있으면 잡고 있기). 마우스 휠도 돼요.</span></p>
   </div>
 </section>
 <div id="banner" hidden><b></b><span></span></div>
@@ -116,7 +116,7 @@ export function makeUI() {
         $('h-last').textContent = d.last ? `/${d.last}단계` : '단계';
         $('h-mode').textContent = d.kind === 'week' && d.mod ? d.mod.name : d.kind === 'endless' ? '끝없는 탑' : d.kind === 'free' ? '연습' : '오늘의 탑';
       }
-      $('h-boss').hidden = true; $('h-ghost').hidden = true; $('h-streak').hidden = true; $('h-tray').innerHTML = '';
+      $('h-boss').hidden = true; UI.ghost(null); $('h-streak').hidden = true; $('h-tray').innerHTML = '';
     }
     for (const id of ['banner', 'combo', 'hint']) $(id).hidden = true;
   };
@@ -161,7 +161,7 @@ export function makeUI() {
   };
   // 옆 작은 탑(1위 또는 내 최고의 같은 시각). 그림은 mini.js, 여기서는 이름과 차이만
   UI.ghost = p => {
-    const el = $('h-ghost'); if (!p) { el.hidden = true; last.ghost = null; return; }
+    const el = $('h-ghost'); $('s-hud').classList.toggle('gh', !!p); if (!p) { el.hidden = true; last.ghost = null; return; }
     const d = p.dStage, mine = p.me ? '내 최고' : `1위 ${p.nick}`;
     const txt = p.win ? '30단계 완주' : `${p.stage}단계${p.over ? '에서 끝' : ''} · 꿀 ${p.honey}`;
     const cmp = p.beat ? (p.me ? '새 기록 가는 중!' : '지금 내가 1위!') : p.over && d <= 0 ? '' : d ? `${Math.abs(d)}단계 ${d > 0 ? '앞서요' : '뒤져요'}` : p.dScore ? `${Math.abs(p.dScore)}점 ${p.dScore > 0 ? '앞서요' : '뒤져요'}` : '나란히 가요';
@@ -219,7 +219,7 @@ export function makeUI() {
   UI.titleRank = r => {
     const el = $('t-rank'), b = last.tbest, ev = last.tever > (b ? stOf(b) : 0) ? `지금까지 최고 <b>${stg(last.tever)}</b>` : '';
     const mine = b || ev ? `<p class="mine">${b ? `내 오늘 최고 <b>${stg(stOf(b))}</b>` : ''}${b && ev ? ' · ' : ''}${ev}</p>` : '';
-    if (r && r.list && r.list.length) el.innerHTML = `<h3>오늘의 순위 <small>${r.total || r.list.length}명 도전</small></h3><ol>${rankList(r, 3)}</ol>${mine}`;
+    if (r && r.list && r.list.length) el.innerHTML = `<h3>오늘의 순위 <small>${r.total || r.list.length}명 도전</small></h3><ol>${rankList(r, innerHeight > innerWidth ? 1 : 3)}</ol>${mine}`;   // 세로 화면은 1위 한 줄만(뒤의 살아 있는 탑이 보이게)
     else if (r === undefined || !r) el.innerHTML = mine;          // 아직 받는 중이거나 못 받음: 없는 척하지 않고 내 기록만
     else el.innerHTML = (r.off ? '' : '<p class="mine">오늘 순위는 비어 있어요. 첫 기록의 주인이 되어 보세요!</p>') + mine;
   };
