@@ -81,12 +81,12 @@ export const S = {
   crack: on((pan = 0) => { if (gap('crack', 0.05)) play('crack', 0.6, rnd(0.92, 1.08), 0, pan); }),
   // 합동: 낮은 쿵 + 말렛 화음이 위로 구름. 연속이 이어질수록 한 음씩 높은 데서 시작하고, 셋이 맞으면 두 음을 더 얹음. 빗나가면 화음 없이 '툭'
   combo: on(e => {
-    const t = C.currentTime, bad = !e.hits || e.bad * 2 > e.hits, big = e.n >= 3;
+    const t = C.currentTime, bad = !e.hits || e.bad * 2 > e.hits, big = e.lv >= 2;
     if (bad) { play('boom', 0.42, 1.15); play('dud', 0.7, 0.95, t + 0.09); return; }
     dip(0.45, 0.22); play('boom', big ? 1 : 0.78, big ? 0.88 : 1); const b = Math.min(e.streak || 0, 6);
-    (big ? [0, 2, 4, 5, 7] : [0, 2, 4]).forEach((d, i, A) => note(b + d, (i === A.length - 1 ? 0.62 : 0.46) * (big ? 1.08 : 1), t + 0.045 + i * 0.052, (i - 1.5) * 0.12)); if (big) play('marl', 0.6, semi(key > 5 ? key - 12 : key), t + 0.03);
+    (big ? [0, 2, 4, 5, 7] : [0, 2, 4]).forEach((d, i, A) => note(b + d, (i === A.length - 1 ? 0.62 : 0.46) * (big ? 1.08 : 1), t + 0.045 + i * 0.052, (i - 1.5) * 0.12)); if (e.lv >= 3) { play('boom', 0.9, 0.7, t + 0.05); note(b + 9, 0.6, t + 0.36); } if (big) play('marl', 0.6, semi(key > 5 ? key - 12 : key), t + 0.03);
   }),
-  ready: on(() => { if (gap('ready', 0.4)) { note(0, 0.2, 0); note(2, 0.15, C.currentTime + 0.07); } }),   // 게이지가 다 참
+  ready: on((lv = 1) => { if (gap('ready', 0.4)) { const b = (lv - 1) * 2; note(b, 0.2, 0); note(b + 2, 0.15, C.currentTime + 0.07); if (lv > 2) note(b + 4, 0.17, C.currentTime + 0.14); } }),   // 게이지 한 칸이 참(칸이 오를수록 높게)
   weak: on(() => { if (gap('weak', 0.2)) play('dud', 0.55, 1.1); }),
   lose: on(() => { const t = C.currentTime + 0.12; note(1, 0.3, t); note(-1, 0.34, t + 0.11); }),                 // 연속이 끊김
   steal: on(() => { const t = C.currentTime; play('munch', 0.95, rnd(0.95, 1.05)); note(0, 0.34, t + 0.12); note(-2, 0.4, t + 0.27); }),

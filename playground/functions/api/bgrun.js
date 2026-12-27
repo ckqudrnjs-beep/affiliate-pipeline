@@ -1,5 +1,5 @@
 // 빙글 탑 순위(2026-12-27). 화면이 보낸 점수는 믿지 않고, 입력 기록을 게임과 같은 규칙(static/binggeul-app/sim.js)으로 처음부터 다시 돌려 나온 점수만 저장한다.
-// POST /api/bgrun {a:"top", kind, key, nick?, code?}      → {list:[{nick, score, me, t?}], total, rank?, ghost?}
+// POST /api/bgrun {a:"top", kind, key, nick?, code?}      → {list:[{nick, score, me, t?}], total, rank?, ghost?, rival?}
 // POST /api/bgrun {a:"run", kind, key, run, nick, code?}  → {saved, anon?, need?, list, total, rank?, ghost?}  · 틀린 기록 400, 남의 판 베끼기 409, 하루 확인 횟수 넘음 429
 //   run = {v:1, kind, seed, opts:{mod, endless}, score, inputs:[[틱, 0, 층, ±1, 겨눈 줄(-1~5)] 돌리기 | [틱, 3, 층, ±1, 겨눈 줄] 잡으면서 돌리기 | [틱, 1, 층, 자리] 앉히기 | [틱, 2, 1|0, 겨눈 줄] 잡기·놓기, …]}
 // - 판 이름(key)·씨앗·조건은 게임과 같은 식(sim.js boardAt)으로 서버가 다시 만든다. 보낸 씨앗·조건이 다르면 400 bad, 이미 닫힌 판이면 400 closed.
@@ -80,6 +80,13 @@ async function view(db, B, me) {
   const mine = me.h ? await db.prepare("SELECT r.score, r.at" + FROM + " AND r.h = ?").bind(B.list, me.h).first() : null;
   if (mine) out.rank = (await db.prepare("SELECT COUNT(*) AS n" + FROM + " AND (r.score > ? OR (r.score = ? AND r.at < ?))").bind(B.list, mine.score, mine.score, mine.at).first()).n + 1;
   const g = await db.prepare("SELECT r.h, COALESCE(p.nick, r.nick) AS nick, r.score, r.inputs" + FROM + " ORDER BY r.score DESC, r.at LIMIT 1").bind(B.board).first();
+  // 옆에서 같이 달릴 상대(rival): 내 기록 바로 위 등수. 아직 기록이 없으면 가운데 등수(처음부터 1위와 견주면 따라갈 마음이 안 생김)
+  const mb = me.h ? await db.prepare("SELECT r.score, r.at" + FROM + " AND r.h = ?").bind(B.board, me.h).first() : null;
+  const ab = " AND (r.score > ? OR (r.score = ? AND r.at < ?))", av = mb ? [mb.score, mb.score, mb.at] : [];
+  const cnt = (await db.prepare("SELECT COUNT(*) AS n" + FROM + (mb ? ab : "")).bind(B.board, ...av).first()).n;
+  const pos = mb ? cnt : Math.ceil(cnt / 2);   // 그 상대의 등수
+  const rv = pos > 0 ? await db.prepare("SELECT COALESCE(p.nick, r.nick) AS nick, r.score, r.inputs" + FROM + ` ORDER BY r.score DESC, r.at LIMIT 1 OFFSET ${pos - 1}`).bind(B.board).first() : null;
+  if (rv) out.rival = { nick: rv.nick, seed: B.seed, opts: B.opts, inputs: JSON.parse(rv.inputs), score: rv.score, rank: pos };
   if (g) out.ghost = { nick: g.nick, seed: B.seed, opts: B.opts, inputs: JSON.parse(g.inputs), score: g.score, me: g.h === me.h };
   return out;
 }

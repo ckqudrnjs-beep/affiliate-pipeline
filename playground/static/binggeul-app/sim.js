@@ -8,6 +8,8 @@
 //  · 게이지 하나 = 합동 한 줄. 새로 맞춘 줄이 여럿이면 '겨눈 곳'(손가락을 뗀 자리)에서 가장 가까운 줄 하나만 터진다.
 //  · 맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 다시 '새 줄'이 된다(철컥-탕). 게이지가 덜 찼으면 차는 순간 터진다(예약).
 //  · 층을 잡고 있는 동안에는 터지지 않는다 → 맞춰 놓고 기다렸다가, 떼가 줄을 지날 때 손을 떼면 쾅.
+//  · 오래 모을수록 큰 합동: 게이지는 세 칸까지 찬다. 터질 때 찬 칸 수(1~3)만큼 세고 넓다 → 작게 자주냐, 참았다 크게냐.
+//  · 꿀 도둑: 꼭대기에 닿은 말랑이는 꿀을 안고 길을 거꾸로 내려간다. 길 밖으로 나가기 전에 잡으면 꿀이 돌아온다. 꿀단지가 비어도 도둑이 길에 있으면 아직 안 끝났다.
 //  · 연속: 셋 이상(왕은 하나만 맞아도)에게 제대로 먹힌 합동이 이어지면 다음 게이지가 그만큼 먼저 차 있다. 헛방이면 끊긴다 → 잘할수록 빨라지는 손맛.
 import { TIERS, SLOTS, slotR, slotA, lineA, pathAt, PATH_LEN, angDiff, dsin, dcos } from './geo.js';
 
@@ -19,25 +21,37 @@ export const WILD = { purple: 1, pink: 1 };   // 어느 색 줄에도 끼는 동
 export const COLORS = BASE;
 export const HONEY = 10;
 export const ROT_TIME = 0.2;          // 한 칸 돌기(초)
-export const GAUGE_T = 6.0;           // 합동 게이지가 시간만으로 다 차는 데(초). 처치하면 더 빨리 참
+export const GAUGE_T = 5.0;           // 게이지 한 칸이 시간만으로 다 차는 데(초). 처치하면 더 빨리 참
+export const GAUGE_MAX = 3;           // 세 칸까지 모음
 export const LAST_WAVE = 30;          // 오늘의 탑 꼭대기
 export const XP_LV = [3, 8];          // 합동에 낀 횟수가 이만큼 되면 2단·3단
 export const FIRST_WAVE_AT = 0.2;     // 첫 떼가 나오는 때(초)
-export const GAUGE_START = 0.4;       // 처음 게이지. 시작하고 3.6초에 다 참 = 첫 떼 다섯이 첫 줄(여우 줄) 위를 지나는 때(tools 로 잰 값: 5마리 맞음)
+export const GAUGE_START = 0.28;       // 처음 게이지. 시작하고 3.6초에 다 참 = 첫 떼 다섯이 첫 줄(여우 줄) 위를 지나는 때(tools 로 잰 값: 5마리 맞음)
 
 // 밸런스 숫자는 여기 한 곳에서만 바꾼다(tools/binggeul_bot.mjs 로 여러 씨앗을 돌려 맞춤).
 export const TUNE = {
   hpGrow: 1.11,        // 단계마다 젤리 체력
-  comboBase: 30,       // 1단계 두 마리 줄 합동 한 방(흰 말랑이 체력 26)
+  comboBase: 52,       // 1단계 두 마리 줄 합동 한 방(흰 말랑이 체력 26)
   comboGrow: 1.08,     // 단계마다 합동 세기(체력보다 덜 자람 → 동물을 키워야 따라감)
   big: 2,              // 세 마리 줄 배수
   lvCombo: 0.25,       // 줄에 선 동물의 단(0·1·2) 합마다 +25%
   same: 1.5, other: 0.15,  // 색 젤리: 같은 색 줄 / 다른 색 줄(거의 튕김)
-  killGauge: 0.05,     // 하나 잡을 때마다 게이지(합동으로 잡아도 참 → 떼를 잘 맞추면 다음 합동이 빨리 옴)
-  gaugeCap: 0.7,       // 합동 직후 게이지는 여기까지만
-  streak: 0.05, streakMax: 6, streakHits: 3,   // 연속 1마다 다음 게이지 +5%(6연속까지), 이어지는 조건 = 제대로 맞은 말랑이 수
+  killGauge: 0.03,     // 하나 잡을 때마다 게이지(합동으로 잡아도 참 → 떼를 잘 맞추면 다음 합동이 빨리 옴)
+  gaugeCap: 0.4,       // 합동 직후 게이지는 여기까지만
+  lvDmg: [0.7, 2.8, 5.5], lvWide: [0, 0.22, 0.42],   // 게이지 한·두·세 칸 합동의 세기 배수, 빛줄기 반폭 더하기
+  over: 1.7,           // 첫 칸이 찬 뒤 둘째·셋째 칸이 차는 빠르기 배수(참는 보람)
+  whiff: 0.35,          // 헛방(제대로 맞은 말랑이 0)이면 다음 게이지가 이만큼 늦게 시작
+  pack0: 1.6, packN: 0.2,   // n단계 떼 수 = pack0 + n × packN
+  auto: 0.45,             // 보통 공격 세기
+  half2: 0.36, half3: 0.5,   // 두·세 마리 줄 빛줄기 반폭(라디안)
+  thiefHp: 0.6,        // 꿀을 먹고 기운이 남: 훔친 순간 체력이 적어도 이만큼
+  thiefAuto: 0.2,      // 꿀 도둑에게 보통 공격은 이만큼만(잡는 것은 합동의 몫)
+  thief: 1.8,          // 꿀을 안고 달아나는 빠르기 배수
+  bump: 5, bumpR: 16,  // 꿀을 뺏긴 순간 꼭대기 근처(bumpR 안) 다른 말랑이를 이만큼 밀어냄(한꺼번에 다 털리지 않게)
+  streak: 0.04, streakMax: 6, streakHits: 3,   // 연속 1마다 다음 게이지 +4%(6연속까지), 이어지는 조건 = 제대로 맞은 말랑이 수
   ease: [0.7, 0.05, 7], // 처음 단계들은 체력이 낮음: 1단계 70%에서 단계마다 +5%, 7단계부터 100%
-  waveGap: 8, bossGap: 16, clearGap: 2.5, bossClearGap: 5,   // 다음 단계까지(초)
+  waveGap: 4, bossGap: 10, clearGap: 1.2, bossClearGap: 3,   // 다음 단계까지(초)
+  miniKing: 0.4,       // 꼬마 왕(5·15·25단계) 체력 = 10단계 왕의 이만큼
   bossPacks: 0.6,      // 왕이 오는 단계는 떼를 줄여 왕에게 집중하게
 };
 
@@ -62,10 +76,10 @@ export const MOB = {
   armor:  { hp: 60,   spd: 3.2,  honey: 1,  r: 0.62, pack: [2, 3, 0.55], shell: 0.15 },             // 껍데기가 있는 동안 보통 공격은 15%만, 합동에 맞으면 깨짐
   healer: { hp: 36,   spd: 4.25, honey: 1,  r: 0.5,  pack: [4, 5, 0.36], heal: 0.06, healR: 3.5 },  // 둘레 젤리를 초당 6%씩 되살림(흰 말랑이 떼 한가운데에 섞여 옴)
   // 왕: 막으면 꿀을 조금 되찾는다(gain)
-  boss:   { hp: 620,  spd: 2.0,  honey: 5,  r: 1.25, boss: true, gain: 2 },
+  boss:   { hp: 540,  spd: 2.0,  honey: 5,  r: 1.25, boss: true, gain: 2 },
   boss2:  { hp: 240,  spd: 2.2,  honey: 3,  r: 1.15, boss: true, splits: 'boss2b' },                // 갈라지면 색이 다른 둘
   boss2b: { hp: 110,  spd: 2.9,  honey: 3,  r: 0.85, boss: true, gain: 1 },
-  boss3:  { hp: 300,  spd: 2.0,  honey: 10, r: 1.35, boss: true, rainbow: 4, gain: 2 },             // 4초마다 약한 색이 바뀜
+  boss3:  { hp: 240,  spd: 2.0,  honey: 10, r: 1.35, boss: true, rainbow: 4, gain: 2 },             // 4초마다 약한 색이 바뀜
 };
 const FRESH = { 4: 'fast', 6: 'shield', 7: 'fat', 8: 'fickle', 9: 'split', 12: 'armor', 14: 'healer' };   // 그 단계 첫 떼로 처음 나옴
 // 주간 리그 조건(월요일 씨앗으로 하나). 숫자만 바꾸는 가벼운 조건들.
@@ -75,7 +89,7 @@ export const MODS = {
   rush:   { name: '날쌘 말랑이 주', desc: '말랑이가 20% 빠르고 조금 약해요', spd: 1.2, hp: 0.85 },
   honey5: { name: '꿀 다섯 주', desc: '꿀이 5개뿐이에요', honey: 5 },
   crowd:  { name: '우르르 주', desc: '말랑이 떼가 1.5배 많고 작아요', count: 1.5, hp: 0.7 },
-  slowg:  { name: '묵직한 합동 주', desc: '게이지가 천천히 차고 합동이 1.4배 세요', gauge: 1.4, combo: 1.4 },
+  slowg:  { name: '묵직한 합동 주', desc: '게이지가 천천히 차고 합동이 2배 세요', gauge: 1.4, combo: 2 },
 };
 export const WEEK_MODS = ['rush', 'noblue', 'crowd', 'honey5', 'slowg'];
 
@@ -116,11 +130,11 @@ export function boardAt(board, now = new Date()) {
 export function makeWave(n, R, M = MODS.none) {
   const ease = n < TUNE.ease[2] ? TUNE.ease[0] + TUNE.ease[1] * (n - 1) : 1;
   const out = [], hpMul = ipow(TUNE.hpGrow, n - 1) * ease * (M.hp || 1), cm = M.count || 1;
-  const bossN = n % 10 === 0 ? n / 10 : 0;
+  const bossN = n % 10 === 0 ? n / 10 : 0, mini = n % 10 === 5;   // 5·15·25단계 = 꼬마 왕
   const pool = ['plain', 'plain']; for (const k in FRESH) if (n >= +k) pool.push(FRESH[k]);
   const cols = M === MODS.noblue ? ['red', 'yellow', 'green'] : BASE;
-  const packs = Math.max(1, Math.round((1.6 + n * 0.32) * cm * (bossN ? TUNE.bossPacks : 1)));
-  const gap = Math.max(1.5, 3.3 - n * 0.06) / cm;
+  const packs = Math.max(1, Math.round((TUNE.pack0 + n * TUNE.packN) * cm * (bossN || mini ? TUNE.bossPacks : 1)));
+  const gap = Math.max(1.2, 3 - n * 0.07) / cm;
   const pc = n < 3 ? 0 : Math.min(0.85, 0.3 + n * 0.035);     // 색 떼 비율: 3단계부터, 뒤로 갈수록 많이
   let t = 0;
   for (let p = 0; p < packs; p++) {
@@ -130,12 +144,13 @@ export function makeWave(n, R, M = MODS.none) {
     let color = r3 < pc ? cols[Math.floor(r4 * cols.length)] : null;
     if (n === 3 && p === 0) color = 'red';                     // 첫 색 떼는 빨강(처음 서 있는 여우 줄)
     if (type === 'fickle') color = cols[Math.floor(r4 * cols.length)];
-    for (let i = 0; i < size; i++) out.push({ type: type === 'healer' && i !== (size >> 1) ? 'plain' : type, at: t + i * K[2], color, hpMul });
+    for (let i = 0; i < size; i++) out.push({ type: type === 'healer' && i !== (size >> 1) ? 'plain' : type, at: t + i * K[2], color, hpMul, pk: p });
     t += size * K[2] + gap * (0.8 + r5 * 0.4);
   }
+  if (mini) out.push({ type: 'boss', at: t + 0.5, color: (c => (n > 5 ? c : null))(cols[Math.floor(R() * cols.length)]), hpMul: hpMul * TUNE.miniKing, bossN: 1, mini: true, pk: packs });
   if (bossN) {
     const kind = ['boss', 'boss2', 'boss3'][(bossN - 1) % 3], a = Math.floor(R() * cols.length), b = (a + 1 + Math.floor(R() * (cols.length - 1))) % cols.length;
-    out.push({ type: kind, at: t + 1, color: null, hpMul: hpMul * bossN, bossN, twin: [cols[a], cols[b]] });
+    out.push({ type: kind, at: t + 1, color: null, hpMul: hpMul * bossN, bossN, pk: packs, twin: [cols[a], cols[b]] });
   }
   return out;
 }
@@ -148,13 +163,13 @@ export function arrivals(R, M = MODS.none) {
   if (M === MODS.noblue) { const alt = ['red', 'yellow', 'green']; let a = 0; for (let i = 0; i < out.length; i++) if (out[i] === 'blue') out[i] = alt[a++ % 3]; }
   return out;
 }
-const giftGap = i => 8 + i * 0.6;      // i 번째 동물이 오기까지(초)
+const giftGap = i => 7 + i * 0.45;      // i 번째 동물이 오기까지(초)
 
 export function newGame(seed, opts = {}) {
   const R = rng(seed), M = MODS[opts.mod] || MODS.none;
   const G = {
     seed, R, M, mod: opts.mod || 'none', last: opts.endless ? 0 : LAST_WAVE,
-    tick: 0, t: 0, honey: M.honey || HONEY, honeyMax: M.honey || HONEY, wave: 0, waveT: 0, spawnQ: [], nextWaveAt: FIRST_WAVE_AT,
+    tick: 0, t: 0, honey: M.honey || HONEY, honeyMax: M.honey || HONEY, wave: 0, waveT: 0, spawnQ: [], nextQ: null, saved: 0, lost: [], by: 0, nextWaveAt: FIRST_WAVE_AT,
     rot: TIERS.map(() => 0), rotVis: TIERS.map(() => 0),
     slots: TIERS.map(() => Array(SLOTS).fill(null)), placed: 2,
     mobs: [], nextId: 1, arrive: arrivals(R, M), arriveI: 0, hand: [], handMax: 3, nextGiftAt: 0, bonus: [],
@@ -164,7 +179,7 @@ export function newGame(seed, opts = {}) {
   // 시작: 1층 앞과 2층 왼쪽에 여우를 하나씩 미리 세워 둠(2층을 한 칸 돌리면 첫 합동), 손에 여우 하나
   G.slots[0][0] = unit('red'); G.slots[1][1] = unit('red');
   G.hand.push(G.arrive[G.arriveI++]);
-  G.nextGiftAt = giftGap(1);
+  G.nextGiftAt = giftGap(1); G.nextQ = makeWave(1, R, M);
   return G;
 }
 const unit = c => ({ c, lv: 0, xp: 0, cd: 0, shot: 0, cheer: 0, buff: 0 });
@@ -234,26 +249,25 @@ function relax(G) {
   }
 }
 export const isFresh = (c, prev) => !!c && (!prev || prev.color !== c.color || c.n > prev.n);   // 새로 맞춘 줄인가(터뜨린 적 없는 줄, 색이 바뀐 줄, 마릿수가 는 줄)
-export const beamHalf = n => (n >= 3 ? 0.5 : 0.36);     // 줄 빛줄기 반폭(라디안)
+export const beamHalf = (n, lv = 1) => (n >= 3 ? TUNE.half3 : TUNE.half2) + TUNE.lvWide[lv - 1];     // 줄 빛줄기 반폭(라디안). lv = 게이지 칸 수
+export const levelOf = G => Math.max(1, Math.min(GAUGE_MAX, Math.floor(G.gauge + 1e-9)));   // 지금 터지면 몇 칸짜리인가
 // 지금 게이지가 차 있다면 터질 줄(없으면 -1). 새로 맞춘 줄 가운데 겨눈 줄(aim)에서 가장 가까운 것,
-// 겨눈 곳이 없으면(키보드) 마릿수가 많은 줄 → 꿀단지에 가장 가까운 젤리가 걸린 줄.
+// 겨눈 곳이 없으면(키보드로 겨누기 전) 마릿수가 많은 줄. 여기서 말랑이를 대신 찾아 주면 안 보고 까딱이기만 해도 이기게 됨(12/28 밸런스 r1).
 export function pickLine(G, aim = G.aim) {
-  let best = -1, bd = 99, bn = 0, bs = -1;
+  let best = -1, bd = 99, bn = 0;
   for (let m = 0; m < SLOTS; m++) {
     const c = comboOf(G, m); if (!isFresh(c, G.lines[m])) continue;
     if (aim >= 0) {
       let d = Math.abs(m - aim); if (d > SLOTS / 2) d = SLOTS - d;
       if (d < bd || (d === bd && c.n > bn)) { best = m; bd = d; bn = c.n; }
-    } else {
-      const A = lineA(m), w = beamHalf(c.n); let s = 0;
-      for (const mob of G.mobs) if (!mob.dead && !mob.out && mob.s > s && Math.abs(angDiff(mob.a, A)) <= w) s = mob.s;
-      if (c.n > bn || (c.n === bn && s > bs)) { best = m; bn = c.n; bs = s; }
-    }
+    } else if (c.n > bn) { best = m; bn = c.n; }
   }
   return best;
 }
 
 const P = {};
+const shove = (m, d) => { m.s = m.carry ? Math.min(PATH_LEN - 0.01, m.s + d) : Math.max(0, m.s - d); };   // 밀기: 오르던 말랑이는 아래로, 꿀 도둑은 위로
+const threat = m => (m.carry ? 1000 - m.s : m.s);   // 먼저 쏠 차례: 꿀 도둑(밖에 가까울수록) → 꼭대기에 가까운 말랑이
 function mobPos(m) { pathAt(m.s, P); m.x = P.x; m.y = P.y; m.z = P.z; m.a = P.a; m.out = P.out; }
 // 지금 그 젤리가 약한 색(없으면 null)
 export function weakOf(G, m) {
@@ -268,9 +282,10 @@ function hurt(G, m, dmg, color, fromA, combo) {
   const D = MOB[m.type];
   let f = 1;
   if (D.front && fromA !== undefined) { // 앞방패: 진행 방향 앞쪽(각도가 더 큰 쪽)에서 오면 막힘
-    const d = angDiff(fromA, m.a); if (d > 0.05) f *= D.front;
+    const d = angDiff(fromA, m.a) * (m.carry ? -1 : 1); if (d > 0.05) f *= D.front;
   }
   if (m.shell && !combo) f *= D.shell;
+  if (m.carry && !combo) f *= TUNE.thiefAuto;
   if (combo) { const mc = weakOf(G, m); if (mc) f *= color === mc ? TUNE.same : TUNE.other; }   // 색은 합동에만 걸림(보통 공격은 그대로)
   const d = Math.min(m.hp, dmg * f); if (combo) G.dmgC += d; else G.dmgA += d;   // 통계(밸런스 봇용): 합동이 낸 피해·보통 공격이 낸 피해
   m.hp -= dmg * f; m.hit = 1;
@@ -280,17 +295,26 @@ function hurt(G, m, dmg, color, fromA, combo) {
 }
 function kill(G, m) {
   const D = MOB[m.type];
-  m.dead = true; G.kills++; G.score += D.boss ? 500 : 10; G.gauge = Math.min(1, G.gauge + TUNE.killGauge);
-  G.ev.push({ e: 'die', id: m.id, type: m.type, x: m.x, y: m.y, z: m.z });
-  if (D.gain && G.honey > 0) { const n = Math.min(D.gain, G.honeyMax - G.honey); if (n > 0) { G.honey += n; G.ev.push({ e: 'honey', n }); } }
+  m.dead = true; G.kills++; G.score += D.boss ? 500 : 10; G.gauge = Math.min(GAUGE_MAX, G.gauge + TUNE.killGauge);
+  G.ev.push({ e: 'die', id: m.id, type: m.type, mini: m.mini, carry: m.carry, by: G.by, x: m.x, y: m.y, z: m.z });
+  if (m.carry) { G.honey = Math.min(G.honeyMax, G.honey + m.carry); G.saved += m.carry; G.score += 40 * m.carry; G.ev.push({ e: 'save', n: m.carry, x: m.x, y: m.y, z: m.z }); m.carry = 0; }
+  if (D.gain && !m.mini && G.honey > 0) { const n = Math.min(D.gain, G.honeyMax - G.honey); if (n > 0) { G.honey += n; G.ev.push({ e: 'honey', n }); } }
   if (D.splits) for (let i = 0; i < 2; i++) spawn(G, { type: D.splits, hpMul: m.hpMul * (D.boss ? 1 : 0.5), wv: m.wv, bossN: m.bossN, color: D.boss && m.twin ? m.twin[i] : m.color }, Math.max(0, m.s - 0.4 - i * (D.boss ? 1.6 : 0.6)));
 }
 function spawn(G, w, s = 0) {
   const D = MOB[w.type], M = G.M;
-  const m = { id: G.nextId++, wv: w.wv || G.wave, type: w.type, s, hp: D.hp * w.hpMul, max: D.hp * w.hpMul, spd: D.spd * (M.spd || 1), slowT: 0, slow: 0, stunT: 0, burn: 0, color: w.color || null, hpMul: w.hpMul, hit: 0, bossN: w.bossN || 0, twin: w.twin || null, shell: !!D.shell };
+  const m = { id: G.nextId++, wv: w.wv || G.wave, type: w.type, s, hp: D.hp * w.hpMul, max: D.hp * w.hpMul, spd: D.spd * (M.spd || 1), slowT: 0, slow: 0, stunT: 0, burn: 0, color: w.color || null, hpMul: w.hpMul, hit: 0, bossN: w.bossN || 0, twin: w.twin || null, mini: !!w.mini, carry: 0, shell: !!D.shell };
   if (D.boss) m.spd *= 1 + Math.max(0, m.bossN - 3) * 0.05;   // 끝없는 탑의 4번째 보스부터 조금씩 빨라짐
   mobPos(m); G.mobs.push(m); G.ev.push({ e: 'spawn', id: m.id, type: m.type });
   return m;
+}
+
+// 다음에 올 떼 n 개(화면의 '다음' 칸): [{type, color, boss}]. 이미 나오기 시작한 떼는 뺀다.
+export function upcoming(G, n = 2) {
+  const out = []; let last = -1;
+  const take = (Q, half) => { for (const w of Q) { if (out.length >= n) return; if (w.pk === last) continue; if (!half || w.pk !== G.curPk) out.push({ type: w.type, color: w.color, boss: !!MOB[w.type].boss, n: Q.filter(x => x.pk === w.pk).length }); last = w.pk; } last = -1; };
+  take(G.spawnQ, true); if (!G.last || G.wave < G.last) take(G.nextQ, false);
+  return out;
 }
 
 // ── 한 틱
@@ -307,15 +331,15 @@ export function step(G) {
   }
   // 단계
   if (!G.spawnQ.length && G.t >= G.nextWaveAt) {
-    G.wave++; G.waveT = 0; G.spawnQ = makeWave(G.wave, G.R, M);
-    G.ev.push({ e: 'wave', n: G.wave, boss: G.wave % 10 === 0 ? ['boss', 'boss2', 'boss3'][(G.wave / 10 - 1) % 3] : null });
+    G.wave++; G.waveT = 0; G.spawnQ = G.nextQ; G.nextQ = makeWave(G.wave + 1, G.R, M);   // 다음 단계를 한 발 먼저 짜 둠 → '다음 떼' 칸
+    G.ev.push({ e: 'wave', n: G.wave, boss: G.wave % 10 === 0 ? ['boss', 'boss2', 'boss3'][(G.wave / 10 - 1) % 3] : G.wave % 10 === 5 ? 'mini' : null });
     G.nextWaveAt = Infinity;
   }
   if (G.spawnQ.length) {
     G.waveT += DT;
-    while (G.spawnQ.length && G.spawnQ[0].at <= G.waveT) spawn(G, G.spawnQ.shift());
+    while (G.spawnQ.length && G.spawnQ[0].at <= G.waveT) { const w = G.spawnQ.shift(); G.curPk = w.pk; spawn(G, w); }
     // 다 나오면 몇 초 뒤 다음 단계(보스 단계 뒤엔 숨 돌릴 틈). 그 전에 다 잡으면 더 일찍. 꼭대기 단계 뒤에는 더 안 나옴.
-    if (!G.spawnQ.length) G.nextWaveAt = G.last && G.wave >= G.last ? Infinity : G.t + (G.wave % 10 === 0 ? TUNE.bossGap : TUNE.waveGap);
+    if (!G.spawnQ.length) G.curPk = -1; if (!G.spawnQ.length) G.nextWaveAt = G.last && G.wave >= G.last ? Infinity : G.t + (G.wave % 5 === 0 ? TUNE.bossGap : TUNE.waveGap);
   }
   let alive = 0, low = G.spawnQ.length ? G.wave : G.wave + 1;
   for (const m of G.mobs) if (!m.dead) { alive++; if (m.wv < low) low = m.wv; }
@@ -329,7 +353,7 @@ export function step(G) {
     G.cleared = low - 1;
     if (G.last && G.cleared >= G.last) { G.score += G.honey * 500; G.over = true; G.win = true; G.ev.push({ e: 'over', win: true }); return; }
   }
-  if (!G.spawnQ.length && alive === 0 && G.wave > 0 && G.nextWaveAt !== Infinity) G.nextWaveAt = Math.min(G.nextWaveAt, G.t + (G.wave % 10 === 0 ? TUNE.bossClearGap : TUNE.clearGap));
+  if (!G.spawnQ.length && alive === 0 && G.wave > 0 && G.nextWaveAt !== Infinity) G.nextWaveAt = Math.min(G.nextWaveAt, G.t + (G.wave % 5 === 0 ? TUNE.bossClearGap : TUNE.clearGap));
   // 새 동물(손에 최대 3): 보상 동물이 먼저, 그다음 정해진 순서
   if (G.hand.length < G.handMax) {
     if (G.bonus.length) { const c = G.bonus.shift(); G.hand.push(c); G.ev.push({ e: 'gift', c, bonus: true }); }
@@ -344,14 +368,21 @@ export function step(G) {
     if (m.burn > 0) { m.burn -= DT; m.hp -= m.burnD * DT; if (m.hp <= 0) { kill(G, m); continue; } }
     m.hit = Math.max(0, m.hit - DT * 5);
     if (m.stunT > 0) { m.stunT -= DT; continue; }
-    m.s += m.spd * (m.slowT > 0 ? 1 - m.slow : 1) * DT;
-    if (m.s >= PATH_LEN) {
-      m.dead = true; G.honey -= D.honey; G.ev.push({ e: 'steal', id: m.id, n: D.honey });
-      if (G.honey <= 0) { G.honey = 0; G.over = true; G.ev.push({ e: 'over', win: false }); return; }
+    m.s += (m.carry ? -TUNE.thief : 1) * m.spd * (m.slowT > 0 ? 1 - m.slow : 1) * DT;
+    if (m.carry && m.s <= 0) {           // 꿀을 안고 길 밖으로 나감 → 이 꿀은 못 찾음
+      m.dead = true; G.lost.push([m.wv, m.type, weakOf(G, m), m.carry, m.mini ? 1 : 0]); G.ev.push({ e: 'gone', id: m.id, n: m.carry, x: m.x, y: m.y, z: m.z });
       continue;
+    }
+    if (m.s >= PATH_LEN) {
+      const n = Math.min(G.honey, D.honey); m.s = PATH_LEN - 0.01;
+      if (!n) { m.dead = true; G.ev.push({ e: 'empty', id: m.id }); continue; }   // 꿀단지가 비었으면 빈손으로 사라짐
+      m.carry = n; m.hp = Math.max(m.hp, m.max * TUNE.thiefHp); m.burn = 0; m.slowT = 0; G.honey -= n; m.stunT = 0.35; G.ev.push({ e: 'steal', id: m.id, n });
+      for (const o of G.mobs) if (o !== m && !o.dead && !o.carry && !MOB[o.type].boss && o.s > PATH_LEN - TUNE.bumpR) o.s -= TUNE.bump;
     }
     mobPos(m);
   }
+  // 꿀단지가 비었고 꿀을 안은 도둑도 길에 없으면 끝
+  if (G.honey <= 0 && !G.mobs.some(m => !m.dead && m.carry)) { G.honey = 0; G.over = true; G.ev.push({ e: 'over', win: false }); return; }
   // 되살림 젤리
   for (const h of G.mobs) {
     if (h.dead || !MOB[h.type].heal) continue; const D = MOB[h.type];
@@ -366,12 +397,12 @@ export function step(G) {
       const U = UNIT[u.c]; const a = slotA(j, G.rotVis[k]); const x = dcos(a) * r, z = dsin(a) * r;
       const fast = u.buff > 0 ? 1.5 : 1; u.buff = Math.max(0, u.buff - DT);
       u.cd -= DT * fast; if (u.cd > 0) continue;
-      // 사거리 안에서 가장 앞선(꿀단지에 가까운) 몬스터
+      // 사거리 안의 꿀 도둑이 먼저, 없으면 가장 앞선(꿀단지에 가까운) 몬스터
       let best = null;
-      for (const m of G.mobs) { if (m.dead) continue; const dx = m.x - x, dz = m.z - z, dy = (m.y - y) * 0.6; if (dx * dx + dz * dz + dy * dy <= U.range * U.range && (!best || m.s > best.s)) best = m; }
+      for (const m of G.mobs) { if (m.dead) continue; const dx = m.x - x, dz = m.z - z, dy = (m.y - y) * 0.6; if (dx * dx + dz * dz + dy * dy <= U.range * U.range && (!best || threat(m) > threat(best))) best = m; }
       if (!best) continue;
       u.cd = 1 / U.rate; u.shot = 1;
-      const dmg = U.dmg * LV_MUL[u.lv];
+      const dmg = U.dmg * LV_MUL[u.lv] * TUNE.auto;
       G.ev.push({ e: 'shot', k, j, c: u.c, to: best.id, x, y, z, tx: best.x, ty: best.y, tz: best.z });
       if (U.splash) { for (const m of G.mobs) { if (m.dead) continue; const dx = m.x - best.x, dy = m.y - best.y, dz = m.z - best.z; if (dx * dx + dy * dy + dz * dz < U.splash * U.splash) hurt(G, m, m === best ? dmg : dmg * 0.6, u.c, a); } }
       else hurt(G, best, dmg, u.c, a);
@@ -380,33 +411,33 @@ export function step(G) {
       const B = MOB[best.type].boss;
       if (U.slow) { best.slowT = U.slowT * (B ? 0.5 : 1); best.slow = U.slow * (B ? 0.5 : 1); }
       if (U.stun) best.stunT = Math.max(best.stunT, U.stun * (B ? 0.4 : 1));
-      if (U.push) best.s = Math.max(0, best.s - U.push * (B ? 0.15 : 1) * (1 + u.lv * 0.3));
+      if (U.push) shove(best, U.push * (B ? 0.15 : 1) * (1 + u.lv * 0.3));
     }
   }
   // 합동(한 줄). 맞춰 선 줄의 동물은 손이 빨라지고(서 있기만 해도), 게이지가 찬 채로 '새로' 맞춘 줄이 있으면 겨눈 곳에서 가장 가까운 한 줄이 터진다.
-  G.gauge = Math.min(1, G.gauge + DT / (GAUGE_T * (M.gauge || 1)));
   let rotating = false;
   for (let k = 0; k < TIERS.length; k++) if (Math.abs(G.rotVis[k] - G.rot[k]) > 0.01) rotating = true;
+  if (!rotating) G.gauge = Math.min(GAUGE_MAX, G.gauge + DT / (GAUGE_T * (M.gauge || 1)) * (G.gauge >= 1 ? TUNE.over : 1));   // 층이 돌아가는 동안에는 안 참 → 쉬지 않고 돌리기만 하면 손해
   for (let m = 0; m < SLOTS; m++) { const c = comboOf(G, m); if (c) for (const x of c.members) x.u.buff = 0.2; }
   if (!rotating && !G.hold) {            // 다 돌았고 손을 뗐을 때만 판정
     const m = pickLine(G);
     if (m < 0) G.armed = false;
     else if (G.gauge >= 1) {
-      G.gauge = 0; fireCombo(G, m, comboOf(G, m));
+      const lv = levelOf(G); G.gauge = 0; fireCombo(G, m, comboOf(G, m), lv);
       for (let i = 0; i < SLOTS; i++) { const c = comboOf(G, i); G.lines[i] = c ? { color: c.color, n: c.n } : null; }   // 지금 맞춰진 줄은 모두 '터뜨린 줄'이 됨
-      G.gauge = Math.min(TUNE.gaugeCap, G.gauge + G.refund + Math.min(TUNE.streakMax, G.streak) * TUNE.streak); G.refund = 0; G.armed = false;
+      if (G.whiff) G.gauge = -TUNE.whiff; else G.gauge = Math.min(TUNE.gaugeCap, G.gauge + G.refund + Math.min(TUNE.streakMax, G.streak) * TUNE.streak); G.refund = 0; G.armed = false;
     } else if (!G.armed) { G.armed = true; G.ev.push({ e: 'weak', m }); }   // 맞췄지만 게이지가 덜 참 → 차는 순간 터짐
   }
   // 정리
   if (G.tick % 60 === 0) G.mobs = G.mobs.filter(m => !m.dead);
 }
 
-function fireCombo(G, m, c) {
+function fireCombo(G, m, c, lv) {
   G.combos++;
   const A = lineA(m); let lvSum = 0; for (const x of c.members) lvSum += x.u.lv;
-  const base = TUNE.comboBase * (c.n >= 3 ? TUNE.big : 1) * (1 + lvSum * TUNE.lvCombo) * ipow(TUNE.comboGrow, G.wave - 1) * (G.M.combo || 1);
-  const width = beamHalf(c.n);
-  let hits = 0, kills = 0, good = 0, bad = 0, king = false;
+  const base = TUNE.comboBase * (c.n >= 3 ? TUNE.big : 1) * (1 + lvSum * TUNE.lvCombo) * ipow(TUNE.comboGrow, G.wave - 1) * (G.M.combo || 1) * TUNE.lvDmg[lv - 1];
+  const width = beamHalf(c.n, lv);
+  let hits = 0, kills = 0, good = 0, bad = 0, king = false; G.by = lv;   // by = 합동으로 잡힌 말랑이(그림에서 튕겨 날아감)
   for (const mob of G.mobs) {
     if (mob.dead || mob.out) continue;
     if (Math.abs(angDiff(mob.a, A)) > width) continue;
@@ -418,18 +449,20 @@ function fireCombo(G, m, c) {
     if (mob.dead) { kills++; continue; }
     const B = MOB[mob.type].boss;
     if (c.color === 'blue') { mob.slowT = 3.5; mob.slow = B ? 0.4 : 0.8; }
-    if (c.color === 'green') mob.s = Math.max(0, mob.s - (B ? 1 : 4.5) * (c.n >= 3 ? 1.4 : 1));
+    if (c.color === 'green') shove(mob, (B ? 1 : 4.5) * (c.n >= 3 ? 1.4 : 1));
     if (c.color === 'red') { mob.burn = 3; mob.burnD = base * f * 0.12; }  // 3초 동안 그 한 방의 36%를 더 태움
   }
+  G.by = 0;
   if (c.color === 'yellow') G.refund = c.n >= 3 ? 0.3 : 0.15;   // 노란 합동: 다음 합동이 빨리 옴
   for (const x of c.members) {
-    const u = x.u; u.cheer = 1; u.xp++;
-    const lv = u.xp >= XP_LV[1] ? 2 : u.xp >= XP_LV[0] ? 1 : 0;
-    if (lv > u.lv) { u.lv = lv; G.ev.push({ e: 'lvup', k: x.k, j: x.j, lv }); }
+    const u = x.u; u.cheer = 1; if (hits > bad) u.xp += lv;   // 제대로 맞힌 합동만 자람. 크게 모은 합동은 그만큼 더
+    const ul = u.xp >= XP_LV[1] ? 2 : u.xp >= XP_LV[0] ? 1 : 0;
+    if (ul > u.lv) { u.lv = ul; G.ev.push({ e: 'lvup', k: x.k, j: x.j, lv: ul }); }
   }
+  G.whiff = hits <= bad;
   const was = G.streak; G.streak = king || hits - bad >= TUNE.streakHits ? was + 1 : 0; if (G.streak > G.bestStreak) G.bestStreak = G.streak;
   G.score += 20 * c.n + hits * 5 + good * 10 + (G.streak > 1 ? Math.min(10, G.streak) * 10 : 0); if (hits > G.best) G.best = hits;
-  G.ev.push({ e: 'combo', m, color: c.color, n: c.n, hits, kills, good, bad, A, streak: G.streak, was });
+  G.ev.push({ e: 'combo', m, color: c.color, n: c.n, hits, kills, good, bad, A, lv, king, streak: G.streak, was });
 }
 
 // 도달한 단계(화면 위 숫자와 같음). 꼭대기 단계까지 다 막으면(완주) 꼭대기 단계 + 1.

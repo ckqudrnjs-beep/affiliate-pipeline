@@ -207,6 +207,9 @@ class BinggeulTest(unittest.TestCase):
         self.assertEqual((t["other"]["j"]["rank"], t["other"]["j"]["total"]), (2, 2))
         self.assertEqual([r["me"] for r in t["otherTop"]["j"]["list"]], [False, True])
         self.assertFalse(t["otherTop"]["j"]["ghost"]["me"])
+        rv = t["otherTop"]["j"]["rival"]                         # 2등에게는 바로 위 1등이 상대로
+        self.assertEqual((rv["rank"], rv["score"], bool(rv["inputs"])), (1, t["hi"], True))
+        self.assertNotIn("rival", t["down"]["j"])                # 1등은 위에 아무도 없음(내 최고 판과 견줌)
         self.assertFalse(t["leak"])
         self.assertEqual([r["score"] for r in t["siteTop"]], [t["hi"], t["lo"]])
 

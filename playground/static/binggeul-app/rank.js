@@ -37,7 +37,14 @@ export function ghostFor(key, seed) {
   const b = LS.get('best_' + key); if (b && b.seed === seed && b.inputs) return Object.assign({ nick: '내 최고', me: true }, b);
   return null;
 }
-const keep = (key, r) => { if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
+// 옆 작은 탑으로 같이 달릴 상대: 바로 위 등수(서버가 골라 줌) → 없으면(내가 1위) 내 최고 → 그것도 없으면 1위
+const rivalRec = {};
+export function rivalFor(key, seed) {
+  const r = rivalRec[key]; if (r && r.seed === seed && r.inputs) return r;
+  const b = LS.get('best_' + key); if (b && b.seed === seed && b.inputs) return Object.assign({ nick: '내 최고', me: true }, b);
+  return ghostFor(key, seed);
+}
+const keep = (key, r) => { if (r) rivalRec[key] = r.rival || null; if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
 // 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(실패) · {off} 사이트 창구 없음. 단계 = score ÷ 100000 의 몫
 export async function top(kind = 'day') { const S = site(), key = nowKey(kind); return S ? keep(key, await S.top(kind, key)) : { off: true }; }
 // 올린 결과를 보고 '올릴 것' 표시를 지운다: 프로필에 남았거나(saved), 서버가 틀린 기록·남의 판이라고 확정한 것(reject)

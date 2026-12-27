@@ -62,7 +62,7 @@ export function beamMat(color, opacity = 0, mark = false) {
 }
 
 export function makeFX(scene, camera) {
-  const F = { list: [], shake: 0, stop: 0 };      // stop = 큰 합동이 꽂히는 순간 판을 아주 잠깐 멈춤(초). 화면만 멈추고 규칙 틱은 그대로라 기록과 어긋나지 않음
+  const F = { list: [], shake: 0, stop: 0, punch: 0 };      // stop = 큰 합동이 꽂히는 순간 판을 아주 잠깐 멈춤(초). 화면만 멈추고 규칙 틱은 그대로라 기록과 어긋나지 않음
   const GLOW = glowTex(), PUFF = puffTex();
   const geo = { ball: new THREE.SphereGeometry(1, 12, 9), leaf: new THREE.CylinderGeometry(1, 1, 0.42, 14), drop: new THREE.SphereGeometry(1, 8, 6), ring: new THREE.RingGeometry(0.72, 1, 32), band: new THREE.PlaneGeometry(1, 1) };
   const mats = {}; for (const k in SHOT) mats[k] = lit(SHOT[k].add ? new THREE.MeshBasicMaterial({ color: SHOT[k].col }) : new THREE.MeshStandardMaterial({ color: SHOT[k].col, roughness: 0.9, side: THREE.DoubleSide }));
@@ -99,16 +99,17 @@ export function makeFX(scene, camera) {
     add(ring, 0.3, p => { ring.scale.setScalar(0.3 + p * size * 2.4); ring.material.opacity = 0.6 * (1 - p); });
   };
   // 한 줄 합동: 꼭대기에서 바깥으로, 층계를 따라 빛줄기가 번쩍 쓸고 내려가며 길마다 빛기둥이 솟는다
-  F.combo = (A, c, n, light = 0xffe08a, half = n >= 3 ? 0.5 : 0.36) => {
-    const g = new THREE.Group(); g.rotation.y = -A; scene.add(g); const big = n >= 3, col = new THREE.Color(light);
+  F.combo = (A, c, n, light = 0xffe08a, half = n >= 3 ? 0.5 : 0.36, lv = 1) => {
+    const g = new THREE.Group(); g.rotation.y = -A; scene.add(g); const big = lv >= 2, max = lv >= 3, col = new THREE.Color(light);
     const mk = (op) => lit(new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     const parts = [];
     for (let k = TIERS.length - 1; k >= 0; k--) {
-      const delay = (TIERS.length - 1 - k) * 0.07, wr = walkR(k), y0 = baseY(k), w = big ? 2.0 : 1.3;
+      const delay = (TIERS.length - 1 - k) * 0.07, wr = walkR(k), y0 = baseY(k), w = max ? 3.4 : big ? 2.2 : 1.2;
       const band = new THREE.Mesh(geo.band, mk(0)); band.material.map = softTex(); band.rotation.x = -Math.PI / 2; band.scale.set(3.6, w * 1.5, 1); band.position.set(slotR(k) - 0.3, TIERS[k].y + 0.4, 0); g.add(band);
       const yb = beamY(k, A);
       const path = new THREE.Mesh(beamGeo(k, half), beamMat(light)); path.position.y = yb + 0.03; path.renderOrder = 4; g.add(path);
       const pil = sprite(light, 1); pil.material.opacity = 0; pil.position.set(wr, yb + 1.5, 0); g.add(pil);
+      if (big) for (const sd of max ? [-1, 1, -0.5, 0.5] : [-1, 1]) { const q = sprite(light, 1), a = sd * half * 0.72; q.material.opacity = 0; q.position.set(Math.cos(a) * wr, yb + 1.3, Math.sin(a) * wr); g.add(q); parts.push({ delay: delay + 0.05 + Math.abs(sd) * 0.05, side: q }); }
       const ring = new THREE.Mesh(geo.ring, mk(0)); ring.rotation.x = -Math.PI / 2; ring.position.set(wr, yb + 0.05, 0); g.add(ring);
       parts.push({ delay, band, path, pil, ring, w });
     }
@@ -118,8 +119,9 @@ export function makeFX(scene, camera) {
       const t = p * 0.85;
       for (const P of parts) {
         const q = Math.min(1, Math.max(0, (t - P.delay) / 0.5)), a = q <= 0 ? 0 : q < 0.18 ? q / 0.18 : 1 - (q - 0.18) / 0.82;
+        if (P.side) { P.side.material.opacity = a * 0.9; P.side.scale.set((max ? 2.6 : 2) * (0.6 + q * 0.5), (max ? 6 : 4.4) * (0.4 + q), 1); continue; }
         P.band.material.opacity = 0.9 * a; P.path.material.opacity = 0.95 * a;
-        P.pil.material.opacity = a; P.pil.scale.set((big ? 2.6 : 1.8) * (0.6 + q * 0.6), (big ? 6.5 : 4.5) * (0.4 + q), 1);
+        P.pil.material.opacity = a; P.pil.scale.set((max ? 3.6 : big ? 2.6 : 1.6) * (0.6 + q * 0.6), (max ? 9 : big ? 6.5 : 3.6) * (0.4 + q), 1);
         P.ring.material.opacity = 0.8 * (1 - q) * (q > 0 ? 1 : 0); P.ring.scale.setScalar(0.4 + q * (big ? 3.4 : 2.4));
       }
       for (const s of sparks) { const v = s.userData.v; if (t < 0.1) continue; v.y -= dt * 10; s.position.addScaledVector(v, dt); s.material.opacity = Math.max(0, 1 - p * 1.1); }
@@ -135,6 +137,20 @@ export function makeFX(scene, camera) {
     const ring = new THREE.Mesh(geo.ring, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); ring.rotation.x = -Math.PI / 2; ring.position.set(pos.x, pos.y + 0.1, pos.z);
     add(ring, 0.6, p => { ring.scale.setScalar(0.5 + p * 2.2); ring.material.opacity = 1 - p; });
     for (let i = 0; i < (LOW ? 5 : 9); i++) { const s = sprite(color, 0.3 + Math.random() * 0.25); s.position.set(pos.x + rnd(1.2), pos.y + 0.3 + Math.random(), pos.z + rnd(1.2)); const sp = 1.5 + Math.random() * 2; add(s, 0.7 + Math.random() * 0.3, (p, dt) => { s.position.y += sp * dt; s.material.opacity = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8; }); }
+  };
+  // 합동에 맞은 말랑이가 탑 바깥으로 포물선을 그리며 튕겨 날아가다 터짐
+  F.fling = (pos, color, size, lv) => {
+    const m = lit(new THREE.MeshStandardMaterial({ color, roughness: 0.4, transparent: true })), d = new THREE.Mesh(geo.ball, m), L = Math.hypot(pos.x, pos.z) || 1, sp = 5 + lv * 2.2 + Math.random() * 3;
+    const v = new THREE.Vector3(pos.x / L * sp + rnd(3), 6.5 + lv * 1.3 + Math.random() * 2.5, pos.z / L * sp + rnd(3)), w = rnd(16); d.position.set(pos.x, pos.y + size * 0.6, pos.z); d.castShadow = false;
+    add(d, 0.85, (p, dt) => { v.y -= dt * 19; d.position.addScaledVector(v, dt); d.rotation.x += w * dt; d.rotation.z += w * 0.7 * dt; const q = 1 + Math.sin(p * 26) * 0.16 * (1 - p); d.scale.set(size * 0.8 * q, size * 0.66 / q, size * 0.8 * q); m.opacity = p > 0.8 ? (1 - p) / 0.2 : 1; });
+  };
+  // 되찾은 꿀: 잡힌 자리에서 꿀단지로 방울이 날아 들어감
+  F.save = (from, potPos, n) => {
+    const m = lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, emissive: 0xc85f00, emissiveIntensity: 0.4 })), a = new THREE.Vector3(from.x, from.y + 0.8, from.z), b = potPos.clone().setY(potPos.y + 1.6);
+    for (let i = 0; i < Math.min(6, 2 + n); i++) {
+      const d = new THREE.Mesh(geo.drop, m), off = new THREE.Vector3(rnd(1.4), rnd(0.8), rnd(1.4)), lag = i * 0.09; d.scale.setScalar(0.001);
+      add(d, 0.75, p => { const q = Math.max(0, Math.min(1, (p - lag) / (1 - lag * 1.1))), e = q * q * (3 - 2 * q); d.position.lerpVectors(a, b, e).addScaledVector(off, Math.sin(e * Math.PI)); d.position.y += Math.sin(e * Math.PI) * 3; d.scale.setScalar(q <= 0 || q >= 1 ? 0.001 : 0.24); });
+    }
   };
   F.steal = potPos => {
     for (let i = 0; i < 7; i++) { const d = new THREE.Mesh(geo.drop, lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, transparent: true }))); d.scale.setScalar(0.12 + Math.random() * 0.08); d.position.copy(potPos).add(new THREE.Vector3(0, 1.3, 0)); const v = new THREE.Vector3(rnd(4), 3 + Math.random() * 2.5, rnd(4)); add(d, 0.8, (p, dt) => { v.y -= dt * 10; d.position.addScaledVector(v, dt); d.material.opacity = 1 - Math.max(0, p - 0.6) / 0.4; }); }

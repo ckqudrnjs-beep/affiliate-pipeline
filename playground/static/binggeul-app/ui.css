@@ -68,6 +68,8 @@ ol li.me{background:#ffe9a8}
 .chip::after{inset:4px;border-radius:11px;border-width:1.5px}
 .chip.honey svg{width:30px;height:30px;flex:none}
 .chip.honey b{font-size:25px;font-weight:400;min-width:1.15em;text-align:center}
+.thf{position:absolute;left:4px;top:100%;margin-top:5px;font-style:normal;font-size:13px;white-space:nowrap;background:#b8421f;color:#fff3d6;border-radius:999px;padding:3px 10px;animation:thf .5s ease-in-out infinite alternate}.thf[hidden]{display:none}
+@keyframes thf{from{transform:none}to{transform:translateX(3px)}}
 .chip.honey.low b{color:var(--red)}
 .chip.honey.shake{animation:shake .4s}.chip.honey.gain{animation:gain .6s;background:#ffe28a}
 .chip.stage{align-items:baseline;gap:3px;padding:6px 15px}
@@ -114,6 +116,8 @@ ol li.me{background:#ffe9a8}
 .gauge{position:relative;width:min(100%,540px);height:32px;border-radius:99px;background:rgba(58,36,22,.78);overflow:hidden;box-shadow:0 0 0 3px var(--cream),0 6px 14px rgba(40,22,6,.3)}
 .gauge i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#f09a12,#ffd24a);border-radius:99px;transition:width .12s linear}
 .gauge span{position:absolute;inset:0;display:grid;place-items:center;font-size:15.5px;color:#fff6dc;-webkit-text-stroke:3.5px #4a2a10;paint-order:stroke fill;white-space:nowrap}
+.gauge s{position:absolute;top:0;bottom:0;left:33.33%;width:3px;margin-left:-1.5px;background:rgba(255,246,220,.55);z-index:1}.gauge s+s{left:66.66%}.gauge span{z-index:2}
+.gauge.l2 i{background:linear-gradient(90deg,#ffb52e,#fff0a8)}.gauge.l3 i{background:linear-gradient(90deg,#ff8a2b,#ffd23f,#fff6cf)}
 .gauge.full{animation:glow .6s ease-in-out infinite alternate}
 .gauge.full i{background:linear-gradient(90deg,#ffe07a,#fff6cf)}
 .gauge.full span{color:#fffdf2;font-size:16.5px}
@@ -137,7 +141,8 @@ ol li.me{background:#ffe9a8}
 }
 
 /* 큰 화면: 글자와 단추를 키움(놓는 자리는 그대로) */
-@media (orientation:landscape) and (min-height:900px){.chip,.ib,.card,.gauge,.tray,.toast,.streak,.boss,.ghost,.hbub{zoom:1.3}}
+@media (orientation:landscape){#next{bottom:calc(70px + var(--sb))}}
+@media (orientation:landscape) and (min-height:900px){#next,.chip,.ib,.card,.gauge,.tray,.toast,.streak,.boss,.ghost,.hbub{zoom:1.3}}
 
 /* 끝·멈춤 */
 .osub{margin-top:4px;font-size:15px;color:var(--brown)}.osub em{font-style:normal;background:var(--honey);color:#4a2a08;padding:1px 9px;border-radius:999px;margin-right:4px}
@@ -160,12 +165,18 @@ ol li.me{background:#ffe9a8}
 #banner b{display:block;font-weight:400;font-size:clamp(40px,12vw,68px);line-height:1.05;color:var(--cream);-webkit-text-stroke:3px #5b3417;paint-order:stroke fill;text-shadow:0 4px 0 #5b3417,0 8px 16px rgba(0,0,0,.35)}
 #banner span,#combo span{display:inline-block;margin-top:6px;font-size:clamp(15px,4.4vw,20px);background:rgba(58,36,22,.82);color:#fff3d6;padding:4px 15px;border-radius:999px}
 #banner span:empty{display:none}
+#banner.king b{font-size:clamp(44px,13vw,80px);color:#ffd34a}#banner.king{top:20%}
 #banner.go{animation:ban 1.9s both}
 #combo b{display:block;font-weight:400;font-size:clamp(36px,11vw,60px);line-height:1.05;color:var(--c,#ffd34a);-webkit-text-stroke:3px #3a2416;paint-order:stroke fill;text-shadow:0 4px 0 #3a2416}
 #combo.big b{font-size:clamp(46px,14vw,80px)}
 #combo.go{animation:pop 1.1s both}
 #toasts{position:absolute;left:0;right:0;bottom:calc(142px + var(--sb));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
 .toast{background:rgba(58,36,22,.86);color:#fff3d6;padding:6px 15px;border-radius:999px;font-size:14.5px;animation:tin 2.3s both;max-width:92vw;text-align:center}
+.toast.warn{background:#ffcf4a;color:#5a2408;font-size:16px;box-shadow:0 0 0 3px #b8421f}.toast.bad{background:#b8421f;color:#fff3d6}
+#next{position:absolute;right:calc(12px + var(--sr));bottom:calc(136px + var(--sb));white-space:nowrap;display:flex;align-items:center;gap:5px;background:rgba(58,36,22,.78);border-radius:15px;padding:4px 5px 4px 9px;color:#fff3d6;font-size:12.5px;pointer-events:none}#next[hidden]{display:none}#next div{display:flex;gap:4px}
+#next i,.owhy i{width:34px;height:34px;border-radius:10px;overflow:hidden;background:var(--c,#f3e6c8);display:block;flex:none}#next i+i{width:27px;height:27px;align-self:flex-end;opacity:.85}#next i.king{box-shadow:0 0 0 2px #ffd34a}
+#next img,.owhy img{width:100%;height:100%;object-fit:cover;display:block;mix-blend-mode:multiply}
+.owhy{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;font-size:15px;color:var(--ink);position:relative;z-index:1}.owhy[hidden]{display:none}.owhy b{font-weight:400;color:#b0471c}
 .toast.gold{background:var(--honey);color:#4a2a08}
 #hint{position:absolute;inset:0;pointer-events:none}
 .hbub{position:absolute;left:50%;top:calc(104px + var(--st));transform:translateX(-50%);background:var(--cream);border-radius:15px;padding:9px 16px;font-size:clamp(16px,4.7vw,21px);box-shadow:0 3px 0 #c9a36a,0 8px 18px rgba(40,22,6,.35);white-space:nowrap;max-width:96vw}
@@ -186,3 +197,6 @@ ol li.me{background:#ffe9a8}
 @keyframes swipe{0%{transform:translate(0,0) scale(1.12);opacity:0}16%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:1;transform:translate(var(--dx),var(--dy))}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
 @keyframes tap{0%,100%{transform:translateY(-12px)}50%{transform:translateY(0) scale(.92)}}
 @media (prefers-reduced-motion:reduce){.tray .ani.first,.gauge.full,.hhand{animation-duration:3s}}
+/* 왕 막대가 떠 있으면 합동 글자를 그 아래로, 알림은 '다음' 칸 위로 */
+@media (orientation:portrait){body:has(#h-boss:not([hidden])) #combo{top:18.5%}#combo span{margin-top:2px}body #toasts{bottom:calc(186px + var(--sb))}}
+@media (orientation:landscape) and (max-height:520px){#banner b,#banner.king b{font-size:44px}#banner,#banner.king{top:18%}}

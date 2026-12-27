@@ -32,6 +32,8 @@ function makeIcons() {
   const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 20); cam.position.set(0.4, 1.9, 2.55); cam.lookAt(0, 0.7, 0);     // 얼굴이 크게(작은 칸에서도 누구인지 보이게)
   const pr = renderer.getPixelRatio(), sh = renderer.shadowMap.enabled; renderer.setPixelRatio(1); renderer.setSize(160, 160, false); renderer.shadowMap.enabled = false;
   for (const k of Object.keys(FIG.KINDS)) { let a; try { a = FIG.makeAnimal(k); } catch (e) { continue; } sc.add(a); a.rotation.y = 0.15; const low = k === 'green'; cam.position.set(0.4, low ? 1.0 : 1.9, low ? 2.8 : 2.55); cam.lookAt(0, low ? 0.6 : 0.7, 0); renderer.render(sc, cam); out[k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
+  // '다음 떼' 칸에 쓰는 말랑이 얼굴(크림색으로 찍고, 떼 색은 화면에서 곱해 입힘)
+  for (const k of Object.keys(FIG.JELLY)) { let a; try { a = FIG.makeJelly(k); } catch (e) { continue; } const z = 1 / (a.userData.size || 0.55); a.scale.setScalar(z * 0.62); a.rotation.y = 0.2; sc.add(a); cam.position.set(0.3, 2.1, 2.9); cam.lookAt(0, 0.46, 0); renderer.render(sc, cam); out['j_' + k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); st.fit();
   return out;
 }
@@ -58,7 +60,7 @@ for (let m = 0; m < SLOTS; m++) {
 const aimGlow = [2, 3].map(n => {
   const half = SIM.beamHalf(n), g = new THREE.Group(), mat = beamMat(0xffffff, 0, true); g.visible = false; scene.add(g);
   const parts = TIERS.map((_, k) => { const p = new THREE.Mesh(beamGeo(k, half), mat); p.renderOrder = 3; g.add(p); return p; });
-  return { n, g, mat, parts, m: -1 };
+  return { n, g, mat, parts, m: -1, lv: 1 };
 });
 // 체력 띠: 다친 젤리 머리 위. 한 번에 그림(인스턴스)
 const BAR_N = 90, barGeo = new THREE.PlaneGeometry(1, 1);
@@ -76,6 +78,16 @@ const xray = (() => {
 })();
 const C_BG = new THREE.Color(0x2a1a10), C_HP = new THREE.Color(0xfff0c2);   // 체력 띠는 크림색(빨강·초록은 '약한 색' 뜻으로만 씀)
 
+// 꿀 도둑: 훔친 꿀이 담긴 작은 단지를 머리에 이고, 발밑에 금빛이 깜박인다(색 뜻과 안 섞이게 약한 색이 아닌 금빛만 씀)
+const jarParts = (() => {
+  const v = L => L.map(p => new THREE.Vector2(...p)), pot = new THREE.LatheGeometry(v([[0, 0], [0.24, 0], [0.36, 0.16], [0.36, 0.34], [0.28, 0.46], [0.33, 0.52], [0.3, 0.55], [0, 0.55]]), 18), hon = new THREE.SphereGeometry(0.29, 16, 10); hon.scale(1, 0.5, 1); hon.translate(0, 0.55, 0);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,214,110,.95)'); g.addColorStop(0.55, 'rgba(255,186,60,.5)'); g.addColorStop(1, 'rgba(255,170,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  const disc = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  return { pot, hon, disc, mp: lit(new THREE.MeshStandardMaterial({ color: 0xb0623a, roughness: 0.75 })), mh: lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, emissive: 0xd06a00, emissiveIntensity: 0.55 })), md: lit(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })) };
+})();
+function makeJar() {
+  const J = jarParts, g = new THREE.Group(), a = new THREE.Mesh(J.pot, J.mp), b = new THREE.Mesh(J.hon, J.mh), d = new THREE.Mesh(J.disc, J.md); a.castShadow = true; d.position.y = 0.1; d.renderOrder = 3; g.add(a, b, d); g.userData = { a, b, d }; return g;
+}
 const jType = t => FIG.JELLY[t] ? t : ({ fickle: 'color', boss2b: 'boss' })[t] || 'plain';
 const MOB_NAME = { fickle: '변덕 말랑이', boss2b: '쌍둥이 왕' };
 // 젤리 몸 색 = 약한 색. 색이 바뀌는 젤리(변덕·무지개 왕)는 바뀌기 0.6초 전부터 다음 색으로 깜박여 미리 알린다.
@@ -89,8 +101,9 @@ function addAnimal(k, j, c) {
   a.position.set(Math.cos(ang) * r, 0.3, Math.sin(ang) * r); a.rotation.y = Math.PI / 2 - ang; a.userData.c = c; a.userData.pop = 1; a.userData.lv = 0;
   W.rims[k].add(a); animals[k][j] = a; return a;
 }
+const dropJelly = o => { scene.remove(o); if (o.userData.jar) { scene.remove(o.userData.jar); o.userData.jar = null; } };
 function clearBoard() {
-  for (const [, o] of jellies) scene.remove(o); jellies.clear();
+  for (const [, o] of jellies) dropJelly(o); jellies.clear();
   for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { if (animals[k][j]) { W.rims[k].remove(animals[k][j]); animals[k][j] = null; } W.setSlot && W.setSlot(k, j, null, 0); }
   bars.count = 0; xray.count = 0; for (const L of lineGlow) L.g.visible = false; for (const S of aimGlow) { S.g.visible = false; S.mat.opacity = 0; S.m = -1; }
 }
@@ -116,13 +129,18 @@ function syncJellies(t, dt, lead) {
     if (m.dead) continue; seen.add(m.id);
     const D = SIM.MOB[m.type]; let o = jellies.get(m.id);
     if (!o) {
-      o = FIG.makeJelly(jType(m.type)); const want = D.r / (o.userData.size || D.r); if (Math.abs(want - 1) > 0.02) o.scale.setScalar(want);
+      o = FIG.makeJelly(jType(m.type)); const want = D.r * (m.mini ? 0.78 : 1) / (o.userData.size || D.r); if (Math.abs(want - 1) > 0.02) o.scale.setScalar(want);
       o.userData.hex = -1; o.userData.wk = undefined; o.userData.flash = 0; o.userData.shell = true; scene.add(o); jellies.set(m.id, o); o.userData.born = 1;
     }
     const still = m.stunT > 0, sp = still ? 0 : m.spd * (m.slowT > 0 ? 1 - m.slow : 1);
-    pathAt(m.s + sp * lead, P); o.position.set(P.x, P.y, P.z);
+    pathAt(m.s + sp * lead * (m.carry ? -SIM.TUNE.thief : 1), P); if (m.carry) P.dir += Math.PI; o.position.set(P.x, P.y, P.z);
     if (!D.boss) { const q = (m.id % 2 ? 0.16 : -0.16) / Math.hypot(P.x, P.z); o.position.x += P.x * q; o.position.z += P.z * q; }   // 그림만 안팎으로 조금 엇갈려 줄지어 가도 한 덩어리로 안 보이게
     { const yw = faceYaw(m.type, Math.PI / 2 - P.dir); o.rotation.y = o.userData.born === 1 ? yw : o.rotation.y + angDiff(yw, o.rotation.y) * Math.min(1, dt * 9); }
+    if (m.carry && !o.userData.jar) { o.userData.jar = makeJar(); scene.add(o.userData.jar); }
+    if (o.userData.jar) {
+      const J = o.userData.jar, r = D.r * (m.mini ? 0.78 : 1), z = Math.min(1.5, 0.75 + m.carry * 0.14) * (D.boss ? 1.25 : 1), hop = Math.abs(Math.sin(t * 9 + m.id)) * 0.14, q = 1 + Math.sin(t * 8) * 0.12;
+      J.position.set(o.position.x, o.position.y, o.position.z); J.userData.a.position.y = J.userData.b.position.y = r * 1.12 + hop; J.userData.a.scale.setScalar(z); J.userData.b.scale.setScalar(z); J.userData.a.rotation.z = J.userData.b.rotation.z = Math.sin(t * 7 + m.id) * 0.16; J.userData.d.scale.setScalar((r * 3.4 + 0.9) * q);
+    }
     const wk = SIM.weakOf(G, m), sc = shownColor(m, D), hex = sc ? FIG.KINDS[sc].color : FIG.JELLY[o.userData.type].color;
     if (o.userData.wk !== undefined && o.userData.wk !== wk) o.userData.flash = 1;      // 약한 색이 바뀌는 순간 움찔
     o.userData.wk = wk;
@@ -146,8 +164,8 @@ function syncJellies(t, dt, lead) {
   }
   xray.count = nx; if (nx) { xray.instanceMatrix.needsUpdate = true; if (xray.instanceColor) xray.instanceColor.needsUpdate = true; }
   bars.count = nb * 2; if (nb) { bars.instanceMatrix.needsUpdate = true; if (bars.instanceColor) bars.instanceColor.needsUpdate = true; }
-  for (const [id, o] of jellies) if (!seen.has(id)) { scene.remove(o); jellies.delete(id); }
-  if (mode !== 'title') UI.boss(boss ? { name: MOB_NAME[boss.type] || (FIG.JELLY[boss.type] || FIG.JELLY.boss).name, f: boss.hp / boss.max, weak: SIM.weakOf(G, boss), twin: boss.type === 'boss2' ? boss.twin : null } : null);
+  for (const [id, o] of jellies) if (!seen.has(id)) { dropJelly(o); jellies.delete(id); }
+  if (mode !== 'title') UI.boss(boss ? { name: boss.carry ? '꿀 훔친 왕!' : boss.mini ? '꼬마 왕' : MOB_NAME[boss.type] || (FIG.JELLY[boss.type] || FIG.JELLY.boss).name, f: boss.hp / boss.max, weak: SIM.weakOf(G, boss), twin: boss.type === 'boss2' ? boss.twin : null } : null);
 }
 // 말랑이가 도는 방향: 꼬리(날쌘)·방패가 있는 것은 가는 쪽 그대로. 나머지는 얼굴이 늘 화면 쪽에서 보이게 고개를 돌린다.
 // (가는 쪽이 화면에서 100° 안이면 조금 덜 돌리고, 그보다 뒤를 보게 되면 서서히 이쪽을 돌아봄 → 탑 왼쪽 길에서 천천히 돌아서며 끊김 없음)
@@ -161,32 +179,40 @@ const toScreen = v => { V.copy(v).project(camera); return { x: (V.x * 0.5 + 0.5)
 
 const panOf = p => (p.x * cRt.x + p.z * cRt.z) / 16;   // 소리가 나는 쪽(화면 왼쪽·오른쪽)
 function handleEvents() {
+  let king = null, fl = 0;
   for (const e of G.ev) {
     switch (e.e) {
       case 'shot': { const a = animals[e.k][e.j]; if (a) { a.userData.aimY = Math.atan2(e.tx - e.x, e.tz - e.z); a.userData.aimT = 1.1; } FX.shot(e); if ((G.tick + e.k * 7 + e.j) % 3 === 0) Snd.shot(e.c, panOf(e)); break; }
       case 'die': {
         const o = jellies.get(e.id), big = SIM.MOB[e.type].boss; const col = o && o.userData.mat ? o.userData.mat.color.getHex() : 0x7fd36a;
-        FX.splat(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r); Snd.pop(big || e.type === 'fat', panOf(e));
-        if (big) { FX.shake = Math.max(FX.shake, 0.9); UI.toast(e.type === 'boss2' ? '둘로 갈라졌어요!' : '왕 말랑이를 막았어요!', 'gold'); buzz(60); }
+        if (e.by && !big) { FX.fling(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r, e.by); if (fl++ < (LOW ? 5 : 9)) FX.splat(V, col, SIM.MOB[e.type].r * 0.7); } else FX.splat(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r * (big ? 1.6 : 1));
+        Snd.pop(big || e.type === 'fat', panOf(e));
+        if (big) {
+          FX.shake = Math.max(FX.shake, 1); buzz(80); for (let i = 0; i < 3; i++) FX.splat(V.set(e.x + (i - 1) * 0.9, e.y + 0.5, e.z), i === 1 ? 0xffd34a : col, 0.9);
+          if (e.type === 'boss2') UI.toast('둘로 갈라졌어요!', 'gold');
+          else if (e.type !== 'boss2b' || !G.mobs.some(m => !m.dead && m.type === 'boss2b')) { king = e; if (mode === 'play') FX.stop = 0.4; UI.king(e.mini ? '꼬마 왕을 막았다!' : { boss2b: '쌍둥이 왕을 막았다!', boss3: '무지개 왕을 막았다!' }[e.type] || '왕을 막았다!', G.wave >= 10 ? '' : '이대로 왕을 또 막아 봐요'); Snd.clear(); FX.lvup(V.set(e.x, e.y + 0.4, e.z), 0xffc93c); }
+        }
         break;
       }
       case 'combo': {
-        FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n)); Snd.combo(e); UI.combo(e); UI.streak(e.streak, e.was);
-        if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3) FX.stop = e.n >= 3 ? 0.1 : 0.055;
+        FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n, e.lv), e.lv); if (e.lv >= 2 && e.hits > e.bad) FX.punch = e.lv >= 3 ? 1 : 0.55; Snd.combo(e); if (!king) UI.combo(e); UI.streak(e.streak, e.was);
+        if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3 && !king) FX.stop = [0, 0.05, 0.1, 0.17][e.lv];
         if (!tut && !e.hits) UI.toast('말랑이가 빛나는 길 위에 있을 때 터뜨려요', 'dim', 3);
         else if (!tut && e.bad * 2 > e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
         idleFull = 0;
         break;
       }
-      case 'weak': Snd.weak(); if (!tut) UI.toast('게이지가 차면 저절로 터져요', 'dim', 2); break;
+      case 'weak': Snd.weak(); if (!tut) UI.toast('게이지가 한 칸 차면 터져요', 'dim', 2); break;
       case 'rot': Snd.rot(e.k, drag && drag.k === e.k ? (drag.x / innerWidth - 0.5) * 0.8 : 0); buzz(6); break;
       case 'place': { slotWorld(e.k, e.j, V); Snd.place(panOf(V)); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
       case 'lvup': { Snd.merge(); FX.lvup(slotWorld(e.k, e.j, V), 0xffe08a); UI.toast(e.lv === 2 ? '3단! 다 자랐어요' : '2단으로 자랐어요', 'gold'); break; }
-      case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); UI.toast(`꿀을 ${e.n}개 되찾았어요!`, 'gold'); break;
-      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); break;
+      case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); if (!king) UI.toast(`꿀을 ${e.n}개 얻었어요!`, 'gold'); break;
+      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0) UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요'); else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
+      case 'save': Snd.honey(); FX.save(e, W.pot.position, e.n); UI.honey(); if (!king) UI.toast(`꿀 ${e.n}개를 되찾았어요!`, 'gold'); break;
+      case 'gone': Snd.lose(); UI.toast(`꿀 ${e.n}개를 들고 달아났어요`, 'bad'); buzz(60); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
       case 'crack': Snd.crack(e.x === undefined ? 0 : panOf(e)); break;
-      case 'wave': song(); if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
+      case 'wave': song(); if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { mini: '꼬마 왕이 와요', boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
       case 'gift': Snd.gift(); if (e.bonus) UI.toast(e.c === 'purple' ? '보라 부엉이가 왔어요! 어느 색 줄에도 껴요' : '분홍 토끼가 왔어요! 어느 색 줄에도 껴요', 'gold'); break;
       case 'clear': if (e.n % 5 === 0) Snd.clear(); break;
       case 'over': Snd.over(e.win); break;
@@ -213,7 +239,7 @@ function pick(cx, cy) {   // 누른 곳이 어느 층인가(윗면·옆면 모�
 }
 function angleAt(cx, cy, k) { setRay(cx, cy); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -1e-4) return null; const t = (TIERS[k].y + 0.3 - o.y) / d.y; return Math.atan2(o.z + d.z * t, o.x + d.x * t); }
 const lineNear = a => (a === null ? -1 : ((Math.round((a - lineA(0)) / STEP) % SLOTS) + SLOTS) % SLOTS);   // 그 각도에서 가장 가까운 줄(0~5)
-let drag = null, selTier = 1, kHold = false;
+let drag = null, selTier = 1, kHold = false, kAim = -1;   // kAim = 키보드(Q·E)로 겨눈 줄
 const canPlay = () => mode === 'play' && G && !G.over && !paused;
 function doRot(k, d, h = -1) { if (canPlay()) SIM.input(G, { type: 'rot', k, d, h }); }
 function holdOn() { if (drag && !drag.held && canPlay()) { drag.held = true; SIM.input(G, { type: 'hold', on: 1, h: drag.h }); } }
@@ -226,7 +252,7 @@ canvas.addEventListener('pointerdown', e => {
   const k = pick(e.clientX, e.clientY); if (k < 0) return;
   const a = angleAt(e.clientX, e.clientY, k); if (a === null) return;
   drag = { id: e.pointerId, k, last: a, acc: 0, sent: 0, base: G.rot[k], x: e.clientX, y: e.clientY, moved: 0, t0: performance.now(), held: false, h: lineNear(a) };
-  selTier = k; try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
+  selTier = k; kAim = -1; try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
 });
 canvas.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -262,18 +288,19 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') { if (mode === 'play') togglePause(); return; }
   if (!canPlay()) return;
-  if (k === ' ') { if (!e.repeat && !kHold && !drag) { kHold = true; SIM.input(G, { type: 'hold', on: 1, h: -1 }); } }   // 스페이스를 누르고 있는 동안 = 잡고 있기
+  if (k === ' ') { if (!e.repeat && !kHold && !drag) { kHold = true; SIM.input(G, { type: 'hold', on: 1, h: kAim }); } }   // 스페이스를 누르고 있는 동안 = 잡고 있기
   else if (k === '1' || k === '2' || k === '3') selTier = +k - 1;
   else if (k === 'arrowup' || k === 'w') selTier = Math.min(TIERS.length - 1, selTier + 1);
   else if (k === 'arrowdown' || k === 's') selTier = Math.max(0, selTier - 1);
-  else if (k === 'arrowleft' || k === 'a') doRot(selTier, 1);
-  else if (k === 'arrowright' || k === 'd') doRot(selTier, -1);
+  else if (k === 'arrowleft' || k === 'a') doRot(selTier, 1, kAim);
+  else if (k === 'arrowright' || k === 'd') doRot(selTier, -1, kAim);
+  else if (k === 'q' || k === 'e') { if (kAim < 0) kAim = G.aim >= 0 ? G.aim : 1; else kAim = (kAim + (k === 'q' ? 1 : SLOTS - 1)) % SLOTS; G.aim === kAim || SIM.input(G, { type: 'hold', on: G.hold ? 1 : 0, h: kAim }); }   // 겨눌 줄 옮기기
   else return;
   e.preventDefault();
 });
-addEventListener('keyup', e => { if (e.key === ' ' && kHold) { kHold = false; if (G && mode === 'play' && !G.over) SIM.input(G, { type: 'hold', on: 0, h: -1 }); } });
+addEventListener('keyup', e => { if (e.key === ' ' && kHold) { kHold = false; if (G && mode === 'play' && !G.over) SIM.input(G, { type: 'hold', on: 0, h: kAim }); } });
 
-// ── 처음 하는 사람 길잡이(세 걸음, 30초 안): ① 가운데 층을 쓸어 여우 둘을 한 줄로 → 게이지가 차면 합동 ② 새 여우를 꼭대기 층에 톡 ③ 말랑이 떼가 줄에 다가올 때 꼭대기 층을 쓸어 셋을 한 줄로 → 큰 합동
+// ── 처음 하는 사람 길잡이(네 걸음, 30초 안): ① 가운데 층을 쓸어 여우 둘을 한 줄로 → 게이지가 차면 합동 ② 새 여우를 꼭대기 층에 톡 ③ 말랑이 떼가 줄에 다가올 때 꼭대기 층을 쓸어 셋을 한 줄로 → 큰 합동
 const lineOf = (k, j) => ((j + G.rot[k]) % SLOTS + SLOTS) % SLOTS, redAt = k => G.slots[k].findIndex(u => u && u.c === 'red');
 const stepTo = (from, to) => { let d = ((to - from) % SLOTS + SLOTS) % SLOTS; if (d > SLOTS / 2) d -= SLOTS; return d; };
 const anchor = (k, m, w) => { const a = lineA(m); return toScreen(w.set(Math.cos(a) * slotR(k), TIERS[k].y + 1.0, Math.sin(a) * slotR(k))); };
@@ -284,16 +311,17 @@ function comingTo(m, half, tau) {
   for (const mob of G.mobs) { if (mob.dead) continue; pathAt(mob.s + mob.spd * tau, P); if (!P.out && Math.abs(angDiff(P.a, A)) <= half) n++; }
   return n;
 }
-function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; tut.c = G.combos; if (step >= 4) { store.set('tut', '1'); UI.hint(null); tut = null; } }
+function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; tut.c = G.combos; tut.out = false; if (step >= 5) { store.set('tut', '1'); UI.hint(null); tut = null; } }
 function tutUpdate(dt) {
   UI.trayMute(!!tut && tut.step === 0); if (!tut) return; tut.t += dt; if (go) tut.all = (tut.all || 0) + dt; const w = new THREE.Vector3();
-  if (tut.all > 75 || G.over) return tutNext(4);
+  if (tut.all > 75 || G.over) return tutNext(5);
   // 걸음은 판의 상태로 넘긴다(사건을 놓쳐도 멈추지 않게): 첫 합동이 터지면 ②, 꼭대기 층에 앉히면 ③, 그 뒤 합동이 한 번 더 터지면 끝
   if (tut.step === 0 && G.combos > 0) tutNext(2);
-  else if (tut.step === 3 && G.combos > tut.c) return tutNext(4);
+  else if (tut.step === 3 && G.combos > tut.c) tutNext(4);
+  else if (tut.step === 4 && G.combos > tut.c) { UI.toast('바로 그거예요! 많이 모일 때 터뜨려요', 'gold'); return tutNext(5); }
   const j0 = redAt(0), j1 = redAt(1), j2 = redAt(2);
   if (tut.step === 0) {
-    if (j0 < 0 || j1 < 0) return tutNext(4);
+    if (j0 < 0 || j1 < 0) return tutNext(5);
     const m0 = lineOf(0, j0), m1 = lineOf(1, j1), d = stepTo(m1, m0);
     if (d === 0) { UI.hint({ text: G.gauge < 1 ? '좋아요! 게이지가 차면 터져요' : '같은 색이 한 줄이면 합동!' }); return; }
     UI.hint({ text: '가운데 층을 쓸어서 여우 둘을 한 줄로!', from: anchor(1, m1, w), to: anchor(1, (m1 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
@@ -305,12 +333,20 @@ function tutUpdate(dt) {
   } else if (tut.step === 3) {
     if (j0 < 0 || j2 < 0) { UI.hint({ text: '층을 돌려 같은 색을 한 줄로 맞추면 터져요' }); return; }
     const m = lineOf(0, j0), m2 = lineOf(2, j2), d = stepTo(m2, m);
-    if (d === 0) { if (!SIM.isFresh(SIM.comboOf(G, m), G.lines[m])) return tutNext(4); UI.hint({ text: G.gauge < 1 ? '셋이 한 줄! 게이지가 차면 큰 합동' : '셋이 한 줄이면 큰 합동!' }); return; }
+    if (d === 0) { if (!SIM.isFresh(SIM.comboOf(G, m), G.lines[m])) return tutNext(4); UI.hint({ text: G.gauge < 1 ? '셋이 한 줄! 게이지가 차면 훨씬 세게 터져요' : '셋이 한 줄이면 훨씬 세요!' }); return; }
     // 떼가 줄에 다가올 때 쓸게 한다(언제 터뜨리느냐가 이 게임의 손맛). 게이지가 덜 찼거나 떼가 멀면 기다리라고만 알림
     const soon = comingTo(m, SIM.beamHalf(3), 0.9);
     if (G.gauge >= 1 && soon >= 2) tut.now = 1.2; else tut.now = Math.max(0, (tut.now || 0) - dt);
     if (tut.now > 0 || tut.t > 14) UI.hint({ text: '지금! 꼭대기 층을 쓸어서 셋을 한 줄로!', from: anchor(2, m2, w), to: anchor(2, (m2 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
     else UI.hint({ text: G.gauge < 1 ? '게이지가 차는 동안 잠깐 기다려요' : '말랑이 떼가 여우 줄에 다가오면…' });
+  } else if (tut.step === 4) {      // 가장 중요한 손: 맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터진다
+    if (tut.t > 24 || j0 < 0 || j2 < 0) return tutNext(5);
+    if (tut.t < 1.2) { UI.hint(null); return; }
+    const m = lineOf(0, j0), m2 = lineOf(2, j2), d = stepTo(m2, m), to = x => anchor(2, (m2 + x + SLOTS) % SLOTS, new THREE.Vector3());
+    if (d !== 0) UI.hint({ text: '이제 다시 맞추면 또 합동!', from: anchor(2, m2, w), to: to(Math.sign(d)) });
+    else if (SIM.isFresh(SIM.comboOf(G, m), G.lines[m])) UI.hint({ text: '좋아요! 게이지가 차면 터져요' });
+    else if (G.gauge < 0.75) UI.hint({ text: '맞춰 둔 줄은 또 쓸 수 있어요' });
+    else UI.hint({ text: '꼭대기 층을 한 칸 뺐다가…', from: anchor(2, m2, w), to: to(1) });
   }
 }
 
@@ -320,11 +356,11 @@ function startGame(k = 'day') {
   const first = !store.get('tut') && !QS.has('notut');
   const B = SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
   const { seed, opts } = B; rec = { v: 1, kind: k, key: B.board, seed, opts };
-  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; go = false; drag = null; kHold = false;
+  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; go = false; drag = null; kHold = false; kAim = -1;
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
-  setPace(B.board && RANK.ghostFor(B.board, seed));
-  if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play') setPace(RANK.ghostFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
+  setPace(B.board && RANK.rivalFor(B.board, seed));
+  if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play') setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
   song(); UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last });
   if (!tut) UI.hint({ text: '층을 쓸면 시작해요' });
   if (old && B.board && old !== B.board) UI.toast(k === 'week' ? '새 주가 시작돼 조건이 바뀌었어요' : '밤 12시가 지나 새 탑으로 바뀌었어요', 'gold');
@@ -332,7 +368,7 @@ function startGame(k = 'day') {
 // 같은 판 1위 기록(없으면 내 최고): 같은 시각의 모습을 옆 작은 탑으로 같이 돌린다. 늦게 받아 와도 지금 틱까지 따라잡음
 function setPace(top) {
   if (!top) { pace = null; return; } if (pace && pace.final === top.score && pace.nick === top.nick) return;
-  pace = { nick: top.nick, me: !!top.me, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0 };
+  pace = { nick: top.nick, rank: top.rank || 1, me: !!top.me, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0 };
   while (pace.G.tick < G.tick && !pace.G.over) paceTick();
 }
 function paceTick() {
@@ -346,10 +382,16 @@ function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입
   song(); UI.show('watch', { nick: r.nick, speed: 2 });
 }
 function togglePause(v) { if (mode !== 'play') return; paused = v === undefined ? !paused : v; duck(paused ? 0.3 : 1); if (paused) { dropDrag(); if (kHold) { kHold = false; SIM.input(G, { type: 'hold', on: 0, h: -1 }); } } UI.pause(paused); }
+// 왜 졌나: 꿀을 가장 많이 들고 달아난 말랑이 [단계, 종류, 색, 꿀 수]
+function whyLost(G) {
+  if (G.win || !G.lost.length) return null; const by = {};
+  for (const [wv, type, color, n, mini] of G.lost) { const D = SIM.MOB[type], c = D.fickle || D.rainbow ? null : color, k = type + '|' + c + '|' + mini, o = by[k] || (by[k] = { type: jType(type), color: c, n: 0, wv, name: mini ? '꼬마 왕' : MOB_NAME[type] || (FIG.JELLY[type] || FIG.JELLY.plain).name }); o.n += n; o.wv = wv; }
+  return Object.values(by).sort((a, b) => b.n - a.n)[0];
+}
 function finish() {
   if (mode === 'watch') { startDemo(); UI.show('title'); refreshTitle(); return; }
   if (mode !== 'play') return; mode = 'over'; UI.hint(null); UI.boss(null);
-  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
+  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, saved: G.saved, why: whyLost(G), kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
   const mine = RANK.saveLocal(res);
   const R = rec, ghost = () => R.key && RANK.ghostFor(R.key, R.seed);
   UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other() }); UI.setGhost(ghost());
@@ -410,14 +452,14 @@ function demoTick() {
 function demoEvents() {
   for (const e of G.ev) {
     if (e.e === 'shot') { const a = animals[e.k][e.j]; if (a) { a.userData.aimY = Math.atan2(e.tx - e.x, e.tz - e.z); a.userData.aimT = 1.1; } FX.shot(e); }
-    else if (e.e === 'die') { const o = jellies.get(e.id); FX.splat(V.set(e.x, e.y, e.z), o ? o.userData.mat.color.getHex() : FIG.MILK, SIM.MOB[e.type].r); }
-    else if (e.e === 'combo') { FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n)); FX.shake = 0; }
+    else if (e.e === 'die') { const o = jellies.get(e.id); const h = o ? o.userData.mat.color.getHex() : FIG.MILK; V.set(e.x, e.y, e.z); if (e.by) FX.fling(V, h, SIM.MOB[e.type].r, e.by); else FX.splat(V, h, SIM.MOB[e.type].r); }
+    else if (e.e === 'combo') { FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n, e.lv), e.lv); FX.shake = 0; }
   }
   G.ev.length = 0;
 }
 
 // ── 그리기 고리
-const clock = new THREE.Clock(); let t = 0, wasReady = false;
+const clock = new THREE.Clock(); let t = 0, wasReady = 0;
 function simTick() {
   if (mode === 'title') return demoTick();
   if (mode === 'watch') { while (watch.i < watch.list.length && watch.list[watch.i][0] <= G.tick) SIM.replayInput(G, watch.list[watch.i++]); }
@@ -428,8 +470,8 @@ function simTick() {
 function paceUpdate(dt) {
   mini.draw(pace.G, dt); pace.at -= dt; if (pace.at > 0) return; pace.at = 0.2;
   const g = pace.G, me = SIM.finalScore(G);
-  UI.ghost({ nick: pace.nick, me: pace.me, stage: SIM.stageOf(g), honey: g.honey, over: g.over, win: g.win, dStage: SIM.stageOf(G) - SIM.stageOf(g), dScore: G.score - g.score, beat: pace.beat });
-  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : '1위를 넘었어요! 여기서부터 새 1위', 'gold'); }
+  UI.ghost({ nick: pace.nick, rank: pace.rank, me: pace.me, stage: SIM.stageOf(g), honey: g.honey, over: g.over, win: g.win, dStage: SIM.stageOf(G) - SIM.stageOf(g), dScore: G.score - g.score, beat: pace.beat });
+  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : `${pace.rank}위 기록을 넘었어요!`, 'gold'); }
 }
 // 때: 낮(1~9단계) → 노을(10~19) → 밤(20~30). 끝없는 탑은 30단계마다 되풀이
 const phaseOf = n => { const s = n > 30 ? (n - 31) % 30 + 1 : n; return s >= 20 ? 2 : s >= 10 ? 1 : 0; };
@@ -476,7 +518,7 @@ function frame(fix) {
     //  · 층 위 빛띠: 이미 터뜨린 줄은 아주 옅게, 새로 맞춘 줄은 은은하게, 지금 터질 줄(fire)은 또렷하게
     //  · 길 위 빛띠: 지금 터질 줄이 닿는 자리. 게이지가 차 있으면(= 손만 떼면 터짐) 세게 깜박
     //  · 자리: 손에 든 동물을 놓으면 줄이 되는 빈 자리는 그 동물 색으로 빛남
-    const ready = G.gauge >= 1; if (ready !== wasReady) { wasReady = ready; if (ready && mode !== 'title') Snd.ready(); }
+    const ready = G.gauge >= 1, glv = SIM.levelOf(G), rl = ready ? glv : 0; if (rl !== wasReady) { if (rl > wasReady && mode !== 'title') Snd.ready(rl); wasReady = rl; }
     const handC = mode === 'play' && G.hand.length ? G.hand[0] : null, fc = fire >= 0 ? SIM.comboOf(G, fire) : null;
     for (let m = 0; m < SLOTS; m++) {
       const c = SIM.comboOf(G, m), L = lineGlow[m];
@@ -487,6 +529,7 @@ function frame(fix) {
       const on = fc && (fc.n >= 3 ? 3 : 2) === S.n;
       if (on && S.m !== fire) { S.m = fire; const A = lineA(fire); S.g.rotation.y = -A; for (let k = 0; k < TIERS.length; k++) S.parts[k].position.y = beamY(k, A); S.mat.color.set(FIG.KINDS[fc.color].light); S.mat.opacity = Math.min(S.mat.opacity, 0.08); }
       else if (on) S.mat.color.set(FIG.KINDS[fc.color].light);
+      if (on && S.lv !== glv) { S.lv = glv; const half = SIM.beamHalf(S.n, glv); for (let k = 0; k < TIERS.length; k++) S.parts[k].geometry = beamGeo(k, half); }   // 게이지를 더 모을수록 닿는 자리가 넓어져 보임
       const want = !on ? 0 : ready ? 0.62 + Math.sin(t * 9) * 0.2 : 0.34 + Math.sin(t * 4) * 0.06;
       S.mat.opacity += (want - S.mat.opacity) * Math.min(1, dt * 12); S.g.visible = S.mat.opacity > 0.01; if (!on && !S.g.visible) S.m = -1;
     }
@@ -499,13 +542,14 @@ function frame(fix) {
       else W.setSlot(k, j, null, 0.28 + Math.sin(t * 5 + k + j) * 0.12);
     }
     if (W.pot) { const s = W.pot.userData.shake || 0; W.pot.userData.shake = Math.max(0, s - dt * 2.2); W.pot.rotation.z = Math.sin(t * 42) * 0.07 * s; if (W.honey) W.honey.scale.y = 0.12 + 0.88 * (G.honey / G.honeyMax); }
-    if (mode === 'play' || mode === 'watch') UI.hud(G, { fire: fire >= 0, hold: mode === 'play' && (!!drag && drag.held || kHold), wait: mode === 'play' && !go });
+    if (mode === 'play' || mode === 'watch') UI.hud(G, { fire: fire >= 0, hold: mode === 'play' && (!!drag && drag.held || kHold), wait: mode === 'play' && !go, lv: glv });
+    if (mode === 'play' || mode === 'watch') UI.next(tut || G.over ? null : SIM.upcoming(G, 2));
   }
   // 때가 바뀜: 노을·밤으로는 몇 초에 걸쳐 천천히, 새 판이 시작되면 낮으로 얼른
   { const want = mode === 'title' ? (nightHome() ? 2 : 0) : G ? phaseOf(SIM.stageOf(G)) : 0; if (light !== want) { light = want > light ? Math.min(want, light + dt * 0.28) : Math.max(want, light - dt * 1.7); st.light(light); } }
   W.update(t, dt, light);
   FX.update(dt);
-  const sh = FX.shake; camera.position.copy(st.camBase); if (sh > 0.001) { camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; } camera.lookAt(st.target);
+  const sh = FX.shake; camera.position.copy(st.camBase); if (sh > 0.001) { camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; } if (FX.punch > 0.001) { camera.position.lerp(st.target, 0.055 * Math.sin(Math.min(1, FX.punch) * Math.PI * 0.5)); FX.punch = Math.max(0, FX.punch - dt * 2.4); } camera.lookAt(st.target);
   renderer.render(scene, camera);
 }
 // 여는 화면 뒤에서 미리 준비: 말랑이 11가지와 동물 6가지의 세 단계 모습을 빚고, 낮·밤 두 장면에 모든 재질을 한 번씩 그려 셰이더를 만들어 둔다.
