@@ -389,7 +389,150 @@ window.FPS_AUDIO = (() => {
     if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(masterGain); } else g.connect(masterGain);
     s.start();
   }
+  // ── 12/27 에잇섬 녹음 소리(BK '딸깍딸깍 구슬 소리 같은 유치한 소리는 모두 바꿔 줘', 추가만) ──
+  // 총 장전 · 탄피 · 군화 발소리 · 천 · 가죽 · 뱃고동 녹음(모두 CC0, 출처 = sfx/CREDITS.md)을 한 파일에 이어 붙이고 아래 표의 자리 [시작 초, 길이, 맞춤 크기]를 골라 재생한다.
+  // 파일과 표는 tools/isle_snd_pack.py 가 함께 만든다(손으로 고치지 않음). 아직 못 받았으면 예전 합성 소리로 대신한다.
+  const FOL_T = {"hit":[[0.14,0.14,0.49],[0.3119,0.138,0.48],[0.482,0.117,0.56],[0.6305,0.159,0.51]],"head":[[0.8213,0.18,0.33],[1.0337,0.18,0.4],[1.246,0.162,0.34]],"armor":[[1.44,0.142,0.41],[1.6144,0.142,0.62],[1.7883,0.13,0.31]],"break":[[1.9503,0.475,0.43]],"fall":[[2.4571,0.351,0.63],[2.8405,0.483,0.54]],"stone":[[3.3551,0.184,0.75],[3.5715,0.182,0.69],[3.7857,0.183,0.64],[4.0003,0.183,0.59],[4.2148,0.173,0.57]],"soft":[[4.4201,0.235,0.56],[4.6871,0.242,0.59],[4.961,0.239,0.58],[5.232,0.237,0.53],[5.501,0.242,0.58]],"wood":[[5.7747,0.209,0.39],[6.0157,0.206,0.43],[6.2541,0.207,0.48],[6.4933,0.216,0.41],[6.7409,0.209,0.44]],"wet":[[6.9821,0.425,0.53],[7.4386,0.424,0.43],[7.895,0.425,0.58],[8.3515,0.425,0.61]],"land":[[8.808,0.253,0.43],[9.0928,0.266,0.4]],"brass":[[9.3909,0.202,0.65],[9.625,0.212,0.3],[9.8693,0.181,0.9],[10.0825,0.18,0.91]],"magout":[[10.2941,0.292,0.51],[10.6182,0.155,0.52]],"magin":[[10.8054,0.235,0.4],[11.0727,0.163,0.59]],"bolt":[[11.2673,0.3,0.26],[11.5997,0.274,0.16]],"slide":[[11.9054,0.357,0.13]],"bopen":[[12.294,0.178,0.3]],"shell":[[12.5041,0.402,0.33],[12.9381,0.211,0.35],[13.1812,0.336,0.31]],"pump":[[13.549,0.388,0.17],[13.9692,0.486,0.16]],"cylo":[[14.4874,0.161,0.37]],"cylc":[[14.6809,0.156,0.37]],"pour":[[14.8686,0.486,0.5]],"rounds":[[15.3868,0.225,0.45]],"pin":[[15.6434,0.263,0.39]],"lever":[[15.9384,0.326,0.46]],"wrap":[[16.2963,0.264,0.58],[16.5927,0.275,0.53],[16.8992,0.347,0.55]],"rip":[[17.278,0.398,0.3]],"zip":[[17.7077,0.308,0.39]],"gear":[[18.048,0.26,0.31],[18.3397,0.267,0.37],[18.6385,0.348,0.6]],"vest":[[19.0188,0.645,0.31]],"ammo":[[19.6953,0.325,0.39],[20.0518,0.3,0.44]],"dry":[[20.3842,0.088,0.49]],"click":[[20.5045,0.086,0.6],[20.6229,0.09,0.77]],"horn":[[20.7448,2.665,0.23]],"drum":[[23.4413,0.893,0.41],[24.3661,1.095,0.33]],"nstone":[[25.4935,0.291,0.45],[25.8162,0.284,0.37],[26.1323,0.238,0.29]],"nwood":[[26.402,0.198,0.36],[26.6317,0.184,0.56]],"pop":[[26.8478,0.212,0.37]],"whit":[[27.0916,0.242,0.44],[27.3651,0.238,0.46]],"splash":[[27.6355,0.38,0.67],[28.0475,0.572,0.67]],"sand":[[28.6518,0.281,0.4],[28.9651,0.171,0.36]],"anw":[[29.1682,0.173,0.5],[29.3731,0.159,0.59]],"ang":[[29.5638,0.22,0.49]],"anm":[[29.816,0.142,0.44]],"aout":[[29.9902,0.253,0.46]],"creak":[[30.2747,0.242,0.36]],"plate":[[30.5492,0.28,0.43],[30.861,0.395,0.3]],"jar":[[31.2875,0.404,0.37],[31.7234,0.462,0.35]],"buoy":[[32.2176,0.375,0.4]],"door":[[32.6245,0.372,0.35]],"sb0":[[33.0283,0.136,0.37]],"sb1":[[33.1962,0.195,0.3]],"sb2":[[33.4228,0.303,0.25]],"sb3":[[33.7575,0.199,0.26]]};
+  const FOL = { b: null, ask: null, off: 0, last: {}, n: 0, no: -1e9, cas: 0, ck: null };
+  function folWarm() {
+    if (FOL.b) return Promise.resolve(true);
+    if (FOL.ask) return FOL.ask;
+    if (FOL.n > 7 || performance.now() - FOL.no < 6000) return Promise.resolve(false);   // 끊긴 통신: 6초 뒤에 다시, 여덟 번까지
+    FOL.n++;
+    return (FOL.ask = fetch("sfx/foley.mp3?v=1").then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => {
+      const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; let c; try { c = new O(1, 1, 32000); } catch (e) { c = new O(1, 1, 44100); }   // 소리판과 따로 풀어서, 화면을 누르기 전에도 준비됨
+      return new Promise((ok, no) => { const p = c.decodeAudioData(a, ok, no); if (p && p.then) p.then(ok, no); });
+    }).then(b => {
+      // 브라우저마다 mp3 앞에 붙는 빈칸 길이가 다름 → 파일 맨 앞 0.05초에 넣어 둔 '딱' 표시를 찾아 맞춤
+      const d = b.getChannelData(0), n = Math.floor(b.sampleRate * 0.13); let pk = 0, i = 0; for (let j = 0; j < n; j++) pk = Math.max(pk, Math.abs(d[j]));
+      while (i < n && Math.abs(d[i]) < pk * 0.6) i++;
+      FOL.off = i < n && pk > 0.1 ? i / b.sampleRate - 0.05 : 0; FOL.b = b; return true;
+    }).catch(() => { FOL.no = performance.now(); return false; }).then(v => { FOL.ask = null; return v; }));
+  }
+  // 한 조각 재생. o: r 빠르기 · at 늦추기(초) · lp 위 거르기(Hz) · dest 보낼 곳 · pan/back/thru 방향 · wet 울림 · i 고를 변주. 준비가 안 됐으면 false
+  function fol(name, v = 1, o) {
+    const T = FOL_T[name]; if (!T) return false;
+    if (!FOL.b) { folWarm(); return false; }
+    const c = ensure(); if (!c || !masterGain || !(v > 0.0005)) return true;
+    o = o || {}; let i = o.i != null ? o.i % T.length : Math.floor(Math.random() * T.length);
+    if (o.i == null && T.length > 1 && i === FOL.last[name]) i = (i + 1) % T.length;   // 바로 앞과 같은 조각은 피함
+    FOL.last[name] = i;
+    const t = c.currentTime + (o.at || 0), s = c.createBufferSource(), g = c.createGain(); let n = s;
+    s.buffer = FOL.b; s.playbackRate.value = (o.r || 1) * (0.965 + Math.random() * 0.07); g.gain.value = v * T[i][2] * (0.93 + Math.random() * 0.14);
+    if (o.lp) { const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; f.Q.value = 0.5; s.connect(f); n = f; }
+    n.connect(g); g.connect(o.dest || (o.pan || o.back || o.thru ? dirOut(c, o.pan, o.back, o.thru) : masterGain));
+    if (o.wet) { const w = c.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(ensureReverb(c)); }
+    s.start(t, Math.max(0, T[i][0] + FOL.off - 0.002), T[i][1] + 0.012);
+    return true;
+  }
+  // 1인칭 손동작 이름 → [조각, 크기, 덧붙임]
+  const FOL_K = { magOut: ["magout", 0.33], magIn: ["magin", 0.39], bolt: ["bolt", 0.42], slide: ["slide", 0.39], boltOpen: ["bopen", 0.3], shell: ["shell", 0.33], pump: ["pump", 0.44], cylOpen: ["cylo", 0.24], cylClose: ["cylc", 0.33],
+    brass: ["pour", 0.17, { at: 0.12, lp: 4200 }], rounds: ["rounds", 0.24], pin: ["pin", 0.24], lever: ["lever", 0.19], tape: ["wrap", 0.21], arrowOut: ["aout", 0.19], nock: ["click", 0.11, { lp: 2600, r: 0.8 }], reach: ["gear", 0.11, { lp: 2600 }],
+    sb0: ["sb0", 0.45], sb1: ["sb1", 0.64], sb2: ["sb2", 0.5], sb3: ["sb3", 0.6] };
+  const recOld = () => window.FPS_AUDIO;
+  const recLow = (at, f0, f1, dur, vol) => { const c = ensure(); if (c && masterGain && noiseBuf) tone(c, masterGain, c.currentTime + at, f0, f1, dur, "sine", vol); };   // 배로 느끼는 저음 한 번
+  const REC = {
+    warm: folWarm, play: fol, ready: () => !!FOL.b,
+    // 맞힘: 몸 '퍽' · 머리 = 철모 둔탁한 '텅' · 조끼 '턱'. 연속으로 맞혀도 음이 올라가지 않음
+    hit(head = false, armor = false, pen = false) {
+      if (!FOL.b) { folWarm(); recOld().hitIsle(head, 0, armor, pen); return; }
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime, m = masterGain;
+      fol(head ? "head" : armor ? "armor" : "hit", head ? 0.7 : armor ? 0.6 : 0.52);
+      tone(c, m, t, head ? 140 : 112, 42, head ? 0.11 : 0.09, "sine", head ? 0.22 : 0.18);
+      nb(c, m, t, 0.008, head ? 3400 : 2500, "bandpass", 0.9, head ? 0.14 : 0.09);   // 맞는 순간이 또렷하게
+      if (pen) nb(c, m, t, 0.045, 1150, "bandpass", 1.8, 0.12, 520);
+    },
+    armorBreak() { if (!fol("break", 0.47)) recOld().armorBreak(); },
+    // 처치: 맞은 '퍽' 뒤에 장비째 '털썩' + 저음(멜로디 없음)
+    kill(head = false) {
+      if (!FOL.b) { folWarm(); recOld().killIsle(head); return; }
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime;
+      fol("fall", 0.52, { at: 0.07 }); if (head) fol("head", 0.24, { at: 0.03, r: 0.78 });
+      tone(c, masterGain, t + 0.05, 88, 28, 0.3, "sine", 0.36); nb(c, masterGain, t + 0.05, 0.12, 620, "lowpass", 0.8, 0.15, 150);
+    },
+    hurt(dmg = 20, head = false) { const k = Math.max(0.75, Math.min(1.25, 0.7 + dmg / 60)); recOld().hurtIsle(dmg, false); fol("hit", 0.36 * k, { r: 0.8, lp: 2400 }); if (head) fol("head", 0.32 * k, { r: 0.85, lp: 3200 }); },
+    hitCar() { if (!fol("anm", 0.33, { r: 0.8 })) recOld().hit(false); recLow(0, 120, 48, 0.08, 0.14); },
+    // 탄피: 돌 · 쇠 바닥에서만 '팅', 나무는 둔하게, 모래 · 풀 · 물은 소리 없음. 연사 때 줄줄이 울리지 않게 0.3초에 한 번
+    casing(surf, d = 1, pan = 0) {
+      const c = ensure(); if (!c || !masterGain || (surf !== "stone" && surf !== "wood")) return;
+      const t = c.currentTime; if (t < FOL.cas) return; FOL.cas = t + 0.3 + Math.random() * 0.25;
+      const w = surf === "wood"; fol("brass", (w ? 0.13 : 0.24) / (1 + d * 0.3), { pan, lp: w ? 1800 : 3300, r: w ? 0.8 : 0.9 });
+    },
+    hull(surf) { if (surf === "stone" || surf === "wood") fol("nwood", 0.06, { r: 1.6, lp: 2400, at: 0.05 }); },   // 산탄 껍데기(플라스틱)
+    step(surf, dist = 0, range = 20, pan = 0, back = 0, thru = false, v = 1) {
+      if (dist && dist > range) return;
+      if (!FOL.b) { folWarm(); recOld().stepSurf(surf, dist, range, pan, back, thru); return; }
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime;
+      if (dist) { stepLive = stepLive.filter(x => x.e > t); if (stepLive.length >= 6) { const far = stepLive.reduce((a, b) => (b.d > a.d ? b : a)); if (far.d <= dist) return; far.e = 0; } stepLive.push({ e: t + 0.25, d: dist }); }   // 약한 폰: 남의 발소리는 한꺼번에 6개까지
+      const k = (dist ? Math.max(0, 1 - dist / range) * 0.9 : 0.8) * v, dest = dist ? dirOut(c, pan, back, thru) : masterGain, n = surf === "water" ? "wet" : surf === "wood" || surf === "stone" ? surf : "soft";
+      fol(n, (n === "wood" ? 0.27 : n === "soft" ? 0.18 : n === "stone" ? 0.195 : 0.22) * k, { dest, r: 0.96 + Math.random() * 0.08, lp: dist ? 1400 + 9000 * Math.max(0, 1 - dist / range) : 0 });
+      tone(c, dest, t, 92, 44, 0.055, "sine", (n === "soft" ? 0.09 : 0.07) * k * (thru ? 1.6 : 1));   // 몸무게(위층에서는 이것이 '쿵쿵')
+    },
+    land(v = 1) { if (!fol("land", 0.25 * v)) { recOld().land(); return; } recLow(0, 105, 30, 0.15, 0.14 * v); },
+    foley(k, vol = 1) { const M = FOL_K[k], v = Math.max(0, Math.min(1.5, vol)); if (!M || !fol(M[0], M[1] * v, M[2])) { recOld().foley(k, vol); return; } if (k === "nock") fol("creak", 0.14 * v, { at: 0.1 }); },
+    dry() { if (!fol("dry", 0.24)) recOld().foley("rounds", 0.8); },
+    lock() { fol("bopen", 0.34, { at: 0.05 }); },   // 마지막 발: 노리쇠가 뒤에 걸리는 '철컥' 한 번(탄이 줄 때마다 올라가던 '딸깍'은 없앰)
+    // 줍기: 무엇을 주웠는지 소리로 앎
+    pick(kind) {
+      const M = kind === "ammo" ? ["ammo", 0.24] : kind === "vest" ? ["vest", 0.28] : kind === "weapon" ? ["gear", 0.26] : kind === "med" || kind === "heal" || kind === "bandage" ? ["wrap", 0.26] : ["gear", 0.24];
+      if (!fol(M[0], M[1])) { recOld().foley("reach", 1.5); return; }
+      if (kind === "weapon") fol("rounds", 0.12, { at: 0.16 });
+    },
+    heal(done) { if (!fol(done ? "rip" : "zip", done ? 0.24 : 0.21)) recOld().foley("tape"); },
+    swap() { if (fol("gear", 0.11, { lp: 3600 })) fol("click", 0.08, { at: 0.15, lp: 3600 }); },
+    horn() { if (fol("horn", 0.5, { r: 0.9, lp: 1300, wet: 1.2 })) recLow(0.03, 74, 70, 1.6, 0.05); },   // 밀물 경고 = 먼 뱃고동
+    // 북: 0 셋 · 둘 · 하나, 1 시작, 2 이김, 3 짐
+    drum(n = 0) {
+      const L = n === 1 ? [[0, 0.56, 0.9, 1]] : n === 2 ? [[0, 0.42, 1, 1], [0.24, 0.27, 1.12, 0], [0.4, 0.27, 1.12, 0], [0.62, 0.56, 0.88, 1]] : n === 3 ? [[0, 0.36, 0.82, 1, 900], [0.46, 0.36, 0.7, 1, 700]] : [[0, 0.36, 1, 0]];
+      for (const [at, v, r, i, lp] of L) if (!fol("drum", v, { at, r, i, lp: lp || 0 })) { recLow(at, 105, 52, 0.3, v * 0.7); }
+    },
+    // 콩알탄을 쥐고 기다리기: 째깍거림 대신 심지가 타는 '치이' 한 줄기(터질 때가 가까울수록 커짐). false = 던지거나 그만둠
+    cook(on) {
+      const c = ensure(), q = FOL.ck; FOL.ck = null;
+      if (q) try { const t = q.c.currentTime, v = q.g.gain.value; q.g.gain.cancelScheduledValues(t); q.g.gain.setValueAtTime(v, t); q.g.gain.setTargetAtTime(0.0001, t, 0.03); q.s.stop(t + 0.2); } catch (e) {}
+      if (!on || !c || !noiseBuf || !masterGain) return;
+      const t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), w = c.createGain(), g = c.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = "bandpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(3900, t); f.frequency.linearRampToValueAtTime(5600, t + 1.6);
+      w.gain.setValueAtTime(1, t); for (let i = 1; i < 90; i++) w.gain.linearRampToValueAtTime(0.55 + Math.random() * 0.9, t + i * 0.045);   // 불꽃이 튀듯 고르지 않게
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.014, t + 0.1); g.gain.linearRampToValueAtTime(0.04, t + 1.6);
+      s.connect(f); f.connect(w); w.connect(g); g.connect(masterGain); s.start(t, Math.random()); s.stop(t + 8); FOL.ck = { c, s, g };
+    },
+    // 투척물이 닿음: sf 1 모래 · 2 나무 · 3 돌 · 4 물 · 0 그 밖
+    nade(sf, dist = 0, pan = 0, back = 0, thru = false) {
+      if (dist > 45) return; const v = 1 / (1 + dist / 6), o = { pan, back, thru, at: dist / 343, lp: Math.max(1600, 9000 - dist * 170) };
+      const M = sf === 1 ? ["sand", 0.7] : sf === 2 ? ["nwood", 0.75] : sf === 3 ? ["nstone", 0.62] : sf === 4 ? ["splash", 0.7] : ["nstone", 0.46];
+      if (!sf) o.lp = Math.min(o.lp, 2800); if (!fol(M[0], M[1] * v, o)) recLow(o.at, 190, 80, 0.07, 0.2 * v);
+    },
+    // 연막탄: 뚜껑이 터지는 둔한 '펍' → 바람 새는 '치이익'
+    smoke(dist = 0, pan = 0) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain || dist > 90) return;
+      const d = Math.max(0, dist), t = c.currentTime + 0.01 + d / 343, out = c.createGain(), mf = c.createBiquadFilter(), rs = c.createGain(); out.gain.value = 0.9 / (1 + d / 12);
+      mf.type = "lowpass"; mf.frequency.value = 14000 * Math.pow(0.08, Math.min(1, d / 80)) + 700; mf.connect(out); out.connect(panOut(c, d > 3 ? pan * Math.min(0.8, d / 10) : 0)); rs.gain.value = 0.25 + Math.min(0.6, d / 60); out.connect(rs); rs.connect(ensureReverb(c));
+      fol("pop", 0.8, { dest: mf, at: 0.01 + d / 343 }); tone(c, mf, t, 150, 60, 0.09, "sine", 0.35); nb(c, mf, t, 0.03, 1400, "lowpass", 0.8, 0.35, 500);
+      const hiss = (f0, f1, type, q, peak, a, dur) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t1 = t + 0.05; s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t1); f.frequency.exponentialRampToValueAtTime(f1, t1 + dur);
+        g.gain.setValueAtTime(0.0001, t1); g.gain.exponentialRampToValueAtTime(peak, t1 + a); g.gain.setValueAtTime(peak, t1 + a + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t1 + dur); s.connect(f); f.connect(g); g.connect(mf); s.start(t1, Math.random() * 1.5); s.stop(t1 + 0.05 + dur); };
+      hiss(5200, 2600, "bandpass", 0.8, 0.32, 0.12, 3.6); hiss(9000, 6000, "highpass", 0.5, 0.1, 0.08, 3.0); hiss(700, 300, "lowpass", 0.7, 0.22, 0.35, 3.2);
+    },
+    // 총알이 귀 옆을 스침: 바람을 가르는 소리만('피융' 하는 높은 음 없음)
+    whiz(pan = 0, near = 1) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime, d = panOut(c, pan), v = 0.08 + 0.14 * Math.max(0, Math.min(1, near));
+      nb(c, d, t, 0.01, 3200, "highpass", 0.8, v * 1.5); nb(c, d, t + 0.003, 0.12, 4200, "bandpass", 1.3, v * 1.2, 900); nb(c, d, t + 0.01, 0.2, 900, "bandpass", 0.9, v * 0.6, 300);
+    },
+    oarHit(what, dist = 0) { if (dist > 40) return; const v = 1 / (1 + dist / 7); if (!fol("whit", (what === 1 ? 0.5 : 0.62) * v)) { recOld().oarHit(what, dist); return; } if (what === 1) fol("hit", 0.4 * v, { at: 0.004 }); recLow(0, 128, 56, 0.09, 0.2 * v); },
+    // 화살이 꽂힘: body 몸 · ground 흙 · wood 나무 · metal 쇠 · water 물
+    arrow(kind, dist = 0, pan = 0, back = 0) {
+      if (dist > 90) return; const v = 1 / (1 + dist / 10), M = kind === "body" ? ["hit", 0.6] : kind === "water" ? ["splash", 0.34] : kind === "ground" ? ["ang", 0.55] : kind === "metal" ? ["anm", 0.58] : ["anw", 0.55];
+      if (!fol(M[0], M[1] * v, { pan, back, lp: Math.max(1800, 12000 - dist * 160) })) recOld().arrowHitIsle(kind, dist);
+    },
+    // 사격장: 쇠판 · 장독 · 부표 · 허수아비. 징은 원래 소리 그대로
+    range(k, vol = 1, rate = 1, pan = 0) {
+      const M = { jar: ["jar", 0.85], plate: ["plate", 0.8], buoy: ["buoy", 0.8], thud: ["sand", 0.6], flop: ["fall", 0.5] }[k];
+      if (!M || !fol(M[0], M[1] * Math.max(0, Math.min(1, vol)), { r: rate, pan })) { recOld().rangeSnd(k, vol, rate, pan); return; }
+      if (k === "plate") rangeSnd("plate", vol * 0.16, rate * 0.8, pan);   // 쇠판이 남기는 울림은 아주 작게
+    },
+    door(kind, dist = 0) { if (dist > 40) return true; const v = 1 / (1 + dist / 5); return kind === "moto" ? fol("gear", 0.3 * v, { r: 0.9 }) : fol("door", 0.37 * v, { r: 0.92 }); }
+  };
   return {
+    rec: REC,   // 12/27 녹음 소리(위 설명)
     rangeSnd,
     boltIsle: playBolt,
     // 12/26 에잇섬 활·노·섬광탄. kind: body 몸 · ground 흙 · wood 나무·벽 · metal 쇠 · water 물

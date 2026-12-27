@@ -28,7 +28,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 25;   // 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 26;   // 26 = 12/27 총 무게(걷기·달리기·꺼내 들기)·점프하며 던지기·쏜 사람 화면 기준 판정(입력에 본 시각 v) · 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -366,7 +366,7 @@
     bkQ = []; bkT = bkGap = 0; bkIn = null; bkLast = null; openSent = false; noStart.clear();
     NET.role = simHost === myId ? "host" : "guest"; NET.active = true;
     guests.clear(); H.forEach((h, i) => { if (h[0] !== simHost) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
-    evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
+    evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null; snapB = []; viewT = 0;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = isDuelM(mode) ? (hostId === myId ? "재대결" : "방장 재대결 대기") : (hostId === myId ? "한 판 더" : "다시 하기"); }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, dmap: useDm, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
@@ -457,7 +457,7 @@
     if (nx === myId) takeOver(id);
     else {   // 손님: 새 방장에게 입력, 보간·맞추기를 새로
       st.fighters.forEach(f => { f._buf = []; }); (st.vehicles || []).forEach(v => { v._buf = []; });
-      snapOff = null; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false; bkLast = null; bkIn = null;
+      snapOff = null; snapB = []; viewT = 0; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false; bkLast = null; bkIn = null;
       const at = performance.now();
       c.banner(`방장이 나가서 ${nameOf(nx)}님이 이어받았어요`, "잠깐 멈칫할 수 있어요", 3);
       setTimeout(() => { if (NET.active && NET.role === "guest" && simHost === nx && lastSnapAt < at && !c.st().over) endByLeave("방장이 나가서 판이 끝났어요"); }, 6000);   // 6초 안에 새 방장 소식이 없으면 끝
@@ -517,12 +517,15 @@
     if (b & 1) g.one.fire = true; if (b & 65536) { g.one.undraw = true; g.one.fire = false; }   // 한 장보다 짧은 누름이 뗌에 덮여 사라지지 않게 · 활 물림
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
+    g.vt = typeof o.v === "number" && isFinite(o.v) && o.v > 0 ? o.v : undefined;   // 이 손님 화면에 지금 그려진 다른 사람들의 방장 시각(초) → 쏜 사람 화면 기준 판정(island-sim lagBack)
   }
   function hostInputs() {
     const st = core().st();
+    st._lagOn = guests.size > 0;   // 손님이 있을 때만 자리 기록(되감기 판정용)
     for (const g of guests.values()) {
       const f = st.fighters[g.idx]; if (!f || f.isBot || !f.alive) continue;
       const i = f.input, I = g.inp;
+      f._vt = I ? g.vt : undefined;
       if (!I) { i.mx = i.mz = 0; i.fire = false; i.revive = false; continue; }
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
       i.fire = I.fire || !!g.one.fire; i.undraw = !!g.one.undraw; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0; i.hand = !!I.hand;   // 12/22 운전 중 '멈춤' 누르고 있기(전엔 한 번 눌림으로만 가서 친구 화면에선 1/3만 걸렸음) · 12/18 손님 기울이기도 방장에 전달
@@ -538,6 +541,7 @@
   function dropGuest(id) {   // 판 중에 나간 손님 → 그 자리는 봇이 이어받음
     const g = guests.get(id); if (!g) return; guests.delete(id);
     const st = core().st(), f = st.fighters[g.idx];
+    if (f) f._vt = undefined;   // 봇이 이어받으면 되감기 없음
     if (f && (f.alive || st.duel)) { f.isBot = true; f.ai = SIM()._newAI(st.R); }   // 라운드제: 쓰러진 뒤 나가도 다음 라운드부터 봇이 이어받음
   }
   function hostAfter(dt) {
@@ -622,6 +626,7 @@
     const ht = (+o.t || 0) * 1000;
     if (snapOff == null || Math.abs(arr - ht - snapOff) > 1500) snapOff = arr - ht; else snapOff = Math.min(arr - ht, snapOff + 0.6);
     const now = ht + snapOff;
+    snapB.push({ t: now, ht: +o.t || 0 }); if (snapB.length > 30) snapB.shift();   // 화면에 그리는 시각 ↔ 방장 시각(쏜 사람 화면 기준 판정에 실어 보냄)
     st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
     if (o.D && st.duel) { const D = o.D; st.duel.round = D[0]; st.duel.stage = D[1] === 0 ? "prep" : D[1] === 1 ? "fight" : "end"; st.duel.t = D[2]; st.duel.rt = D[3]; st.duel.score[0] = D[4]; st.duel.score[1] = D[5]; st.duel.side = D[6]; }
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
@@ -646,6 +651,7 @@
   }
   // 탈것: 자리(누가 탔나)는 그대로, 움직임은 다른 사람처럼 170ms 늦게 보간. 내가 운전하는 차만 내 쪽에서 미리 움직임
   let srvVeh = null, pendSnap = false;
+  let snapB = [], viewT = 0;   // 받은 상태들의 (내 시계, 방장 시각) · 지금 화면에 그려진 다른 사람들의 방장 시각(초)
   function onVeh(st, VV, me, now) {
     const S = SIM(), meF = st.fighters[me];
     VV.forEach((a, i) => {
@@ -751,6 +757,11 @@
     }
     // 다른 사람·봇: 170ms 늦게 두 상태 사이를 보간(망이 들쭉날쭉해도 끊기지 않게, 12/13 BK '같이 하기 렉')
     const rt = now - 170;
+    if (snapB.length) {   // 지금 그리는 자리가 방장의 몇 초 때 자리인가(아래 보간과 같은 식): 쏘는 입력에 실어 보내면 방장이 그때 자리로 판정
+      let a = snapB[0], b = snapB[snapB.length - 1];
+      for (let k = 0; k < snapB.length - 1; k++) if (snapB[k].t <= rt && snapB[k + 1].t >= rt) { a = snapB[k]; b = snapB[k + 1]; break; }
+      viewT = rt >= b.t ? b.ht : a.ht + (b.ht - a.ht) * (b.t > a.t ? Math.max(0, Math.min(1, (rt - a.t) / (b.t - a.t))) : 1);
+    }
     for (const f of st.fighters) {
       if (f === me || !f._buf || !f._buf.length) continue;
       const B = f._buf; let a = B[0], b = B[B.length - 1];
@@ -765,7 +776,7 @@
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
       const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | (i.walk ? 2048 : 0) | ((i.lean || 0) > 0.25 ? 4096 : 0) | ((i.lean || 0) < -0.25 ? 8192 : 0) | (i.hand ? 16384 : 0) | pend.b;
-      send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl, ck: pend.ck ? Math.round(pend.ck * 100) / 100 : undefined });
+      send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl, ck: pend.ck ? Math.round(pend.ck * 100) / 100 : undefined, v: viewT > 0 ? Math.round(viewT * 1000) / 1000 : undefined });
       const hv = me.veh >= 0 && me.seat === 0 && st.vehicles ? st.vehicles[me.veh] : null;
       hist.push(hv ? { q: inSeq, x: me.x, z: me.z, vx: hv.x, vz: hv.z, vyaw: hv.yaw } : { q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
       pend = { b: 0, sl: -1 };
