@@ -218,6 +218,12 @@ window.FPS_AUDIO = (() => {
     for (let i = 0; i < n; i++) d[i] *= norm * (i > n - fade ? (n - i) / fade : 1);
     return buf;
   }
+  // 12/27 에잇섬 '새 맵 렉': 소리 3벌을 한꺼번에 만들면 한 화면이 35~75ms 멈춤 → 한 벌씩. 급하면(미리 못 만든 총) 첫 벌만 만들고 바로 쏘고, 나머지는 gunWarm 이 뒤에서 채움. 돌려주는 값 = 더 만들 것이 남았나
+  function gunWarm(id) {
+    const c = ensure(), P = GUN[id]; if (!c || !P) return false;
+    const L = gunBufs[id] || (gunBufs[id] = []); if (L.length < 3) L.push(makeGunBuffer(c, P));
+    return L.length < 3;
+  }
   function ensureReverb(c) {
     if (reverb) return reverbIn;
     // 야외 경기장 잔향: 1.3초 동안 줄어드는 양쪽(스테레오) 소음, 높은 소리는 빨리 사라짐
@@ -240,7 +246,7 @@ window.FPS_AUDIO = (() => {
     const c = ensure(); const P = GUN[id];
     if (!c || !masterGain || !P) return false;
     // 12/11: 총마다 소리 3벌(같은 소리 반복 '기계 느낌' 줄이기), 직전과 다른 벌을 고름
-    if (!gunBufs[id]) gunBufs[id] = [0, 1, 2].map(() => makeGunBuffer(c, P));
+    if (!gunBufs[id]) gunBufs[id] = [makeGunBuffer(c, P)];
     const bufs = gunBufs[id];
     let vi = Math.floor(Math.random() * bufs.length);
     if (vi === bufs._last) vi = (vi + 1) % bufs.length;
@@ -292,7 +298,7 @@ window.FPS_AUDIO = (() => {
   function playGunDir(id, dist, pan, back, thru) {
     const c = ensure(); const P = GUN[id];
     if (!c || !masterGain || !P) return false;
-    if (!gunBufs[id]) gunBufs[id] = [0, 1, 2].map(() => makeGunBuffer(c, P));
+    if (!gunBufs[id]) gunBufs[id] = [makeGunBuffer(c, P)];
     const bufs = gunBufs[id]; let vi = Math.floor(Math.random() * bufs.length); if (vi === bufs._last) vi = (vi + 1) % bufs.length; bufs._last = vi;
     const t = c.currentTime, far = Math.max(1, dist || 1), vol = P.vol || 0.62;
     const src = c.createBufferSource(); src.buffer = bufs[vi]; src.playbackRate.value = 0.96 + Math.random() * 0.08;
@@ -442,6 +448,7 @@ window.FPS_AUDIO = (() => {
     stopBgm() {
       if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
     },
+    gunWarm, revWarm() { const c = ensure(); if (c && masterGain) ensureReverb(c); },
     shootAt(weaponId, dist) { playGun(weaponId, Math.max(1, dist || 1)); },
     // 탄피가 바닥에 떨어지는 '팅'(황동) / '툭'(샷건 껍데기)
     casing(kind, delay = 0.5) {

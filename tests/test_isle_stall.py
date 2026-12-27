@@ -87,6 +87,19 @@ class Guards(unittest.TestCase):
         # 큰 고장은 40장 연달아면 한 번 다시 엶(건너뛴 장이 끼어도). 작은 고장·가끔 나는 고장은 판을 버리지 않음
         self.assertEqual(node(src), [1, 1, 1, 0, 0, "그리기: x"])
 
+    def test_near_pickups_show_on_slow_frames(self):
+        # 느린 장(22fps 아래)마다 물건 놓기를 통째로 건너뛰어, 느린 폰에서는 눈앞의 총도 안 보일 수 있었음
+        self.assertIn('part("물건 놓기", streamPickups, realDt >= 0.045);', JS)
+        self.assertRegex(func("streamPickups"), r"rBuild = ld \|\| slow \? \d+")
+
+    def test_town_pickups_follow_painted_ground(self):
+        # 소금장터 바닥 그림(island-town.js)이 계산 땅과 다른 높이면 물건·그늘·등급 빛도 같이 옮겨야 함(안 그러면 마당에서 총 밑 빛이 사라짐)
+        town = (DUEL / "island-town.js").read_text(encoding="utf-8")
+        lift = func("paveLift")
+        for mark, key in [("T.blocks", 'flat("pavers", r, G + 0.06'), ("T.yards", 'flat("yard", y.r, G + 0.075'), ("T.al", 'flat("yard", a.r, G + 0.075'), ("T.lots", 'r, G + 0.085'), ("T.streets", 'flat("asphalt", r, G - 0.04')]:
+            self.assertIn(key, town); self.assertIn(mark, lift)
+            self.assertIn(("-" if " - " in key else "") + key.split()[-1], lift)
+
     def test_broken_event_is_dropped_not_repeated(self):
         b = func("processEvents")
         self.assertIn("for (const e of st.events.splice(0)) { try {", b)

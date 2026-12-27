@@ -118,6 +118,18 @@ class IsleTideWiring(unittest.TestCase):
         self.assertIn("if (f && (f.alive || st.duel)) {", n)
         self.assertIn("if ((f.alive || st.duel) && !f.isBot)", n)
 
+    def test_what_you_see_is_what_stops_bullets(self):
+        """그린 모양과 총알이 막히는 모양이 같은지(배 계단은 막혀 보이는데 지나가고, 자루 끝·나무 계단 밑은 뚫려 보이는데 막히던 것)."""
+        tool = ROOT / "tools" / "isle_tide_match.mjs"
+        ps = {m: subprocess.Popen(["node", str(tool), m], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for m in MAPS}
+        for m, p in ps.items():
+            out, err = p.communicate(timeout=120)
+            self.assertEqual(p.returncode, 0, m + err[-800:])
+            d = json.loads(out)
+            self.assertGreater(d["rays"], 10000, m)
+            self.assertLess(d["bad"], d["rays"] * 0.004, m)
+            self.assertEqual([o for o in d["out"] if o["bad"] > 3 and o["bad"] / o["all"] > 0.15], [], m)
+
     def test_textures_have_licence(self):
         names = {re.sub(r"_[dnr]_.*", "", p.name) for p in (APP / "tex/tide").glob("*.jpg")}
         lic = (APP / "tex/tide/LICENSE.md").read_text(encoding="utf-8")

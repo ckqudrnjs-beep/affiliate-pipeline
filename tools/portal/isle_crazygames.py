@@ -23,7 +23,7 @@ LOCK_RE = r"/(^|\.)crazygames\.com$|^localhost$|^127\.0\.0\.1$/"
 KO = re.compile(r"[\u3131-\u318e\uac00-\ud7a3]")
 
 # 게임이 받는 JS(순서는 island.html 과 같게). island-town/arena 는 island.js 가 필요할 때 받는다.
-JS = ["assets.js", "audio.js", "island-prog.js", "island-sim.js", "island-world.js", "island-veh.js", "island.js",
+JS = ["assets.js", "audio.js", "island-prog.js", "island-sim.js", "island-world.js", "island-veh.js", "island-helm.js", "island.js",
       "island-town.js", "island-arena.js", "island-en.js"]
 MODULES = ["vendor/three.module.js", "vendor/jsm/loaders/GLTFLoader.js", "vendor/jsm/loaders/DRACOLoader.js",
            "vendor/jsm/utils/SkeletonUtils.js", "vendor/jsm/utils/BufferGeometryUtils.js"]

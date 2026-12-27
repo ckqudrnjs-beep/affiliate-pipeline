@@ -1,0 +1,435 @@
+{
+ "note": "tools/isle_items.mjs 가 만든다(손으로 고치지 않기). own 키 g:eightsome:gun:<id> · g:eightsome:skin:<id>",
+ "src": [
+  "static/duel-app/island-prog.js"
+ ],
+ "items": [
+  {
+   "k": "gun",
+   "kn": "총 (시작 무기로 고를 권리)",
+   "id": "marksman",
+   "name": "바다매 (코인 25)",
+   "icon": ""
+  },
+  {
+   "k": "gun",
+   "kn": "총 (시작 무기로 고를 권리)",
+   "id": "lmg",
+   "name": "소나기 (코인 25)",
+   "icon": ""
+  },
+  {
+   "k": "gun",
+   "kn": "총 (시작 무기로 고를 권리)",
+   "id": "autopistol",
+   "name": "잔물결 (코인 15)",
+   "icon": ""
+  },
+  {
+   "k": "gun",
+   "kn": "총 (시작 무기로 고를 권리)",
+   "id": "twin",
+   "name": "돌풍 (코인 15)",
+   "icon": ""
+  },
+  {
+   "k": "gun",
+   "kn": "총 (시작 무기로 고를 권리)",
+   "id": "bow",
+   "name": "초승달 (코인 15)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "desert",
+   "name": "사막 군복 (Lv 2)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "forest",
+   "name": "야자잎 군복 (Lv 6)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "reed",
+   "name": "갈대밭 군복 (Lv 8)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "nightsea",
+   "name": "밤바다 군복 (Lv 10)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "searock",
+   "name": "갯바위 군복 (Lv 12)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "mudflat",
+   "name": "갯벌 군복 (Lv 14)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "citrus",
+   "name": "귤밭 군복 (Lv 17)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "snow",
+   "name": "설원 군복 (Lv 20)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "silver",
+   "name": "은빛 군복 (Lv 22)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "tiger",
+   "name": "호랑이 군복 (Lv 25)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "gold",
+   "name": "황금 군복 (Lv 28)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "sunset",
+   "name": "노을 군복 (Lv 30)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "dragon",
+   "name": "용비늘 군복 (Lv 30)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "sandhelm",
+   "name": "모래 헬멧 (Lv 3)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "deserthelm",
+   "name": "사막 점박이 헬멧 (Lv 4)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "frondhelm",
+   "name": "야자잎 헬멧 (Lv 7)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "navyhelm",
+   "name": "남색 헬멧 (Lv 8)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "nightseahelm",
+   "name": "밤바다 헬멧 (Lv 11)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "mudflathelm",
+   "name": "갯벌 헬멧 (Lv 15)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "whitehelm",
+   "name": "흰 헬멧 (Lv 18)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "snowhelm",
+   "name": "설원 헬멧 (Lv 19)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "tigerhelm",
+   "name": "호랑이 헬멧 (Lv 25)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "goldrimhelm",
+   "name": "금테 헬멧 (Lv 27)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "dragonhelm",
+   "name": "용비늘 헬멧 (Lv 29)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "sandgun",
+   "name": "사막 모래 (Lv 4)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "forestgun",
+   "name": "숲 녹색 (Lv 9)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "tidegun",
+   "name": "청록 물결 (Lv 12)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "silvergun",
+   "name": "은 도금 (Lv 17)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "boltgun",
+   "name": "벼락 (Lv 13)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "dragongun",
+   "name": "여의주 용 (Lv 23)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "hologun",
+   "name": "홀로그램 (코인 30)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "flamegun",
+   "name": "도깨비불 (코인 25)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "dancheonggun",
+   "name": "단청 (Lv 21)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "goldgun",
+   "name": "금 도금 (Lv 24)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "jagaegun",
+   "name": "자개 (나전) (Lv 26)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "tigergun",
+   "name": "호랑이 무늬 (Lv 29)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "총 무늬",
+   "slot": "gun",
+   "id": "embergun",
+   "name": "불씨 숯 (Lv 30)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "칭호",
+   "slot": "tag",
+   "id": "rookie",
+   "name": "섬 신병 (Lv 5)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "칭호",
+   "slot": "tag",
+   "id": "hunter",
+   "name": "밀물 사냥꾼 (Lv 16)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "칭호",
+   "slot": "tag",
+   "id": "ace",
+   "name": "에잇섬 고수 (Lv 27)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "칭호",
+   "slot": "tag",
+   "id": "legend",
+   "name": "섬의 전설 (Lv 30)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "sandnade",
+   "name": "모래결 투척물 (Lv 5)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "palmnade",
+   "name": "야자잎 투척물 (Lv 10)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "wavenade",
+   "name": "물결 투척물 (Lv 15)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "dannade",
+   "name": "단청 투척물 (Lv 20)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "tigernade",
+   "name": "호랑이 투척물 (Lv 25)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "goldnade",
+   "name": "금넝쿨 투척물 (Lv 28)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "pearlnade",
+   "name": "자개 투척물 (코인 20)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "투척물",
+   "slot": "nade",
+   "id": "embernade",
+   "name": "불씨 투척물 (코인 20)",
+   "icon": ""
+  }
+ ]
+}

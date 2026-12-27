@@ -982,8 +982,11 @@ def load_grant_items(gdir: Path) -> list[dict]:
         for src in [f.parent / "game.js", HERE / "static" / "js" / f"{slug}.js"]:
             if src.exists():
                 js += src.read_text(encoding="utf-8")
+        spec = json.loads(f.read_text(encoding="utf-8"))
+        for src in spec.get("src", []):  # 본체가 다른 폴더에 있는 게임(에잇섬 = static/duel-app, 바람한수 = static/baram-app)
+            js += (HERE / src).read_text(encoding="utf-8")
         flat = re.sub(r"[^a-z0-9]", "", js)
-        for it in json.loads(f.read_text(encoding="utf-8"))["items"]:
+        for it in spec["items"]:
             assert re.fullmatch(r"[a-z0-9]{1,12}", it["id"]) and re.fullmatch(r"[a-z0-9]{1,8}", it["k"]) and len(f"{slug}:{it['k']}:{it['id']}") <= 30, f"{f}: 잘못된 id/k {it}"
             assert it["id"] in flat, f"{f}: 게임 코드에 없는 아이템 id {it['id']}"
             out.append(dict(it, g=slug))
@@ -1243,7 +1246,7 @@ window.Profile=(function(){const LS=(k,v)=>{try{if(v===undefined)return localSto
 const api=async b=>{const r=await fetch('/api/profile',{method:'POST',credentials:'same-origin',keepalive:b.a==='put'||b.a==='guest',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
 const data=()=>{try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}')}catch(e){return {}}};
 // 에잇섬 기록(nr_bonus.isle) 합치기(2026-12-15 BK '데이터가 날아가면 망한다'): 경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것. 서버 profile.js mergeIsle 과 같은 규칙. 첫 물때 배지(ft, 12/21)는 한쪽에만 있어도 남음
-const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))return o(b)?b:undefined;if(!o(b))return a;const n=v=>+v||0,hi=n(b.xp)>n(a.xp)||(n(b.xp)===n(a.xp)&&n(b.t)>=n(a.t))?b:a,nw=n(b.t)>=n(a.t)?b:a,gk=Object.assign({},o(a.gk)?a.gk:{}),cl=Math.max(n(a.cl),n(b.cl));if(o(b.gk))for(const k in b.gk)gk[k]=Math.max(n(gk[k]),n(b.gk[k]));return Object.assign({},hi,{xp:Math.max(n(a.xp),n(b.xp)),lv:Math.max(n(a.lv),n(b.lv))||1,w:Math.max(n(a.w),n(b.w)),m:Math.max(n(a.m),n(b.m)),eq:Object.assign({},nw.eq||{}),t:Math.max(n(a.t),n(b.t))},a.ft||b.ft?{ft:1}:{},Object.keys(gk).length?{gk}:{},cl?{cl}:{})};
+const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))return o(b)?b:undefined;if(!o(b))return a;const n=v=>+v||0,hi=n(b.xp)>n(a.xp)||(n(b.xp)===n(a.xp)&&n(b.t)>=n(a.t))?b:a,nw=n(b.t)>=n(a.t)?b:a,gk=Object.assign({},o(a.gk)?a.gk:{}),cl=Math.max(n(a.cl),n(b.cl)),bl=o(a.bl)||o(b.bl)?{}:null;if(bl)for(const c of['n','w','k'])bl[c]=[0,1,2].map(j=>Math.max(n(((a.bl||{})[c]||[])[j]),n(((b.bl||{})[c]||[])[j])));if(o(b.gk))for(const k in b.gk)gk[k]=Math.max(n(gk[k]),n(b.gk[k]));return Object.assign({},hi,{xp:Math.max(n(a.xp),n(b.xp)),lv:Math.max(n(a.lv),n(b.lv))||1,w:Math.max(n(a.w),n(b.w)),m:Math.max(n(a.m),n(b.m)),eq:Object.assign({},nw.eq||{}),t:Math.max(n(a.t),n(b.t))},a.ft||b.ft?{ft:1}:{},Object.keys(gk).length?{gk}:{},cl?{cl}:{},bl?{bl}:{})};
 // 5락실 꾸러미 합치기(2026-12-25): 두 기기가 엇갈려 저장하면(409) 전에는 서버 것으로 통째로 덮어 그 사이 받은 코인·산 꾸미기·미션이 사라졌다.
 // 세 갈래: L 이 기기, S 서버, B 마지막으로 서버와 맞춘 모습(nr_pbase). 산 것·업적은 이 기기에서 새로 얻은 것만 서버 것에 더하고(관리자가 뺀 것은 안 살아남), 코인·보호권은 이 기기에서 바뀐 만큼만 더한다. B 를 모르면 합집합·큰 쪽
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
@@ -1412,7 +1415,7 @@ async function visit1(site,sf){const j=await api(site?{a:'visits',site}:{a:'visi
  $('avd'+sf).innerHTML=ds.map(([d,n])=>`<i style="height:${Math.round(n/mx*100)}%" title="${d.slice(5)} ${n}명"></i>`).join('')}
 $('aout').onclick=()=>{ak.value='';try{sessionStorage.removeItem('nr_admk');localStorage.removeItem('nr_dev');localStorage.removeItem('nr_tester')}catch(e){}$('al').innerHTML='';$('ast').innerHTML='';$('am').textContent='이 탭에서 비밀번호를 지웠어요.'};
 // 상점 구조: 사이트 공통(출석·코인 상점) + 게임마다 그 게임 상점. eq = 장착 칸 [저장 필드, 키, 기본값 이름]
-const AGN=window.AGN||{},gname=g=>AGN[g]?AGN[g][1]+' '+AGN[g][0]:g;
+const AGN=window.AGN||{},gname=g=>AGN[g]?AGN[g][1]+' '+AGN[g][0]:((window.AHG||{})[g]||g);
 const SHOPS=[{id:'site',name:'🌐 사이트 공통 상점 (출석·코인 상점)',groups:[
  {name:'🎨 내 네온 색 (모든 게임)',items:SKINS.filter(k=>k.p>0).map(k=>['c:'+k.id,k.name]),eq:['skin','',SKINS[0].name,SKINS.map(k=>[k.id,k.name]),'cy']},
  {name:'🙂 아바타 (프로필 화면에서 직접 골라요)',items:AVSHOP.concat(AVLIM).map(a=>['a:'+a[1],a[0]+' '+a[1]+(a[3]&&/^\d{4}-\d\d$/.test(a[3])?' ('+a[3]+' 한정)':'')])},
@@ -1425,11 +1428,12 @@ gs.forEach(g=>{const groups=[],ds=DESIGNS.filter(d=>d.g===g),ts=THEMES.filter(d=
  if(ds.length)groups.push({name:'🧍 캐릭터 디자인',items:ds.map(d=>['d:'+g+':'+d.id,d.icon+' '+d.name+(d.leg?' (전설)':'')]),eq:['des',g,(DGAMES[g]||['','기본'])[1],ds.map(d=>[d.id,d.icon+' '+d.name]),'base']});
  if(ts.length)groups.push({name:'🖼️ 배경 테마',items:ts.map(d=>['h:'+g+':'+d.id,d.icon+' '+d.name]),eq:['th',g,'기본',ts.map(d=>[d.id,d.icon+' '+d.name]),'base']});
  [...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))].forEach(k=>{const it=GITEMS.filter(d=>d.g===g&&d.k===k);groups.push({name:'✨ '+it[0].kn,items:it.map(d=>['g:'+g+':'+k+':'+d.id,d.icon+' '+d.name]),eq:['gi',g+':'+k,'기본',it.map(d=>[d.id,d.icon+' '+d.name]),'']})});
- [...new Set(AGI.filter(d=>d.g===g).map(d=>d.k))].forEach(k=>{const it=AGI.filter(d=>d.g===g&&d.k===k);groups.push({name:'🎁 '+it[0].kn+' (게임 안 상점)',items:it.map(d=>['g:'+g+':'+k+':'+d.id,d.icon+' '+d.name])})});
+ // slot 이 있으면(에잇섬 군복·헬멧·총 무늬·칭호) 지금 입는 것도 여기서 고른다: 프로필 isle.eq
+ [...new Set(AGI.filter(d=>d.g===g).map(d=>d.k+'|'+d.kn))].forEach(q=>{const it=AGI.filter(d=>d.g===g&&d.k+'|'+d.kn===q),k=it[0].k,nm=d=>(d.icon?d.icon+' ':'')+d.name,sl=it[0].slot;groups.push({name:'🎁 '+it[0].kn+(sl||g==='eightsome'?'':' (게임 안 상점)'),items:it.map(d=>['g:'+g+':'+k+':'+d.id,nm(d)]),eq:sl?['ie',sl,'기본',it.map(d=>[d.id,nm(d)]),'']:null})});
  SHOPS.push({id:g,name:'🎮 '+gname(g)+' 상점',groups})});
 const ALLK=SHOPS.flatMap(s=>s.groups.flatMap(gr=>gr.items.map(i=>i[0])));
 const OPEN=new Set(['site']);// 저장 뒤에도 펼쳐 둔 상점 유지
-const cur=(d,eq)=>{const v=eq[1]?(d[eq[0]]||{})[eq[1]]:d[eq[0]];return v==null||v===''?(eq[4]==null?'':eq[4]):v};
+const cur=(d,eq)=>{if(eq[0]==='ie')return ((d.isle||{}).eq||{})[eq[1]]||'';const v=eq[1]?(d[eq[0]]||{})[eq[1]]:d[eq[0]];return v==null||v===''?(eq[4]==null?'':eq[4]):v};
 function card(it){const d=it.data||{},own=d.own||{};const el=document.createElement('div');el.className='ap';el.dataset.h=it.h;
  const have=ks=>ks.filter(k=>own[k]).length;
  const grpHtml=(s,gi,gr)=>{const ks=gr.items.map(i=>i[0]),sel=gr.eq?`<div class="eq">장착 중: <select data-eq="${gr.eq[0]}" data-k="${gr.eq[1]}"><option value="${gr.eq[4]==null?'':gr.eq[4]}">${esc(gr.eq[2])}</option>${gr.eq[3].filter(o=>!(gr.eq[0]==='skin'&&o[0]==='cy')).map(o=>`<option value="${o[0]}"${cur(d,gr.eq)===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`:'';
@@ -1456,10 +1460,10 @@ function card(it){const d=it.data||{},own=d.own||{};const el=document.createElem
   if(x==='c10'){co.value=Math.min(BONUS_MAX,(+co.value||0)+10);return}
   if(x==='cmax'){co.value=BONUS_MAX;return}
   if(x==='coins')return done(await api({a:'set',h:it.h,coins:+co.value}));
-  if(x==='save'){const cs=boxes(),body={a:'set',h:it.h,own:cs.filter(c=>c.checked).map(c=>c.value),unown:cs.filter(c=>!c.checked).map(c=>c.value),des:{},th:{},gi:{}};
+  if(x==='save'){const cs=boxes(),body={a:'set',h:it.h,own:cs.filter(c=>c.checked).map(c=>c.value),unown:cs.filter(c=>!c.checked).map(c=>c.value),des:{},th:{},gi:{},ie:{}};
    const pre={skin:'c:',title:'t:',trail:'r:',snd:'s:',nc:'n:'};
-   el.querySelectorAll('select[data-eq]').forEach(s=>{const f=s.dataset.eq,k=s.dataset.k,v=s.value;if(k)body[f][k]=v;else body[f]=v;
-    let need=null;if(v&&v!=='base'&&!(f==='skin'&&v==='cy'))need=f==='des'?'d:'+k+':'+v:f==='th'?'h:'+k+':'+v:f==='gi'?'g:'+k+':'+v:pre[f]+v;
+   el.querySelectorAll('select[data-eq]').forEach(s=>{const f=s.dataset.eq,k=s.dataset.k,v=s.value;if(f==='ie'&&v===(((d.isle||{}).eq||{})[k]||''))return;/* 안 바꾼 칸은 그 사람이 방금 갈아입은 것을 덮지 않게 보내지 않음 */if(k)body[f][k]=v;else body[f]=v;
+    let need=null;if(v&&v!=='base'&&!(f==='skin'&&v==='cy'))need=f==='des'?'d:'+k+':'+v:f==='th'?'h:'+k+':'+v:f==='gi'?'g:'+k+':'+v:f==='ie'?'g:eightsome:skin:'+v:pre[f]+v;
     if(need&&body.own.indexOf(need)<0){body.own.push(need);body.unown=body.unown.filter(u=>u!==need)}});
    return done(await api(body))}
   if(x==='reissue'){if(!confirm(it.nick+' 프로필의 옛 복구 코드는 바로 쓸 수 없게 돼요. 새 코드를 발급할까요?'))return;const j=await api({a:'reissue',h:it.h});if(j&&j.item){const n=card(j.item);el.replaceWith(n);n.querySelector('.nc').innerHTML='<p style="font:700 20px monospace;color:#ffd23f;border:2px solid #ffd23f;border-radius:10px;padding:8px 12px">새 복구 코드<br><b style="font-size:24px">'+esc(j.code)+'</b></p><p class="muted">이 화면을 닫으면 다시 볼 수 없어요. 비밀글 답변으로 전해 주세요.</p>';$('am').textContent='새 코드를 발급했어요.'}return}
@@ -1468,16 +1472,19 @@ function card(it){const d=it.data||{},own=d.own||{};const el=document.createElem
  return el}
 $('af').onsubmit=async e=>{e.preventDefault();$('am').textContent='찾는 중…';$('al').innerHTML='';const j=await api({a:'find',q:$('aq').value});if(!j)return;$('am').textContent=j.list.length?j.list.length+'개 찾았어요':'찾은 프로필이 없어요';if(j.list.length>1)bulk(j.list,'찾은 사람');j.list.forEach(it=>$('al').appendChild(card(it)))};
 // 12/6 BK '테스터에게 코인·스킨 일괄 적용': 보이는 사람 전원에게 한 번에(코인 / 모든 아이템 지급·회수)
+const skeys=s=>s.groups.flatMap(gr=>gr.items.map(i=>i[0]));
 function bulk(list,label){if(!list.length)return;const el=document.createElement('div');el.className='ap';el.style.borderColor='#ffd23f';
  el.innerHTML=`<h3>👥 ${esc(label)} ${list.length}명 한 번에</h3><p class="muted" style="margin:4px 0">${list.map(it=>esc(it.nick)).join(', ')}</p>
  <div class="row">코인 <input type="number" class="co" min="0" max="${BONUS_MAX}" value="${BONUS_MAX}" style="width:80px"> <button class="share" data-b="coins">🪙 모두 이 코인으로</button></div>
- <div class="row"><button class="share" data-b="all" style="font-weight:800">✅ 모든 상점 아이템 전부 지급 (${ALLK.length}개)</button> <button class="share" data-b="none">⬜ 모든 아이템 회수</button></div><p class="bm muted"></p>`;
- el.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{const x=b.dataset.b,co=+el.querySelector('.co').value||0;
-  const what=x==='coins'?'코인을 '+co+'개로':x==='all'?'모든 아이템('+ALLK.length+'개)을 지급':'모든 아이템을 회수';
+ <div class="row"><select class="bs" aria-label="줄 상점"><option value="">모든 상점 (${ALLK.length}개)</option>${SHOPS.map(s=>`<option value="${s.id}">${esc(s.name)} (${skeys(s).length}개)</option>`).join('')}</select> <button class="share" data-b="all" style="font-weight:800">✅ 고른 상점 전부 지급</button> <button class="share" data-b="none">⬜ 고른 상점 전부 회수</button></div><p class="bm muted"></p>`;
+ el.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{const x=b.dataset.b,co=+el.querySelector('.co').value||0,sh=SHOPS.find(s=>s.id===el.querySelector('.bs').value),KS=sh?skeys(sh):ALLK,sn=sh?sh.name:'모든 상점';
+  const what=x==='coins'?'코인을 '+co+'개로':x==='all'?sn+' 아이템('+KS.length+'개)을 지급':sn+' 아이템('+KS.length+'개)을 회수';
   if(!confirm(list.length+'명 모두 '+what+' 할까요?'))return;
   el.querySelectorAll('button').forEach(z=>z.disabled=true);let ok=0;
-  for(const it of list){const body=x==='coins'?{a:'set',h:it.h,coins:co}:x==='all'?{a:'set',h:it.h,own:ALLK}:{a:'set',h:it.h,unown:ALLK,des:{},th:{},gi:{}};
-   if(x==='none'){const d=it.data||{};Object.keys(d.des||{}).forEach(k=>body.des[k]='base');Object.keys(d.th||{}).forEach(k=>body.th[k]='base');Object.keys(d.gi||{}).forEach(k=>body.gi[k]='');['skin','trail','snd','nc','title'].forEach(f=>body[f]='')}
+  for(const it of list){const body=x==='coins'?{a:'set',h:it.h,coins:co}:x==='all'?{a:'set',h:it.h,own:KS}:{a:'set',h:it.h,unown:KS,des:{},th:{},gi:{}};
+   if(x==='none'&&sh&&sh.id!=='site'){const d=it.data||{},G=sh.id;if((d.des||{})[G])body.des[G]='base';if((d.th||{})[G])body.th[G]='base';Object.keys(d.gi||{}).forEach(k=>{if(k.startsWith(G+':'))body.gi[k]=''})}
+   else if(x==='none'&&sh)['skin','trail','snd','nc','title'].forEach(f=>body[f]='');
+   else if(x==='none'){const d=it.data||{};Object.keys(d.des||{}).forEach(k=>body.des[k]='base');Object.keys(d.th||{}).forEach(k=>body.th[k]='base');Object.keys(d.gi||{}).forEach(k=>body.gi[k]='');['skin','trail','snd','nc','title'].forEach(f=>body[f]='')}
    const j=await api(body);if(j&&j.item){ok++;const c=$('al').querySelector('[data-h="'+it.h+'"]');if(c)c.replaceWith(card(j.item));Object.assign(it,j.item)}
    el.querySelector('.bm').textContent=ok+'/'+list.length+'명 저장…'}
   el.querySelector('.bm').textContent=ok+'/'+list.length+'명 저장했어요. 그 기기에서 사이트를 새 탭으로 열면(또는 10분 뒤) 적용돼요.';el.querySelectorAll('button').forEach(z=>z.disabled=false);stats()});
