@@ -51,7 +51,7 @@ const rr = (a, b) => a + Math.random() * (b - a), COL = { steam: [1, 1, 1] };
 let msgT = 0, knT = -9, knN = 0, kcP = 0; const msg = (t, cls = '', sub = '') => { const e = $('msg'); e.className = ''; e.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); void e.offsetWidth; e.className = 'pop ' + cls; msgT = time; };
 const plus = (t, x, y) => { const e = document.createElement('div'); e.className = 'plus'; e.textContent = t; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.appendChild(e); setTimeout(() => e.remove(), 950); };
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const sk = (t, cls = '') => { const e = $('sk'); e.className = ''; e.textContent = t; void e.offsetWidth; e.className = 'pop ' + cls; };
+const sk = (t, cls = '') => { const e = $('sk'); e.className = ''; e.textContent = t; void e.offsetWidth; e.className = 'pop ' + cls + (R && R.karts[0].th < -.12 ? ' lf' : ''); };
 const SAY = { spill: ['와장창!', '아이고 내 국밥!', '뚝배기 날아간다!', '김치 국물 튄다!', '5번 테이블 건데!', '라면 엎었다!'], sup: ['아슬아슬! 슝~', '버텼다! 슝~', '안 쏟았다! 슝~'], bump: ['덜컹! 와장창!'] };
 const fmt = t => { t = Math.round(Math.round(t * 1000) / 10) / 100; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2); }, fmt1 = t => { const m = Math.floor(t / 60), s = Math.floor((t - m * 60) * 10) / 10; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 
@@ -73,7 +73,7 @@ function events() {
     else if (e.e === 'crash') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .32); msg('쿵! 핑그르르~', 'red'); GR.secs.hit('지나가던 것에 부딪혔어요'); } FX.wall(k, 0, 5); }
     else if (e.e === 'gap') { if (me) { Snd.bonk(); vib(40); shake = Math.max(shake, .3); msg('빨랫줄에 튕!', 'red'); GR.secs.hit('지붕 틈에 빠졌어요'); } FX.land(k); }
     else if (e.e === 'bump') { if (me) { Snd.bump(); shake = Math.max(shake, .22); } }
-    else if (e.e === 'wall') { if (me) { if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); Snd.wall(e.vn); vib(18); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
+    else if (e.e === 'wall') { if (me) { if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); Snd.wall(e.vn); vib(18); coinHud(k); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
     else if (e.e === 'touch') { if (me || e.o.me) { Snd.touch(e.j || 1); if (e.j > 1.5) vib(12); shake = Math.max(shake, .08); } }
     else if (e.e === 'slip') { if (me) { GR.secs.hit('그릇을 밟았어요'); Snd.slip(); vib([20, 20, 20]); msg('미끌!', 'red', e.by.me ? '' : e.by.name + ' 그릇을 밟았어요'); shake = Math.max(shake, .25); } else if (e.by.me) mirror(k, k.name + ', 미끌!'); FX.slip(k); }
     else if (e.e === 'pot') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .3); msg('텅! 휘청~', 'red', e.by.name + '네 냄비가 날아왔어요'); } else if (e.by.me) { mirror(k, k.name + ', 냄비 모자!'); } }
@@ -260,6 +260,7 @@ let ringR = 0, sndN = 0, ringT = 9, rdOn = false, ring = null; function tick(dt)
   if (state === 'race' && R.tower && k.drift && k.n > 0 && !edge && k.peak >= CFG.superQ) { edge = 1; Snd.edge(); vib(10); ringT = 0; ringR = 0; }
   if (edge && !edge2 && k.drift && k.peak >= CFG.bestQ && state === 'race' && R.tower) { edge2 = 1; Snd.edge(1); vib([8, 14, 8]); ringT = 0; ringR = 1; }
   ringT += dt; const rd = state === 'race' && R.tower && k.drift && k.n > 0 && k.peak >= CFG.superQ; if (rd !== rdOn) { rdOn = rd; $('dr').classList.toggle('now', !!rd); } $('dr').classList.toggle('hot', rd && k.peak >= CFG.bestQ);
+  if (state === 'race' && Math.abs(k.th) > .3) $('sk').classList.toggle('lf', k.th < 0);
   if (state === 'race') { rattleT -= dt; if (rattleT <= 0) { rattleT = .045; const a = Math.abs(k.th); Snd.rattle(a > .3 ? (a - .3) * 1.1 : 0); } }
   // 짧은 사이에 셋 넘게 무너뜨리면 한마디(사건은 띄엄띄엄 오니 개수를 직접 본다)
   const kc = k.kc || 0; if (kc !== kcP) { if (time - knT > .7) knN = Math.min(kcP, kc); knT = time; kcP = kc; } if (state === 'race' && kc - knN >= 3 && time - knT < .5 && time - msgT > .45) { knN = 1e9; msg('우당탕!', 'yel', '시장 물건 ' + kc + '개째'); }
