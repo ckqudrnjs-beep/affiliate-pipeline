@@ -219,3 +219,17 @@ body.paused #banner,body.paused #combo,body.paused #toasts{display:none}
 @media (orientation:portrait){body:has(#ring:not([hidden])) .hbub{top:auto;bottom:calc(190px + var(--sb))}}
 @media (orientation:portrait){body:has(#ring:not([hidden])) #toasts{visibility:hidden}}
 .gauge.cold{animation:none}.gauge.cold i{background:linear-gradient(90deg,#b9a98a,#d6cab0)}
+/* 꿀단지가 비었을 때는 쫓아야 하는 순간이라 작게, 탑 위쪽 빈 곳에만 잠깐 */
+#banner.low{top:13%}#banner.low b{font-size:clamp(26px,7.6vw,42px);-webkit-text-stroke-width:2.5px}#banner.low span{font-size:14px;padding:3px 11px}#banner.low.go{animation-duration:1.2s}
+/* 폰을 눕혔을 때는 모든 큰 글자를 탑 왼쪽 빈 책상으로 */
+@media (orientation:landscape) and (max-height:520px){body #banner,body #banner.king,body #banner.low{left:calc(8px + var(--sl));right:auto;width:26vw;top:36%}body #banner b,body #banner.king b,body #banner.low b{font-size:clamp(22px,4vw,32px);-webkit-text-stroke-width:2.5px;word-break:keep-all}body #banner span{font-size:13px;padding:3px 10px}}
+@media (orientation:landscape) and (min-height:521px){body #banner,body #banner.king{top:9%}body #banner b{font-size:52px}body #banner.king b{font-size:60px}body #banner.low{left:12px;right:auto;width:21vw;top:40%}body #banner.low b{font-size:clamp(28px,2.7vw,44px);word-break:keep-all}}
+/* 따라 보는 중 글은 게이지 바로 위(세로) */
+@media (orientation:portrait){#s-hud.watch .who{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--sb));white-space:nowrap}#s-hud.watch .thf{left:4px}}
+.ocard .orank .wait{margin:6px 0}
+/* 완주 */
+#s-over.win .ocard{box-shadow:0 0 0 5px #ffc93a,0 0 60px 12px rgba(255,201,58,.55),0 14px 40px rgba(20,10,2,.5)}#s-over.win h2{color:#b8641a}
+#s-over.win .owhy{flex-direction:column;gap:2px;font-size:17px}#s-over.win .owhy i{width:112px;height:104px;border-radius:50%;background:radial-gradient(circle,#ffe9a6 0 38%,rgba(255,233,166,0) 70%)}
+@media (orientation:landscape) and (max-height:520px){#s-over.win .owhy{flex-direction:row}#s-over.win .owhy i{width:56px;height:52px}body .solo .ocard{grid-template-columns:1fr;width:min(calc(100vw - 190px),400px)}body .solo .ocard .oside{display:none}}
+#s-hud.watch .ib.txt,#s-hud.watch .chip{white-space:nowrap}@media (orientation:portrait){#s-hud.watch .ib.txt{padding:0 9px;font-size:15px}}
+@media (orientation:landscape) and (max-height:520px){.ocard .oside{align-self:center}}

@@ -93,7 +93,7 @@ export function gummy(color, U, rain) {
       .replace('#include <color_fragment>', `diffuseColor.rgb=mix(diffuseColor.rgb*vColor,vColor,uRain); float pud=step(8.5,vX.x); vec3 gT=tri(vOP*.95,normalize(vON)); float gH=gT.g; float sug=smoothstep(.35,.8,gH)*(1.-pud); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.45+.5,sug*.5);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness,.9,sug);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${LOW ? '' : `{float gB=.02*(1.-pud); ${BUMP}}`} float gV=saturate(dot(normal,normalize(vViewPosition))); float gF=pow(1.-gV,1.6); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(diffuseColor.rgb*.8+.35),gF*.8*(1.-pud)); diffuseColor.a=mix(min(1.,mix(.78,1.12,gF)+sug*.2), .62*vX.y, pud);`)
-      .replace('#include <emissivemap_fragment>', `float thru=pow(1.-gV,2.)*.3+.12+.2*smoothstep(1.2,0.,vOP.y); totalEmissiveRadiance += diffuseColor.rgb*thru*(1.-pud);`);
+      .replace('#include <emissivemap_fragment>', `diffuseColor.rgb*=1.-.42*smoothstep(.62,.95,1.-gV)*(1.-pud); float thru=pow(1.-gV,2.)*.08+.12+.2*smoothstep(1.2,0.,vOP.y); totalEmissiveRadiance += diffuseColor.rgb*thru*(1.-pud);`);
   };
   m.customProgramCacheKey = () => 'gummy' + LOW; return lit(m);
 }

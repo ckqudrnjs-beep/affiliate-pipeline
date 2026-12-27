@@ -72,11 +72,11 @@ bars.renderOrder = 6; bars.frustumCulled = false; bars.count = 0; scene.add(bars
 const bM = new THREE.Matrix4(), bS = new THREE.Vector3(), bV = new THREE.Vector3(), cUp = new THREE.Vector3(), cRt = new THREE.Vector3();
 // 가려진 말랑이 비쳐 보이기: 벽·다리·꿀단지 뒤에 들어간 부분만 제 색 윤곽으로(깊이가 더 먼 곳 + 스텐실 표가 없는 곳에만 그림)
 const xray = (() => {
-  const g = new THREE.SphereGeometry(1, 18, 12); g.scale(0.76, 0.6, 0.74); g.translate(0, 0.6, 0);
+  const g = FIG.ghostGeo();
   const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
-    // 속은 제 색으로 옅게, 가장자리는 크림색 테: 같은 색 동물 뒤에 있어도 '여기 한 마리 있다'가 보이게
-    vertexShader: 'attribute float aV; varying float vV; varying vec3 vC; varying float vR; void main(){ vV=aV; vC=instanceColor; mat3 q=mat3(modelViewMatrix*instanceMatrix); vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize(q*normal); vR=1.-abs(dot(n,normalize(-p.xyz))); gl_Position=projectionMatrix*p; }',
-    fragmentShader: 'varying float vV; varying vec3 vC; varying float vR; void main(){ float e=smoothstep(.5,.8,vR); gl_FragColor=vec4(mix(vC,vec3(1.,.93,.76),e*.45),mix(.5,.72,e)*vV); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include') }), BAR_N);
+    // 말랑이 몸 윤곽 그대로 제 색으로 옅게, 눈은 또렷하게: 뒤에 한 마리 있다는 것이 얼룩이 아니라 말랑이로 읽힘
+    vertexShader: 'attribute float aV; attribute float aE; varying float vE; varying float vV; varying vec3 vC; varying float vR; void main(){ vV=aV; vE=aE; vC=instanceColor; mat3 q=mat3(modelViewMatrix*instanceMatrix); vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize(q*normal); vR=1.-abs(dot(n,normalize(-p.xyz))); gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'varying float vE; varying float vV; varying vec3 vC; varying float vR; void main(){ float e=smoothstep(.55,.9,vR); vec3 c=vE>1.5?vec3(.03):vE>.5?vec3(1.,.97,.9):vC*mix(1.,.55,e); gl_FragColor=vec4(c,(vE>.5?.8:mix(.42,.7,e))*vV); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include') }), BAR_N);
   g.setAttribute('aV', new THREE.InstancedBufferAttribute(new Float32Array(BAR_N).fill(1), 1)); m.renderOrder = 5; m.frustumCulled = false; m.count = 0; scene.add(m); return m;
 })();
 // 몸이 얼마나 가려졌나(0~1): 몸의 다섯 점에서 카메라까지 곧은 선이 탑 벽·윗길·동물·꿀단지에 걸리는지 셈. 절반 넘게 가렸을 때만 비쳐 보인다
@@ -198,7 +198,7 @@ function syncJellies(t, dt, lead) {
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
     if (nx < BAR_N && (m.s < 3.5 || m.s > 7.5)) {   // 다리 들머리는 몸이 다 보이는 곳이라 비침을 끔
        const hp = hiddenPart(o, D.r), vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
-       xray.geometry.attributes.aV.setX(nx, vis); const q = o.userData.uK, r = D.r * 0.9; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); } }
+       xray.geometry.attributes.aV.setX(nx, vis); const q = o.userData.uK, r = o.scale.x * o.userData.size * 0.98; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); } }
     const f = m.hp / m.max;
     if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {
       const w = Math.max(0.8, D.r * 1.7), h = 0.13, up = D.r * 1.15 + 0.2;    // 화면 위쪽으로 띄움(내려다보는 각이 커서 세상 위쪽으로 띄우면 얼굴을 가림)
@@ -253,7 +253,7 @@ function handleEvents() {
       case 'place': { slotWorld(e.k, e.j, V); Snd.place(panOf(V)); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
       case 'lvup': { Snd.merge(); FX.lvup(slotWorld(e.k, e.j, V), 0xffe08a); UI.toast(e.lv === 2 ? '3단! 다 자랐어요' : '2단으로 자랐어요', 'gold'); break; }
       case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); if (!king) UI.toast(`꿀을 ${e.n}개 얻었어요!`, 'gold'); break;
-      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0 && !emptied) { emptied = true; UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요'); } else if (G.honey <= 0) UI.toast('단지가 비었어요! 도둑을 잡아요', 'warn'); else if (!store.get('thf') && mode === 'play') { store.set('thf', '1'); thiefTip = { id: e.id, t: 0 }; FX.stop = 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
+      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0 && !emptied) { emptied = true; UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요', 0, 'low'); } else if (G.honey <= 0) UI.toast('단지가 비었어요! 도둑을 잡아요', 'warn'); else if (!store.get('thf') && mode === 'play') { store.set('thf', '1'); thiefTip = { id: e.id, t: 0 }; FX.stop = 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
       case 'save': Snd.honey(); FX.save(e, W.pot.position, e.n); UI.honey(); if (!king) UI.toast(`꿀 ${e.n}개를 되찾았어요!`, 'gold'); break;
       case 'gone': Snd.lose(); UI.toast(`꿀 ${e.n}개를 들고 달아났어요`, 'bad'); buzz(60); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
@@ -363,7 +363,7 @@ let thiefTip = null;
 function tipUpdate(dt) {
   if (!thiefTip) return; thiefTip.t += dt; const m = G.mobs.find(x => x.id === thiefTip.id && !x.dead && x.carry);
   if (!m || thiefTip.t > 4.5 || mode !== 'play') { thiefTip = null; UI.ring(null); if (!tut) UI.hint(null); return; }
-  const o = jellies.get(m.id); if (o) UI.ring(toScreen(o.position)); UI.hint({ text: thiefTip.t < 2.4 ? '꿀을 훔쳐 내려가요!' : '내려가는 길 앞에 줄을 맞춰 잡아요' });
+  const o = jellies.get(m.id); if (o) UI.ring(toScreen(o.position)); UI.hint({ text: thiefTip.t < 1.1 ? '꿀을 훔쳐 내려가요!' : '내려가는 길 앞에 줄을 맞춰 잡아요' });
 }
 function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; tut.c = G.combos; tut.out = false; if (step >= 5) { store.set('tut', '1'); UI.hint(null); tut = null; } }
 function tutUpdate(dt) {
@@ -449,7 +449,7 @@ function finish() {
   const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, saved: G.saved, why: whyLost(G), kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
   const mine = RANK.saveLocal(res);
   const R = rec, ghost = () => R.key && RANK.ghostFor(R.key, R.seed);
-  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other(), log: kind === 'day' ? RANK.dayLog(rec.key, res.stage) : null, rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
+  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other(), log: kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5), rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
   RANK.submit(res).then(r => { if (rec !== R || mode !== 'over') return; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
 }
 const nightHome = () => store.get('nt') === '1' && RANK.everBest() > 30;   // 완주한 사람은 첫 화면을 밤 탑으로 바꿀 수 있음

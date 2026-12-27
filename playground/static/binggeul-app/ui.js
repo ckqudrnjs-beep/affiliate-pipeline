@@ -51,7 +51,7 @@ export function makeUI() {
       <button class="ib" data-act="mute" aria-label="소리 끄기">${IC.son}</button>
       <button class="ib play-only" data-act="pause" aria-label="잠깐 멈춤">${IC.pause}</button>
       <button class="ib txt watch-only" data-act="speed" id="w-speed">2배</button>
-      <button class="ib txt watch-only" data-act="home">나가기</button>
+      <button class="ib txt watch-only" data-act="home">그만</button>
     </div>
   </div>
   <div class="mid">
@@ -155,9 +155,11 @@ export function makeUI() {
   // '다음 떼' 두 개(오른쪽 아래): 어떤 말랑이가 무슨 색으로 오는지 미리 보고 줄을 준비
   const jt = t => ({ fickle: 'color', boss2b: 'boss' })[t] || t, tint = c => (KINDS[c] ? '#' + KINDS[c].color.toString(16).padStart(6, '0') : '');
   // 말랑이 얼굴: 배경 없이 몸 모양대로 오려 둔 크림색 사진에 떼 색을 곱해 입힘(색마다 한 번만 만들어 둠)
+  // 하늘색 나무 방패는 몸 색을 곱하면 검은 구멍처럼 보여, 크림색보다 푸른 곳은 원래 색으로 되돌림
+  const keep = (src, v, x) => { const a = src.getContext('2d').getImageData(0, 0, v.width, v.height).data, o = x.getImageData(0, 0, v.width, v.height), d = o.data; for (let i = 0; i < d.length; i += 4) if (a[i + 3] > 20 && a[i + 2] > a[i] + 6) { d[i] = a[i]; d[i + 1] = a[i + 1]; d[i + 2] = a[i + 2]; } x.putImageData(o, 0, 0); };
   const jcache = {}, jelly = (t, c) => {
     const src = icons['j_' + t], h = tint(c); if (!src) return ''; const key = t + h; if (jcache[key]) return jcache[key];
-    if (h) { const v = document.createElement('canvas'); v.width = src.width; v.height = src.height; const x = v.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = h; x.fillRect(0, 0, v.width, v.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0); return jcache[key] = v.toDataURL(); }
+    if (h) { const v = document.createElement('canvas'); v.width = src.width; v.height = src.height; const x = v.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = h; x.fillRect(0, 0, v.width, v.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0); keep(src, v, x); return jcache[key] = v.toDataURL(); }
     return jcache[key] = src.toDataURL();
   };
   UI.next = L => {
@@ -203,7 +205,7 @@ export function makeUI() {
   UI.ring = p => { const el = $('ring'); el.hidden = !p; if (p) { $('banner').hidden = true; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } };
   UI.king = (t, s) => { const el = $('banner'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; el.classList.add('king'); $('combo').hidden = true; $('toasts').innerHTML = ''; flash(el, 1900); hush(1900); kingT = performance.now(); };
   let banT = 0;
-  UI.banner = (t, s, late) => { clearTimeout(banT); if (performance.now() - kingT < 1500) return; if (!late && !$('combo').hidden && performance.now() - comboT < 800) { banT = setTimeout(() => UI.banner(t, s, 1), 700); return; } const el = $('banner'); el.classList.remove('king'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); hush(1700); };
+  UI.banner = (t, s, late, cls = '') => { clearTimeout(banT); if (performance.now() - kingT < 1500) return; if (!late && !$('combo').hidden && performance.now() - comboT < 800) { banT = setTimeout(() => UI.banner(t, s, 1, cls), 700); return; } const el = $('banner'); el.classList.remove('king'); el.classList.toggle('low', cls === 'low'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); hush(1700); };
   // 합동 한 방의 결과: 몇 마리 맞았나, 색이 맞았나(딱 맞는 색 / 튕김)
   UI.combo = e => {
     if (performance.now() - kingT < 1200) return; comboT = performance.now();
@@ -262,10 +264,10 @@ export function makeUI() {
   UI.result = (res, mine, x = {}) => {
     only('s-over'); clearTimeout(banT); for (const id of ['banner', 'combo', 'hint']) $(id).hidden = true; UI.pause(false); $('toasts').innerHTML = '';
     const all = res.win; kind = res.kind; const en = res.kind === 'endless', p = mine && mine.prev;
-    $('o-title').textContent = all ? '30단계 완주!' : `${res.stage}단계까지 갔어요`;
-    $('o-sub').innerHTML = !mine || !mine.best ? '한 줄을 맞추는 순간이 가장 세요' : mine.isNew && p ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(p), en)}` : mine.isNew ? (all ? `<em>첫 완주!</em> 남은 꿀 ${res.honey}` : '<em>첫 기록!</em> 다음엔 한 단계 더') : `${en ? '내 최고' : '이 탑 내 최고'} ${stg(stOf(mine.best), en)}`;
+    $('s-over').classList.toggle('win', !!all); $('s-over').classList.toggle('solo', res.kind === 'free'); $('o-title').textContent = all ? '무지개 왕까지 막았어요!' : `${res.stage}단계까지 갔어요`;
+    $('o-sub').innerHTML = !mine || !mine.best ? (all ? '30단계 완주' : '한 줄을 맞추는 순간이 가장 세요') : mine.isNew && p ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(p), en)}` : mine.isNew ? (all ? '<em>첫 완주!</em> 30단계를 다 막았어요' : '<em>첫 기록!</em> 다음엔 한 단계 더') : `${en ? '내 최고' : '이 탑 내 최고'} ${stg(stOf(mine.best), en)}`;
     $('o-stats').innerHTML = `<div><b>${res.best}</b><span>최고 한 방</span></div><div><b>${res.saved || 0}</b><span>되찾은 꿀</span></div><div><b>${res.streak || 0}</b><span>최고 연속</span></div><div><b>${mmss(res.secs)}</b><span>버틴 시간</span></div>`;
-    const y = res.why, ye = $('o-why'); ye.hidden = !y; if (y) ye.innerHTML = `<i><img src="${jelly(y.type, y.color)}" alt=""></i><span>${y.color && CW[y.color] ? `<b>${CW[y.color]}</b> ` : ''}${esc(y.name)}에게 꿀 <b>${y.n}개</b>를 뺏겼어요</span>`;
+    const y = res.why, ye = $('o-why'); ye.hidden = !y && !all; if (all) ye.innerHTML = `<i><img src="${jelly('boss3', 0)}" alt=""></i><span>끝까지 지킨 꿀 <b>${res.honey}개</b></span>`; else if (y) ye.innerHTML = `<i><img src="${jelly(y.type, y.color)}" alt=""></i><span>${y.color && CW[y.color] ? `<b>${CW[y.color]}</b> ` : ''}${esc(y.name)}에게 꿀 <b>${y.n}개</b>를 뺏겼어요</span>`;
     $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>'; $('o-goal').innerHTML = goalOf(res, x.rival);
     const L = x.log, le = $('o-week'); le.hidden = !L;
     if (L) {

@@ -34,7 +34,7 @@ export function dayLog(key, stage) {
   const back = (new Date(Date.UTC(Math.floor(today / 1e4), Math.floor(today / 100) % 100 - 1, today % 100)).getUTCDay() + 6) % 7, mon = plus(today, -back);
   const week = [0, 1, 2, 3, 4, 5, 6].map(i => !!log[plus(mon, i)]), n = week.filter(Boolean).length, r = LS.get('rib') || { n: 0, wk: 0 };
   const got = n >= RIBBON_DAYS && r.wk !== mon; if (got) { r.n++; r.wk = mon; LS.set('rib', r); }
-  return { week, at: back, n, left: Math.max(0, RIBBON_DAYS - n), got, ribbons: r.n, yesterday: log[plus(today, -1)] || 0 };
+  return { week, at: back, n, left: Math.max(0, RIBBON_DAYS - n), got, ribbons: r.n, yesterday: Math.floor(log[plus(today, -1)] || 0) };
 }
 // 서버가 더는 받지 않는 지난 판 기록을 지운다(자리 아끼기). hard = 이미 올린 것도 지움. 전체 기간 최고(ever_*)는 지우지 않는다
 function tidy(hard) { for (const k of keys(/^bg_best_([dwe]\d.*)$/)) if (!boardAt(k) || (hard && !LS.get('pending_' + k))) { LS.del('best_' + k); LS.del('pending_' + k); } }

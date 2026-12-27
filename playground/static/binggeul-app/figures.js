@@ -265,13 +265,13 @@ const jg = {};
 function jellyGeo(type) {
   if (jg[type]) return jg[type];
   const D = JS[type](), f = field(D.body, { floor: 0.0, lump: 0.03, freq: 2.4 }), O = new Bag(), K = new Bag(), cell = (LOW ? 0.115 : 0.09) * (type.startsWith('boss') ? 0.85 : 1);
-  // 겉살 + 같은 색 웅덩이
+  // 겉살 + 발밑 그늘(몸보다 조금만 넓고 가장자리는 0 까지 옅어짐. 색 웅덩이로 두면 다리 밖 허공에 얼룩처럼 떠 보였음)
   const shell = mesh(D.body, { f, cell: D.rain ? cell * 0.8 : cell, ao: 0.35 }); if (D.rain) { const p = shell.attributes.position, c = shell.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = Math.max(0, Math.min(4.999, (y + 0.05 * Math.sin(Math.atan2(z, x) * 3) + 0.06) / 1.62 * 6)), a = lin(RAIN[q | 0]), b = lin(RAIN[(q | 0) + 1]), t = Math.max(0, Math.min(1, ((q % 1) - 0.72) / 0.28)); c.setXYZ(i, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); } }
   { const p = shell.attributes.position, c = shell.attributes.color; for (let i = 0; i < p.count; i++) { const q = Math.min(1, 0.74 + 0.26 * Math.max(0, p.getY(i)) / 0.42); c.setXYZ(i, c.getX(i) * q, c.getY(i) * q, c.getZ(i) * q); } }   // 아랫배를 조금 어둡게: 같은 색 동물·말랑이와 붙어도 한 덩어리로 안 보이게
   K.add(shell, { part: 0 });
-  { const n = LOW ? 20 : 32, p = [0, 0.02, 0], c = [1, 1, 1], x = [9, 1], ix = [], r0 = Math.max(...D.body.map(b => b.t === 0 ? Math.abs(b.x) + b.rx : 0.4)) + 0.12; const put = D.rain ? lin(RAIN[0]) : [1, 1, 1]; for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = i / n * 6.283, r = r0 * (k ? 1.16 : 1) * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5)); p.push(Math.cos(a) * r, k ? 0.012 : 0.03, Math.sin(a) * r * (type === 'fast' ? 1.25 : 0.98)); c.push(1, 1, 1); x.push(9, k ? 0 : 1); }
+  { const n = LOW ? 20 : 32, p = [0, 0.02, 0], x = [9, 1], ix = [], r0 = Math.max(...D.body.map(b => b.t === 0 ? Math.abs(b.x) + b.rx : 0.4)); const put = D.rain ? lin(RAIN[0]) : [1, 1, 1]; for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const a = i / n * 6.283, r = r0 * (k ? 1.1 : 0.7); p.push(Math.cos(a) * r, k ? 0.012 : 0.03, Math.sin(a) * r * (type === 'fast' ? 1.25 : 0.98)); x.push(9, k ? 0 : 1); }
     for (let i = 0; i < n; i++) { const a = 1 + i, b = 1 + (i + 1) % n; ix.push(0, b, a, a, b, b + n, a, b + n, a + n); }
-    const base = K.p.length / 3; for (let i = 0; i < p.length; i += 3) { K.p.push(p[i], p[i + 1], p[i + 2]); K.n.push(0, 1, 0); K.c.push(...put.map(q => q * 0.8)); K.u.push(0, 0); } K.x.push(...x); K.i.push(...ix.map(i => i + base)); }
+    const base = K.p.length / 3; for (let i = 0; i < p.length; i += 3) { K.p.push(p[i], p[i + 1], p[i + 2]); K.n.push(0, 1, 0); K.c.push(...put.map(q => q * 0.22)); K.u.push(0, 0); } K.x.push(...x); K.i.push(...ix.map(i => i + base)); }
   // 속살(어두운 심) + 씨앗 + 기포
   O.add(mesh(D.body, { f, cell: cell * (LOW ? 1.7 : 1.35), inset: 0.13, ao: 0 }), { part: 5, col: [0.66, 0.66, 0.66] });
   const r = rng(type.length * 7 + type.charCodeAt(0)), nS = LOW ? 5 : 9;
@@ -332,6 +332,14 @@ function jellyGeo(type) {
     cap = A.build(false);
   }
   return jg[type] = { shell: K.build(false), core: O.build(false), cap };
+}
+// 가려진 말랑이 비침용: 말랑이 몸 윤곽 + 두 눈. 눈을 먼저 그려야 몸에 안 덮임(aE = 1 눈, 0 몸)
+export function ghostGeo() {
+  const D = JS.plain(), f = field(D.body, { floor: 0.0, lump: 0.02, freq: 2.4 }), g = new THREE.BufferGeometry(), P = [], N = [], X = [], I = [], add = (b, m, e) => { const q = b.clone(); if (m) q.applyMatrix4(m); const o = P.length / 3, p = q.attributes.position, n = q.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i), p.getY(i), p.getZ(i)); N.push(n.getX(i), n.getY(i), n.getZ(i)); X.push(e); } const ix = q.index; if (ix) for (let i = 0; i < ix.count; i++) I.push(ix.getX(i) + o); else for (let i = 0; i < p.count; i++) I.push(i + o); };
+  const [, cy, es, el] = D.faces[0], S = Math.sin(el), Cc = Math.cos(el);
+  for (const s of [-1, 1]) { const y = cy + S * 0.76, z = Cc * 0.8; add(ball(8), mat4(s * es * 1.12, y + S * 0.12, z + Cc * 0.12, -el, 0, 0, es * 0.42, es * 0.5, es * 0.2), 2); add(ball(9), mat4(s * es * 1.12, y, z, -el, 0, 0, es, es * 1.12, es * 0.6), 1); }
+  add(mesh(D.body, { f, cell: 0.17, ao: 0 }), null, 0);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(X, 1)); g.setIndex(I); return g;
 }
 const CAP_PLAIN = 0xd9a86a;   // 약한 색이 없는 사탕껍질의 줄무늬(캐러멜)
 export function makeJelly(type) {
