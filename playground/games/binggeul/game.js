@@ -30,6 +30,8 @@ window.bgOther=[['numpuzzle','오늘의 숫자 퍼즐'],['tower','하늘 탑 쌓
 async function call(b){try{const r=await fetch('/api/bgrun',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({nick:myNick(),code:(window.Profile&&Profile.code())||undefined},b)),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
  const j=await r.json().catch(()=>null);return {s:r.status,j:r.ok&&j&&Array.isArray(j.list)?j:null}}catch(e){return {s:0,j:null}}}
 window.bgRank={
+ // 지금 프로필의 표(복구 코드를 그대로 넘기지 않음). 본체가 못 올린 기록을 사람마다 따로 두는 데 씀
+ who(){try{const c=window.Profile&&Profile.code();if(!c)return '';let h=2166136261;for(const x of String(c))h=Math.imul(h^x.charCodeAt(0),16777619)>>>0;return h.toString(36)}catch(e){return ''}},
  async top(kind,key){return (await call({a:'top',kind,key})).j},
  async next(kind,key,score){return (await call({a:'next',kind,key,score})).j},
  // saved 는 '프로필에 남았다'는 뜻으로만 true: 프로필 없이 올린 기록은 순위에는 바로 보이지만 false 로 돌려줘서, 프로필을 만든 뒤 본체가 다시 보내 그 프로필에 붙는다

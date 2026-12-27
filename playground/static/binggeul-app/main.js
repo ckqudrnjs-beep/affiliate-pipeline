@@ -198,7 +198,7 @@ function syncJellies(t, dt, lead) {
     if (o.userData.born > 0) { o.userData.born = Math.max(0, o.userData.born - dt * 3); }
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
     if (nx < BAR_N && (m.s < 3.5 || m.s > 7.5)) {   // 다리 들머리는 몸이 다 보이는 곳이라 비침을 끔
-       const hp = hiddenPart(o, D.r); if (hp >= 0.6 && !D.boss) for (const [a, c] of hidBy) if (c >= 2) a.userData.seeTo = SEE; const vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
+       const h0 = hiddenPart(o, D.r), hp = D.boss ? (hidBy.size ? 0 : h0) : [...hidBy.keys()].some(a => a.userData.keep) ? 0 : h0; for (const [a, c] of hidBy) { if (D.boss) a.userData.solid = 1; else if (hp >= 0.6 && c >= 2) a.userData.seeTo = SEE; } const vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
        xray.geometry.attributes.aV.setX(nx, vis); const q = o.userData.uK, r = o.scale.x * o.userData.size * 0.98; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); } }
     const f = m.hp / m.max;
     if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {
@@ -210,7 +210,8 @@ function syncJellies(t, dt, lead) {
       nb++;
     }
   }
-  for (const row of animals) for (const a of row) if (a) { const u = a.userData, v = u.see + (u.seeTo - u.see) * Math.min(1, dt * 7); if (v !== u.see) FIG.setAnimalSee(a, Math.abs(v - u.seeTo) < 0.01 ? u.seeTo : v); }
+  for (const row of animals) for (const a of row) if (a) { const u = a.userData; u.keep = u.solid; if (u.solid) { u.seeTo = 1; u.solid = 0; }   // 왕을 가린 동물은 옅게 하지 않음: 왕은 커서 늘 보이고, 옅은 얼굴에 왕 눈이 겹쳐 외눈처럼 보였음
+    const v = u.see + (u.seeTo - u.see) * Math.min(1, dt * 7); if (v !== u.see) FIG.setAnimalSee(a, Math.abs(v - u.seeTo) < 0.01 ? u.seeTo : v); }
   xray.count = nx; if (nx) { xray.instanceMatrix.needsUpdate = xray.geometry.attributes.aV.needsUpdate = true; if (xray.instanceColor) xray.instanceColor.needsUpdate = true; }
   bars.count = nb * 2; if (nb) { bars.instanceMatrix.needsUpdate = true; if (bars.instanceColor) bars.instanceColor.needsUpdate = true; }
   for (const [id, o] of jellies) if (!seen.has(id)) { dropJelly(o); jellies.delete(id); }

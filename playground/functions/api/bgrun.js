@@ -181,8 +181,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
     if (copy && !old.length) return json({ error: "copy" }, 409);
   }
-  // 손님으로 올린 뒤 프로필을 만들고 더 좋은 판을 올렸으면 그 기기의 손님 줄은 치운다(한 사람이 두 줄이 되지 않게)
-  if (own) { const { results } = await db.prepare("SELECT h, anon FROM bgruns WHERE board = ? AND own = ? AND anon = 1 AND h <> ? AND score <= ?").bind(B.board, own, me.h, score).all(); for (const r of results || []) if (!old.some((o) => o.h === r.h)) old.push(r); }
+  // 손님으로 올린 뒤 프로필을 만들고(또는 지운 뒤 새로 만들고) 더 좋은 판을 올렸으면 그 기기의 앞 줄은 치운다(한 사람이 두 줄이 되지 않게)
+  if (own) { const { results } = await db.prepare("SELECT r.h, r.anon FROM bgruns r LEFT JOIN profiles p ON p.h = r.h WHERE r.board = ? AND r.own = ? AND p.h IS NULL AND r.h <> ? AND r.score <= ?").bind(B.board, own, me.h, score).all(); for (const r of results || []) if (!old.some((o) => o.h === r.h)) old.push(r); }
   if (me.anon && !cur) {   // 같은 IP 에서 별명만 바꿔 도배하지 못하게(score.js 와 같은 수)
     const n = await db.prepare("SELECT COUNT(*) AS n FROM bgruns WHERE board = ? AND anon = 1 AND ih = ?").bind(B.board, me.ih).first();
     if (n && n.n >= IPCAP) return json({ saved: false, ...anon, ...(await view(db, B, me)) });
@@ -200,7 +200,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const at = Date.now(), put = (board) => db.prepare(PUT).bind(board, me.h, me.anon, me.nick, score, at, me.ih, B.seed, own, trace, inputs);
   await db.batch([
     ...(B.list !== B.board ? [put(B.list)] : []), put(B.board),
-    ...old.flatMap(({ h }) => [...new Set([B.board, B.list])].map((x) => db.prepare("DELETE FROM bgruns WHERE board = ? AND h = ?").bind(x, h))),
+    ...old.filter((o) => o.anon).map((o) => db.prepare("DELETE FROM bgruns WHERE board = ? AND h = ?").bind(B.board, o.h)),   // 지운 프로필의 줄은 어차피 안 보이므로 남겨 둔다(되살리면 기록이 돌아오게)
   ]);
   if (Math.random() < 0.02) { try { await sweep(db); } catch { /* 다음에 */ } }
   return json({ saved: true, ...anon, ...(await view(db, B, me)) });
