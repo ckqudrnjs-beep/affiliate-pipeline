@@ -88,6 +88,7 @@ if (DatabaseSync) {
   { const g = T.up.j.ghost, G = S.replay(g.seed, g.opts, g.inputs); T.ghost = [S.finalScore(G) === g.score, g.score === hi.run.score, g.me]; }
   // 다른 사람(같은 IP): 두 줄, 순위
   T.other = await send({ ...lo, nick: Z }); T.otherTop = await send({ a: "top", kind: "day", key: hi.key, nick: Z });
+  const nx = async (score, nick) => { const r = (await send({ a: "next", kind: "day", key: hi.key, score, nick }, "9.9.9.9")).j.rival; return r && [r.rank, r.score, r.inputs.length > 0]; }; T.next = [await nx(100, "느긋한 거북이 21"), await nx(T.lo, "느긋한 거북이 21"), await nx(T.hi, "느긋한 거북이 21"), (await send({ a: "next", kind: "day", key: hi.key, score: "x" })).s];
   T.leak = /"(h|ih|code|sig)"/.test(JSON.stringify([T.up.j, T.otherTop.j]));
   // /api/score 로 직접 올리기는 막힘, 읽기는 됨
   const direct = await score.onRequestPost({ request: { json: async () => ({ game: "binggeul", day: score.kst(), nick: A, score: 3000000 }), headers: { get: () => "1.1.1.1" } }, env }); T.direct = direct.status;
@@ -212,6 +213,7 @@ class BinggeulTest(unittest.TestCase):
         self.assertFalse(t["otherTop"]["j"]["ghost"]["me"])
         rv = t["otherTop"]["j"]["rival"]                         # 2등에게는 바로 위 1등이 상대로
         self.assertEqual((rv["rank"], rv["score"], bool(rv["inputs"])), (1, t["hi"], True))
+        self.assertEqual(t["next"], [[2, t["lo"], True], [1, t["hi"], True], None, 400])   # 넘을 때마다 그 위 사람, 1위까지 넘으면 없음
         self.assertNotIn("rival", t["down"]["j"])                # 1등은 위에 아무도 없음(내 최고 판과 견줌)
         self.assertFalse(t["leak"])
         self.assertEqual([r["score"] for r in t["siteTop"]], [t["hi"], t["lo"]])

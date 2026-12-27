@@ -39,8 +39,9 @@ export const TUNE = {
   same: 1.5, other: 0.15,  // 색 젤리: 같은 색 줄 / 다른 색 줄(거의 튕김)
   killGauge: 0.03,     // 하나 잡을 때마다 게이지(합동으로 잡아도 참 → 떼를 잘 맞추면 다음 합동이 빨리 옴)
   gaugeCap: 0.4,       // 합동 직후 게이지는 여기까지만
-  lvDmg: [0.75, 2.7, 5.2], lvWide: [0, 0.22, 0.42],   // 게이지 한·두·세 칸 합동의 세기 배수, 빛줄기 반폭 더하기
+  lvDmg: [0.75, 2.7, 5.2], lvWide: [0, 0.20, 0.42],   // 게이지 한·두·세 칸 합동의 세기 배수, 빛줄기 반폭 더하기
   over: 1.7,           // 첫 칸이 찬 뒤 둘째·셋째 칸이 차는 빠르기 배수(참는 보람)
+  miss: 2.35,          // 두 칸 이상 모은 것이 헛방이면 잃는 칸 수(두 칸짜리는 다 잃고 조금 늦게, 세 칸짜리는 반 칸쯤 남음). 안 보고 모으는 꼼수 막기
   whiff: 0.35,          // 헛방(제대로 맞은 말랑이 0)이면 다음 게이지가 이만큼 늦게 시작
   pack0: 1.6, packN: 0.2,   // n단계 떼 수 = pack0 + n × packN
   auto: 0.45,             // 보통 공격 세기
@@ -435,7 +436,7 @@ export function step(G) {
     else if (G.gauge >= 1) {
       G.waitT = 0; const lv = levelOf(G), had = G.gauge; G.gauge = 0; fireCombo(G, m, comboOf(G, m), lv);
       for (let i = 0; i < SLOTS; i++) { const c = comboOf(G, i); G.lines[i] = c ? { color: c.color, n: c.n } : null; }   // 지금 맞춰진 줄은 모두 '터뜨린 줄'이 됨
-      if (G.whiff) G.gauge = lv >= 2 ? had - 1 : -TUNE.whiff;   // 모아 둔 것이 헛방이면 한 칸만 잃음
+      if (G.whiff) G.gauge = lv >= 2 ? had - TUNE.miss : -TUNE.whiff;   // 모아 둔 것이 헛방이면 두 칸 넘게 잃음
       else G.gauge = Math.min(TUNE.gaugeCap, G.gauge + G.refund + Math.min(TUNE.streakMax, G.streak) * TUNE.streak); G.refund = 0; G.armed = false;
     } else if (!G.armed) { G.armed = true; G.ev.push({ e: 'weak', m }); }   // 맞췄지만 게이지가 덜 참 → 차는 순간 터짐
   }

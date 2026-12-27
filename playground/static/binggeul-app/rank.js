@@ -59,6 +59,8 @@ export function rivalFor(key, seed) {
 const keep = (key, r) => { if (r) rivalRec[key] = r.rival || null; if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
 // 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(실패) · {off} 사이트 창구 없음. 단계 = score ÷ 100000 의 몫
 export async function top(kind = 'day') { const S = site(), key = nowKey(kind); return S ? keep(key, await S.top(kind, key)) : { off: true }; }
+// 상대를 넘은 뒤의 다음 상대: 지금 점수보다 위인 사람(없으면 null)
+export async function next(kind, key, score) { const S = site(); const r = S && S.next ? await S.next(kind, key, score) : null; return (r && r.rival && r.rival.inputs && r.rival) || null; }
 // 올린 결과를 보고 '올릴 것' 표시를 지운다: 프로필에 남았거나(saved), 서버가 틀린 기록·남의 판이라고 확정한 것(reject)
 const settle = (key, r) => { if (r && (r.saved || r.reject)) LS.set('pending_' + key, 0); return keep(key, r); };
 // 한 판 올리기: 사이트가 같은 씨앗으로 입력을 다시 돌려 확인한 뒤 순위에 넣는다(더 좋은 내 기록이 이 기기에 있으면 그것을 보냄)

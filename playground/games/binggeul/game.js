@@ -31,6 +31,7 @@ async function call(b){try{const r=await fetch('/api/bgrun',{method:'POST',crede
  const j=await r.json().catch(()=>null);return {s:r.status,j:r.ok&&j&&Array.isArray(j.list)?j:null}}catch(e){return {s:0,j:null}}}
 window.bgRank={
  async top(kind,key){return (await call({a:'top',kind,key})).j},
+ async next(kind,key,score){return (await call({a:'next',kind,key,score})).j},
  // saved 는 '프로필에 남았다'는 뜻으로만 true: 프로필 없이 올린 기록은 순위에는 바로 보이지만 false 로 돌려줘서, 프로필을 만든 뒤 본체가 다시 보내 그 프로필에 붙는다
  async submit(run,key){const slim={v:run.v,kind:run.kind,seed:run.seed,opts:run.opts,score:run.score,inputs:run.inputs};
   const r=await call({a:'run',kind:run.kind,key,run:slim});if(r.s===400||r.s===409||r.s===413)return {reject:true};if(r.s===429)return {limit:true};

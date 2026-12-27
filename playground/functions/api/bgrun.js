@@ -1,5 +1,6 @@
 // 빙글 탑 순위(2026-12-27). 화면이 보낸 점수는 믿지 않고, 입력 기록을 게임과 같은 규칙(static/binggeul-app/sim.js)으로 처음부터 다시 돌려 나온 점수만 저장한다.
 // POST /api/bgrun {a:"top", kind, key, nick?, code?}      → {list:[{nick, score, me, t?}], total, rank?, ghost?, rival?}
+// POST /api/bgrun {a:"next", kind, key, score}          → {list:[], rival|null}  판 도중 상대를 넘었을 때 그 위 사람
 // POST /api/bgrun {a:"run", kind, key, run, nick, code?}  → {saved, anon?, need?, list, total, rank?, ghost?}  · 틀린 기록 400, 남의 판 베끼기 409, 하루 확인 횟수 넘음 429
 //   run = {v:1, kind, seed, opts:{mod, endless}, score, inputs:[[틱, 0, 층, ±1, 겨눈 줄(-1~5)] 돌리기 | [틱, 3, 층, ±1, 겨눈 줄] 잡으면서 돌리기 | [틱, 1, 층, 자리] 앉히기 | [틱, 2, 1|0, 겨눈 줄] 잡기·놓기, …]}
 // - 판 이름(key)·씨앗·조건은 게임과 같은 식(sim.js boardAt)으로 서버가 다시 만든다. 보낸 씨앗·조건이 다르면 400 bad, 이미 닫힌 판이면 400 closed.
@@ -90,6 +91,14 @@ async function view(db, B, me) {
   if (g) out.ghost = { nick: g.nick, seed: B.seed, opts: B.opts, inputs: JSON.parse(g.inputs), score: g.score, me: g.h === me.h };
   return out;
 }
+// 판 도중에 상대를 넘었을 때의 다음 상대: 지금 점수보다 위인 남의 기록 중 다음 단계에서 가장 낮은 것(같은 단계 사람만 남았으면 그 사람)
+async function above(db, B, me, score) {
+  const step = (Math.floor(score / 100000) + 1) * 100000;
+  const r = await db.prepare("SELECT COALESCE(p.nick, r.nick) AS nick, r.score, r.at, r.inputs" + FROM + " AND r.score > ? AND r.h <> ? ORDER BY (r.score >= ?) DESC, r.score, r.at DESC LIMIT 1").bind(B.board, score, me.h, step).first();
+  if (!r) return null;
+  const rank = (await db.prepare("SELECT COUNT(*) AS n" + FROM + " AND (r.score > ? OR (r.score = ? AND r.at < ?))").bind(B.board, r.score, r.score, r.at).first()).n + 1;
+  return { nick: r.nick, seed: B.seed, opts: B.opts, inputs: JSON.parse(r.inputs), score: r.score, rank };
+}
 const PUT = "INSERT INTO bgruns (board, h, anon, nick, score, at, ih, seed, sig, inputs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(board, h) DO UPDATE SET nick = excluded.nick, score = excluded.score, at = excluded.at, ih = excluded.ih, seed = excluded.seed, sig = excluded.sig, inputs = excluded.inputs WHERE excluded.score > bgruns.score";
 
 // 하루 다시 돌리기 횟수(에잇섬과 같은 stries 표). 넘으면 false
@@ -119,7 +128,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const text = await request.text();
   if (text.length > MAXBODY) return json({ error: "big" }, 413);
   let b; try { b = JSON.parse(text); } catch { return json({ error: "bad" }, 400); }
-  if (!b || (b.a !== "top" && b.a !== "run") || !b.kind || b.kind !== kindOf(b.key)) return json({ error: "bad" }, 400);
+  if (!b || (b.a !== "top" && b.a !== "run" && b.a !== "next") || (b.a === "next" && !Number.isSafeInteger(b.score)) || !b.kind || b.kind !== kindOf(b.key)) return json({ error: "bad" }, 400);
   const B = boardAt(b.key);
   if (!B) return json({ error: "closed" }, 400);   // 이미 닫힌 판, 옛 규칙 판, 또는 기기 시계가 많이 다름
   // 오늘의 탑은 그 판의 날짜로 사람을 구별하고 저장한다: 자정을 넘겨 끝낸 판이 어제 순위에 그대로 들어가고, 어제 올린 내 줄과 같은 줄이 된다
@@ -130,6 +139,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   await ensure(db);
   const me = await who(env, request, b, day);
   if (b.a === "top") return json(await view(db, B, me));
+  if (b.a === "next") return json({ list: [], rival: await above(db, B, me, b.score) });
   if (!me.h) return json({ error: "nick" }, 400);
   // 차단된 사람은 score.js 처럼 조용히 안 올림
   try { if (await banUntil(env, [me.ph, await ipKey(env, me.ip)])) return json({ saved: true, ...(await view(db, B, me)) }); } catch { /* 차단 표 없음 */ }

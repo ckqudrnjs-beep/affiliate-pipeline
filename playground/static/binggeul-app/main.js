@@ -256,7 +256,7 @@ function handleEvents() {
       case 'place': { slotWorld(e.k, e.j, V); Snd.place(panOf(V)); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
       case 'lvup': { Snd.merge(); FX.lvup(slotWorld(e.k, e.j, V), 0xffe08a); UI.toast(e.lv === 2 ? '3단! 다 자랐어요' : '2단으로 자랐어요', 'gold'); break; }
       case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); if (!king) UI.toast(`꿀을 ${e.n}개 얻었어요!`, 'gold'); break;
-      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0 && !emptied) { emptied = true; UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요', 0, 'low'); } else if (G.honey <= 0) UI.toast('단지가 비었어요! 도둑을 잡아요', 'warn'); else if (!store.get('thf') && mode === 'play') { store.set('thf', '1'); thiefTip = { id: e.id, t: 0 }; FX.stop = 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
+      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0 && !emptied) { emptied = true; UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요', 0, 'low'); } else if (G.honey <= 0) UI.toast('단지가 비었어요! 도둑을 잡아요', 'warn'); else if (mode === 'play' && !tut && !thiefTip && +(store.get('thf') || 0) < 3) { const n = +(store.get('thf') || 0); store.set('thf', String(n + 1)); thiefTip = { id: e.id, t: n ? 1.1 : 0 }; FX.stop = n ? 0.5 : 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
       case 'save': Snd.honey(); FX.save(e, W.pot.position, e.n); UI.honey(); if (!king) UI.toast(`꿀 ${e.n}개를 되찾았어요!`, 'gold'); break;
       case 'gone': Snd.lose(); UI.toast(`꿀 ${e.n}개를 들고 달아났어요`, 'bad'); buzz(60); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
@@ -289,8 +289,16 @@ function pick(cx, cy) {   // 누른 곳이 어느 층인가(윗면·옆면 모�
 function angleAt(cx, cy, k) { setRay(cx, cy); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -1e-4) return null; const t = (TIERS[k].y + 0.3 - o.y) / d.y; return Math.atan2(o.z + d.z * t, o.x + d.x * t); }
 const lineNear = a => (a === null ? -1 : ((Math.round((a - lineA(0)) / STEP) % SLOTS) + SLOTS) % SLOTS);   // 그 각도에서 가장 가까운 줄(0~5)
 let clacks = 0;   // 스스로 터뜨린 합동 수: 다섯 번이면 '뺐다가 다시' 도움말을 그만 보여 줌
+let nextT = 0;
 let drag = null, selTier = 1, kHold = false, kAim = -1;   // kAim = 키보드(Q·E)로 겨눈 줄
 const canPlay = () => mode === 'play' && G && !G.over && !paused;
+// 화면에서 가장 가까운 자리 [층, 자리, 거리]. 층 밖을 살짝 빗나가게 눌러도(가로 화면의 맨 뒤 자리) 그 층을 잡은 것으로 본다
+function nearSlot(cx, cy) {
+  let best = null, bd = Math.max(46, innerWidth * 0.075); const w = new THREE.Vector3();
+  for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { const s = toScreen(slotWorld(k, j, w).setY(TIERS[k].y + 0.9)), d = Math.hypot(s.x - cx, s.y - cy); if (d <= bd) { bd = d; best = { k, j }; } }
+  return best;
+}
+const grab = (cx, cy) => { const k = pick(cx, cy); if (k >= 0) return k; const n = nearSlot(cx, cy); return n ? n.k : -1; };
 function doRot(k, d, h = -1) { if (canPlay()) SIM.input(G, { type: 'rot', k, d, h }); }
 function holdOn() { if (drag && !drag.held && canPlay()) { drag.held = true; SIM.input(G, { type: 'hold', on: 1, h: drag.h }); } }
 function dropDrag() {      // 잡은 손을 놓음(멈춤·탭 숨김·손가락 놓침 때도 꼭 불러 '잡은 채'로 남지 않게)
@@ -299,7 +307,7 @@ function dropDrag() {      // 잡은 손을 놓음(멈춤·탭 숨김·손가락
 }
 canvas.addEventListener('pointerdown', e => {
   unlock(); if (!canPlay() || drag) return;
-  const k = pick(e.clientX, e.clientY); if (k < 0) return;
+  const k = grab(e.clientX, e.clientY); if (k < 0) return;
   const a = angleAt(e.clientX, e.clientY, k); if (a === null) return;
   drag = { id: e.pointerId, k, last: a, acc: 0, sent: 0, base: G.rot[k], x: e.clientX, y: e.clientY, moved: 0, t0: performance.now(), held: false, h: lineNear(a) };
   selTier = k; kAim = -1; try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
@@ -327,9 +335,7 @@ addEventListener('blur', () => { dropDrag(); kHold = false; });
 canvas.addEventListener('wheel', e => { if (!canPlay()) return; const k = pick(e.clientX, e.clientY); if (k < 0) return; e.preventDefault(); selTier = k; doRot(k, e.deltaY > 0 ? 1 : -1, lineNear(angleAt(e.clientX, e.clientY, k))); }, { passive: false });
 function tapAt(cx, cy) {   // 가장 가까운 자리(화면 거리)
   if (!canPlay()) return;
-  let best = null, bd = 1e9; const w = new THREE.Vector3();
-  for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { const s = toScreen(slotWorld(k, j, w).setY(TIERS[k].y + 0.9)); const d = Math.hypot(s.x - cx, s.y - cy); if (d < bd) { bd = d; best = { k, j }; } }
-  if (!best || bd > Math.max(46, innerWidth * 0.075)) return;
+  const best = nearSlot(cx, cy); if (!best) return;
   if (G.slots[best.k][best.j]) { if (G.hand.length) UI.toast('빈 자리를 눌러요', 'dim'); return; }
   if (!G.hand.length) { UI.toast(G.placed >= 16 && !G.bonus.length ? '왕을 막으면 새 친구가 와요' : '새 동물이 오면 앉힐 수 있어요', 'dim'); return; }
   SIM.input(G, { type: 'place', k: best.k, j: best.j });
@@ -361,12 +367,25 @@ function comingTo(m, half, tau) {
   for (const mob of G.mobs) { if (mob.dead) continue; pathAt(mob.s + mob.spd * tau, P); if (!P.out && Math.abs(angDiff(P.a, A)) <= half) n++; }
   return n;
 }
-// 처음 보는 도둑: 잠깐 멈추고 그 도둑을 동그라미로 짚어 준다(기기에서 한 번만)
-let thiefTip = null;
+// 도둑 m 이 곧 지날 자리에, 층 하나를 한 칸 쓸어서 새로 세울 수 있는 줄 {k, d, line}. 없으면 null
+function catchPlan(m) {
+  pathAt(m.s + m.spd * 1.5, P); if (P.out) return null; const line = lineNear(P.a), old = G.lines[line]; let best = null;
+  for (let k = 0; k < TIERS.length; k++) for (const d of [1, -1]) {
+    const r0 = G.rot[k]; G.rot[k] = ((r0 + d) % SLOTS + SLOTS) % SLOTS; const c = SIM.comboOf(G, line); G.rot[k] = r0;
+    if (c && SIM.isFresh(c, old) && (!best || c.n > best.n)) best = { k, d, line, n: c.n, r0 };
+  }
+  return best;
+}
+// 처음 보는 도둑: 잠깐 멈추고 그 도둑을 동그라미로 짚어 준다. 세 번째 도둑까지는 어느 층을 쓸면 되는지도 손가락으로 보여 줌(기기에서 세 번만)
+let thiefTip = null; const TV1 = new THREE.Vector3(), TV2 = new THREE.Vector3();
 function tipUpdate(dt) {
   if (!thiefTip) return; thiefTip.t += dt; const m = G.mobs.find(x => x.id === thiefTip.id && !x.dead && x.carry);
-  if (!m || thiefTip.t > 4.5 || mode !== 'play') { thiefTip = null; UI.ring(null); if (!tut) UI.hint(null); return; }
-  const o = jellies.get(m.id); if (o) UI.ring(toScreen(o.position)); UI.hint({ text: thiefTip.t < 1.1 ? '꿀을 훔쳐 내려가요!' : '내려가는 길 앞에 줄을 맞춰 잡아요' });
+  if (!m || thiefTip.t > 5.5 || mode !== 'play') { thiefTip = null; UI.ring(null); if (!tut) UI.hint(null); return; }
+  const o = jellies.get(m.id); if (o) UI.ring(toScreen(o.position));
+  if (thiefTip.t < 1.1) { UI.hint({ text: '꿀을 훔쳐 내려가요!' }); return; }
+  let p = thiefTip.plan; if (p && G.rot[p.k] !== p.r0) { UI.hint({ text: G.gauge >= 1 ? '잘했어요!' : '좋아요! 게이지가 차면 터져요' }); return; }
+  if (!p || thiefTip.t > p.at + 1.3) { p = thiefTip.plan = catchPlan(m); if (p) p.at = thiefTip.t; }
+  UI.hint(p ? { text: '이 층을 쓸면 도둑 앞에 줄이 서요', from: anchor(p.k, ((p.line - p.d) % SLOTS + SLOTS) % SLOTS, TV1), to: anchor(p.k, p.line, TV2) } : { text: '내려가는 길 앞에 줄을 맞춰 잡아요' });
 }
 function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; tut.c = G.combos; tut.out = false; if (step >= 5) { store.set('tut', '1'); UI.hint(null); tut = null; } }
 function tutUpdate(dt) {
@@ -425,12 +444,21 @@ function startGame(k = 'day') {
 // 같은 판 1위 기록(없으면 내 최고): 같은 시각의 모습을 옆 작은 탑으로 같이 돌린다. 늦게 받아 와도 지금 틱까지 따라잡음
 function setPace(top) {
   if (!top) { pace = null; return; } if (pace && pace.final === top.score && pace.nick === top.nick) return;
-  pace = { nick: top.nick, rank: top.rank || 1, me: !!top.me, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0 };
-  while (pace.G.tick < G.tick && !pace.G.over) paceTick();
+  pace = { nick: top.nick, rank: top.rank || 1, me: !!top.me, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0, late: true };
+}
+// 판 중간에 상대가 정해지면 지금 틱까지 따라잡아야 함: 한 프레임에 조금씩(약 4ms) 돌려 화면이 멈칫하지 않게
+function paceCatch() {
+  const t0 = performance.now(); while (pace.G.tick < G.tick && !pace.G.over) { paceTick(); if ((pace.G.tick & 15) === 0 && performance.now() - t0 > 4) return; }
+  pace.late = false;
+}
+// 상대를 넘으면 그 위 사람을 새 상대로(한 단계에 한 번쯤만 바뀌게 서버가 다음 단계 사람부터 골라 줌)
+function nextPace() {
+  const R = rec, p = pace; if (!R.key) return;
+  RANK.next(R.kind, R.key, SIM.finalScore(G)).then(r => { if (r && rec === R && pace === p && mode === 'play' && !G.over) setPace(r); }).catch(() => {});
 }
 function paceTick() {
   const g = pace.G; while (pace.i < pace.list.length && pace.list[pace.i][0] <= g.tick) SIM.replayInput(g, pace.list[pace.i++]);
-  SIM.step(g); for (const e of g.ev) if (e.e === 'combo') mini.hit(e); g.ev.length = 0;
+  SIM.step(g); for (const e of g.ev) if (e.e === 'combo' && !pace.late) mini.hit(e); g.ev.length = 0;
 }
 function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입력을 같은 틱에 넣어 그대로 다시 돌림
   clearBoard(); pace = null; tut = null; UI.hint(null); UI.ghost(null); drag = null; kHold = false;
@@ -522,14 +550,15 @@ function simTick() {
   if (mode === 'title') return demoTick();
   if (mode === 'watch') { while (watch.i < watch.list.length && watch.list[watch.i][0] <= G.tick) SIM.replayInput(G, watch.list[watch.i++]); }
   SIM.step(G);
-  if (pace && !pace.G.over) paceTick();
+  if (pace && !pace.late && !pace.G.over) paceTick();
 }
 // 같은 시각의 1위 판: 작은 탑은 매 장면, 글자는 0.2초마다. 1위의 마지막 점수를 넘는 순간 한 번 알림
 function paceUpdate(dt) {
+  if (pace.late) { paceCatch(); if (pace.late) return; }
   mini.draw(pace.G, dt); pace.at -= dt; if (pace.at > 0) return; pace.at = 0.2;
   const g = pace.G, me = SIM.finalScore(G);
   UI.ghost({ nick: pace.nick, rank: pace.rank, me: pace.me, stage: SIM.stageOf(g), honey: g.honey, over: g.over, win: g.win, dStage: SIM.stageOf(G) - SIM.stageOf(g), dScore: G.score - g.score, beat: pace.beat });
-  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : `${pace.rank}위 기록을 넘었어요!`, 'gold'); }
+  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : `${pace.rank}위 기록을 넘었어요!`, 'gold'); clearTimeout(nextT); nextT = setTimeout(nextPace, 2500); }
 }
 // 때: 낮(1~9단계) → 노을(10~19) → 밤(20~30). 끝없는 탑은 30단계마다 되풀이
 const phaseOf = n => { const s = n > 30 ? (n - 31) % 30 + 1 : n; return s >= 20 ? 2 : s >= 10 ? 1 : 0; };
