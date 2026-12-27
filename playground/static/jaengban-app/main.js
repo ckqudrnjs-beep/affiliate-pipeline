@@ -222,7 +222,7 @@ const CC = new Float64Array(8), CP = new Float64Array(8); let camSnap = true, bs
 function inLane(k, x, z) { let bi = k.idx, bd = 1e9; for (let q = -40; q <= 40; q += 2) { const i = (k.idx + q + T.N) % T.N, dx = x - T.x[i], dz = z - T.z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } } const nx = Math.cos(T.h[bi]), nz = -Math.sin(T.h[bi]), d = (x - T.x[bi]) * nx + (z - T.z[bi]) * nz, o0 = Math.sign(d) * Math.max(0, Math.abs(d) - T.w[bi] - .3); let o = o0; const s = bi * T.ds; for (const i of T.isl) if (s > i.s0 - 2.5 && s < i.s1 + 2.5 && d > i.d0 - 1.1 && d < i.d1 + 1.1) o = k.d > (i.d0 + i.d1) / 2 ? d - i.d1 - 1.1 : d - i.d0 + 1.1; // 중앙 섬 속으로도 안 들어간다
   outX = -nx * o; outZ = -nz * o; }
 function camTick(dt) {
-  const k = R.karts[0]; CP.set(CC); camG += (k.yg - camG) * ex(9, dt);
+  const k = R.karts[0]; CP.set(CC); camG += (k.yg - camG) * ex(9, dt); if (world && world.line) world.line.visible = !(portrait && (state === 'title' || state === 'load'));
   if (state === 'title' || state === 'load') { const a = k.h + Math.sin(time * .22) * .34 + 2.72 + (portrait ? .2 : 0), r = portrait ? 8.6 : 6, side = portrait ? 0 : 3; CC[0] = k.x - Math.sin(a) * r; CC[1] = camG + (portrait ? 2.5 : 1.8); CC[2] = k.z - Math.cos(a) * r; CC[3] = k.x + Math.cos(a) * side; CC[4] = camG + (portrait ? .1 : 1.75); CC[5] = k.z - Math.sin(a) * side; CC[6] = portrait ? 58 : 46; CC[7] = 0; }
   else {
     // 가는 방향을 따라가되 꺾는 쪽을 조금 앞서 보고, 드리프트 땐 차체 옆이 살짝 보이게 가는 방향에 남는다
