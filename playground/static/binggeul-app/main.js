@@ -198,7 +198,7 @@ function syncJellies(t, dt, lead) {
     if (o.userData.born > 0) { o.userData.born = Math.max(0, o.userData.born - dt * 3); }
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
     if (nx < BAR_N && (m.s < 3.5 || m.s > 7.5)) {   // 다리 들머리는 몸이 다 보이는 곳이라 비침을 끔
-       const hp = hiddenPart(o, D.r); if (hp >= 0.6) for (const [a, c] of hidBy) if (c >= 2) a.userData.seeTo = SEE; const vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
+       const hp = hiddenPart(o, D.r); if (hp >= 0.6 && !D.boss) for (const [a, c] of hidBy) if (c >= 2) a.userData.seeTo = SEE; const vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
        xray.geometry.attributes.aV.setX(nx, vis); const q = o.userData.uK, r = o.scale.x * o.userData.size * 0.98; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); } }
     const f = m.hp / m.max;
     if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {

@@ -283,9 +283,9 @@ export function makeUI() {
     $('o-note').textContent = res.kind === 'day' ? '오늘의 탑은 밤 12시에 새 판으로 바뀌어요.' : res.kind === 'week' ? '주간 리그는 월요일마다 새 조건으로 바뀌어요.' : '';
   };
   UI.rank = (r, res, mine) => {
-    const el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (res.kind === 'free') { el.innerHTML = ''; return; }
-    if (!r) { el.innerHTML = w('지금은 순위에 못 올렸어요. 기록은 이 기기에 남겨 뒀다가 다음에 열 때 다시 보내요.'); return; }
-    if (!r.list) { el.innerHTML = w(r.reject ? '이 판은 순위에 올릴 수 없었어요. 기록은 이 기기에 남아 있어요.' : r.limit ? '오늘 순위 확인 횟수를 다 썼어요. 기록은 이 기기에 남아 있어요.' : '이 기기에 기록을 남겼어요.'); return; }
+    const kept = mine && mine.kept === false ? '이 기기의 저장 공간이 차서 기록을 남기지 못했어요.' : '', el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (res.kind === 'free') { el.innerHTML = ''; return; }
+    if (!r) { el.innerHTML = w('지금은 순위에 못 올렸어요. ' + (kept || '기록은 이 기기에 남겨 뒀다가 다음에 열 때 다시 보내요.')); return; }
+    if (!r.list) { el.innerHTML = w(r.reject ? '이 판은 순위에 올릴 수 없었어요. ' + (kept || '기록은 이 기기에 남아 있어요.') : r.limit ? '오늘 순위 확인 횟수를 다 썼어요. ' + (kept || '기록은 이 기기에 남아 있어요.') : kept || '이 기기에 기록을 남겼어요.'); return; }
     // 받은 순위로 목표 글을 다시 씀: 내 바로 위 사람(순위표에 있으면 그 줄, 멀면 서버가 준 상대)
     const at = r.rank || (r.need === 'profile' && r.would) || 0, up = at > 1 && r.list[at - 2] ? { score: r.list[at - 2].score, rank: at - 1 } : at > 1 && res.kind !== 'endless' && r.rival ? r.rival : null; $('o-goal').innerHTML = goalOf(res, up ? up.score : 0, up ? up.rank : 1);
     const en = res.kind === 'endless', n = r.total || r.list.length; let head = r.rank ? `<h3>${n}명 중 <b>${r.rank}위</b></h3>` : r.need === 'profile' && r.would ? `<h3>${n ? `이 기록이면 ${n + 1}명 중 <b>${r.would}위</b>` : `아직 아무도 없어요. <b>첫 기록</b> 자리예요`}</h3>` : n ? `<h3>${n}명 도전</h3>` : '', low = '';

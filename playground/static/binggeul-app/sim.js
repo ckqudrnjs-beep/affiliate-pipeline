@@ -182,7 +182,7 @@ export function newGame(seed, opts = {}) {
     slots: TIERS.map(() => Array(SLOTS).fill(null)), placed: 2,
     mobs: [], nextId: 1, arrive: arrivals(R, M), arriveI: 0, hand: [], handMax: 3, nextGiftAt: 0, bonus: [],
     gauge: GAUGE_START, lines: Array(SLOTS).fill(null), refund: 0, hold: false, aim: -1, armed: false, waitT: 0, helpAt: -9,
-    score: 0, kills: 0, combos: 0, best: 0, streak: 0, bestStreak: 0, over: false, win: false, cleared: 0, ev: [], inputs: [], dmgC: 0, dmgA: 0,
+    score: 0, kills: 0, combos: 0, best: 0, streak: 0, bestStreak: 0, over: false, win: false, cleared: 0, ev: [], inputs: [], log: [], dmgC: 0, dmgA: 0,
   };
   // 시작: 1층 앞과 2층 왼쪽에 여우를 하나씩 미리 세워 둠(2층을 한 칸 돌리면 첫 합동), 손에 여우 하나
   G.slots[0][0] = unit('red'); G.slots[1][1] = unit('red');
@@ -451,7 +451,7 @@ export function inBeam(G, m) {
   return false;
 }
 function fireCombo(G, m, c, lv) {
-  G.combos++;
+  G.combos++; G.log.push([G.tick, m, c.n]);   // 언제 어느 줄이 터졌나(서버가 베낀 판을 알아보는 데 씀)
   const A = lineA(m); let lvSum = 0; for (const x of c.members) lvSum += x.u.lv;
   const base = TUNE.comboBase * (c.n >= 3 ? TUNE.big : 1) * (1 + lvSum * TUNE.lvCombo) * ipow(TUNE.comboGrow, G.wave - 1) * (G.M.combo || 1) * TUNE.lvDmg[lv - 1];
   const width = beamHalf(c.n, lv);

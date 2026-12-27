@@ -102,16 +102,24 @@ if (DatabaseSync) {
   // 다른 프로필이 1위 입력을 그대로 보내면 409
   const code2 = "NPQRSTUVWXYZ", P2 = "🐶 밤톨이", ph2 = await prof(code2, P2);
   T.copy = await send({ ...hi, nick: P2, code: code2 }, "2.2.2.2"); T.copyN = q("SELECT COUNT(*) AS n FROM bgruns WHERE h = ?", ph2)[0].n;
-  // 베끼기: 뜻 없는 놓기를 끼우거나 끝난 뒤 줄을 붙이거나 때를 조금 밀어도 같은 판으로 봄. 손님의 판을 남이 프로필로 먼저 보내도 못 가져가고, 본인은 다른 인터넷에서도 옮길 수 있음
+  // 베끼기: 뜻 없는 놓기를 끼우거나 끝난 뒤 줄을 붙여도 같은 판으로 봄. 손님의 판을 남이 프로필로 먼저 보내도 못 가져가고, 본인은 다른 인터넷에서도 옮길 수 있음
   { const D = "0123456789abcdef".repeat(2), D3 = "f".repeat(32), as = { nick: P2, code: code2, dev: D3 }, end = hi.run.inputs.at(-1)[0];
-    const pad = edit(hi, c => { c.run.inputs.push([end + 1, 2, 0, -1]); }), after = edit(hi, c => { c.run.inputs.push([srv.MAXTICK - 1, 0, 0, 1, -1]); }), shift = edit(hi, c => { c.run.inputs.forEach(r => { r[0] += 3; }); });
-    T.copies = [(await send({ ...pad, ...as }, "2.2.2.2")).s, (await send({ ...after, ...as }, "2.2.2.2")).s, (await send({ ...shift, ...as }, "2.2.2.2")).s];
+    const pad = edit(hi, c => { c.run.inputs.push([end + 1, 2, 0, -1]); }), after = edit(hi, c => { c.run.inputs.push([srv.MAXTICK - 1, 0, 0, 1, -1]); });
+    T.copies = [(await send({ ...pad, ...as }, "2.2.2.2")).s, (await send({ ...after, ...as }, "2.2.2.2")).s];
     db.prepare("DELETE FROM bgruns").run(); db.prepare("DELETE FROM scores").run();
     const guest = await send({ ...hi, nick: A, dev: D }, "4.4.4.4"), steal = await send({ ...hi, ...as }, "2.2.2.2"), move = await send({ ...hi, nick: P, code, dev: D }, "5.5.5.5");
     T.guard = [guest.s, steal.s, move.s, q("SELECT nick, anon FROM bgruns"), q("SELECT nick FROM scores WHERE game = 'binggeul'").map(r => r.nick)];
     db.prepare("DELETE FROM profiles WHERE h = ?").run(ph);   // 프로필을 지우고 새로 만들어도 같은 기기의 기록은 따라옴
-    const code4 = "HJKLMNPQRSTU", P4 = "🐰 새봄이"; const ph4 = await prof(code4, P4); T.remade = [(await send({ ...hi, nick: P4, code: code4, dev: D }, "5.5.5.5")).s, q("SELECT nick FROM bgruns").map(r => r.nick)];
-    T.leak2 = /"own"|[0-9a-f]{32}/.test(JSON.stringify((await send({ a: "top", kind: "day", key: hi.key }, "8.8.4.4")).j)); T.different = day.map((x, i) => day.slice(i + 1).map(y => srv.sameRun(x.run.inputs, y.run.inputs))).flat().filter(Boolean).length;
+    const code4 = "HJKLMNPQRSTU", P4 = "🐰 새봄이"; const ph4 = await prof(code4, P4); T.remade = [(await send({ ...hi, nick: P4, code: code4, dev: D }, "5.5.5.5")).s, q("SELECT nick FROM bgruns").map(r => r.nick), q("SELECT nick FROM scores WHERE game = 'binggeul'").map(r => r.nick)];
+    T.leak2 = /"own"|[0-9a-f]{32}/.test(JSON.stringify((await send({ a: "top", kind: "day", key: hi.key }, "8.8.4.4")).j)); 
+    // 정직한 판끼리는 안 걸림: 봇끼리, 키를 누른 채 둔 판끼리. 베낀 판은 돌리기를 반대로 다섯 번씩으로 바꿔 써도 걸림
+    const trace = x => S.replay(x.run.seed, x.run.opts, x.run.inputs).log, held = st => { const b = S.boardOf("day"), G = S.newGame(b.seed, b.opts); let i = 0; while (!G.over && G.t < 2400) { S.step(G); G.ev.length = 0; if (G.hand.length) for (let n = 0; n < 18 && !S.input(G, { type: "place", k: (n + i) % 3, j: ((n / 3 | 0) + i) % 6 }); n++); i++; if (G.tick >= st && (G.tick - st) % 9 === 0) S.input(G, { type: "rot", k: 1, d: 1, h: -1 }); } return { a: "run", kind: "day", key: b.board, run: { v: 1, kind: "day", seed: b.seed, opts: b.opts, score: S.finalScore(G), inputs: G.inputs } }; };
+    const H = [held(30), held(47), held(62)], all = [...day, ...H].map(trace); T.different = all.map((x, i) => all.slice(i + 1).map(y => srv.sameRun(x, y))).flat().filter(Boolean).length; T.traceN = Math.max(...all.map(x => x.length)) >= 10;
+    const swap = edit(hi, c => { c.run.inputs = c.run.inputs.flatMap(r => r[1] === 0 ? Array(5).fill([r[0], 0, r[2], -r[3], r[4]]) : [r]); }); T.swap = (await send({ ...swap, ...as }, "2.2.2.2")).s;
+    T.held = []; for (const [i, h] of H.entries()) T.held.push((await send({ ...h, nick: "빠른 수달 " + (50 + i), dev: String(i).repeat(32) }, "6.6.6." + i)).s); T.held.push((await send({ ...day.at(1), nick: "빠른 수달 60", dev: "e".repeat(32) }, "6.6.6.9")).s);
+    // 손님으로 올린 뒤 프로필을 만들고 더 좋은 다른 판: 한 줄만
+    db.prepare("DELETE FROM bgruns").run(); db.prepare("DELETE FROM scores").run(); await send({ ...day.at(-2), nick: A, dev: D }, "4.4.4.4"); await send({ ...hi, nick: P4, code: code4, dev: D }, "5.5.5.5"); T.oneRow = [q("SELECT nick FROM bgruns").map(r => r.nick), q("SELECT nick FROM scores WHERE game = 'binggeul'").map(r => r.nick)];
+
     db.prepare("DELETE FROM bgruns").run(); db.prepare("DELETE FROM scores").run(); db.prepare("DELETE FROM profiles WHERE h = ?").run(ph4); db.prepare("DELETE FROM pscores WHERE h = ?").run(ph4); await prof(code, P); await send({ ...hi, nick: P, code }); await send({ ...lo, nick: Z }); }
   // 주간·끝없는 탑: 프로필이 있어야 저장
   const wk = mkrun("week", "casual"), en = mkrun("endless", "casual"), en2 = mkrun("endless", "dumb");
@@ -147,6 +155,8 @@ if (DatabaseSync) {
     const first = R.saveLocal(res), low = R.saveLocal({ ...res, score: res.score - 5 }), a = await R.submit(res), p1 = kv["bg_pending_" + en.key];
     now += 5 * 864e5; const nc = "BCDFGHJKLMNP", nh = await prof(nc, "🐢 꼼꼼이"); pc = nc; const sent = await R.resend(), row = q("SELECT score, anon FROM bgruns WHERE board = 'all' AND h = ?", nh), p2 = kv["bg_pending_" + en.key], again = await R.resend();
     T.later = { first: [first.isNew, low.isNew, low.best.score === res.score], anon: [a.saved, a.need, p1], sent, row, want: res.score, p2, again, calls, ghost: R.ghostFor(en.key, en.run.seed)?.score === res.score, wrongSeed: R.ghostFor(en.key, 1) };
+    { const got = []; kv["bg_pending_" + en.key] = "0"; const mine = globalThis.parent.bgRank.submit; globalThis.parent.bgRank.submit = async r => { got.push(r.score); return { saved: true }; };   // 앞 사람이 이미 올린 기기에서 다른 사람이 더 낮게: 자기 판을 보냄
+      await R.submit({ ...res, score: res.score - 5 }); kv["bg_pending_" + en.key] = "1"; await R.submit({ ...res, score: res.score - 5 }); T.sibling = [got[0] === res.score - 5, got[1] === res.score]; globalThis.parent.bgRank.submit = mine; kv["bg_pending_" + en.key] = "0"; }
     now += 5 * 864e5; R.saveLocal({ ...res, key: S.boardOf("endless").board, score: 1 }); T.later.tidy = [kv["bg_best_" + en.key] === undefined, JSON.parse(kv["bg_ever_endless"]).score === res.score];
     { const sv = { ...kv }, k = S.boardOf("day").board; Object.assign(kv, { bg_days: "5", bg_rib: "7", ["bg_best_" + k]: "{}", bg_ever_day: "[]", bg_top: '"x"' }); const w = R.dayLog(k, 3), r = R.saveLocal({ kind: "day", key: k, seed: 1, opts: {}, stage: 3, score: 300001, combos: 1, secs: 1, win: false, inputs: [] });
       const n = [[w.n, w.ribbons], r.isNew, JSON.parse(kv["bg_best_" + k]).score === 300001]; Object.assign(kv, { bg_rib: "7", bg_top: "{}", bg_ever_day: "3" }); T.broken = [...n, R.ribbons(), R.everBest(), R.ever("day")]; for (const x in kv) delete kv[x]; Object.assign(kv, sv); }
@@ -244,15 +254,20 @@ class BinggeulTest(unittest.TestCase):
 
     def test_copied_runs_are_refused_and_owner_keeps_record(self):
         t = self.server()
-        self.assertEqual(t["copies"], [409, 409, 409])
+        self.assertEqual(t["copies"], [409, 409])
         self.assertEqual(t["guard"], [200, 409, 200, [{"nick": "🐱 섬지기", "anon": 0}], ["🐱 섬지기"]])
-        self.assertEqual(t["remade"], [200, ["🐰 새봄이"]])
+        self.assertEqual(t["remade"], [200, ["🐰 새봄이"], ["🐰 새봄이"]])
+        self.assertEqual(t["swap"], 409)
+        self.assertEqual(t["held"], [200, 200, 200, 200])        # 정직한 기록은 거절하지 않음
+        self.assertEqual(t["oneRow"], [["🐰 새봄이"], ["🐰 새봄이"]])
+        self.assertTrue(t["traceN"])
         self.assertFalse(t["leak2"])
         self.assertEqual(t["different"], 0)                      # 서로 다른 판을 베낀 판으로 보지 않음
 
     def test_broken_storage_does_not_stop_the_end_screen(self):
         t = self.server()["broken"]
         self.assertEqual(t, [[1, 0], True, True, 0, 0, None])
+        self.assertEqual(self.server()["sibling"], [True, True])  # 한 기기 두 사람: 이미 올린 앞 사람 기록 대신 자기 판을 보냄
 
     def test_run_finished_after_midnight_counts_for_its_own_day(self):
         self.assertEqual(self.server()["midnight"], [200, True, 1, ["2026-12-30"], 0])

@@ -25,7 +25,7 @@ export function saveLocal(res) {
   if (better(res, ever)) LS.set('ever_' + res.kind, { stage: res.stage, score: res.score, win: !!res.win, at: Date.now() });
   tidy(false);
   const top = everBest(); if (res.stage > top) LS.set('top', res.stage);
-  const isNew = better(res, prev); return { best: isNew ? res : prev, prev, isNew, ever };
+  const isNew = better(res, prev); return { best: isNew ? res : prev, prev, isNew, ever, kept: !!okRec(LS.get(bk)) && (LS.get(bk).score >= res.score) };
 }
 // 내 한 주(이 기기): 오늘의 탑을 끝까지 둔 날에 도장이 찍히고, 한 주에 사흘이면 꿀단지 리본이 하나 늘어난다(월요일마다 새로 셈, 받은 리본은 안 사라짐, 뽑기 없음)
 export const RIBBON_DAYS = 3;
@@ -70,7 +70,10 @@ const settle = (key, r) => { if (r && (r.saved || r.reject)) LS.set('pending_' +
 export async function submit(res) {
   if (res.kind === 'free' || !res.key) return null;
   const S = site(); if (!S) return { off: true };
-  const best = LS.get('best_' + res.key); return settle(res.key, await S.submit(best && best.inputs && better(best, res) ? best : slim(res), res.key, dev()));
+  // 아직 못 올린 더 좋은 기록이 있으면 그것부터. 이미 올렸거나(다른 프로필로 바꿨을 수 있음) 서버가 안 받으면 이번 판을 보냄: 서버가 그 사람 최고만 남긴다
+  const best = okRec(LS.get('best_' + res.key));
+  if (best && best.inputs && best.score > res.score && LS.get('pending_' + res.key)) { const r = settle(res.key, await S.submit(best, res.key, dev())); if (!r || !r.reject) return r; }
+  return settle(res.key, await S.submit(slim(res), res.key, dev()));
 }
 // 못 올린 기록을 모두 다시 보냄(어제 자정을 넘긴 판, 프로필을 나중에 만든 사람의 끝없는 탑). 보낸 것이 있으면 true
 export async function resend() {
