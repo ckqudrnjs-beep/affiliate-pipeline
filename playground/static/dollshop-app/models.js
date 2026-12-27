@@ -364,7 +364,8 @@ const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v1 = new THRE
 const ARM_DIR = [[-.22, -.76, .61], [.12, -.24, .96], [.12, -.24, .96]].map(a => new THREE.Vector3(...a).normalize()), HOLD_DIR = [[.55, .7, .32], [.22, .94, .26], [.22, .94, .26]].map(a => new THREE.Vector3(...a).normalize());
 // rel = 몸이 보는 쪽에서 빛이 가는 쪽까지의 각, peer = 들여다보는 정도(0~1), hold = 왼손으로 인형을 들어 올림(0·1)
 export function poseOwnerRig(m, dt, walking, speed, rel = 0, peer = 0, hold = 0) {
-  const u = m.userData, w = u.walk.weight + ((walking ? 1 : 0) - u.walk.weight) * Math.min(1, dt * 6); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = speed / 1.5; u.mixer.update(dt);
+  const u = m.userData; if (!(dt > 0) && u.posed) return; u.posed = true; // 시간이 0인 프레임은 (처음 한 번 말고는) 건너뜀: 믹서는 값이 안 바뀌면 뼈를 다시 쓰지 않아서, 아래에서 덧곱하는 고개·허리 회전이 그대로 쌓임
+  const w = u.walk.weight + ((walking ? 1 : 0) - u.walk.weight) * Math.min(1, dt * 6); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = speed / 1.5; u.mixer.update(dt);
   u.lean += (peer - u.lean) * Math.min(1, dt * 7);
   if (u.spine && u.lean > .002) { u.spine.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN)); if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN * .5)); }
   if (u.head) { u.head.scale.setScalar(HEAD_S); if (u.hold > .01) u.head.quaternion.multiply(_q1.setFromAxisAngle(_AX, -.3 * u.hold));

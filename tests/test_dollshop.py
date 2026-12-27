@@ -4,6 +4,7 @@
 - 판 자료: 40판, 장소 4곳
 - 규칙(12/28 기획 2판, node 가 있을 때): 별은 이고 나간 사탕 수(1판 3·4·5), 들키면 문 개수를 넘긴 금빛 사탕만 없어짐, 빛이 오기 전에 멈춰 있던 인형은 안 들킴 (tools/dollshop/rules_check.mjs)
 - 화면: 사탕 칸(#pips)·화면 끝 사탕 표시(#carw)가 있고 옛 '문 N개' 글(#need)은 없음, 결과 창을 덮지 않게 알림은 오른쪽 위
+- 노린 순간(12/28 기획자 목표 확인): 화면 끝 문 표시에 별 3칸이 있고 인형·사탕 탑을 가리지 않음, 주인이 삼킬 때마다 큰 별이 하나씩 깨짐, 시간이 0인 프레임에 주인 고개가 돌아가지 않음, 장소마다 바닥 꾸밈이 다름
 - 사이트: 테스터 전용(meta.json "hidden")인 동안 전체 상점·공략에는 안 나오고, 게임 페이지 상점에만 차림이 그림으로 나옴
 - 상점 그림: 기본 모습과 차림마다 webp 한 장, 4만 바이트 미만
 """
@@ -138,6 +139,31 @@ class DollshopTest(unittest.TestCase):
         self.assertIn("twoTap($('redo')", m, "판을 버리는 단추는 두 번 눌러야 해요(AGENTS 0장 21)")
         g = (PG / "games" / "dollshop" / "game.js").read_text(encoding="utf-8")
         self.assertIn("window.__toastTop=true", g, "코인 알림이 결과 창 단추를 덮지 않게 오른쪽 위에 띄워요")
+
+    def test_aimed_moments_stay_visible(self):
+        # 12/28 기획자 목표 확인에서 고친 것이 다시 빠지지 않게(사진으로 확인한 것을 글자로 지킴)
+        t = (APP / "index.html").read_text(encoding="utf-8")
+        self.assertRegex(t, r'id="darw"[^>]*>.*?<u><s></s><s></s><s></s></u><b></b></div>', "화면 끝 문 표시에 별 3칸(문 위 간판이 화면 밖일 때도 지금 별이 보이게)")
+        self.assertIn("#msg .st3", t, "들킨 장면의 큰 별 줄")
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        for name, why in (("function st3Html(", "들킨 글 아래 큰 별 3개"), ("function st3Bite(", "주인이 삼킬 때마다 별이 하나씩 깨짐"),
+                          ("const leftNow = ", "위쪽 칸·문 표시가 큰 별보다 먼저 결과를 알려 주지 않게, 삼킬 때마다 줄어듦"),
+                          ("da._side", "문 표시가 인형과 사탕 탑을 가리지 않게 비켜 감(방금 얹은 금빛 사탕이 가렸음)"),
+                          ("const front = ", "들킨 장면에서 앞 가구가 화면을 덮지 않는 자리를 고름")):
+            self.assertIn(name, m, why)
+        self.assertGreaterEqual(m.count("leftNow()"), 4, "위쪽 사탕 수·칸, 문 위 간판, 화면 끝 문 표시가 모두 같은 수를 봐야 해요")
+        o = (APP / "models.js").read_text(encoding="utf-8")
+        self.assertIn("if (!(dt > 0) && u.posed) return;", o, "시간이 0인 프레임에는 주인 뼈를 다시 돌리지 않음(고개가 계속 돌아가 얼굴이 사라졌음)")
+        r = (APP / "room.js").read_text(encoding="utf-8")
+        ks = re.search(r"KS = \{ shop: \[([\d, ]+)\], mall: \[([\d, ]+)\], ware: \[([\d, ]+)\], attic: \[([\d, ]+)\] \}", r)
+        self.assertTrue(ks, "장소마다 바닥 꾸밈 종류 표")
+        sets = [set(g.replace(" ", "").split(",")) for g in ks.groups()]
+        for i, a in enumerate(sets):
+            self.assertGreaterEqual(len(a), 3, "장소마다 바닥 꾸밈 3가지 이상")
+            for b in sets[i + 1:]:
+                self.assertLessEqual(len(a & b), 1, "장소끼리 바닥 꾸밈이 거의 겹치지 않아야 다른 곳으로 보여요(비평 3라운드)")
+        for fn in ("function mallRug(", "function atticRug("):
+            self.assertIn(fn, r, "백화점·다락방 깔개는 가게와 다른 무늬")
 
     def test_meta_is_tester_only_ranked_with_poster(self):
         m = self.meta
