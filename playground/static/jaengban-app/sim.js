@@ -6,7 +6,9 @@ export const CFG = {
   vBase: 25, vBoost: 33, vSuper: 36.5, vBest: 40, vDraft: 4.2, drB: .7, vMax: 43, // vMax: 어떤 기술을 겹쳐도 넘지 못하는 빠르기
   turn: 1.2,          // 그냥 꺾기(rad/s)
   dBase: 1.12, dIn: 0.96, // 드리프트 회전 = 기본 + 안쪽으로 더 꺾은 만큼
-  spillV: 0.62, stum: 0.7, // 쏟으면 그 자리에서 이만큼 느려지고, 잠깐 휘청인다(벌점 초는 없다: 달리는 등수 = 끝 등수)
+  thud: .4, thudE: .3, // 뜀틀로 뛴 뒤 공중에서 드리프트를 미리 누르면(닿기 thudE 초보다 더 전) 착지가 쿵: 이만큼 느려지고 착지 부스터도 없다. 안 누르면 그냥 내려앉는다(손해 없음). 닿는 순간에 맞춰 누를 때만 착지 부스터라서 톡은 걸고 하는 기술이다. 방지턱·언덕 넘이는 해당 없음
+  spillV: 0.62, stum: 0.7, jarStum: 1.8, // jarStum: 장독(sp 섬)에 스치면 이만큼 휘청인다(다른 섬은 1.1초). 서툰 사람이 틈으로 가면 갓길보다 느리도록 잰 값
+  // 쏟으면 그 자리에서 이만큼 느려지고, 잠깐 휘청인다(벌점 초는 없다: 달리는 등수 = 끝 등수)
   tilt0: 0.54, tiltN: 0.049, // 탑이 기우는 빠르기 = tilt0 + tiltN * 층수
   K: 72, C: 4.4,      // 탑 출렁임(스프링·감쇠)
   tense: 0.62, slow: 0.3, slowN: 0.03, // 이만큼 기운 뒤에는 천천히 버틴다(조마조마한 구간)
@@ -29,7 +31,7 @@ export const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI :
 import { MAPS, RULE } from './maps.js';
 export const COURSES = MAPS;
 // 바닥 종류: v 빠르기 배수(부스터 중엔 bv) · g 방향이 따라오는 정도 · l 옆으로 밀리는 정도
-export const SURF = { mud: { v: .5, bv: 1, g: .85, l: 1.15 }, sand: { v: .7, bv: .95, g: .7, l: 1.5 }, wet: { v: 1, bv: 1, g: .5, l: 1.7 }, ice: { v: 1, bv: 1, g: .3, l: 2.3 }, belt: { v: 1, bv: 1, g: 1, l: 1 }, pad: { v: 1, bv: 1, g: 1, l: 1 }, gap: { v: .99, bv: 1, g: 1, l: 1 } };
+export const SURF = { mud: { v: .5, bv: 1, g: .85, l: 1.15 }, sand: { v: .7, bv: .95, g: .7, l: 1.5 }, soft: { v: .42, bv: 1, g: .95, l: 1.05 }, wet: { v: 1, bv: 1, g: .5, l: 1.7 }, ice: { v: 1, bv: 1, g: .3, l: 2.3 }, belt: { v: 1, bv: 1, g: 1, l: 1 }, pad: { v: 1, bv: 1, g: 1, l: 1 }, gap: { v: .99, bv: 1, g: 1, l: 1 } };
 const cyc = (P, L, N, def) => { const a = new Float32Array(N).fill(def); if (!P || !P.length) return a; const Q = [...P].sort((x, y) => x[0] - y[0]), n = Q.length; for (let i = 0; i < N; i++) { const s = i / N * L; let j = 0; while (j < n && Q[j][0] <= s) j++; const b = Q[j % n], c = Q[(j + n - 1) % n], s0 = c[0] - (j === 0 ? L : 0), s1 = b[0] + (j === n ? L : 0), u = s1 > s0 ? (s - s0) / (s1 - s0) : 0; a[i] = c[1] + (b[1] - c[1]) * (.5 - .5 * Math.cos(Math.PI * u)); } return a; };
 export function buildTrack(co = COURSES[0]) {
   const pts = co.pts, P = pts.map(p => ({ x: -p[0], z: p[1], r: p[2] })), n = P.length, seg = [];
@@ -77,6 +79,7 @@ export function buildTrack(co = COURSES[0]) {
   // 아무 자리의 길 높이: o.gi(지난번에 가장 가깝던 자리)에서부터 찾아, 고가 위와 아래를 헷갈리지 않는다
   T.near = (x, z, i0, r = 16) => { let b = i0, m = 1e9; for (let q = -r; q <= r; q++) { const i = (i0 + q + N) % N, dx = x - T.x[i], dz = z - T.z[i], d = dx * dx + dz * dz; if (d < m) { m = d; b = i; } } return b; };
   T.gy = o => { o.gi = T.near(o.x, o.z, o.gi || 0); return T.y[o.gi]; };
+  T.bend = (s0, s1) => { let a = 0; for (let i = T.at(s0), n = Math.max(1, Math.round((s1 - s0) / ds)); n-- > 0; i = (i + 1) % N) a += Math.abs(T.k[i]) * ds; return a; }; // 이 구간에서 길이 굽은 양(라디안, 방향 없이)
   T.angle = (s, len) => { let a = 0; const i0 = T.at(s), m = Math.round(len / ds); for (let q = 0; q < m; q++) a += T.k[(i0 + q) % N] * ds; return a; };
   return T;
 }
@@ -90,7 +93,7 @@ export function newRace(T, rnd = Math.random) {
     const slot = [1, 0, 2, 3][i]; // 나는 둘째 칸에서 출발
     const s = -4 - slot * 3.4, d = [-2, 2, -2, 2][slot], p = T.pt(s, d);
     return { id: i, me: i === 0, hum: i === 0, seat: i, name: r.name, r, x: p.x, z: p.z, h: p.h, mh: p.h, v: 0, a: 0, shed: 0, lat: 0, st: 0, w: 0, vs: 0, y: 0, vy: 0, slip: 0, drift: 0, dT: 0, peak: 0, boost: 0, vB: 0, n: RULE.tiers[0], tgt: RULE.tiers[0], th: 0, om: 0, c: 0, cool: 0, pitch: 0, pv: 0,
-      spilled: 0, keep: RULE.tiers[0], rel: 9, press: 9, gap: 9, was: false, tapped: true, dash: 0, dr: 0, drOn: 0, bests: 0, taps: 0, drafts: 0, walls: 0, run: 0, runMax: 0, spin: 0, pot: 0, safe: 0, stum: 0, la: 0, us: 0, rh: 0, pl: -1, plt: -9, fell: 0, idx: T.at(s), s, d, lap: 0, prog: s, rank: slot + 1, fin: 0, laps: [], offs: r.lane, rr: 0.8, wall: 0, wrong: 0, inS: 0, inD: 0, top: 0, drifts: 0, supers: 0, hits: 0, yg: T.yAt(s), vg: 0, air: 0, lt: -9, pad: -1, got: new Set(), coin: 0, coins: 0, airs: 0, hz: 0 };
+      spilled: 0, keep: RULE.tiers[0], rel: 9, press: 9, gap: 9, was: false, tapped: true, dash: 0, dr: 0, drOn: 0, bests: 0, taps: 0, drafts: 0, walls: 0, run: 0, runMax: 0, spin: 0, pot: 0, safe: 0, stum: 0, la: 0, us: 0, rh: 0, pl: -1, plt: -9, fell: 0, rj: 0, ae: 0, idx: T.at(s), s, d, lap: 0, prog: s, rank: slot + 1, fin: 0, laps: [], offs: r.lane, rr: 0.8, wall: 0, wrong: 0, inS: 0, inD: 0, top: 0, drifts: 0, supers: 0, hits: 0, yg: T.yAt(s), vg: 0, air: 0, lt: -9, pad: -1, got: new Set(), coin: 0, coins: 0, airs: 0, hz: 0 };
   });
   return { T, karts, deb: [], down: new Float32Array(T.obs.length), t: 0, on: T.ev.map(() => false), warn: T.ev.map(() => 0), mod: {}, go: false, ev: [], rnd, over: false, tower: true };
 }
@@ -124,8 +127,8 @@ function release(R, k) {
   const q = R.tower && k.n > 0 ? k.peak : Math.min(.62, k.peak);
   const dir0 = k.drift; k.drift = 0; if (k.dT > .25) k.us = 1;
   if (q < CFG.safeQ) return;
-  // 마구 두드리기: 쉬지 않고 잇따라 놓으면 세 번째부터는 힘이 없다(한 코너에 두 번까지는 온전하다)
-  if (k.md !== dir0) k.mash = (k.mash || 0) * .4; k.md = dir0; k.mash = Math.max(0, (k.mash || 0) - (R.t - (k.mt || 0)) * .6) + 1; k.mt = R.t; if (k.mash > 2.4 && q < CFG.superQ) { ev(R, 'dud', k); return; }
+  // 마구 두드리기: 쉬지 않고 잇따라 놓으면 세 번째부터는 힘이 없다(한 코너에 두 번까지는 온전하다). 방향을 바꾸면 봐주되(S자 굽이) 굽은 길 근처(앞뒤 8m)에서 한 드리프트만 봐준다: 곧은 길에서 좌우로 짧게 이어 치면 조금씩 빨라지던 것을 막는다
+  if (k.md !== dir0 && R.T.bend(k.s - (k.prog - k.sd) - 8, k.s + 8) > .06) k.mash = (k.mash || 0) * .4; k.md = dir0; k.mash = Math.max(0, (k.mash || 0) - (R.t - (k.mt || 0)) * .6) + 1; k.mt = R.t; if (k.mash > 2.4 && q < CFG.superQ) { ev(R, 'dud', k); return; }
   const sup = q >= CFG.superQ && k.n > 0 && !k.lost, best = sup && q >= CFG.bestQ; // 이번 드리프트에 쏟았으면 '아슬아슬'이 아니다
   // 오래 버틸수록 길고 세다. 쓰러지기 직전(딱)이 가장 세다
   const dur = .72 * q * q + (best ? 1.05 : sup ? .55 : 0); k.lq = Math.min(1, q + (best ? .1 : 0));
@@ -151,7 +154,7 @@ export function stepKart(R, k, inp, dt) {
   if (k.safe > 0) k.safe -= dt; if (k.stum > 0) k.stum -= dt; if (!wantD) k.lock = false;
   k.st += (steer - k.st) * Math.min(1, dt * CFG.kSt); const dir = Math.sign(inp.dir || (Math.abs(steer) > .25 ? steer : 0));
   // 누른 순간을 재는 기술 둘: 출발 대시('출발!'에 맞춰 누르기), 톡 부스터(놓은 뒤 방향을 풀고 톡)
-  const edge = wantD && !k.was; k.was = wantD; if (edge) { k.gap = k.press; k.rh = k.us || k.press > 1.3 ? 0 : 1; k.us = 0; } // rh: 1.3초 안에 헛손질(아무것도 못 얻은 짧은 톡)이 있었다. 박자로 두드리면 늘 이렇게 되고, 그때는 톡이 안 먹는다
+  const edge = wantD && !k.was; k.was = wantD; if (edge) { k.gap = k.press; k.rh = k.us || k.press > 1.3 ? 0 : 1; k.us = 0; if (k.hum && k.rj && k.y > 0 && !k.ae) k.ae = R.t; } // rh: 1.3초 안에 헛손질(아무것도 못 얻은 짧은 톡)이 있었다. 박자로 두드리면 늘 이렇게 되고, 그때는 톡이 안 먹는다
   k.press = edge ? 0 : k.press + dt; k.rel += dt; let used = false;
   if (R.go && !k.dash && !k.fin) { if (k.hum ? k.press < .16 : R.rnd() < .5) { k.dash = 1; if (k.hum || R.rnd() < RULE.ai.dash) { give(k, 1.0, CFG.vSuper); k.v += 5; k.pv -= 3; k.dash = 2; used = true; ev(R, 'boost', k, { q: 1, sup: false, by: 'dash', dur: 1 }); } } else if (R.t > .3) k.dash = 1; }
   if (k.hum ? edge && !k.tapped && k.rel > CFG.tapA && k.rel < CFG.tapB && Math.abs(steer) < .3 && !inp.dir : k.auto > 0 && (k.auto -= dt) <= 0 && !k.drift) { tap(R, k); used = true; }
@@ -159,7 +162,7 @@ export function stepKart(R, k, inp, dt) {
   if (k.hum && edge && !k.rh && k.pad >= 0 && R.t - (k.pw ?? -9) < .24) { pad(R, k, 1); used = !inp.dir; }
   if (used) { k.lock = true; k.us = 1; }
   // 드리프트 시작·끝
-  if (R.go && wantD && !k.lock && !k.drift && k.v > 11 && dir && k.spin <= 0 && k.y < .4) { k.drift = dir; k.lost = false; k.dT = 0; k.peak = 0; k.pv -= 1.6; k.om += k.drift * -1.1; k.vs += k.drift * 1.5; k.drifts++; ev(R, 'drift', k, { dir: k.drift }); }
+  if (R.go && wantD && !k.lock && !k.drift && k.v > 11 && dir && k.spin <= 0 && k.y < .4) { k.drift = dir; k.lost = false; k.dT = 0; k.sd = k.prog; k.peak = 0; k.pv -= 1.6; k.om += k.drift * -1.1; k.vs += k.drift * 1.5; k.drifts++; ev(R, 'drift', k, { dir: k.drift }); }
   if (k.drift) { k.dT += dt; if (!wantD) release(R, k); else if (k.v < 8 || k.spin > 0) k.drift = 0; }
   // 발밑 바닥
   const up = k.y > .3; let sf = null, mud = R.mod.wet && !up ? SURF.wet : null; if (!up) for (const p of T.patch) if (live(R, p) && k.s > p.s0 && k.s < p.s1 && k.d > p.d0 && k.d < p.d1) { sf = p; mud = SURF[p.k]; if (p.k === 'pad') break; } // 겹치면 발판이 먼저
@@ -211,10 +214,10 @@ export function stepKart(R, k, inp, dt) {
   const hit = (sd, ex, isl) => { k.x -= lx * sd * ex; k.z -= lz * sd * ex; k.d -= sd * ex;
     // 벽 쪽 속도만 지우고 벽을 따라 미끄러진다. 세게 박을 때만 느려진다.
     const rel = wrap(k.mh - H), vn = Math.sin(rel) * sd * k.v + k.lat * sd;
-    if (vn > 0) { if (k.wall <= 0 && vn > 2.6) { k.shed = Math.max(k.shed, k.v * clamp(.05 + (vn - 2.6) * .032, .05, .26) * RULE.wall); if (!k.fin) { k.walls++; k.run = 0; k.pt = -99; if (vn > 4 && k.coin) k.coin = 0; if (isl && k.hum) k.stum = Math.max(k.stum, 1.1); k.tapped = true; k.boost *= vn > 5 ? 0 : .4; } k.om += sd * Math.min(CFG.wallOm, vn * .1); k.lat = -sd * Math.min(1.6, vn * .16); ev(R, 'wall', k, { vn, sd }); } else k.lat = Math.abs(k.lat) * -sd * .3; k.v -= Math.min(k.v * .25, vn * .5) * dt; k.mh = wrap(k.mh - rel * Math.min(1, dt * 13)); if (k.wall < .4) k.wall = .4; }
+    if (vn > 0) { if (k.wall <= 0 && vn > 2.6) { k.shed = Math.max(k.shed, k.v * clamp(.05 + (vn - 2.6) * .032, .05, .26) * RULE.wall); if (!k.fin) { k.walls++; k.run = 0; k.pt = -99; const lost = (vn > 4 || isl === 2) && k.coin ? k.coin : 0; if (lost) k.coin = 0; k.lostC = lost; if (isl && k.hum) k.stum = Math.max(k.stum, isl === 2 ? CFG.jarStum : 1.1); k.tapped = true; k.boost *= vn > 5 ? 0 : .4; } k.om += sd * Math.min(CFG.wallOm, vn * .1); k.lat = -sd * Math.min(1.6, vn * .16); ev(R, 'wall', k, { vn, sd, lost: k.lostC || 0, jar: isl === 2 ? 1 : 0 }); k.lostC = 0; } else k.lat = Math.abs(k.lat) * -sd * .3; k.v -= Math.min(k.v * .25, vn * .5) * dt; k.mh = wrap(k.mh - rel * Math.min(1, dt * 13)); if (k.wall < .4) k.wall = .4; }
     if (k.wall < .12) k.wall = .12; };
   const rad = .8 * CFG.KS, lim = T.w[bi] - rad; s = ((s % T.L) + T.L) % T.L;
-  for (const o of T.isl) if (s > o.s0 && s < o.s1 && k.y < (o.h || 9)) { const g = T.islAt(o, s), e = k.d - g.c, m = g.h + rad; if (g.h > .02 && Math.abs(e) < m) { const sd = e > 0 ? -1 : 1, ex = m - Math.abs(e); if (ex > .9 && k.wall <= 0) { k.shed = Math.max(k.shed, k.v * .3); k.om += (R.rnd() - .5) * 3; } hit(sd, Math.min(ex, .25 + 14 * dt), 1); } }
+  for (const o of T.isl) if (s > o.s0 && s < o.s1 && k.y < (o.h || 9)) { const g = T.islAt(o, s), e = k.d - g.c, m = g.h + rad; if (g.h > .02 && Math.abs(e) < m) { const sd = e > 0 ? -1 : 1, ex = m - Math.abs(e); if (ex > .9 && k.wall <= 0) { k.shed = Math.max(k.shed, k.v * .3); k.om += (R.rnd() - .5) * 3; } hit(sd, Math.min(ex, .25 + 14 * dt), o.sp ? 2 : 1); } } // sp: 스치기만 해도 모은 덤을 쏟는 섬(장독)
   if (Math.abs(k.d) > lim) { const sd = Math.sign(k.d); hit(sd, Math.abs(k.d) - lim); }
   fly(R, k, dt);
   if (k.wall > 0) k.wall -= dt;
@@ -257,7 +260,8 @@ export function aiInput(R, k, dt, o = {}) {
   if (k.fin) off = clamp(off, -1.6, 1.6);
   // 앞을 막는 것(중앙 섬·장애물·움직이는 것)은 가까운 빈 쪽으로 비킨다
   let lim = HW - 2.2; { const S0 = ((k.s % T.L) + T.L) % T.L, dodge = (a, b, c, m) => { if (a > S0 + 34 || b < S0) return; const e = k.offs - c; if (Math.abs(off - c) < m) { const w = T.w[T.at(Math.max(a, S0))] - 1.4; let sd = Math.abs(k.d - c) > .4 && a < S0 + 14 ? Math.sign(k.d - c) : Math.sign(e || off - c || 1); if (Math.abs(c + sd * m) > w) sd = -sd; off = c + sd * m; } };
-    for (const o of T.isl) dodge(o.s0, o.s1, (o.d0 + o.d1) / 2, (o.d1 - o.d0) / 2 + 1.6); for (const o of T.obs) if (live(R, o) && !(R.down[o.i] > R.t)) dodge(o.s, o.s + 1, o.d, o.r + 1.5); for (const p of T.patch) if (live(R, p) && SURF[p.k].v < 1) { if (p.k === 'gap' && (p.i + k.id) % 2) { if (p.s0 - 22 < S0 + 12 && p.s1 > S0) off = clamp((p.d0 + p.d1) / 2, -HW + 3, HW - 3); } else dodge(p.k === 'gap' ? p.s0 - 11 : p.s0, p.s1, (p.d0 + p.d1) / 2, (p.d1 - p.d0) / 2 + (p.k === 'gap' ? 1.6 : .7)); }
+    for (const o of T.isl) { if (!o.go) dodge(o.s0, o.s1, (o.d0 + o.d1) / 2, (o.d1 - o.d0) / 2 + 1.6); else if (o.go > 0 && o.s0 < S0 + 34 && o.s1 > S0) off = o.d1 + o.gw / 2 + ((k.id % 3) - 1) * .4; } // 틈이 있는 두 무리(go)는 틈 한가운데로 거의 한 줄(±0.4m)로 꿰어 간다. 넓은 갓길로 돌게 해 봤더니 굽이 안쪽에서 바깥까지 제때 못 건너가 AI 한 대가 판마다 장독에 4번 넘게 부딪혔다
+    for (const o of T.obs) if (live(R, o) && !(R.down[o.i] > R.t)) dodge(o.s, o.s + 1, o.d, o.r + 1.5); for (const p of T.patch) if (live(R, p) && SURF[p.k].v < 1) { if (p.k === 'gap' && (p.i + k.id) % 2) { if (p.s0 - 22 < S0 + 12 && p.s1 > S0) off = clamp((p.d0 + p.d1) / 2, -HW + 3, HW - 3); } else dodge(p.k === 'gap' ? p.s0 - 11 : p.s0, p.s1, (p.d0 + p.d1) / 2, (p.d1 - p.d0) / 2 + (p.k === 'gap' ? 1.6 : .7)); }
     for (const m of T.mov) { if (!live(R, m)) continue; const t = R.t + Math.max(0, m.s - S0) / Math.max(12, k.v), q = T.movAt(m, t); dodge(q.s, q.s + 1.5, q.d, m.r + 1.9); } }
   k.offs += (clamp(off, -lim, lim) - k.offs) * Math.min(1, dt * 3);
   const p = T.pt(k.s + look, k.offs), want = Math.atan2(p.x - k.x, p.z - k.z), e = wrap(want - k.mh);
@@ -277,10 +281,10 @@ function drop(R, k) { k.vy = 6.4; k.y = .01; k.air = 0; k.vg = 0; k.drift = 0; k
 export function fly(R, k, dt) {
   const T = R.T, s = ((k.s % T.L) + T.L) % T.L, g1 = T.yAt(s) + T.rampAt(s, k.d); if (Math.abs(g1 - k.yg) > 4) { k.yg = g1; k.vg = 0; }
   const abs = k.yg + k.y, vg = (g1 - k.yg) / dt; k.yg = g1;
-  if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
+  if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; k.rj = T.ramp.some(r => s > r.s0 + r.len - 3 && s < r.s0 + r.len + 4 && k.d > r.d0 && k.d < r.d1) ? 1 : 0; k.ae = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
   k.vy -= 19 * dt; k.y = abs + k.vy * dt - g1; k.air += dt;
-  if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a }); if (k.net || k.fin) return;
-    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; k.la = Math.min(1.1, a); if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (!fell && (k.hum ? k.press < .16 && k.gap > Math.max(.56, k.la) : R.rnd() < RULE.ai.tap)) landTap(R, k); else shed(k, .07); } }
+  if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a, rj: a > .4 && k.rj && !k.fell ? 1 : 0 }); if (k.net || k.fin) return;
+    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; k.la = Math.min(1.1, a); if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); const early = !fell && k.rj && k.ae && R.t - k.ae > CFG.thudE; if (!fell && !early && (k.hum ? k.press < .16 && k.gap > Math.max(.56, k.la) : R.rnd() < RULE.ai.tap)) landTap(R, k); else { shed(k, early ? CFG.thud : .07); if (early) { k.lt = -9; ev(R, 'thud', k); } } k.rj = 0; k.ae = 0; } }
 }
 function landTap(R, k) { k.us = 1; k.lt = -9; k.taps++; k.shed = 0; const dur = R.T.co.land || 1.1; give(k, dur, dur > 1.3 ? CFG.vBest : CFG.vSuper); k.v += 3; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur }); }
 const byRank = (a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog;

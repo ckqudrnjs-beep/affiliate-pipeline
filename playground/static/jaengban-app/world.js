@@ -29,6 +29,7 @@ export function makeAtlas(font) {
   cell('chev', 512, 128, (w, h) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1a17'; for (let i = 0; i < 4; i++) { const a = 26 + i * 122; x.beginPath(); x.moveTo(a + 60, 14); x.lineTo(a + 100, 14); x.lineTo(a + 44, 64); x.lineTo(a + 100, 114); x.lineTo(a + 60, 114); x.lineTo(a, 64); x.closePath(); x.fill(); } });
   cell('plate', 256, 128, (w, h) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#7a1f12'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#7a1f12'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '92px ' + font; x.fillText('배달', w / 2, h * .55); });
   cell('slow', 512, 128, (w, h) => { x.fillStyle = '#ffd21f'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d1a17'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '84px ' + font; x.fillText('방지턱 덜컹!', w / 2, h * .54); });
+  cell('ice', 512, 128, (w, h) => { x.fillStyle = '#eaf7ff'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1b5f96'; x.lineWidth = 7; x.strokeRect(8, 8, w - 16, h - 16); x.fillStyle = '#14507f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '82px ' + font; x.fillText('새벽 통얼음', w / 2, h * .54); });
   // 선반 그림(가게 안쪽 벽): 병·상자·봉지·그릇을 그려 넣는다
   cx = 0; cy += rowH; rowH = 0; let sd = 7; const rn = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
   for (let k = 0; k < 4; k++) cell('shelf' + k, 512, 256, (w, h) => {
