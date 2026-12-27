@@ -9,7 +9,7 @@
   const rt = (i, j) => { const J = Math.max(0, Math.min(NP - 1, j)); return RT[J * NA + ((i % NA) + NA) % NA] / 10; };
   function rad(a, f) { const x = a / TAU * NA, y = Math.max(0, Math.min(1, (f - F0) / F1)) * (NP - 1), i = Math.floor(x), j = Math.min(NP - 2, Math.floor(y)), u = x - i, v = y - j, q = n => cr(rt(i - 1, n), rt(i, n), rt(i + 1, n), rt(i + 2, n), u); return cr(q(j - 1), q(j), q(j + 1), q(j + 2), v); }
   // a 둘레 각(π/2 = 앞), f 높이 각(도), o 겉으로 띄움
-  function P(a, f, o) { const r = rad(a, f) + (o || 0), q = f * Math.PI / 180, c = Math.cos(q) * r, s = Math.sin(q) * r, x = Math.cos(a) * c, z = Math.sin(a) * c; return [O[0] + x, O[1] + z * E3[1] + s * N[1], O[2] + z * E3[2] + s * N[2]]; }
+  function P(a, f, o) { const r = rad(a, f) + 0.05 + (o || 0), q = f * Math.PI / 180, c = Math.cos(q) * r, s = Math.sin(q) * r, x = Math.cos(a) * c, z = Math.sin(a) * c; return [O[0] + x, O[1] + z * E3[1] + s * N[1], O[2] + z * E3[2] + s * N[2]]; }
   const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
   // 물건마다 다른 차림. tex 무늬 그림(tex/pat) · tile 무늬 한 장 너비(cm) · polar 둘레로 감김 · col 바탕색 · rough/metal · lip 테 색 [색, 금속, 거칠기]
   const SPEC = {
@@ -24,6 +24,12 @@
     tigerhelm: { tex: "tiger", tile: 24, rough: 0.92, lip: ["#1c1410", 0.1, 0.5], band: ["#2a1b12", 7, 13], stud: ["#d8b070", 10] },
     goldrimhelm: { tex: "gold", tile: 30, plain: ["#0f1113", 0.35, 0.3], lip: ["#e3b04a", 1, 0.24], vine: [7, 25], crest: "#f0c462" },
     dragonhelm: { tex: "scale", tile: 34, polar: 3, rough: 0.34, sheen: 0.45, lip: ["#d9a53f", 1, 0.26], spine: ["#d9a53f", "#2c6f58"] },
+    // 한 벌 무늬(총 · 군복과 같은 이름): fx = 둥근 겉면을 island.js hmFx 가 그림
+    danhelm: { tex: "danset", fx: "dan", rough: 0.4, lip: ["#c9952f", 1, 0.3] },
+    flamehelm: { fx: "flame", rough: 0.34, lip: ["#1b2c52", 0.6, 0.35] },
+    holohelm: { fx: "holo", rough: 0.32, lip: ["#aab0d6", 0.9, 0.3] },
+    jagaehelm: { tex: "engrave", fx: "jagae", rough: 0.24, lip: ["#b8ad86", 0.9, 0.3] },
+    emberhelm: { tex: "ember", fx: "ember", rough: 0.9, lip: ["#1a1411", 0, 0.85] },
   };
   function build(id, lite) {
     const S = SPEC[id]; if (!S) return null;
@@ -37,7 +43,7 @@
       for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const A = at(i + 1, j), B = at(i - 1, j), C = at(i, j + 1), D = at(i, j - 1), x = [A[0] - B[0], A[1] - B[1], A[2] - B[2]], y = [C[0] - D[0], C[1] - D[1], C[2] - D[2]]; let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]], l = Math.hypot(...n); if (l < 1e-6) { n = N.slice(); l = 1; } const s = flip ? -1 : 1; nor.push(s * n[0] / l, s * n[1] / l, s * n[2] / l); }
       for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = b + j * nu + i, c = a + nu; if (flip) idx.push(a, c, a + 1, a + 1, c, c + 1); else idx.push(a, a + 1, c, a + 1, c + 1, c); }
     }
-    const nu = (lite ? 32 : 56) + 1, nv = lite ? 9 : 16, ang = i => i / (nu - 1) * TAU, C0 = S.plain ? hex(S.plain[0]) : S.tex ? [1, 1, 1] : hex(S.col), M0 = S.plain ? [0, S.plain[1], S.plain[2]] : [S.tex ? 1 : 0, S.sheen || 0, S.rough || 0.88], rs = 13.4 * Math.PI / 180;
+    const nu = (lite ? 32 : 56) + 1, nv = lite ? 9 : 16, ang = i => i / (nu - 1) * TAU, C0 = S.plain ? hex(S.plain[0]) : S.tex || S.fx ? [1, 1, 1] : hex(S.col), M0 = S.plain ? [0, S.plain[1], S.plain[2]] : [S.tex || S.fx ? 1 : 0, S.sheen || 0, S.rough || 0.88], rs = 13.4 * Math.PI / 180;
     // 1) 둥근 겉면
     grid(nu, nv, (i, j) => { const a = ang(i), t = j / (nv - 1), f = F0 + F1 * t, s = (90 - f) * rs, sh = 0.86 + 0.14 * Math.min(1, t * 4); return [P(a, f), S.polar ? [i / (nu - 1) * S.polar, s / (S.tile || 25) * S.polar * 0.42] : [0.5 + Math.cos(a) * s / (S.tile || 25), 0.5 + Math.sin(a) * s / (S.tile || 25)], C0.map(v => v * sh), M0]; }, true);
     // 2) 말린 테(두께가 보이는 테두리)
