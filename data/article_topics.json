@@ -483,5 +483,13 @@
   "q": "창문 로봇청소기 써 볼 만한가",
   "done": false,
   "format": "정보"
+ },
+ {
+  "q": "건조기 전기세, 한 번 돌리면 얼마나 나오나요?",
+  "done": true,
+  "format": "정보",
+  "from": "radar",
+  "search": "건조기 전기세",
+  "slug": "clothes-dryer-electric-bill-three-homes"
  }
 ]
