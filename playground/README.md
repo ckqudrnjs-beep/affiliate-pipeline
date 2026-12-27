@@ -56,6 +56,7 @@
 
 ## 공략·가이드 글 (2026-11-16)
 - `guides/<slug>.md` → `/guide/<slug>`, 허브 `/guide`, 게임 페이지·홈에 자동 연결, 사이트맵 포함. 규칙·형식·검사 기준은 docs/RAKSIL_GUIDES.md.
+- 테스터 전용(`hidden`) 게임의 공략은 글 검사만 하고 짓지 않는다. `hidden` 을 지우면 그 빌드부터 나온다(2026-12-28).
 
 ## 게임 내리기 (down) · 서비스 종료 (RETIRED) (2026-12-13 BK)
 - **잠시 내리기**: `games/<slug>/meta.json` 에 `"down": true` 를 넣는다. 파일은 지우지 않는다. build.py 가 그 게임을
@@ -111,6 +112,8 @@
 - 게임별 미니 상점(2026-11-14 BK): 코인은 하나, 게임 화면마다 `<details class="gshop" data-g>`(build.py 가 아이템 있는 게임에 자동으로 넣음, `Bonus.gshop`). /bonus 에도 '게임별 꾸미기'.
   - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 색, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
   - 별빛·통통 미니 상점은 기존 디자인·배경 테마·꼬리·사운드·네온 색을 그 게임 것만 보여 줌. 새 게임은 `GAME_ITEMS` 에 그 게임 항목을 넣으면 상점이 자동으로 생김.
+  - 테스터 전용(`hidden`) 게임의 꾸미기는 그 게임 페이지의 '이 게임 상점'에서만 보인다(build.py `HIDDEN_SHOP`·`shop_js(path)`). /bonus 와 다른 페이지에는 안 나오고, `hidden` 을 지우면 저절로 모든 곳에 나온다(2026-12-28 얼음! 인형가게).
+  - 상점 그림(2026-12-28, 얼음! 인형가게부터): `static/img/shop/<게임>-d-<id>.webp`(288×216, 4만 바이트 미만, 기본 모습은 id `base`)가 있으면 미니 상점 카드에 이모지 대신 그 그림이 나온다(`shop_pic`, `PICB`). 다섯 장이 다 있으면 큰 그림 카드(`.gsi.pics`). 막 산 것은 '획득' 알림 하나만 뜬다.
 - 스킨(겉모습만, 판정 동일): build.py `DESIGNS`(별빛: 냥냥 요격기 6·원반 UFO 8·드래곤 파이터 12 / 통통: 냥이 5·개구리 7·우주인 10) + `SKINS` 색(0~5). 그림은 starlight.js `shipSprite`, tongtong game.js 그리기 코드.
 - 코드: build.py `BONUS_JS`(window.Bonus: checkin/spend/ach/buy/skin/design), `BONUS_CSS`, `BONUS_BODY`. 게임 boot 옵션 `bonus`, `skin`, `design`.
 
@@ -265,3 +268,15 @@
 - 멀티플레이는 PeerJS 공개 중계 서버(방 연결만) + 기기끼리 직접 연결. 다른 사람이 보낸 명단·궤적 값은 모양 확인 후 사용(글자 주입 막기).
 - **12/5 부터 이 저장소 사본이 원본(마스터)**(BK: '안티그래비티에서 했던 건데 이리로 가져와서 이 파일 기준으로 수정'). 이후 수정은 `static/duel-app/` 에 바로 한다. 그래도 BK 가 바깥에서 고친 압축 파일을 주면: 직전 BK 판과의 차이만 patch 로 얹고 위 고친 점(가상 무기 이름·escHtml·roster/tracer 검사·SITE_SKIN·--nd-xh·제목/noindex/canonical·라이선스 문구)을 다시 넣는다.
 - 순위 없음(점수형이 아니라 승패형).
+
+## 얼음! 인형가게 (/games/dollshop, 2026-12-28, 테스터 전용)
+- 밤의 장난감 가게에서 곰인형이 사탕을 머리에 쌓아 문으로 나가는 3D 잠입 게임. 본체 `static/dollshop-app/`(three.js 는 `/duel-app/vendor/` 것을 같이 씀), 게임 페이지 `games/dollshop/` 이 안 창(iframe)으로 연다. `/dollshop-app/*` 은 noindex(_headers).
+- 파일: `sim.js`(규칙 엔진, 1/60초 고정 걸음·씨앗 난수라 node 에서도 같은 판) · `levels.js`(판 40개 + 오늘의 가게) · `models.js`(곰·인형 12종·주인·차림) · `toys.js`(진열 장난감 묶음) · `room.js`(방·바닥 물건) · `main.js`(화면·입력·카메라) · `audio.js`.
+- 규칙은 하나: 손전등 빛 속에서 움직이면 의심이 오르고 다 차면 들킨다. 사탕을 많이 일수록 느리고 오래 흔들리며, 줍는 소리에 주인이 돌아본다. 문은 사탕 절반쯤(`need`)에서 열린다. 별 셋 = 통과 · 사탕 전부 · 사탕 전부이면서 한 번도 안 들킴. 숫자는 `sim.js` `CFG`·`THEMES`.
+- 순위: 오늘의 가게(KST 날짜 씨앗, 모두 같은 판 90초)만 사이트 순위에 올린다. 인형마다 다른 작은 능력은 판에서만 쓰이고 오늘의 가게는 모두 같은 몸이다.
+- 차림 4종(build.py `DESIGNS` g `dollshop`: bow·pack·muffler·cape, 겉모습만): `models.js` `dressBear`. 게임은 `window.parent.Bonus.design('dollshop')` 으로 읽는다.
+- 휴대폰: 진열 장난감은 바닥 6m 칸마다 한 덩어리로 묶어 화면 밖 칸을 안 그린다(`toys.js` `ToyBatch`). 놀이 중 초당 27장을 1.5초씩 두 번 잇달아 못 그리면 해상도를 ×0.8 씩, 절반까지 낮춘다(`main.js` `PRS`). 자동 시험(`navigator.webdriver`)에서는 꺼지고 `#dsdebug&adapt` 로 켠다.
+- 확인용 주소 `…/dollshop-app/index.html#dsdebug`: `__ds.start(n)`(0 = 오늘의 가게) · `__ds.skip()` · `__ds.god(on)` · `__ds.look(…)` · `__ds.info()`(그리기 수·삼각형·해상도 배율) · `#dsdebug&wear=<id>`(차림 미리 입기).
+- 도구 `tools/dollshop/`(README): `sync.sh`(브라우저용 js 를 node 용 .mjs 로 복사) · `valid.mjs`(판 검사: 주인·로봇 길이 가구를 지나는지, 사탕·문에 갈 수 있는지) · `stage_rates.mjs`(판마다 처음 하는 손·초보 손 통과율, 씨앗 40개 이상) · `daily_scores.mjs`(오늘의 가게 점수 분포) · `comment_trap.mjs`(한 줄 문장 안 `//` 주석이 뒤 코드를 삼키는 것 찾기) · `serve_local.py`(빌드한 사이트 + 흉내 낸 /api/, 검수용). 숫자를 바꾸면 이 도구로 다시 재고 공략 글 표도 맞춘다.
+- 검사 `tests/test_dollshop.py`: 주석 함정, 배너, 판 수, meta, 차림 사다리와 그림, 테스터 전용인 동안 홈·상점·공략·사이트맵에 새지 않는지.
+- 에셋은 모두 CC0(Poly Haven 가게 모델·무늬, OpenGameArt 곰 몸, Quaternius 뼈대·동작·로봇). 출처는 `THIRD_PARTY_NOTICES.md` 와 `dollshop-app/assets/**/LICENSE.md`.
