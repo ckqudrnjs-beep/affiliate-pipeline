@@ -169,7 +169,15 @@ export async function buildWorld(scene, renderer) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,196,90,.85)'); gr.addColorStop(0.35, 'rgba(255,170,60,.32)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const glow = W.glow = new THREE.Sprite(lit(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.17, fog: false }))); glow.scale.set(5, 4.2, 1); glow.position.y = 1.5; pot.add(glow);
     if (!LOW) { const l = W.potLight = new THREE.PointLight(0xffa544, 5, 8, 1.7); l.position.set(0, 2.9, 1.1); pot.add(l); }
-    W.honeyMat = lit(hm); }
+    W.honeyMat = lit(hm);
+    // 꿀단지 리본(한 주에 사흘 두면 하나): 목에 두른 헝겊 띠와 앞 매듭. 색은 받은 순서대로
+    const rib = W.ribbon = new THREE.Group(), rm = lit(new THREE.MeshStandardMaterial({ color: 0xc23a3a, roughness: 0.92 })); rib.visible = false; pot.add(rib);
+    const put = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, rm); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; rib.add(o); return o; };
+    put(new THREE.LatheGeometry([[0.93, 1.2], [1.0, 1.2], [0.985, 1.3], [0.93, 1.39], [0.88, 1.39]].map(q => new THREE.Vector2(...q)), LOW ? 28 : 44), 0, 0, 0);
+    const loop = new THREE.TorusGeometry(0.2, 0.085, 10, 20); loop.scale(1.25, 0.85, 1.1);
+    put(loop, -0.27, 1.32, 1.02, -0.25, -0.25, 0.25); put(loop, 0.27, 1.32, 1.02, -0.25, 0.25, -0.25); put(new THREE.SphereGeometry(0.13, 14, 10), 0, 1.31, 1.07);
+    const tail = plate([[-0.09, 0], [0.09, 0], [0.14, -0.46], [0, -0.38], [-0.14, -0.46]], 0.05, 0.015); put(tail, -0.14, 1.26, 1.1, 0.1, 0, -0.3); put(tail, 0.14, 1.26, 1.1, 0.1, 0, 0.3);
+    W.setRibbon = hex => { rib.visible = !!hex; if (hex) rm.color.setHex(hex); }; }
 
   // ── 돌아가는 고리: 자갈 바닥 + 회전목마처럼 번갈아 칠한 나무 테 + 칸막이 줄 + 방석
   W.cush = []; const cushG = cushion(), cushM = felt({ scale: 0.9, glow: true });

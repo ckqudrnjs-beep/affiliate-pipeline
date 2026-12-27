@@ -137,6 +137,9 @@ if (DatabaseSync) {
     T.later = { first: [first.isNew, low.isNew, low.best.score === res.score], anon: [a.saved, a.need, p1], sent, row, want: res.score, p2, again, calls, ghost: R.ghostFor(en.key, en.run.seed)?.score === res.score, wrongSeed: R.ghostFor(en.key, 1) };
     now += 5 * 864e5; R.saveLocal({ ...res, key: S.boardOf("endless").board, score: 1 }); T.later.tidy = [kv["bg_best_" + en.key] === undefined, JSON.parse(kv["bg_ever_endless"]).score === res.score];
     delete globalThis.parent; db.prepare("DELETE FROM bgruns WHERE h = ?").run(nh); await send({ ...en, nick: P, code }); now = mid + 3600e3; await send({ ...en, nick: P, code }); }
+  // 한 주 도장: 한 주에 사흘이면 리본 하나, 같은 주에 더 와도 그대로, 다음 주에 다시 셈. 빠져도 받은 리본은 남음. 주가 달을 넘어가도 같은 주
+  { const D = (k, st = 5) => { const r = R.dayLog(k, st); return [r.n, r.left, r.got, r.ribbons, r.yesterday]; };
+    T.week3 = [D("d20261228.1", 7), D("d20261228.1", 3), D("d20261230.1"), D("d20270102.1"), D("d20270103.1"), D("d20270104.1"), D("d20270112.1")]; T.weekOther = R.dayLog("all", 5); }
   // 다음 날 낮: 어제 판은 안 받음, 끝없는 탑 전체 기록은 남고 1위 따라 보기는 오늘 씨앗만
   now = mid + 12 * 3600e3; T.late = (await send({ ...hi, nick: Z })).s; T.nextEnd = await top("endless"); T.nextDay = await top("day");
   // 한참 뒤 정리: 날짜 판·주간 판은 지워지고 전체 기록은 남음. 지운 지 30일 지나 비워진 프로필의 줄은 사라짐
@@ -237,6 +240,13 @@ class BinggeulTest(unittest.TestCase):
         self.assertTrue(t["ghost"])
         self.assertIsNone(t["wrongSeed"])
         self.assertEqual(t["tidy"], [True, True])                # 닫힌 판의 입력은 지우고 전체 최고는 남김
+
+    def test_week_stamps_give_one_ribbon_and_never_take_it_back(self):
+        t = self.server()
+        # [이번 주 온 날, 남은 날, 방금 받음, 리본 수, 어제 단계]
+        self.assertEqual(t["week3"], [[1, 2, False, 0, 0], [1, 2, False, 0, 0], [2, 1, False, 0, 0], [3, 0, True, 1, 0],
+                                      [4, 0, False, 1, 5], [1, 2, False, 1, 5], [1, 2, False, 1, 0]])
+        self.assertIsNone(t["weekOther"])                        # 날짜 판만 셈
 
     def test_week_and_endless_need_profile(self):
         t = self.server()

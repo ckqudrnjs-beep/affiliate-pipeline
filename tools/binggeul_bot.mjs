@@ -70,7 +70,7 @@ export function run(mode, seed, maxT = 2400, opts = {}) {
     if (mode === 'mash') S.input(G, { type: 'rot', k: Math.floor(x * 3), d: x * 97 % 1 < 0.5 ? 1 : -1, h: Math.floor(S.rng(G.tick + 9)() * 6) });
     else if (mode === 'spin') S.input(G, { type: 'rot', k: 1, d: 1, h: -1 });
     else if (out) { S.input(G, { type: 'rot', k: 1, d: -1, h: -1 }); out = false; S.input(G, { type: 'hold', on: 0, h: -1 }); }
-    else if (G.gauge >= (opts.lv || 1) - 0.1) { S.input(G, { type: 'hold', on: 1, h: -1 }); S.input(G, { type: 'rot', k: 1, d: 1, h: -1 }); out = true; }
+    else if (G.gauge >= (opts.lv || 1)) { S.input(G, { type: 'hold', on: 1, h: -1 }); S.input(G, { type: 'rot', k: 1, d: 1, h: -1 }); out = true; }
     rots++;
   }
   function act() {

@@ -202,3 +202,8 @@ ol li.me{background:#ffe9a8}
 @media (orientation:landscape) and (max-height:520px){#banner b,#banner.king b{font-size:44px}#banner,#banner.king{top:18%}}
 /* 옆 작은 탑이 도둑 표시를 가리지 않게: 단계 칸 아래로 옮기고 그동안 모드 이름을 감춤 */
 @media (orientation:portrait){#s-hud.gh .thf{left:128px;z-index:3}#s-hud.gh:has(.thf:not([hidden])) #h-mode{visibility:hidden}}
+.ghost{transition:opacity .18s}#s-hud.hush .ghost{opacity:0}
+#ring{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:4px solid #fff3d6;box-shadow:0 0 0 3px #7a1f0c,inset 0 0 0 2px #7a1f0c;pointer-events:none;animation:ring .7s ease-in-out infinite alternate}#ring[hidden]{display:none}@keyframes ring{from{transform:scale(1.22)}to{transform:scale(.95)}}
+.oweek{text-align:center;margin:2px 0}.oweek[hidden]{display:none}.oweek ol{display:flex;justify-content:center;gap:5px;list-style:none;margin:0 0 4px;padding:0}.oweek li{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;background:#efe0bd;color:#8a6a45}.oweek li.td{box-shadow:0 0 0 2px #c9a36a}.oweek li.on{background:var(--r,#c23a3a);color:#fff8e6;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.oweek p{margin:0;font-size:13.5px;line-height:1.35;color:var(--brown)}.oweek p b{font-weight:400;color:var(--red)}.oweek p span{display:inline-block}
+@media (orientation:landscape){#s-hud .thf{left:calc(100% + 8px);top:50%;margin-top:-12px}}

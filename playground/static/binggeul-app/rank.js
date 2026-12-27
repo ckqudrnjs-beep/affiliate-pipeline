@@ -24,6 +24,18 @@ export function saveLocal(res) {
   const top = LS.get('top') || 0; if (res.stage > top) LS.set('top', res.stage);
   const isNew = better(res, prev); return { best: isNew ? res : prev, prev, isNew, ever };
 }
+// 내 한 주(이 기기): 오늘의 탑을 끝까지 둔 날에 도장이 찍히고, 한 주에 사흘이면 꿀단지 리본이 하나 늘어난다(월요일마다 새로 셈, 받은 리본은 안 사라짐, 뽑기 없음)
+export const RIBBON_DAYS = 3;
+export const ribbons = () => { const r = LS.get('rib'); return r && r.n > 0 ? r.n : 0; };
+const plus = (ymd, d) => { const t = new Date(Date.UTC(Math.floor(ymd / 1e4), Math.floor(ymd / 100) % 100 - 1, ymd % 100 + d)); return t.getUTCFullYear() * 1e4 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate(); };
+export function dayLog(key, stage) {
+  const m = /^d(\d{8})\./.exec(String(key)); if (!m) return null; const today = +m[1], log = LS.get('days') || {};
+  if (stage) { log[today] = Math.max(stage, log[today] || 0); const cut = plus(today, -20); for (const k in log) if (+k < cut) delete log[k]; LS.set('days', log); }
+  const back = (new Date(Date.UTC(Math.floor(today / 1e4), Math.floor(today / 100) % 100 - 1, today % 100)).getUTCDay() + 6) % 7, mon = plus(today, -back);
+  const week = [0, 1, 2, 3, 4, 5, 6].map(i => !!log[plus(mon, i)]), n = week.filter(Boolean).length, r = LS.get('rib') || { n: 0, wk: 0 };
+  const got = n >= RIBBON_DAYS && r.wk !== mon; if (got) { r.n++; r.wk = mon; LS.set('rib', r); }
+  return { week, at: back, n, left: Math.max(0, RIBBON_DAYS - n), got, ribbons: r.n, yesterday: log[plus(today, -1)] || 0 };
+}
 // 서버가 더는 받지 않는 지난 판 기록을 지운다(자리 아끼기). hard = 이미 올린 것도 지움. 전체 기간 최고(ever_*)는 지우지 않는다
 function tidy(hard) { for (const k of keys(/^bg_best_([dwe]\d.*)$/)) if (!boardAt(k) || (hard && !LS.get('pending_' + k))) { LS.del('best_' + k); LS.del('pending_' + k); } }
 export const localBest = (kind = 'day') => LS.get('best_' + nowKey(kind));

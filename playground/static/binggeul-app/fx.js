@@ -98,6 +98,11 @@ export function makeFX(scene, camera) {
     const ring = new THREE.Mesh(geo.ring, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.set(pos.x, pos.y + 0.07, pos.z);
     add(ring, 0.3, p => { ring.scale.setScalar(0.3 + p * size * 2.4); ring.material.opacity = 0.6 * (1 - p); });
   };
+  // 왕이 무너질 때: 길 폭을 훌쩍 넘는 두 겹 고리
+  F.boom = (pos, color, r = 6) => {
+    for (const [c, k, life] of [[0xfff1c4, 1, 0.6], [color, 0.66, 0.85]]) { const o = new THREE.Mesh(geo.ring, lit(new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }))); o.rotation.x = -Math.PI / 2; o.position.set(pos.x, pos.y + 0.6, pos.z); add(o, life, p => { const e = 1 - (1 - p) * (1 - p); o.scale.setScalar(0.6 + e * r * k); o.material.opacity = 0.95 * (1 - p); }); }
+    const g = sprite(0xffd27a, r); g.position.set(pos.x, pos.y + 1, pos.z); add(g, 0.4, p => { g.scale.setScalar(r * (0.7 + p * 0.8)); g.material.opacity = 1 - p; });
+  };
   // 한 줄 합동: 꼭대기에서 바깥으로, 층계를 따라 빛줄기가 번쩍 쓸고 내려가며 길마다 빛기둥이 솟는다
   F.combo = (A, c, n, light = 0xffe08a, half = n >= 3 ? 0.5 : 0.36, lv = 1) => {
     const g = new THREE.Group(); g.rotation.y = -A; scene.add(g); const big = lv >= 2, max = lv >= 3, col = new THREE.Color(light);
@@ -149,8 +154,12 @@ export function makeFX(scene, camera) {
     const m = lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, emissive: 0xc85f00, emissiveIntensity: 0.4 })), a = new THREE.Vector3(from.x, from.y + 0.8, from.z), b = potPos.clone().setY(potPos.y + 1.6);
     for (let i = 0; i < Math.min(6, 2 + n); i++) {
       const d = new THREE.Mesh(geo.drop, m), off = new THREE.Vector3(rnd(1.4), rnd(0.8), rnd(1.4)), lag = i * 0.09; d.scale.setScalar(0.001);
-      add(d, 0.75, p => { const q = Math.max(0, Math.min(1, (p - lag) / (1 - lag * 1.1))), e = q * q * (3 - 2 * q); d.position.lerpVectors(a, b, e).addScaledVector(off, Math.sin(e * Math.PI)); d.position.y += Math.sin(e * Math.PI) * 3; d.scale.setScalar(q <= 0 || q >= 1 ? 0.001 : 0.24); });
+      add(d, 0.95, p => { const q = Math.max(0, Math.min(1, (p - lag) / (1 - lag * 1.1))), e = q * q * (3 - 2 * q); d.position.lerpVectors(a, b, e).addScaledVector(off, Math.sin(e * Math.PI)); d.position.y += Math.sin(e * Math.PI) * 3; d.scale.setScalar(q <= 0 || q >= 1 ? 0.001 : 0.3 + 0.14 * Math.sin(q * Math.PI)); });
     }
+    // 단지에 닿는 순간 꿀빛 고리가 퍼짐 → 어디로 돌아갔는지 보이게
+    const ring = new THREE.Mesh(geo.ring, lit(new THREE.MeshBasicMaterial({ color: 0xffd873, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }))); ring.rotation.x = -Math.PI / 2; ring.position.copy(b);
+    add(ring, 1.4, p => { const q = Math.max(0, (p - 0.5) / 0.5); ring.scale.setScalar(0.8 + q * 3.2); ring.material.opacity = q ? 0.95 * (1 - q) : 0; });
+    const gl = sprite(0xffc34a, 3); gl.position.copy(b); add(gl, 1.4, p => { const q = Math.max(0, (p - 0.48) / 0.52); gl.scale.setScalar(2.4 + q * 3); gl.material.opacity = q ? 0.9 * (1 - q) : 0; });
   };
   F.steal = potPos => {
     for (let i = 0; i < 7; i++) { const d = new THREE.Mesh(geo.drop, lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, transparent: true }))); d.scale.setScalar(0.12 + Math.random() * 0.08); d.position.copy(potPos).add(new THREE.Vector3(0, 1.3, 0)); const v = new THREE.Vector3(rnd(4), 3 + Math.random() * 2.5, rnd(4)); add(d, 0.8, (p, dt) => { v.y -= dt * 10; d.position.addScaledVector(v, dt); d.material.opacity = 1 - Math.max(0, p - 0.6) / 0.4; }); }

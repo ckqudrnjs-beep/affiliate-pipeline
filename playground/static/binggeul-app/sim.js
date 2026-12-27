@@ -30,7 +30,7 @@ export const GAUGE_START = 0.28;       // 처음 게이지. 시작하고 3.6초�
 
 // 밸런스 숫자는 여기 한 곳에서만 바꾼다(tools/binggeul_bot.mjs 로 여러 씨앗을 돌려 맞춤).
 export const TUNE = {
-  hpGrow: 1.11,        // 단계마다 젤리 체력
+  hpGrow: 1.135,       // 단계마다 젤리 체력
   comboBase: 52,       // 1단계 두 마리 줄 합동 한 방(흰 말랑이 체력 26)
   comboGrow: 1.08,     // 단계마다 합동 세기(체력보다 덜 자람 → 동물을 키워야 따라감)
   big: 2,              // 세 마리 줄 배수
@@ -47,6 +47,10 @@ export const TUNE = {
   thiefHp: 0.6,        // 꿀을 먹고 기운이 남: 훔친 순간 체력이 적어도 이만큼
   thiefAuto: 0.2,      // 꿀 도둑에게 보통 공격은 이만큼만(잡는 것은 합동의 몫)
   thief: 1.8,          // 꿀을 안고 달아나는 빠르기 배수
+  thiefHit1: 1.5,       // 한 칸 합동은 꿀 도둑에게 이만큼 더 세다(급할 때 작게)
+  tough: 1.4,          // 두 칸 이상 합동은 왕·뚱·사탕껍질에게 이만큼 더 세다(튼튼한 것에 크게)
+  stealGauge: 0.8, stealEvery: 3,   // 꿀을 뺏긴 순간 게이지를 여기까지 채워 줌(3초에 한 번) → 바로 쫓을 수 있게
+  wait: 0.6,           // 게이지보다 먼저 맞춰 둔 줄은, 통하는 말랑이가 빛에 들어올 때까지 이만큼(초) 기다렸다 터짐
   bump: 5, bumpR: 16,  // 꿀을 뺏긴 순간 꼭대기 근처(bumpR 안) 다른 말랑이를 이만큼 밀어냄(한꺼번에 다 털리지 않게)
   streak: 0.04, streakMax: 6, streakHits: 3,   // 연속 1마다 다음 게이지 +4%(6연속까지), 이어지는 조건 = 제대로 맞은 말랑이 수
   ease: [0.7, 0.05, 7], // 처음 단계들은 체력이 낮음: 1단계 70%에서 단계마다 +5%, 7단계부터 100%
@@ -69,11 +73,11 @@ export const LV_MUL = [1, 1.7, 2.6];    // 1·2·3단
 export const MOB = {
   plain:  { hp: 26,   spd: 4.25, honey: 1,  r: 0.55, pack: [4, 6, 0.34] },
   fast:   { hp: 15,   spd: 6.6,  honey: 1,  r: 0.42, pack: [5, 7, 0.2] },
-  fat:    { hp: 84,   spd: 2.9,  honey: 2,  r: 0.78, pack: [2, 3, 0.8] },
+  fat:    { tough: 1, hp: 84,   spd: 2.9,  honey: 2,  r: 0.78, pack: [2, 3, 0.8] },
   shield: { hp: 40,   spd: 3.62, honey: 1,  r: 0.6,  pack: [3, 4, 0.42], front: 0.2 },              // 앞에서 맞으면 20%만(합동은 그대로 들어감)
   fickle: { hp: 36,   spd: 4.0,  honey: 1,  r: 0.55, pack: [3, 4, 0.42], fickle: 3 },               // 변덕: 3초마다 색이 바뀜
   split:  { hp: 46,   spd: 3.5,  honey: 1,  r: 0.66, pack: [2, 3, 0.6],  splits: 'plain' },
-  armor:  { hp: 60,   spd: 3.2,  honey: 1,  r: 0.62, pack: [2, 3, 0.55], shell: 0.15 },             // 껍데기가 있는 동안 보통 공격은 15%만, 합동에 맞으면 깨짐
+  armor:  { tough: 1, hp: 60,   spd: 3.2,  honey: 1,  r: 0.62, pack: [2, 3, 0.55], shell: 0.15 },             // 껍데기가 있는 동안 보통 공격은 15%만, 합동에 맞으면 깨짐
   healer: { hp: 36,   spd: 4.25, honey: 1,  r: 0.5,  pack: [4, 5, 0.36], heal: 0.06, healR: 3.5 },  // 둘레 젤리를 초당 6%씩 되살림(흰 말랑이 떼 한가운데에 섞여 옴)
   // 왕: 막으면 꿀을 조금 되찾는다(gain)
   boss:   { hp: 540,  spd: 2.0,  honey: 5,  r: 1.25, boss: true, gain: 2 },
@@ -88,7 +92,7 @@ export const MODS = {
   noblue: { name: '눈뭉치 없는 주', desc: '이번 주에는 펭귄도 파란 말랑이도 오지 않아요' },
   rush:   { name: '날쌘 말랑이 주', desc: '말랑이가 20% 빠르고 조금 약해요', spd: 1.2, hp: 0.85 },
   honey5: { name: '꿀 다섯 주', desc: '꿀이 5개뿐이에요', honey: 5 },
-  crowd:  { name: '우르르 주', desc: '말랑이 떼가 1.5배 많고 작아요', count: 1.5, hp: 0.7 },
+  crowd:  { name: '우르르 주', desc: '말랑이 떼가 1.5배 많고 작아요', count: 1.5, hp: 0.85 },
   slowg:  { name: '묵직한 합동 주', desc: '게이지가 천천히 차고 합동이 2배 세요', gauge: 1.4, combo: 2 },
 };
 export const WEEK_MODS = ['rush', 'noblue', 'crowd', 'honey5', 'slowg'];
@@ -173,7 +177,7 @@ export function newGame(seed, opts = {}) {
     rot: TIERS.map(() => 0), rotVis: TIERS.map(() => 0),
     slots: TIERS.map(() => Array(SLOTS).fill(null)), placed: 2,
     mobs: [], nextId: 1, arrive: arrivals(R, M), arriveI: 0, hand: [], handMax: 3, nextGiftAt: 0, bonus: [],
-    gauge: GAUGE_START, lines: Array(SLOTS).fill(null), refund: 0, hold: false, aim: -1, armed: false,
+    gauge: GAUGE_START, lines: Array(SLOTS).fill(null), refund: 0, hold: false, aim: -1, armed: false, waitT: 0, helpAt: -9,
     score: 0, kills: 0, combos: 0, best: 0, streak: 0, bestStreak: 0, over: false, win: false, cleared: 0, ev: [], inputs: [], dmgC: 0, dmgA: 0,
   };
   // 시작: 1층 앞과 2층 왼쪽에 여우를 하나씩 미리 세워 둠(2층을 한 칸 돌리면 첫 합동), 손에 여우 하나
@@ -277,7 +281,7 @@ export function weakOf(G, m) {
   return m.color || null;
 }
 
-function hurt(G, m, dmg, color, fromA, combo) {
+function hurt(G, m, dmg, color, fromA, combo) {   // combo = 합동의 칸 수(보통 공격이면 없음)
   if (m.dead) return;
   const D = MOB[m.type];
   let f = 1;
@@ -287,6 +291,7 @@ function hurt(G, m, dmg, color, fromA, combo) {
   if (m.shell && !combo) f *= D.shell;
   if (m.carry && !combo) f *= TUNE.thiefAuto;
   if (combo) { const mc = weakOf(G, m); if (mc) f *= color === mc ? TUNE.same : TUNE.other; }   // 색은 합동에만 걸림(보통 공격은 그대로)
+  let b = 1; if (combo) { if (m.carry && combo === 1) b = TUNE.thiefHit1; else if (combo >= 2 && (D.boss || D.tough)) b = TUNE.tough; } dmg *= b;
   const d = Math.min(m.hp, dmg * f); if (combo) G.dmgC += d; else G.dmgA += d;   // 통계(밸런스 봇용): 합동이 낸 피해·보통 공격이 낸 피해
   m.hp -= dmg * f; m.hit = 1;
   if (f < 0.5) G.ev.push({ e: 'block', id: m.id });
@@ -377,6 +382,7 @@ export function step(G) {
       const n = Math.min(G.honey, D.honey); m.s = PATH_LEN - 0.01;
       if (!n) { m.dead = true; G.ev.push({ e: 'empty', id: m.id }); continue; }   // 꿀단지가 비었으면 빈손으로 사라짐
       m.carry = n; m.hp = Math.max(m.hp, m.max * TUNE.thiefHp); m.burn = 0; m.slowT = 0; G.honey -= n; m.stunT = 0.35; G.ev.push({ e: 'steal', id: m.id, n });
+      if (G.gauge < TUNE.stealGauge && G.t - G.helpAt >= TUNE.stealEvery) { G.gauge = TUNE.stealGauge; G.helpAt = G.t; }
       for (const o of G.mobs) if (o !== m && !o.dead && !o.carry && !MOB[o.type].boss && o.s > PATH_LEN - TUNE.bumpR) o.s -= TUNE.bump;
     }
     mobPos(m);
@@ -421,9 +427,10 @@ export function step(G) {
   for (let m = 0; m < SLOTS; m++) { const c = comboOf(G, m); if (c) for (const x of c.members) x.u.buff = 0.2; }
   if (!rotating && !G.hold) {            // 다 돌았고 손을 뗐을 때만 판정
     const m = pickLine(G);
-    if (m < 0) G.armed = false;
+    if (m < 0) { G.armed = false; G.waitT = 0; }
+    else if (G.gauge >= 1 && G.armed && G.waitT < TUNE.wait && !inBeam(G, m)) G.waitT += DT;   // 저절로 터질 차례인데 맞을 말랑이가 없음 → 조금 기다림
     else if (G.gauge >= 1) {
-      const lv = levelOf(G); G.gauge = 0; fireCombo(G, m, comboOf(G, m), lv);
+      G.waitT = 0; const lv = levelOf(G); G.gauge = 0; fireCombo(G, m, comboOf(G, m), lv);
       for (let i = 0; i < SLOTS; i++) { const c = comboOf(G, i); G.lines[i] = c ? { color: c.color, n: c.n } : null; }   // 지금 맞춰진 줄은 모두 '터뜨린 줄'이 됨
       if (G.whiff) G.gauge = -TUNE.whiff; else G.gauge = Math.min(TUNE.gaugeCap, G.gauge + G.refund + Math.min(TUNE.streakMax, G.streak) * TUNE.streak); G.refund = 0; G.armed = false;
     } else if (!G.armed) { G.armed = true; G.ev.push({ e: 'weak', m }); }   // 맞췄지만 게이지가 덜 참 → 차는 순간 터짐
@@ -432,6 +439,12 @@ export function step(G) {
   if (G.tick % 60 === 0) G.mobs = G.mobs.filter(m => !m.dead);
 }
 
+// 지금 그 줄을 터뜨리면 제대로 맞을 말랑이가 있나
+function inBeam(G, m) {
+  const A = lineA(m), c = comboOf(G, m), w = beamHalf(c.n, levelOf(G)) * 0.8;
+  for (const o of G.mobs) { if (o.dead || o.out || Math.abs(angDiff(o.a, A)) > w) continue; const k = weakOf(G, o); if (!k || k === c.color) return true; }
+  return false;
+}
 function fireCombo(G, m, c, lv) {
   G.combos++;
   const A = lineA(m); let lvSum = 0; for (const x of c.members) lvSum += x.u.lv;
@@ -443,7 +456,7 @@ function fireCombo(G, m, c, lv) {
     if (Math.abs(angDiff(mob.a, A)) > width) continue;
     hits++;
     if (mob.shell) { mob.shell = false; G.ev.push({ e: 'crack', id: mob.id }); }
-    const f = hurt(G, mob, base, c.color, undefined, true);
+    const f = hurt(G, mob, base, c.color, undefined, lv);
     if (f > 1.2) good++; else if (f < 0.5) bad++;
     if (f >= 0.5 && MOB[mob.type].boss) king = true;
     if (mob.dead) { kills++; continue; }

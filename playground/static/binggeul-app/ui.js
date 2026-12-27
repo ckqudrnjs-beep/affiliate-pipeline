@@ -69,7 +69,7 @@ export function makeUI() {
   <div class="card ocard">
     <div class="ohead"><h2 id="o-title"></h2><p class="osub" id="o-sub"></p><p class="owhy" id="o-why" hidden></p><div class="stats" id="o-stats"></div></div>
     <div class="orank" id="o-rank"></div>
-    <div class="ofoot"><p class="goal" id="o-goal"></p>
+    <div class="ofoot"><div class="oweek" id="o-week" hidden></div><p class="goal" id="o-goal"></p>
     <button class="btn big" data-act="retry"><span>다시 도전</span></button>
     <div class="row2"><button class="btn sub" data-act="watch" hidden><span>1위 따라 보기</span></button><button class="btn sub" data-act="home"><span>처음으로</span></button></div>
     <a class="olink" id="o-other" target="_top" hidden></a>
@@ -89,6 +89,7 @@ export function makeUI() {
 <div id="combo" hidden><b></b><span></span></div>
 <div id="toasts"></div>
 <div id="hint" hidden><div class="hbub"></div><div class="hhand">${IC.hand}</div></div>
+<div id="ring" hidden></div>
 <div id="hurt"></div>`;
 
   // 단추: 판을 버리는 단추는 2초 안에 한 번 더 눌러야 함
@@ -138,7 +139,7 @@ export function makeUI() {
     if (last.honey !== G.honey) { last.honey = G.honey; $('h-honey').querySelector('b').textContent = G.honey; $('h-honey').classList.toggle('low', G.honey <= 3); }
     setT('wave', 'h-wave', Math.max(1, G.wave));
     let thief = 0; for (const m of G.mobs) if (!m.dead && m.carry) thief += m.carry;
-    if (last.thief !== thief) { last.thief = thief; const el = $('h-thief'); el.hidden = !thief; el.textContent = `도둑이 ${thief}개`; }
+    if (last.thief !== thief) { last.thief = thief; const el = $('h-thief'); el.hidden = !thief; el.textContent = `뺏긴 꿀 ${thief}`; }
     const g = Math.max(0, Math.min(3, G.gauge)), pct = Math.round(g * 50) / 1.5, full = g >= 1, lv = full ? s.lv || 1 : 0;
     if (last.pct !== pct) { last.pct = pct; $('h-gauge').firstElementChild.style.width = pct.toFixed(1) + '%'; }
     const gs = s.wait ? 5 : s.fire ? (s.hold ? (full ? 4 : 3) : full ? 2 : 1) : full ? 6 : 0, gk = gs * 10 + lv;
@@ -191,15 +192,18 @@ export function makeUI() {
   // 잠깐 뜨는 것들
   const flash = (el, ms) => { el.hidden = false; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, ms); };
   let kingT = 0;
-  UI.king = (t, s) => { const el = $('banner'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; el.classList.add('king'); $('combo').hidden = true; $('toasts').innerHTML = ''; flash(el, 1900); kingT = performance.now(); };
-  UI.banner = (t, s) => { if (performance.now() - kingT < 1500) return; const el = $('banner'); el.classList.remove('king'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); };
+  // 큰 글자가 뜨는 동안 옆 작은 탑을 잠깐 비켜 준다(글자와 겹치지 않게)
+  let hushT = 0; const hush = ms => { $('s-hud').classList.add('hush'); clearTimeout(hushT); hushT = setTimeout(() => $('s-hud').classList.remove('hush'), ms); };
+  UI.ring = p => { const el = $('ring'); el.hidden = !p; if (p) { $('banner').hidden = true; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } };
+  UI.king = (t, s) => { const el = $('banner'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; el.classList.add('king'); $('combo').hidden = true; $('toasts').innerHTML = ''; flash(el, 1900); hush(1900); kingT = performance.now(); };
+  UI.banner = (t, s) => { if (performance.now() - kingT < 1500) return; const el = $('banner'); el.classList.remove('king'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); hush(1700); };
   // 합동 한 방의 결과: 몇 마리 맞았나, 색이 맞았나(딱 맞는 색 / 튕김)
   UI.combo = e => {
     if (performance.now() - kingT < 1200) return;
     const el = $('combo'), hits = e.hits || 0, good = e.good || 0, bad = e.bad || 0, kills = e.kills || 0;
     el.firstElementChild.textContent = ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
     el.lastElementChild.textContent = !hits ? '빗나갔어요' : bad * 2 > hits ? '색이 달라 튕겼어요' : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : `${hits}마리 맞음`;
-    el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2); el.classList.toggle('miss', !hits || bad * 2 > hits); flash(el, 1100);
+    el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2); el.classList.toggle('miss', !hits || bad * 2 > hits); flash(el, 1100); if (e.lv >= 2) hush(1100);
   };
   const tcount = {};
   UI.toast = (text, cls = '', max = 0) => {
@@ -256,6 +260,13 @@ export function makeUI() {
     $('o-stats').innerHTML = `<div><b>${res.best}</b><span>한 방 최고(마리)</span></div><div><b>${res.saved || 0}</b><span>되찾은 꿀</span></div><div><b>${res.streak || 0}</b><span>최고 연속</span></div><div><b>${mmss(res.secs)}</b><span>버틴 시간</span></div>`;
     const y = res.why, ye = $('o-why'); ye.hidden = !y; if (y) ye.innerHTML = `<i style="${tint(y.color) ? `--c:${tint(y.color)}` : ''}"><img src="${icons['j_' + y.type] || ''}" alt=""></i><span>${y.color && CW[y.color] ? `<b>${CW[y.color]}</b> ` : ''}${esc(y.name)}에게 꿀 <b>${y.n}개</b>를 뺏겼어요</span>`;
     $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>'; $('o-goal').innerHTML = goalOf(res, x.rival);
+    const L = x.log, le = $('o-week'); le.hidden = !L;
+    if (L) {
+      const cmp = L.yesterday ? (res.stage > L.yesterday ? `어제 ${L.yesterday}단계보다 <b>${res.stage - L.yesterday}단계 더</b>` : res.stage === L.yesterday ? '어제와 같은 단계' : `어제는 ${L.yesterday}단계`) : '';
+      const goal = L.got ? '<b>꿀단지에 새 리본을 달았어요!</b>' : L.left ? `<b>${L.left}일</b> 더 오면 꿀단지에 새 리본` : '이번 주 리본은 받았어요';
+      le.innerHTML = `<ol>${L.week.map((v, i) => `<li class="${v ? 'on' : ''}${i === L.at ? ' td' : ''}">${'월화수목금토일'[i]}</li>`).join('')}</ol><p>${goal}${cmp ? ` <br>${cmp}` : ''}</p>`;
+      le.style.setProperty('--r', x.rib ? '#' + x.rib.toString(16).padStart(6, '0') : '#c23a3a');
+    }
     const o = $('o-other'); o.hidden = !x.other; if (x.other) { o.href = x.other.href; o.innerHTML = `오늘의 다른 도전 <b>${esc(x.other.name)}</b>`; }
     $('o-note').textContent = res.kind === 'day' ? '오늘의 탑은 밤 12시에 새 판으로 바뀌어요.' : res.kind === 'week' ? '주간 리그는 월요일마다 새 조건으로 바뀌어요.' : '';
   };

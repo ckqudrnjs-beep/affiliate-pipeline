@@ -101,7 +101,31 @@ function addAnimal(k, j, c) {
   a.position.set(Math.cos(ang) * r, 0.3, Math.sin(ang) * r); a.rotation.y = Math.PI / 2 - ang; a.userData.c = c; a.userData.pop = 1; a.userData.lv = 0;
   W.rims[k].add(a); animals[k][j] = a; return a;
 }
-const dropJelly = o => { scene.remove(o); if (o.userData.jar) { scene.remove(o.userData.jar); o.userData.jar = null; } };
+// 도둑 표시: 머리 위 꿀단지 딱지(무엇에도 안 가려짐, 화면에서 늘 같은 크기) + 달아나는 쪽을 가리키는 화살표
+const pinTex = (() => {
+  const mk = f => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; f(cv.getContext('2d')); const x = new THREE.CanvasTexture(cv); x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const pin = mk(c => {
+    c.fillStyle = '#7a1f0c'; c.beginPath(); c.arc(64, 56, 54, 0, 7); c.fill(); c.beginPath(); c.moveTo(44, 100); c.lineTo(84, 100); c.lineTo(64, 127); c.fill();
+    c.fillStyle = '#fff8e6'; c.beginPath(); c.arc(64, 56, 47, 0, 7); c.fill();
+    c.fillStyle = '#b0623a'; c.beginPath(); c.moveTo(42, 40); c.bezierCurveTo(22, 62, 34, 88, 48, 90); c.lineTo(80, 90); c.bezierCurveTo(94, 88, 106, 62, 86, 40); c.fill();
+    c.fillStyle = '#f7ab16'; c.beginPath(); c.ellipse(64, 38, 27, 12, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(42, 38); c.lineTo(60, 38); c.lineTo(58, 62); c.arc(51, 62, 7, 0, 3.15); c.fill(); c.beginPath(); c.moveTo(66, 38); c.lineTo(82, 38); c.lineTo(80, 52); c.arc(74, 52, 6, 0, 3.15); c.fill();
+    c.fillStyle = '#ffe39a'; c.beginPath(); c.ellipse(58, 34, 11, 4, -0.1, 0, 7); c.fill();
+  });
+  const arr = mk(c => { c.lineJoin = 'round'; c.beginPath(); c.moveTo(30, 18); c.lineTo(108, 64); c.lineTo(30, 110); c.lineTo(50, 64); c.closePath(); c.lineWidth = 16; c.strokeStyle = '#7a1f0c'; c.stroke(); c.fillStyle = '#ffcf4d'; c.fill(); });
+  return { pin, arr };
+})();
+const spr = (map, ord) => { const x = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, fog: false })); x.renderOrder = ord; return x; };
+const pxSize = p => 2 * Math.tan(camera.fov * Math.PI / 360) * V.copy(p).sub(camera.position).dot(cFw) / innerHeight;   // 그 자리에서 화면 1px 이 세상에서 얼마인가
+const cFw = new THREE.Vector3(), pinV = new THREE.Vector3(), pinS = new THREE.Vector3();
+function setPin(o, m, r) {
+  let q = o.userData.pin; if (!q) { q = o.userData.pin = { p: spr(pinTex.pin, 11), a: spr(pinTex.arr, 10), born: 1 }; q.p.center.set(0.5, 0.02); scene.add(q.p, q.a); }
+  q.born = Math.max(0, q.born - 0.05); const px = pxSize(o.position), z = (LOW ? 31 : 36) * (innerHeight > 900 ? 1.25 : 1) * (SIM.MOB[m.type].boss ? 1.35 : 1) * (1 + q.born * 0.8) * px;
+  pinV.copy(o.position).addScaledVector(cUp, r * 1.15 + 0.25 + Math.abs(Math.sin(t * 6 + m.id)) * 4 * px); q.p.position.copy(pinV); q.p.scale.set(z, z, 1);
+  pathAt(Math.max(0, m.s - 1.2), P); pinS.set(P.x, P.y, P.z).sub(o.position); const dx = pinS.dot(cRt), dy = pinS.dot(cUp), L = Math.hypot(dx, dy) || 1, k = z * 0.78 + Math.sin(t * 8) * 2 * px;
+  q.a.material.rotation = Math.atan2(dy, dx); q.a.position.copy(o.position).addScaledVector(cUp, r * 0.5).addScaledVector(cRt, dx / L * k).addScaledVector(cUp, dy / L * k); q.a.scale.set(z * 0.6, z * 0.6, 1);
+}
+const dropPin = o => { const q = o.userData.pin; if (q) { scene.remove(q.p, q.a); q.p.material.dispose(); q.a.material.dispose(); o.userData.pin = null; } };
+const dropJelly = o => { scene.remove(o); dropPin(o); if (o.userData.jar) { scene.remove(o.userData.jar); o.userData.jar = null; } };
 function clearBoard() {
   for (const [, o] of jellies) dropJelly(o); jellies.clear();
   for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { if (animals[k][j]) { W.rims[k].remove(animals[k][j]); animals[k][j] = null; } W.setSlot && W.setSlot(k, j, null, 0); }
@@ -124,12 +148,12 @@ function syncAnimals(t, dt) {
   }
 }
 function syncJellies(t, dt, lead) {
-  const seen = new Set(); let nb = 0, nx = 0, boss = null; cUp.set(0, 1, 0).applyQuaternion(camera.quaternion); cRt.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  const seen = new Set(); let nb = 0, nx = 0, boss = null; cUp.set(0, 1, 0).applyQuaternion(camera.quaternion); cRt.set(1, 0, 0).applyQuaternion(camera.quaternion); cFw.set(0, 0, -1).applyQuaternion(camera.quaternion);
   for (const m of G.mobs) {
     if (m.dead) continue; seen.add(m.id);
     const D = SIM.MOB[m.type]; let o = jellies.get(m.id);
     if (!o) {
-      o = FIG.makeJelly(jType(m.type)); const want = D.r * (m.mini ? 0.78 : 1) / (o.userData.size || D.r); if (Math.abs(want - 1) > 0.02) o.scale.setScalar(want);
+      o = FIG.makeJelly(jType(m.type)); const want = D.r * (m.mini ? 0.9 : D.boss ? 1.22 : 1) / (o.userData.size || D.r); if (Math.abs(want - 1) > 0.02) o.scale.setScalar(want);
       o.userData.hex = -1; o.userData.wk = undefined; o.userData.flash = 0; o.userData.shell = true; scene.add(o); jellies.set(m.id, o); o.userData.born = 1;
     }
     const still = m.stunT > 0, sp = still ? 0 : m.spd * (m.slowT > 0 ? 1 - m.slow : 1);
@@ -139,7 +163,7 @@ function syncJellies(t, dt, lead) {
     if (m.carry && !o.userData.jar) { o.userData.jar = makeJar(); scene.add(o.userData.jar); }
     if (o.userData.jar) {
       const J = o.userData.jar, r = D.r * (m.mini ? 0.78 : 1), z = Math.min(1.5, 0.75 + m.carry * 0.14) * (D.boss ? 1.25 : 1), hop = Math.abs(Math.sin(t * 9 + m.id)) * 0.14, q = 1 + Math.sin(t * 8) * 0.12;
-      J.position.set(o.position.x, o.position.y, o.position.z); J.userData.a.position.y = J.userData.b.position.y = r * 1.12 + hop; J.userData.a.scale.setScalar(z); J.userData.b.scale.setScalar(z); J.userData.a.rotation.z = J.userData.b.rotation.z = Math.sin(t * 7 + m.id) * 0.16; J.userData.d.scale.setScalar((r * 3.4 + 0.9) * q);
+      J.position.set(o.position.x, o.position.y, o.position.z); J.userData.a.position.y = J.userData.b.position.y = r * 1.12 + hop; J.userData.a.scale.setScalar(z); J.userData.b.scale.setScalar(z); J.userData.a.rotation.z = J.userData.b.rotation.z = Math.sin(t * 7 + m.id) * 0.16; J.userData.d.scale.setScalar((r * 3.4 + 0.9) * q); setPin(o, m, r);
     }
     const wk = SIM.weakOf(G, m), sc = shownColor(m, D), hex = sc ? FIG.KINDS[sc].color : FIG.JELLY[o.userData.type].color;
     if (o.userData.wk !== undefined && o.userData.wk !== wk) o.userData.flash = 1;      // 약한 색이 바뀌는 순간 움찔
@@ -188,7 +212,7 @@ function handleEvents() {
         if (e.by && !big) { FX.fling(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r, e.by); if (fl++ < (LOW ? 5 : 9)) FX.splat(V, col, SIM.MOB[e.type].r * 0.7); } else FX.splat(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r * (big ? 1.6 : 1));
         Snd.pop(big || e.type === 'fat', panOf(e));
         if (big) {
-          FX.shake = Math.max(FX.shake, 1); buzz(80); for (let i = 0; i < 3; i++) FX.splat(V.set(e.x + (i - 1) * 0.9, e.y + 0.5, e.z), i === 1 ? 0xffd34a : col, 0.9);
+          FX.shake = Math.max(FX.shake, 1); buzz(80); FX.boom(V.set(e.x, e.y, e.z), col, e.mini ? 4.6 : 7); for (let i = 0; i < 3; i++) FX.splat(V.set(e.x + (i - 1) * 0.9, e.y + 0.5, e.z), i === 1 ? 0xffd34a : col, 0.9);
           if (e.type === 'boss2') UI.toast('둘로 갈라졌어요!', 'gold');
           else if (e.type !== 'boss2b' || !G.mobs.some(m => !m.dead && m.type === 'boss2b')) { king = e; if (mode === 'play') FX.stop = 0.4; UI.king(e.mini ? '꼬마 왕을 막았다!' : { boss2b: '쌍둥이 왕을 막았다!', boss3: '무지개 왕을 막았다!' }[e.type] || '왕을 막았다!', G.wave >= 10 ? '' : '이대로 왕을 또 막아 봐요'); Snd.clear(); FX.lvup(V.set(e.x, e.y + 0.4, e.z), 0xffc93c); }
         }
@@ -199,7 +223,7 @@ function handleEvents() {
         if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3 && !king) FX.stop = [0, 0.05, 0.1, 0.17][e.lv];
         if (!tut && !e.hits) UI.toast('말랑이가 빛나는 길 위에 있을 때 터뜨려요', 'dim', 3);
         else if (!tut && e.bad * 2 > e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
-        idleFull = 0;
+        idleFull = 0; if (!tut && e.hits > e.bad) clacks++;
         break;
       }
       case 'weak': Snd.weak(); if (!tut) UI.toast('게이지가 한 칸 차면 터져요', 'dim', 2); break;
@@ -207,12 +231,12 @@ function handleEvents() {
       case 'place': { slotWorld(e.k, e.j, V); Snd.place(panOf(V)); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
       case 'lvup': { Snd.merge(); FX.lvup(slotWorld(e.k, e.j, V), 0xffe08a); UI.toast(e.lv === 2 ? '3단! 다 자랐어요' : '2단으로 자랐어요', 'gold'); break; }
       case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); if (!king) UI.toast(`꿀을 ${e.n}개 얻었어요!`, 'gold'); break;
-      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0) UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요'); else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
+      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0) UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요'); else if (!store.get('thf') && mode === 'play') { store.set('thf', '1'); thiefTip = { id: e.id, t: 0 }; FX.stop = 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
       case 'save': Snd.honey(); FX.save(e, W.pot.position, e.n); UI.honey(); if (!king) UI.toast(`꿀 ${e.n}개를 되찾았어요!`, 'gold'); break;
       case 'gone': Snd.lose(); UI.toast(`꿀 ${e.n}개를 들고 달아났어요`, 'bad'); buzz(60); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
       case 'crack': Snd.crack(e.x === undefined ? 0 : panOf(e)); break;
-      case 'wave': song(); if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { mini: '꼬마 왕이 와요', boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
+      case 'wave': song(); if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { mini: '꼬마 왕이 와요', boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); if (NEW_AT[e.n] || e.n < 3) UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
       case 'gift': Snd.gift(); if (e.bonus) UI.toast(e.c === 'purple' ? '보라 부엉이가 왔어요! 어느 색 줄에도 껴요' : '분홍 토끼가 왔어요! 어느 색 줄에도 껴요', 'gold'); break;
       case 'clear': if (e.n % 5 === 0) Snd.clear(); break;
       case 'over': Snd.over(e.win); break;
@@ -239,6 +263,7 @@ function pick(cx, cy) {   // 누른 곳이 어느 층인가(윗면·옆면 모�
 }
 function angleAt(cx, cy, k) { setRay(cx, cy); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -1e-4) return null; const t = (TIERS[k].y + 0.3 - o.y) / d.y; return Math.atan2(o.z + d.z * t, o.x + d.x * t); }
 const lineNear = a => (a === null ? -1 : ((Math.round((a - lineA(0)) / STEP) % SLOTS) + SLOTS) % SLOTS);   // 그 각도에서 가장 가까운 줄(0~5)
+let clacks = 0;   // 스스로 터뜨린 합동 수: 다섯 번이면 '뺐다가 다시' 도움말을 그만 보여 줌
 let drag = null, selTier = 1, kHold = false, kAim = -1;   // kAim = 키보드(Q·E)로 겨눈 줄
 const canPlay = () => mode === 'play' && G && !G.over && !paused;
 function doRot(k, d, h = -1) { if (canPlay()) SIM.input(G, { type: 'rot', k, d, h }); }
@@ -311,6 +336,13 @@ function comingTo(m, half, tau) {
   for (const mob of G.mobs) { if (mob.dead) continue; pathAt(mob.s + mob.spd * tau, P); if (!P.out && Math.abs(angDiff(P.a, A)) <= half) n++; }
   return n;
 }
+// 처음 보는 도둑: 잠깐 멈추고 그 도둑을 동그라미로 짚어 준다(기기에서 한 번만)
+let thiefTip = null;
+function tipUpdate(dt) {
+  if (!thiefTip) return; thiefTip.t += dt; const m = G.mobs.find(x => x.id === thiefTip.id && !x.dead && x.carry);
+  if (!m || thiefTip.t > 4.5 || mode !== 'play') { thiefTip = null; UI.ring(null); if (!tut) UI.hint(null); return; }
+  const o = jellies.get(m.id); if (o) UI.ring(toScreen(o.position)); UI.hint({ text: thiefTip.t < 2.4 ? '꿀을 훔쳐 내려가요!' : '내려가는 길 앞에 줄을 맞춰 잡아요' });
+}
 function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; tut.c = G.combos; tut.out = false; if (step >= 5) { store.set('tut', '1'); UI.hint(null); tut = null; } }
 function tutUpdate(dt) {
   UI.trayMute(!!tut && tut.step === 0); if (!tut) return; tut.t += dt; if (go) tut.all = (tut.all || 0) + dt; const w = new THREE.Vector3();
@@ -327,7 +359,7 @@ function tutUpdate(dt) {
     UI.hint({ text: '가운데 층을 쓸어서 여우 둘을 한 줄로!', from: anchor(1, m1, w), to: anchor(1, (m1 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
   } else if (tut.step === 2) {
     if (j2 >= 0 || !G.hand.length) return tutNext(3);
-    if (tut.t < 1.15) { UI.hint(null); return; }   // 첫 '합동!' 글자를 말풍선이 덮지 않게
+    if (tut.t < 1.9) { UI.hint(null); return; }   // 첫 '합동!' 글자를 말풍선이 덮지 않게
     const m = j0 >= 0 ? lineOf(0, j0) : 0; let tm = (m + 1) % SLOTS; const jj = ((tm - G.rot[2]) % SLOTS + SLOTS) % SLOTS;
     UI.hint({ text: '새 친구를 꼭대기 층 빈 자리에 톡!', at: G.slots[2][jj] ? null : anchor(2, tm, w) });
   } else if (tut.step === 3) {
@@ -341,7 +373,7 @@ function tutUpdate(dt) {
     else UI.hint({ text: G.gauge < 1 ? '게이지가 차는 동안 잠깐 기다려요' : '말랑이 떼가 여우 줄에 다가오면…' });
   } else if (tut.step === 4) {      // 가장 중요한 손: 맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터진다
     if (tut.t > 24 || j0 < 0 || j2 < 0) return tutNext(5);
-    if (tut.t < 1.2) { UI.hint(null); return; }
+    if (tut.t < 1.9) { UI.hint(null); return; }
     const m = lineOf(0, j0), m2 = lineOf(2, j2), d = stepTo(m2, m), to = x => anchor(2, (m2 + x + SLOTS) % SLOTS, new THREE.Vector3());
     if (d !== 0) UI.hint({ text: '이제 다시 맞추면 또 합동!', from: anchor(2, m2, w), to: to(Math.sign(d)) });
     else if (SIM.isFresh(SIM.comboOf(G, m), G.lines[m])) UI.hint({ text: '좋아요! 게이지가 차면 터져요' });
@@ -356,7 +388,7 @@ function startGame(k = 'day') {
   const first = !store.get('tut') && !QS.has('notut');
   const B = SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
   const { seed, opts } = B; rec = { v: 1, kind: k, key: B.board, seed, opts };
-  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; go = false; drag = null; kHold = false; kAim = -1;
+  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; go = false; drag = null; kHold = false; kAim = -1; thiefTip = null; UI.ring(null);
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
   setPace(B.board && RANK.rivalFor(B.board, seed));
@@ -382,6 +414,7 @@ function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입
   song(); UI.show('watch', { nick: r.nick, speed: 2 });
 }
 function togglePause(v) { if (mode !== 'play') return; paused = v === undefined ? !paused : v; duck(paused ? 0.3 : 1); if (paused) { dropDrag(); if (kHold) { kHold = false; SIM.input(G, { type: 'hold', on: 0, h: -1 }); } } UI.pause(paused); }
+const RIBBON = [0xc23a3a, 0x3f7fc4, 0x4f9a4a, 0xe0a51e, 0x8a5bb5, 0xe27fa0, 0x2f9c95, 0xf3ead6], ribbonHex = n => n ? RIBBON[(n - 1) % RIBBON.length] : 0;   // 꿀단지 리본: 받은 순서대로 색이 바뀜
 // 왜 졌나: 꿀을 가장 많이 들고 달아난 말랑이 [단계, 종류, 색, 꿀 수]
 function whyLost(G) {
   if (G.win || !G.lost.length) return null; const by = {};
@@ -394,7 +427,7 @@ function finish() {
   const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, saved: G.saved, why: whyLost(G), kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
   const mine = RANK.saveLocal(res);
   const R = rec, ghost = () => R.key && RANK.ghostFor(R.key, R.seed);
-  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other() }); UI.setGhost(ghost());
+  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other(), log: kind === 'day' ? RANK.dayLog(rec.key, res.stage) : null, rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
   RANK.submit(res).then(r => { if (rec !== R || mode !== 'over') return; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
 }
 const nightHome = () => store.get('nt') === '1' && RANK.everBest() > 30;   // 완주한 사람은 첫 화면을 밤 탑으로 바꿀 수 있음
@@ -411,7 +444,7 @@ UI.on('speed', () => { if (watch) { watch.speed = watch.speed >= 4 ? 1 : watch.s
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused && G && !G.over) togglePause(true); });
 if (store.get('mute')) { setMuted(true); UI.muted(true); }
 if (store.get('mus') === '0') { setMusic(false); UI.musicOn(false); }
-UI.night(nightHome());
+UI.night(nightHome()); W.setRibbon(ribbonHex(RANK.ribbons()));
 function refreshTitle() {
   const B = SIM.boardOf('day'), ghost = () => RANK.ghostFor(B.board, B.seed);
   UI.title({ weekMod: SIM.MODS[SIM.weekMod()], best: RANK.localBest(), ever: RANK.everBest() }); UI.setGhost(ghost());
@@ -497,8 +530,8 @@ function frame(fix) {
   const fire = G && mode !== 'over' ? SIM.pickLine(G, drag && drag.moved >= 9 ? drag.h : G.aim) : -1;   // 지금 터지면 터질 줄
   if (G && mode === 'title') demoEvents();
   if (G && (mode === 'watch' || (mode === 'play' && !paused))) {
-    handleEvents(); tutUpdate(dt);
-    if (mode === 'play' && !tut && go && G.gauge >= 1 && fire < 0 && anyLine()) { idleFull += dt; if (idleFull > 4) { idleFull = -8; UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
+    handleEvents(); if (thiefTip) tipUpdate(dt); else tutUpdate(dt);
+    if (mode === 'play' && !tut && go && G.gauge >= 1 && fire < 0 && anyLine()) { idleFull += dt; if (idleFull > 4) { idleFull = -8; if (clacks < 5) UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
   }
   if (running) {
     if (G.over) { if (endT <= 0) endT = 1.3; endT -= dt; if (endT <= 0) { endT = 0; finish(); } }
