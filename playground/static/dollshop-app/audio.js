@@ -24,6 +24,7 @@ export const S = {
   rustle() { for (let i = 0; i < 4; i++) noise(.06, { f: 3600 + i * 1100, v: .12, q: 1.4, at: i * .055, a: .006 }); },   // 사탕 봉지 바스락
   open() { noise(.3, { f: 700, to: 260, v: .07, q: .8, a: .05 }); tone(392, .14, { type: 'triangle', v: .1, at: .08 }); tone(587, .26, { type: 'triangle', v: .11, at: .2 }); },   // 문이 끼익 열림
   drop(n) { tone(1400 - Math.min(n, 10) * 60, .07, { type: 'sine', v: .07 }); noise(.05, { f: 2600, v: .04, q: 1.2 }); },   // 사탕이 바닥에 톡
+  eat() { noise(.06, { f: 1900, v: .11, q: 2.2 }); noise(.07, { f: 1300, v: .1, q: 2.2, at: .08 }); tone(330, .1, { type: 'sine', v: .07, to: 190, at: .02 }); },   // 주인이 사탕을 냠
   phew() { noise(.32, { f: 2200, to: 800, v: .05, q: .5, a: .1 }); },   // 휴
   huh() { tone(320, .18, { type: 'square', v: .07, to: 520 }); tone(520, .25, { type: 'square', v: .06, at: .2, to: 760 }); },     // 어?
   warn() { for (let i = 0; i < 2; i++) noise(.16, { f: 1500, to: 800, v: .09, at: i * .22, a: .04 }); tone(200, .1, { type: 'square', v: .04, at: .44 }); },

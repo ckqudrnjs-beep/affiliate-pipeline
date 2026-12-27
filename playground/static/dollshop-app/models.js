@@ -64,14 +64,14 @@ export function makeDoll(skin = DOLLS.base) {
   return root;
 }
 // 별사탕(사탕 껍질 비틀린 모양)
-const CANDY_COL = ['#ff5f7e', '#ffc93c', '#5fd0ff', '#8be06b', '#c58cff', '#ff9440'];
-export function makeCandy(i = 0) {
-  const g = new THREE.Group(), c = CANDY_COL[i % CANDY_COL.length], m = mat(c, { r: .25, e: c, ei: .25 }), w = mat('#ffffff', { r: .3, e: '#ffffff', ei: .1 });
+const CANDY_COL = ['#ff5f7e', '#7fe8d0', '#5fd0ff', '#8be06b', '#c58cff', '#ff7ab8']; // 노랑·주황은 안 씀: 금빛(욕심) 사탕과 헷갈리지 않게
+export function makeCandy(i = 0, gold = false) { // gold: 문이 열린 뒤의 욕심 사탕(금빛)
+  const g = new THREE.Group(), c = gold ? GOLD : CANDY_COL[i % CANDY_COL.length], m = gold ? mat(c, { r: .2, m: .5, e: '#ff9a00', ei: .6 }) : mat(c, { r: .25, e: c, ei: .25 }), w = mat('#ffffff', { r: .3, e: '#ffffff', ei: .1 });
   mesh(sph(14, 10), m, 0, 0, 0, .16, .13, .13, g); mesh(sph(10, 6), w, 0, .07, .07, .05, .03, .03, g);
   const tw = new THREE.ConeGeometry(.09, .14, 8); for (const s of [-1, 1]) { const t = mesh(tw, m, .2 * s, 0, 0, 1, 1, 1, g); t.rotation.z = s * Math.PI / 2; }
   return g;
 }
-export const candyColor = i => CANDY_COL[i % CANDY_COL.length];
+export const GOLD = '#ffd24a', candyColor = i => CANDY_COL[i % CANDY_COL.length];
 // 머리에 인 사탕은 인형의 한 부분으로 침(긴 귀·뿔이 사탕 뒤에서 '비쳐 보이는 윤곽'으로 겹쳐 그려지지 않게)
 const PILEM = new Map();
 export function markPile(g) { g.traverse(o => { if (!o.isMesh) return; let m = PILEM.get(o.material); if (!m) { m = mark(o.material.clone()); PILEM.set(o.material, m); } o.material = m; }); return g; }
@@ -183,7 +183,12 @@ export function makeDoor(reach = 2.6) {
   for (const z of [-1, 1]) { mesh(box(), dk, .61, 1.47, .033 * z, .88, .8, .012, hinge); mesh(box(), wood, .61, 1.47, .04 * z, .76, .68, .012, hinge); mesh(box(), dk, .61, .52, .033 * z, .88, .78, .012, hinge); mesh(box(), wood, .61, .52, .04 * z, .76, .66, .012, hinge); mesh(sph(12, 8), brass, 1.1, 1.0, .075 * z, .045, .045, .045, hinge); }
   DOORL = DOORL || doorLight(); const fg = new THREE.PlaneGeometry(1.2, reach), P = fg.attributes.position; for (let k = 0; k < P.count; k++) if (P.getY(k) < 0) P.setX(k, P.getX(k) * 1.9);
   const fl = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: DOORL, color: '#ffc46a', transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .026, reach / 2 + .05); g.add(fl);
-  Object.assign(g.userData, { glow, hinge, fl }); return g;
+  // 문 위 별 3칸: 문이 열리면 첫 칸, 사탕을 더 들고 오면 둘째·셋째 칸이 켜진다(main.js 가 켜고 끔)
+  const sign = new THREE.Group(); sign.position.set(0, 2.62, .2); sign.rotation.x = -.5; g.add(sign); mesh(box(), dk, 0, 0, 0, 2.02, .66, .07, sign); mesh(box(), wood, 0, 0, .012, 1.9, .54, .07, sign);
+  const sh = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + Math.PI / 2, r = k % 2 ? .105 : .235; sh[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } sh.closePath();
+  const sgeo = new THREE.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: false });
+  const stars = [-.62, 0, .62].map(x => { const m = new THREE.Mesh(sgeo, new THREE.MeshStandardMaterial({ color: '#5a4130', roughness: .5, emissive: '#ffae00', emissiveIntensity: 0 })); m.position.set(x, -.01, .05); m.castShadow = false; sign.add(m); return m; });
+  Object.assign(g.userData, { glow, hinge, fl, stars }); return g;
 }
 // 사탕 모으는 궤짝(오늘의 가게): 진짜 나무 궤짝 모델 + 안에 담긴 사탕
 export function makeBox(A) {
@@ -362,7 +367,8 @@ export function poseOwnerRig(m, dt, walking, speed, rel = 0, peer = 0, hold = 0)
   const u = m.userData, w = u.walk.weight + ((walking ? 1 : 0) - u.walk.weight) * Math.min(1, dt * 6); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = speed / 1.5; u.mixer.update(dt);
   u.lean += (peer - u.lean) * Math.min(1, dt * 7);
   if (u.spine && u.lean > .002) { u.spine.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN)); if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN * .5)); }
-  if (u.head) { u.head.scale.setScalar(HEAD_S); if (u.hold > .01) u.head.quaternion.multiply(_q1.setFromAxisAngle(_AX, -.3 * u.hold)); }
+  if (u.head) { u.head.scale.setScalar(HEAD_S); if (u.hold > .01) u.head.quaternion.multiply(_q1.setFromAxisAngle(_AX, -.3 * u.hold));
+    if (u.chewT > 0) { u.chewT -= dt; const c = Math.sin(u.chewT * 34) * Math.min(1, u.chewT * 5); u.head.quaternion.multiply(_q1.setFromAxisAngle(_AX, .1 * c)); u.head.scale.set(HEAD_S * (1 + .05 * c), HEAD_S * (1 - .07 * c), HEAD_S * (1 + .05 * c)); } } // 사탕을 받아먹고 오물오물
   // 눈썹: 살피는 중에는 안쪽이 내려가 찌푸리고, 인형을 들어 올렸을 때는 번쩍 올라간다
   const frown = u.lean * (1 - u.hold);
   for (const [br, q0, p0, sx] of u.brows || []) { br.quaternion.copy(q0).multiply(_qb.setFromAxisAngle(_AZ, sx * (-.2 + .58 * frown))); br.position.copy(p0); br.position.y += (.014 * u.hold - .004 * frown) * OWN_S; }
@@ -489,13 +495,14 @@ const FURM = [], DARKM = new THREE.MeshStandardMaterial({ color: '#1a0f0c', roug
 // 인형이 진열대 뒤로 가도 어디 있는지 보이게: 인형이 그려진 자리는 스텐실 1, 가려진 자리만 옅은 그림자 모양으로 덧그림
 const mark = m => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m; };
 const GHOSTM = new THREE.MeshBasicMaterial({ color: '#ffe9c4', transparent: true, opacity: .5, depthFunc: THREE.GreaterDepth, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
+export const ghostOn = on => { GHOSTM.visible = !!on; }; // 가구 뒤 윤곽: 들킴 장면에서는 끔
 mark(DARKM);
 function furMat(A, gold) {
   if (FURM[gold ? 1 : 0]) return FURM[gold ? 1 : 0];
   const m = FURM[gold ? 1 : 0] = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: gold ? .42 : .97, metalness: gold ? .4 : 0, sheen: gold ? .3 : 1, sheenRoughness: .55, sheenColor: new THREE.Color('#fff0dc').multiplyScalar(gold ? .45 : .6) });
   // 털: 양털(플리스) 사진과 그 올록볼록(노멀)을 세 방향에서 입힘(UV 없이). 화면 미분으로 만든 올록볼록은 네모나게 깨져 보여서 노멀 그림을 직접 씀
   m.onBeforeCompile = sh => {
-    sh.uniforms.tFur = { value: A.fur.c }; sh.uniforms.tFurN = { value: A.fur.n }; sh.uniforms.uFur = { value: 2.6 }; sh.uniforms.uBump = { value: gold ? .3 : .8 };
+    sh.uniforms.tFur = { value: A.fur.c }; sh.uniforms.tFurN = { value: A.fur.n }; sh.uniforms.uFur = { value: 2.6 }; sh.uniforms.uBump = { value: gold ? .2 : .42 }; // 털 요철: .8 은 가까이서 거칠게 뭉쳐 보여서 절반으로(비평 3라운드 11번)
     sh.vertexShader = 'varying vec3 vPl;varying vec3 vNl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPl = position; vNl = normal;');
     sh.fragmentShader = 'uniform sampler2D tFur;uniform sampler2D tFurN;uniform float uFur;uniform float uBump;uniform mat3 normalMatrix;varying vec3 vPl;varying vec3 vNl;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 fN = normalize(vNl); vec3 fw = pow(abs(fN), vec3(4.)); fw /= (fw.x + fw.y + fw.z); vec3 fp = vPl * uFur;\nvec3 furC = texture2D(tFur, fp.zy).rgb * fw.x + texture2D(tFur, fp.xz).rgb * fw.y + texture2D(tFur, fp.xy).rgb * fw.z;\nfloat furL = dot(furC, vec3(.3333)); diffuseColor.rgb *= mix(.8, 1.06, smoothstep(.42, .8, furL));')

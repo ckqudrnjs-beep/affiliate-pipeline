@@ -16,7 +16,7 @@ function plan(g,G,Ls,ax,az,bx,bz,w){ // 목표에서 거꾸로 다익스트라(�
  dist.fill(1e9);prev.fill(-1);const s=near(G,g,ax,az),t=near(G,g,bx,bz);dist[t]=0;prev[t]=t;const B=[[t]];let k=0;
  for(;k<B.length;k++){const q=B[k];if(!q)continue;for(let h=0;h<q.length;h++){const u=q[h];if(Math.floor(dist[u]*2)!==k)continue;if(u===s){k=1e9;break;}const ui=u%nx,uj=(u/nx)|0;for(const[di,dj,l]of NB){const vi=ui+di,vj=uj+dj;if(vi<0||vj<0||vi>=nx||vj>=nz)continue;const v=vi+vj*nx;if(!ok[v]||di&&dj&&(!ok[ui+di+uj*nx]||!ok[ui+(uj+dj)*nx]))continue;const nd=dist[u]+l*(1+cost[v]);if(nd<dist[v]-1e-4){dist[v]=nd;prev[v]=u;const b=Math.floor(nd*2);(B[b]||(B[b]=[])).push(v);}}}if(k>=1e9)break;}
  if(prev[s]<0||s===t)return[bx-ax,bz-az];let u=s;for(let q=0;q<2&&u!==t;q++)u=prev[u];return[g.x0+(u%nx+.5)*c-ax,g.z0+(((u/nx)|0)+.5)*c-az];}
-// opt: kind, S(over), greed(오늘의 가게 한 번에), noStop, walk, noGuard, allin(초), camp(반경), goalHalf
+// opt: kind, S(over), greed(오늘의 가게 한 번에), noStop, walk, noGuard, allin(초), camp(반경), goalHalf, pol(한 판 모드에서 언제 나갈지), look(욕심 사탕 앞에서 주인이 이 거리 안에 보이면 기다림)
 export function play(kind,n,seed,opt={}){
  const g=newGame(n,seed),S={...SK[kind],...opt.S},G=mkGrid(g);let rs=(seed*7919+n*104729+kind.length*31+17)>>>0;const r=()=>{rs=(rs+0x6D2B79F5)|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  if(opt.noGuard){g.guards=[];g.cams=[];g.robo=null;g.lv={...g.lv,roboAt:0};}
@@ -29,7 +29,7 @@ export function play(kind,n,seed,opt={}){
    const Ls=hist[Math.max(0,hist.length-1-Math.round(delay*60))];
    const dg=(x,z,pad,rp)=>Ls.some(L=>lit(g,{...L,range:L.range+rp,half:L.half+pad},x,z)||S.warn&&L.w&&lit(g,{...L,dir:L.dir+Math.PI,half:.7},x,z));
    // 목표
-   const greed=g.daily?(opt.greed??S.greedD):99, need=g.door?(g.lives===1||opt.goalHalf?Math.ceil(g.total/2):g.total):0;
+   const greed=g.daily?(opt.greed??S.greedD):99, q70=Math.max(g.need+1,Math.ceil(g.total*.7)),need=g.door?(opt.pol==='door'?g.need:opt.pol==='70'?(g.items.length+p.carry>=q70?q70:g.need):opt.pol==='all'?g.total:(g.lives===1||opt.goalHalf?g.need:g.total)):0; // pol: door 문이 열리면 나감 · 70 별 둘에서 나감 · all 끝까지 전부 · (없으면) 전부를 노리다 마지막 목숨에는 문이 열리면 나감
    const back=g.daily&&(opt.allin?g.t>opt.allin:p.carry>=greed||p.carry>0&&g.t>(opt.lastT??(88-Math.hypot(p.x-g.box.x,p.z-g.box.z)*1.4/3.2)));
    if(g.door&&(p.carry>=need||!g.items.length)){tgt=g.door;}
    else if(back)tgt=g.box;
@@ -40,6 +40,7 @@ export function play(kind,n,seed,opt={}){
    const looking=g.guards.some(q=>q.mode==='look'&&(q.lag>0||Math.hypot(q.x-p.x,q.z-p.z)<CFG.lookRange&&!blocked(g,q.x,q.z,p.x,p.z))); if(hold>0&&S.watch&&hold<4.2&&!looking)hold=0; // 주인이 나를 볼 수 있는 동안은 가만히
    if(hold>0){cmd={x:0,z:0};}
    else if(inD&&!danger){cmd={x:0,z:0};frozen+=.1;}
+   else if(opt.look&&tgt&&tgt!==g.door&&p.carry>=g.need&&Math.hypot(tgt.x-p.x,tgt.z-p.z)<1.7&&(opt.w=(opt.wt===tgt?opt.w:0)+.1,opt.wt=tgt,opt.w<7)&&g.guards.some(q=>Math.hypot(q.x-tgt.x,q.z-tgt.z)<opt.look&&!blocked(g,q.x,q.z,tgt.x,tgt.z))){cmd={x:0,z:0};}
    else if(tgt){let[dx,dz]=plan(g,G,Ls,p.x,p.z,tgt.x,tgt.z,opt.noStop?(opt._?0:kind==='first'?0:12):S.avoid);const m=Math.hypot(dx,dz)||1;dx/=m;dz/=m;
      if(S.ahead&&!opt.noStop&&!danger&&frozen<4&&dg(p.x+dx*.9,p.z+dz*.9,S.pad*.6,.3)&&!dg(p.x,p.z,.05,.1)){cmd={x:0,z:0};frozen+=.1;}
      else{const e=(r()*2-1)*S.err,c=Math.cos(e),s=Math.sin(e);if(r()<.05)runNow=r()<S.run;cmd={x:dx*c-dz*s,z:dx*s+dz*c,run:opt.walk?false:opt.runAll?true:runNow};frozen=0;}}

@@ -12,6 +12,8 @@ export const CFG = {
   hear: 16, lookLag: .3, lookTurn: 8, lookT: .9, lookRange: 13, chase: 2,
   perfect: .6, lives: 3, dailyLose: 8, R: .32, sqR: .6, // 오늘의 가게는 들켜도 끝나지 않고 남은 시간이 dailyLose 초 줄어듦
   fair: .45, fairCap: .95, // 억울함 막기: 새 빛이 닿고 fair 초 안에 손을 뗐다면 남아 있던 의심 때문에 들키지는 않는다(의심은 fairCap 까지만 참)
+  // 욕심 사탕(12/28 기획 2판): 문이 열린 뒤 더 집은 금빛 사탕. 하나마다 빛을 보고 멈췄을 때 남는 의심 +greedKeep, 억울함 막는 시간 −greedFair 초(바닥 fairMin). 들키면 주인이 먹어 그 판에서 없어짐. 빛이 오기 전에 멈춰 있으면 언제나 안전
+  greedKeep: .35, greedFair: .1, fairMin: .1, star2: .7, // 별: 문 개수 1개, 사탕의 star2(올림, 적어도 문 개수+1) 2개, 전부 3개
   gRange: 7.6, gHalf: .36, rRange: 4, rHalf: .3, cRange: 7.5, cHalf: .28,
 };
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -20,6 +22,9 @@ export function kstDay(t = Date.now()) { const d = new Date(t + 9 * 3600e3); ret
 export const deliverPts = n => n <= 8 ? 10 * n * (n + 1) / 2 : 360 + (n - 8) * 60; // 1:10 2:30 3:60 5:150 8:360, 9개째부터는 하나에 60(한 방 몰아넣기가 순위를 정하지 않게)
 // 빛이 닿은 뒤 t초 만에 손을 뗐을 때 남는 의심 비율(일찍 뗄수록 조금만 남음)
 export const graceF = t => clamp(CFG.graceKeep + (t - CFG.grace) * CFG.graceUp, CFG.graceKeep, 1);
+export const greed = g => g.door ? Math.max(0, g.p.carry - g.need) : 0; // 지금 이고 있는 욕심 사탕 수
+export const starsFor = (g, n) => !g.door ? 0 : n >= g.total ? 3 : n >= g.star2 ? 2 : n >= g.need ? 1 : 0; // 사탕 n개를 들고 나가면 받는 별
+const keepF = (g, t) => Math.min(1, graceF(t) + CFG.greedKeep * greed(g)), fairT = g => Math.max(CFG.fairMin, CFG.fair - CFG.greedFair * greed(g));
 const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 function segHits(ax, az, bx, bz, b) {
   const dx = bx - ax, dz = bz - az; let t0 = 0, t1 = 1;
@@ -47,7 +52,7 @@ export function newGame(n = 1, seed = kstDay()) {
     p: { x: lv.start[0], z: lv.start[1], vx: 0, vz: 0, wx: 0, wz: 0, wvx: 0, wvz: 0, v: 0, wob: 0, still: true, run: false, lastMove: -9, face: Math.PI, step: 0, litBy: 0, litT: 0, pend: 0, entry: false, relT: -1, push: false, held: 0, carry: 0, carried: [] },
     mark: null, guards: [], cams: [], robo: null, sq: (CFG.useSq ? lv.sq || [] : []).map(([x, z]) => ({ x, z, cd: 0, hit: 0 })),
     items: [], spots: [], si: 0, door: lv.door ? { x: lv.door[0], z: lv.door[1] } : null, box: lv.box ? { x: lv.start[0], z: lv.start[1] } : null,
-    stats: { candy: 0, delivered: 0, perfect: 0, caught: 0, freeze: 0, late: 0, maxCombo: 0, bigDrop: 0, missing: 0 }, ev: [], T: lv.T || 0, total: 0, need: 0, open: false, eff: 0,
+    stats: { candy: 0, delivered: 0, perfect: 0, caught: 0, eaten: 0, freeze: 0, late: 0, maxCombo: 0, bigDrop: 0, missing: 0 }, ev: [], T: lv.T || 0, total: 0, need: 0, star2: 0, left: 0, eaten: 0, open: false, eff: 0,
     lag: lv.lag ?? THEMES[lv.th].lag ?? CFG.lookLag, lookT: lv.lookT ?? THEMES[lv.th].lookT ?? CFG.lookT, // 멈칫하는 초·비추는 초: 판 → 장소 → 기본값 순서
   };
   for (const gd of lv.g) g.guards.push(makeGuard(g, gd));
@@ -56,6 +61,7 @@ export function newGame(n = 1, seed = kstDay()) {
   if (g.daily) { g.spots = spots(g, r); for (let i = 0; i < 9; i++) spawn(g); }
   else lv.c.forEach(([x, z], i) => g.items.push({ x, z, id: i, hx: x, hz: z }));
   g.total = g.items.length; g.need = g.door ? (lv.need ?? Math.ceil(g.total / 2)) : 0; g.open = g.need <= 0;
+  g.star2 = Math.min(g.total, Math.max(g.need + 1, Math.ceil(g.total * CFG.star2))); g.left = g.total; // left: 아직 이 판에 남아 있는 사탕(이고 있는 것 포함). 주인이 먹으면 줄어듦
   return g;
 }
 function makeGuard(g, gd) {
@@ -99,7 +105,7 @@ export function step(g, inp, dt) {
     if (g.box && p.carry > 0 && Math.hypot(p.x - g.box.x, p.z - g.box.z) < 1.1) { const n = p.carry, add = deliverPts(n); g.score += add; g.stats.delivered += n; if (n >= 6) g.stats.bigDrop++; p.carry = 0; p.carried = []; ev(g, 'deliver', { n, add }); }
     if (g.door) {
       const op = p.carry >= g.need; if (op !== g.open) { g.open = op; ev(g, op ? 'open' : 'shut'); }
-      if (op && Math.hypot(p.x - g.door.x, p.z - g.door.z) < .9) { g.over = true; g.win = true; g.why = 'door'; g.got = p.carry; const all = p.carry >= g.total; g.stars = 1 + (all ? 1 : 0) + (all && !g.stats.caught ? 1 : 0); g.score = 1000 * g.stars + Math.max(0, Math.round(600 - g.t * 6)) + p.carry * 50; ev(g, 'door', { stars: g.stars }); ev(g, 'end'); return; }
+      if (op && Math.hypot(p.x - g.door.x, p.z - g.door.z) < .9) { g.over = true; g.win = true; g.why = 'door'; g.got = p.carry; g.stars = starsFor(g, p.carry); g.score = 1000 * g.stars + Math.max(0, Math.round(600 - g.t * 6)) + p.carry * 50; ev(g, 'door', { stars: g.stars }); ev(g, 'end'); return; }
     }
   }
   for (const G of g.guards) moveGuard(g, G, dt);
@@ -119,7 +125,7 @@ export function step(g, inp, dt) {
     const rate = p.still ? 0 : p.v > .3 ? (p.run ? C.susRun : C.susMove) : C.susWob;
     if (p.entry) { // 빛이 처음 닿은 직후: 곧바로 멈추면 일부만 남음
       p.pend += rate * dt; if (p.push) p.relT = -1; else if (p.relT < 0) p.relT = p.litT; // 손을 뗀 때를 기억(다시 밀면 없던 일)
-      if (p.still) { let add = p.pend * graceF(p.relT < 0 ? p.litT : p.relT); if (p.relT >= 0 && p.relT <= C.fair) add = Math.min(add, Math.max(0, C.fairCap - g.sus)); g.sus += add; p.pend = 0; p.entry = false; g.stats.late++; g.combo = 0; ev(g, 'phew', { add }); }
+      if (p.still) { let add = p.pend * keepF(g, p.relT < 0 ? p.litT : p.relT); if (p.relT >= 0 && p.relT <= fairT(g)) add = Math.min(add, Math.max(0, C.fairCap - g.sus)); g.sus += add; p.pend = 0; p.entry = false; g.stats.late++; g.combo = 0; ev(g, 'phew', { add }); }
     } else if (!p.still) { g.sus += rate * dt; g.combo = 0; }
     if (CFG.useMark && p.still && (by & ((1 << ng) - 1))) { if (!g.mark || Math.hypot(g.mark.x - p.x, g.mark.z - p.z) > .3) { if (g.mark) ev(g, 'markMove'); g.mark = { x: p.x, z: p.z, t: g.t }; } else g.mark.t = g.t; }
   } else if (p.entry) { g.sus += p.pend; p.pend = 0; p.entry = false; g.combo = 0; if (p.held <= 0) ev(g, 'seen'); } // 움직이며 빛을 지나쳐 버림: 다 들킴
@@ -127,14 +133,15 @@ export function step(g, inp, dt) {
     if (g.t - g.mark.t > C.markLife) { g.mark = null; ev(g, 'markGone'); }
     else if (Math.hypot(p.x - g.mark.x, p.z - g.mark.z) > C.markR) for (const G of g.guards) if (lit(g, G.L, g.mark.x, g.mark.z)) { g.sus += C.susMark; g.stats.missing++; ev(g, 'missing', { x: g.mark.x, z: g.mark.z }); G.mode = 'search'; G.t = C.searchT; G.chase = { x: g.mark.x, z: g.mark.z }; g.mark = null; g.combo = 0; break; }
   }
-  g.sus = clamp(g.sus - C.susDecay * dt, 0, 1.2); g.eff = g.sus + (p.entry ? p.pend * graceF(p.relT < 0 ? p.litT : p.relT) : 0);
-  if (p.entry && (p.litT < C.fair || (p.relT >= 0 && p.relT <= C.fair))) g.eff = Math.min(g.eff, Math.max(g.sus, C.fairCap)); // 빛이 막 닿았거나 곧바로 손을 뗀 동안에는 들키지 않음
+  g.sus = clamp(g.sus - C.susDecay * dt, 0, 1.2); g.eff = g.sus + (p.entry ? p.pend * keepF(g, p.relT < 0 ? p.litT : p.relT) : 0);
+  if (p.entry && (p.litT < fairT(g) || (p.relT >= 0 && p.relT <= fairT(g)))) g.eff = Math.min(g.eff, Math.max(g.sus, C.fairCap)); // 빛이 막 닿았거나 곧바로 손을 뗀 동안에는 들키지 않음
   if (g.eff >= 1 && p.held <= 0) caught(g);
 }
 function caught(g) {
-  const p = g.p; if (g.daily) g.T = Math.max(g.t + .1, g.T - CFG.dailyLose); else g.lives--; g.stats.caught++; g.combo = 0; p.held = 2.3; p.entry = false; p.pend = 0; ev(g, 'caught', { x: p.x, z: p.z, n: p.carry });
+  const p = g.p; if (g.daily) g.T = Math.max(g.t + .1, g.T - CFG.dailyLose); else g.lives--; g.stats.caught++; g.combo = 0; p.held = 2.3; p.entry = false; p.pend = 0;
+  const eat = g.daily ? 0 : p.carried.splice(g.need).length; g.eaten += eat; g.left -= eat; g.stats.eaten += eat; ev(g, 'caught', { x: p.x, z: p.z, n: p.carry, eat }); // 문 개수를 넘긴 욕심 사탕은 주인이 먹음(그 판에서 없어짐)
   if (!g.daily) for (const it of p.carried) { it.x = it.hx; it.z = it.hz; g.items.push(it); }
-  p.carry = 0; p.carried = []; g.guards.forEach(G => { G.chase = null; G.aim = null; G.shine = false; G.L.range = CFG.gRange; G.L.half = CFG.gHalf; if (G.off) goHome(g, G); else if (G.mode !== 'walk') G.mode = 'walk'; });
+  p.carry = 0; p.carried = []; if (g.door && g.open && g.need > 0) { g.open = false; ev(g, 'shut'); } g.guards.forEach(G => { G.chase = null; G.aim = null; G.shine = false; G.L.range = CFG.gRange; G.L.half = CFG.gHalf; if (G.off) goHome(g, G); else if (G.mode !== 'walk') G.mode = 'walk'; });
   if (g.lives <= 0) { g.over = true; g.why = 'caught'; g.win = !!g.daily; ev(g, 'end'); }
 }
 function noise(g, x, z) {

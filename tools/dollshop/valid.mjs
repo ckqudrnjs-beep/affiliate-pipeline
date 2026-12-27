@@ -7,7 +7,8 @@ for(const lv of [...LEVELS,DAILY]){const n=lv.n,[W,D]=lv.size,B=lv.b;
  const inRoom=(x,z,m)=>Math.abs(x)<=W/2-m&&Math.abs(z)<=D/2-m;
  for(const[gi,g]of(lv.g||[]).entries()){if(g.graph){for(const[a,b]of GRAPH.links){const A=GRAPH.nodes[a],C=GRAPH.nodes[b];for(const k of B)if(segBox(A[0],A[1],C[0],C[1],k,.3))say(n,'그래프 길 '+a+'-'+b+' 이 가구('+k[5]+' '+k[0]+','+k[1]+')를 지남');}continue;}
   const P=g.p,m=P.length;for(let i=0;i<(g.loop?m:m-1);i++){const A=P[i],C=P[(i+1)%m];for(const k of B)if(segBox(A[0],A[1],C[0],C[1],k,.3))say(n,'주인'+gi+' 길 '+i+' 이 가구('+k[5]+' '+k[0]+','+k[1]+')를 지남');}
-  for(const q of P)if(!inRoom(q[0],q[1],.2))say(n,'주인'+gi+' 길 점이 방 밖 '+q);}
+  for(const q of P)if(!inRoom(q[0],q[1],.2))say(n,'주인'+gi+' 길 점이 방 밖 '+q);
+  if(lv.start&&Math.hypot(P[0][0]-lv.start[0],P[0][1]-lv.start[1])<5)say(n,'주인'+gi+' 가 출발 자리에서 '+Math.hypot(P[0][0]-lv.start[0],P[0][1]-lv.start[1]).toFixed(1)+' m 에서 시작(5 m 넘게 띄우기: 12/28 비평 3라운드, 주인이 곰 위에 겹쳐 시작)');}
  if(lv.robo){const[A,C]=lv.robo;for(const k of B)if(segBox(A[0],A[1],C[0],C[1],k,.3))say(n,'로봇 길이 가구('+k[5]+' '+k[0]+','+k[1]+')를 지남');}
  // 격자로 갈 수 있는지
  const c=.25,nx=Math.ceil(W/c),nz=Math.ceil(D/c),ok=new Uint8Array(nx*nz);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=-W/2+(i+.5)*c,z=-D/2+(j+.5)*c;ok[i+j*nx]=inRoom(x,z,.32)&&!B.some(b=>inB(x,z,b,.33))?1:0;}
