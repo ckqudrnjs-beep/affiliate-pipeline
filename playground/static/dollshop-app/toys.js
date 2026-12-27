@@ -65,6 +65,29 @@ function unit(kind, v) {
   } else if (kind === 'top') { // 팽이
     const pts = [[0, 0], [.06, .1], [.42, .46], [.46, .56], [.38, .66], [.1, .74], [.06, .98], [0, 1]].map(p => new THREE.Vector2(p[0], p[1]));
     g = join([piece(new THREE.LatheGeometry(pts, 18), (x, y) => y > .72 ? '#f1dcb4' : y > .58 ? c(1) : y > .44 ? c(0) : y > .3 ? c(2) : c(4))]); size = [.92, 1, .92];
+  } else if (kind === 'trunk') { // 다락방 여행 가방(둥근 뚜껑, 가죽 끈 두 줄, 놋쇠 띠와 모서리)
+    const body = ['#2f5d62', '#7a2e2a', '#5b4028', '#3b4a6b', '#4f6b3a', '#6b3a55'][v % 6], strap = '#3a2618', brass = '#c9a24a';
+    const sh = new THREE.Shape(); sh.moveTo(-.42, 0); sh.lineTo(.42, 0); sh.lineTo(.46, .04); sh.lineTo(.46, .56); sh.lineTo(.46, .64); for (let i = 1; i <= 8; i++) { const t = i / 8 * Math.PI; sh.lineTo(.46 * Math.cos(t), .64 + .36 * Math.sin(t)); } sh.lineTo(-.46, .56); sh.lineTo(-.46, .04); sh.closePath();
+    const ex = new THREE.ExtrudeGeometry(sh, { depth: 1.44, steps: 12, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }); ex.translate(0, 0, -.72); ex.rotateY(Math.PI / 2);
+    const L = [piece(ex, (x, y) => Math.abs(x) > .73 ? body : (y > .555 && y < .645 ? brass : Math.abs(Math.abs(x) - .42) < .062 ? strap : body))];
+    for (const sx of [-1, 1]) { for (const sz of [-1, 1]) for (const y of [.05, .6]) L.push(piece(new THREE.SphereGeometry(.055, 6, 4), brass, at(sx * .72, y, sz * .44)));
+      L.push(piece(new THREE.TorusGeometry(.1, .022, 6, 10, Math.PI), strap, at(sx * .765, .34, 0, 1, 1, 1, Math.PI / 2, Math.PI))); }
+    L.push(piece(new THREE.CylinderGeometry(.07, .07, .04, 10), brass, at(0, .57, .47, 1, 1, 1, 0, Math.PI / 2)));
+    g = join(L); size = [1.52, 1, .98];
+  } else if (kind === 'quilt') { // 개어 쌓은 이불 더미(네 장, 가장자리 띠 색이 다름)
+    const P2 = ['#b5463c', '#d9b25a', '#3f6f78', '#e9dcc0', '#7a5a8a', '#4f7d54', '#c98a6a'], L = [], f = q => Math.sign(q) * Math.abs(q) ** .45;
+    for (let i = 0; i < 4; i++) { const sg = new THREE.SphereGeometry(1, 12, 8), P = sg.attributes.position; for (let k = 0; k < P.count; k++) P.setXYZ(k, f(P.getX(k)), f(P.getY(k)), f(P.getZ(k))); sg.computeVertexNormals();
+      const a = P2[(v + i * 2) % 7], bcol = new THREE.Color(a).lerp(new THREE.Color(i % 2 ? '#2a1a14' : '#fff4e2'), .28).getStyle(), y0 = .12 + i * .235, w = .5 - i * .022;
+      L.push(piece(sg, (x, y) => Math.abs(y - y0) < .05 ? bcol : a, at(((v + i * 3) % 5 - 2) * .012, y0, ((v * 2 + i) % 3 - 1) * .014, w, .118, w * .78, ((v + i) % 3 - 1) * .09))); }
+    g = join(L); size = [1.02, .95, .82]; g.userData.plush = true;
+  } else if (kind === 'sack') { // 삼베 자루(끈으로 묶은 목)
+    const pts = [[0, 0], [.3, .01], [.42, .14], [.46, .38], [.42, .62], [.27, .8], [.15, .86], [.13, .9], [.21, .98], [.15, 1], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
+    const base = v % 2 ? '#b49668' : '#c2a676', dark = v % 2 ? '#a3865a' : '#b0945f';
+    g = join([piece(new THREE.LatheGeometry(pts, 14), (x, y, z) => y > .845 && y < .905 ? '#6b4a2a' : (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 7)) % 2 ? base : dark), at(0, 0, 0, 1, 1, .84))]); size = [.92, 1, .78]; g.userData.plush = true;
+  } else if (kind === 'barrel') { // 나무 통(널 줄무늬 + 쇠 테 두 줄)
+    const pts = [[0, 0], [.34, 0], [.365, .1], [.39, .19], [.4, .2], [.44, .5], [.4, .8], [.39, .81], [.365, .9], [.34, 1], [.3, .985], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
+    const wA = v % 2 ? '#9a6a3c' : '#8f6236', wB = v % 2 ? '#8a5c32' : '#7f552c';
+    g = join([piece(new THREE.LatheGeometry(pts, 18), (x, y, z) => (y > .1 && y < .2) || (y > .8 && y < .9) ? '#4a4a50' : y > .98 && Math.hypot(x, z) < .33 ? '#6f4a28' : (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 9)) % 2 ? wA : wB))]); size = [.88, 1, .88];
   }
   g.userData.size = size; return (UNIT[key] = g);
 }
@@ -95,6 +118,8 @@ export class ToyBatch {
     let kind = kinds[Math.floor(r() * kinds.length)], g = kind === 'bear' ? bearUnit(A, Math.floor(r() * SOFT.length)) : null; if (kind === 'bear' && !g) kind = 'ball'; if (!g) g = unit(kind, Math.floor(r() * 6));
     const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * (.82 + r() * .14); this.put(g, x, y, z, s, yaw + (r() - .5) * .5); return s * sz[1];
   }
+  // 정해진 종류의 본을 칸(w, h, d)에 맞춰 놓음. 놓은 높이를 돌려줌
+  prop(kind, v, x, y, z, w, h, d, yaw = 0, fill = 1) { const g = unit(kind, v), sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * fill; this.put(g, x, y, z, s, yaw); return s * sz[1]; }
   get count() { return this.hard.length + this.soft.length; }
   // 묶어서 메쉬 둘(딱딱한 장난감, 솜 인형)로. shadow: 그림자를 드리울지
   build(shadow) {
@@ -118,10 +143,13 @@ export function stockShelf(batch, p, A, r, dens = 1) {
   for (const ry of S.rows) for (const cx of S.cols) { if (r() > S.fill * dens) continue; V1.set(cx * k, ry * k, 0).applyMatrix4(p.matrixWorld); batch.toy(A, r, V1.x, V1.y + .012, V1.z, S.w * k * sx, S.h * k, S.d * k * sz, yaw); }
 }
 // 한 묶음(root) 안에서 같은 재질(material)을 쓰는 가만히 있는 메쉬를 하나로 합침(그리기 횟수 줄이기). skip(o) 가 참이면 그대로 둠.
+const VCM = new Map(); // 꼭짓점 색을 곱하는 재질(원래 재질의 복사본. 인형 둘레 비쳐 보이기 같은 덧붙임도 그대로)
+function vcMat(material) { let m = VCM.get(material); if (!m) { m = material.clone(); m.userData = { peep: material.userData.peep }; m.vertexColors = true; m.onBeforeCompile = material.onBeforeCompile; const key = material.customProgramCacheKey; m.customProgramCacheKey = () => key.call(material) + 'vc'; VCM.set(material, m); } return m; }
 export function mergeStatic(root, material, skip) {
-  root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), list = [], gone = [];
-  root.traverse(o => { if (!o.isMesh || o.material !== material || (skip && skip(o))) return; const g = o.geometry.clone(); g.userData = {}; g.applyMatrix4(M4.multiplyMatrices(inv, o.matrixWorld)); list.push(g); gone.push(o); });
+  root.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), list = [], gone = [], tints = []; let tinted = false;
+  root.traverse(o => { if (!o.isMesh || o.material !== material || (skip && skip(o))) return; const g = o.geometry.clone(); g.userData = {}; g.applyMatrix4(M4.multiplyMatrices(inv, o.matrixWorld)); let t = null; for (let q = o; q && q !== root && !t; q = q.parent) t = q.userData.tint; if (t) tinted = true; tints.push(t); list.push(g); gone.push(o); });
   if (list.length < 2) { list.forEach(g => g.dispose()); return null; }
+  if (tinted) list.forEach((g, i) => { const n = g.attributes.position.count, c = new Float32Array(n * 3); C.set(tints[i] || '#ffffff'); for (let k = 0; k < n; k++) { c[k * 3] = C.r; c[k * 3 + 1] = C.g; c[k * 3 + 2] = C.b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); });
   let g = null; try { g = mergeGeometries(list, false); } catch (e) { g = null; } list.forEach(x => x.dispose()); if (!g) return null;
-  gone.forEach(o => o.parent && o.parent.remove(o)); const m = new THREE.Mesh(g, material); m.castShadow = true; m.receiveShadow = true; root.add(m); return m;
+  gone.forEach(o => o.parent && o.parent.remove(o)); const m = new THREE.Mesh(g, tinted ? vcMat(material) : material); m.castShadow = true; m.receiveShadow = true; root.add(m); return m;
 }

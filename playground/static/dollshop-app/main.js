@@ -3,7 +3,7 @@
 import * as THREE from '/duel-app/vendor/three.module.js';
 import { CFG, newGame, step, kstDay, deliverPts, lit } from './sim.js';
 import { LEVELS, THEMES } from './levels.js';
-import { makeDoll, makeBearDoll, DOLL_LIST, makeCandy, makeOwner, makeOwnerRig, poseOwnerRig, loadOwnerAssets, makeRobo, makeRoboRig, makeCam, makeDuck, makeBlock, makeBlockAsset, loadShopAssets, furDoll, makeDoor, makeBox, canvasTex, mat, PHONE, candyColor, PEEP, peep, WEARS } from './models.js';
+import { makeDoll, makeBearDoll, DOLL_LIST, makeCandy, makeOwner, makeOwnerRig, poseOwnerRig, loadOwnerAssets, makeRobo, makeRoboRig, makeCam, makeDuck, makeBlock, makeBlockAsset, loadShopAssets, furDoll, makeDoor, makeBox, canvasTex, mat, PHONE, candyColor, PEEP, peep, WEARS, markPile } from './models.js';
 import { S as Snd } from './audio.js';
 import { buildRoom, preloadRoom, MOON } from './room.js';
 import { ToyBatch, TOY_MATS } from './toys.js';
@@ -34,7 +34,7 @@ let world = new THREE.Group(); scene.add(world);
 let G = null, V = null, mode = 'title', paused = false, lvN = 1, OWNA = null, SHOPA = null;
 const DOLL_S = 1.18; // 곰인형 키 1.18 m (사람 주인의 절반 남짓: 화면에서 또렷하게)
 // ---------- 빛 원뿔(눈에 보이는 손전등 줄기) ----------
-const beamMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c) }, a: { value: .22 } },
+const beamMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c) }, a: { value: .13 } },
   vertexShader: 'varying float v;void main(){v=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: 'uniform vec3 c;uniform float a;varying float v;void main(){gl_FragColor=vec4(c,a*pow(v,1.4));}' });
 // 빛이 닿는 거리: (ox,oz)에서 (dx,dz) 쪽으로 키 큰 진열대·벽에 막히기까지. sim.js 의 lit() 과 같은 기준(높이 .9 넘는 것만 가림)
@@ -90,7 +90,7 @@ function aimBeam(b, L, dt = 1 / 60, lens) {
   // 빛줄기는 손전등 유리(lens)에서 나와 바닥 빛 자국의 끝으로 감. 유리가 없으면(카메라·로봇) 몸 가운데 높이 u.y 에서
   let ox = 0, oy = u.y, oz = 0; if (lens) { b.updateMatrixWorld(); lens.getWorldPosition(v3b); b.worldToLocal(v3b); ox = v3b.x; oy = v3b.y; oz = v3b.z; }
   const reach = L.range * u.len, dx = -ox, dy = .05 - oy, dz = reach - oz, kr = Math.tan(L.half) * reach / (Math.tan(u.h0) * u.r0);
-  u.cone.position.set(ox, oy, oz); u.cone.rotation.set(Math.atan2(-dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); u.cone.scale.set(kr, kr, Math.hypot(dx, dy, dz) / u.r0); u.sp.position.set(ox, oy, oz); u.sp.distance = L.range + 1.2; u.sp.angle = L.half * 1.05;
+  u.cone.position.set(ox, oy, oz); u.cone.rotation.set(Math.atan2(-dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, 'YXZ'); u.cone.scale.set(kr * .8, kr * .8, Math.hypot(dx, dy, dz) / u.r0); u.sp.position.set(ox, oy, oz); u.sp.distance = L.range + 1.2; u.sp.angle = L.half * 1.05;
 }
 
 // ---------- 바닥 자국 그림(방 꾸밈은 room.js) ----------
@@ -152,14 +152,22 @@ function camTo(snap, dt = 1 / 60) {
     return;
   }
   // 인형이 크게 보이게 가까이·조금 낮게. 처음 화면은 가게 전체가 보이게 멀리.
-  const pitch = title ? (portrait ? 1.08 : 1.02) : portrait ? .88 : .9;
-  const heldK = !title && p.held > 0 ? (portrait ? .8 : .6) : 1; // 들킨 장면은 가까이 당겨서 크게
-  const want = title ? (portrait ? Math.min(11, LW) : Math.min(24, Math.max(17.5, LW, LD * cam.aspect * .95))) : (portrait ? Math.min(6.9, LW) : Math.min(16.5, LW)) * (1 - .1 * (V.frz || 0)) * heldK;
+  const held = !title && p.held > 0, pitch = title ? (portrait ? 1.08 : 1.02) : held ? (portrait ? .7 : .62) : portrait ? .88 : .9;
+  // 들킨 장면은 가까이 당겨서 크게, 눈높이에 가깝게 낮춰서(주인 얼굴이 모자에 가리지 않게)
+  const heldK = held ? (portrait ? .55 : .56) : 1, tf = Math.tan(cam.fov * Math.PI / 360), dOf = sp => Math.min(30, Math.max(6, sp / (2 * tf * cam.aspect)));
+  let want = title ? (portrait ? Math.min(11, LW) : Math.min(24, Math.max(17.5, LW, LD * cam.aspect * .95))) : (portrait ? Math.min(6.5, LW) : Math.min(16.5, LW)) * (1 - .1 * (V.frz || 0)) * heldK;
+  // 가까이 있거나 이쪽을 살피는 주인은 머리까지 화면에 담는다: 주인 머리는 위쪽 표시줄 아래, 곰은 화면 아래쪽 한계 위. 자리가 모자라면 조금 물러난다
+  let ow = null, owK = 0;
+  if (mode === 'play' && !held && !V.intro) for (const g of G.guards) { const d = Math.hypot(g.x - p.x, g.z - p.z), R = portrait ? 12 : 14, k = g.mode === 'look' && d < 13 ? 1 : Math.max(0, Math.min(1, (R - d) / (R * .2))); if (k > owK || (k === owK && k > 0 && ow && d < ow.d)) { owK = k; ow = { g, d }; } }
+  V.owK = snap ? owK : (V.owK || 0) + (owK - (V.owK || 0)) * kz;
+  const pp0 = V.pitch || pitch, fr = D => { const Hc = D * Math.sin(pp0), Dc = D * Math.cos(pp0); return [ow.g.z - Dc + (Hc - 2.5) / Math.tan(pp0 - Math.atan((portrait ? .52 : .78) * tf)), p.z - Dc + (Hc - .5) / Math.tan(pp0 - Math.atan((portrait ? -.56 : -.64) * tf))]; };
+  if (ow) { let zf = 1; for (; zf < (portrait ? 1.2 : 1.24); zf += .04) { const [a, b] = fr(dOf(want * zf)); if (a >= b) break; } want *= 1 + (zf - 1) * V.owK; }
   V.span = snap || !V.span ? want : V.span + (want - V.span) * kz; V.pitch = snap || !V.pitch ? pitch : V.pitch + (pitch - V.pitch) * kz;
-  const span = V.span, tf = Math.tan(cam.fov * Math.PI / 360), D = Math.min(30, Math.max(6, span / (2 * tf * cam.aspect)));
+  const span = V.span, D = dOf(span);
   // 인형보다 조금 앞(가게 안쪽)을 봄: 주인이 더 자주 화면에 들어옴. 들켰을 때는 주인과 곰을 화면 가운데에 크게.
   let tx = p.x, tz = p.z - (portrait ? 2.4 : 1.7);
-  if (p.held > 0 && V.heldPos) { tx = V.heldPos.x - .25; tz = V.heldPos.z - (portrait ? .9 : .5); }
+  if (ow && V.owK > .01) { const [a, b] = fr(D), z2 = Math.max(Math.min(tz, a), Math.min(b, tz)), sh = portrait ? 1.5 : 3; tz += (z2 - tz) * V.owK; tx += Math.max(-sh, Math.min(sh, (ow.g.x - p.x) * .4)) * V.owK; }
+  if (p.held > 0 && V.heldPos) { tx = V.heldPos.x - .25; tz = V.heldPos.z - (portrait ? 1.72 : 2); }
   if (title) { tx = 0; tz = 0; } else if (V.intro) [tx, tz] = introTarget();
   // 화면 아래쪽은 가깝고 위쪽은 멀리까지 보임: 아래로 nearZ, 위로 farZ 만큼. 가게 밖이 너무 많이 보이지 않게 가둠.
   const pp = V.pitch, f = cam.fov * Math.PI / 360, nearZ = D * Math.cos(pp) - D * Math.sin(pp) / Math.tan(Math.min(1.5, pp + f)), farZ = D * Math.sin(pp) / Math.tan(Math.max(.15, pp - f)) - D * Math.cos(pp);
@@ -204,7 +212,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mod
 const hud = $('hud');
 hud.addEventListener('pointerdown', e => { if (mode !== 'play' || e.target.closest('button')) return; Snd.init(); if (V.intro) { V.intro = null; return; } joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block'; j.firstElementChild.style.transform = ''; });
 addEventListener('pointermove', e => { if (!joy || e.pointerId !== joy.id) return; const R = 58; let dx = e.clientX - joy.x, dy = e.clientY - joy.y; const m = Math.hypot(dx, dy); joy.m = Math.min(1.35, m / R); if (m > R) { dx *= R / m; dy *= R / m; } joy.dx = dx / R; joy.dy = dy / R; $('joy').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; $('joy').classList.toggle('run', joy.m > 1.15); });
-const endJoy = e => { if (joy && e.pointerId === joy.id) { joy = null; $('joy').style.display = 'none'; $('joy').classList.remove('run'); } };
+// 조작 안내 글은 두 번 걸어 보면 사라짐(다음에 와도 다시 안 뜸)
+let joyN = +LS.get('joyn', 0) || 0; if (joyN >= 2) $('joyhint').classList.add('seen');
+const endJoy = e => { if (joy && e.pointerId === joy.id) { if (joy.m > .3 && joyN < 2 && ++joyN >= 2) { $('joyhint').classList.add('seen'); LS.set('joyn', 2); } joy = null; $('joy').style.display = 'none'; $('joy').classList.remove('run'); } };
 addEventListener('pointerup', endJoy); addEventListener('pointercancel', endJoy);
 function input() {
   if (BOT.on) return BOT.cmd();
@@ -276,15 +286,15 @@ function pose(dt) {
   // 얼음에 성공하면 몸이 하얗게 반짝
   V.flash = Math.max(0, V.flash - dt * 4.5); const fm = u.body && u.body.material; if (fm && fm.emissive) fm.emissive.setScalar(V.flash * .5);
   // 짐(별사탕 탑)
-  if (V.pileN !== p.carry) { while (u.pile.children.length > p.carry) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } while (u.pile.children.length < p.carry) { const n = u.pile.children.length, cm = makeCandy(n + 3); cm.scale.setScalar(.85); cm.position.set((n % 2 ? .04 : -.04), .02 + n * .2, 0); cm.rotation.y = n * .9; u.pile.add(cm); } V.pileN = p.carry; }
+  if (V.pileN !== p.carry) { while (u.pile.children.length > p.carry) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } while (u.pile.children.length < p.carry) { const n = u.pile.children.length, cm = markPile(makeCandy(n + 3)); cm.scale.setScalar(.85); cm.position.set((n % 2 ? .04 : -.04), .02 + n * .2, 0); cm.rotation.y = n * .9; u.pile.add(cm); } V.pileN = p.carry; }
   u.pile.children.forEach((cm, n) => { cm.position.x = (n % 2 ? .04 : -.04) + Math.sin(G.t * 3 + n) * .01 - lx * n * .35; cm.position.z = -lz * n * .35; });
-  V.shadowBlob.position.set(p.x, .015, p.z); if (V.shadowBlob.children[0]) V.shadowBlob.children[0].visible = !demo; warm.position.set(p.x + 1.2, 1.55, p.z - 1.5);
+  V.shadowBlob.position.set(p.x, .015, p.z); if (V.shadowBlob.children[0]) { const rg = V.shadowBlob.children[0], s = p.held > 0 ? 0 : Math.min(1, Math.max(G.sus, G.eff)), k = s < .4 ? s / .4 : (s - .4) / .6; rg.visible = !demo; if (s < .4) rg.material.color.setRGB(1, .914 - .114 * k, .659 - .499 * k, THREE.SRGBColorSpace); else rg.material.color.setRGB(1, .8 - .57 * k, .16 + .03 * k, THREE.SRGBColorSpace); rg.material.opacity = .55 + .4 * s; rg.scale.setScalar(1 + .14 * s + (s > .6 ? Math.sin(G.t * 16) * .05 : 0)); } if (p.held > 0 && V.heldPos) { warm.position.set(V.heldPos.x - .7, 2.5, V.heldPos.z + 1.5); warm.intensity = 1.5 + 3.2 * (V.held || 0); } else { warm.position.set(p.x + 1.2, 1.55, p.z - 1.5); warm.intensity = 1.5; }
 }
 function draw(dt) {
   const p = G.p;
   pose(dt);
   // 차림(사이트 상점 꾸미기)이 걸음에 맞춰 펄럭임. 빛 속에서 얼음하면 펄럭이던 모양 그대로 굳는다
-  { const wu = V.doll.userData; if (wu.wearTick) { const mv = p.held > 0 ? .5 : V.exit ? 1 : mode === 'title' ? .3 : Math.min(1, p.v / 3); wu.wearTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy, p.held > 0 ? V.held : 0);
+  { const wu = V.doll.userData, mv = p.held > 0 ? .5 : V.exit ? 1 : mode === 'title' ? .3 : Math.min(1, p.v / 3); if (wu.shapeTick) wu.shapeTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy); if (wu.wearTick) { wu.wearTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy, p.held > 0 ? V.held : 0);
     if (wu.wear === 'cape' && mode === 'play' && !(p.held > 0) && p.v > .6 && (V.glintT = (V.glintT || 0) - dt) <= 0) { V.glintT = .11; burst(p.x + (Math.random() - .5) * .3, .28 + Math.random() * .3, p.z + (Math.random() - .5) * .3, '#ffe08a', 1, .35, .13); } } }
   // 사탕
   for (const [it, m] of V.items) { if (!G.items.includes(it)) { world.remove(m); killCandy(m); V.items.delete(it); continue; } m.position.set(it.x, .35 + Math.sin(G.t * 3 + it.id) * .06, it.z); m.rotation.y += dt * 1.5; }
@@ -477,16 +487,17 @@ function curDoll() { const id = LS.get('doll', 'som'), d = DOLL_LIST.find(x => x
 function applyDoll(n) { Object.assign(CFG, CFG0); if (!n) return; const m = curDoll().mod; for (const k in m) CFG[k] = CFG0[k] * m[k]; }
 // 인형 사진: 진짜 인형 모델을 작은 그림으로 찍어 둠(처음 열 때 한 번). 아직 못 모은 인형은 그림자 모양
 const THUMB = {};
+const LOCKM = new THREE.MeshBasicMaterial({ color: '#cbbda6' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
 function dollThumbs() {
   const wr = wearId(); if ((THUMB.som && THUMB._w === wr) || !SHOPA?.bear) return; THUMB._w = wr;
   const S = 176, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(26, 1, .1, 20), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = S;
   sc.add(new THREE.HemisphereLight('#fff6ea', '#9a8a90', 1.7)); const dl = new THREE.DirectionalLight('#fff2dc', 2.4); dl.position.set(-2.2, 3, 4); sc.add(dl);
-  c2.position.set(.75, .85, 2.75); c2.lookAt(0, .47, 0);
+  c2.position.set(.84, .96, 3.1); c2.lookAt(0, .55, 0);
   const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S, S, false);
   const snap = () => { renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, S, S); return cv.toDataURL('image/png'); };
   DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = .42; sc.add(m); renderer.setClearColor('#fff4de', 1); THUMB[d.id] = snap();
-    if (!i) { sc.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#cbbda6' }); renderer.setClearColor('#e7dcc8', 1); THUMB._lock = snap(); sc.overrideMaterial = null; }
+    sc.overrideMaterial = LOCKM; renderer.setClearColor('#e7dcc8', 1); THUMB['L' + d.id] = snap(); sc.overrideMaterial = null;
     sc.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); }); });
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al);
 }
@@ -496,7 +507,7 @@ function dollUI() {
   if ($('dollpick').classList.contains('off')) return;
   dollThumbs(); let h = '';
   { const wl = $('wearline'), w = wearId(); wl.classList.toggle('off', !inSite() && !WEAR_DBG); wl.innerHTML = `지금 차림 <b>${WEARS[w] || '기본 목도리'}</b> · 옷은 게임 화면 아래 <b>이 게임 상점</b>에서 코인으로 바꿔요`; }
-  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB._lock) || ''}"><b>${o ? d.name : '?'}</b><small>${o ? d.what : `별 ${d.need}개를 모으면 와요`}</small></button>`; }
+  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><b>${o ? d.name : '?'}</b><small>${o ? d.what : `별 ${d.need}개를 모으면 와요`}</small></button>`; }
   $('dgrid').innerHTML = h; $('dgrid').querySelectorAll('.dc:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); LS.set('doll', b.dataset.id); build(-1); dollUI(); });
 }
 const LOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';

@@ -68,6 +68,56 @@ const rug = (k, th) => once('rug' + k + th, () => canvasTex(512, k === 1 ? 256 :
   grain(x, w, h, 3000, .06);
 }));
 
+// 바닥에 놓인 납작한 것들(걸리지 않음. 빈 바닥을 채움): 0 폭신한 퍼즐 매트, 1 아이 그림과 크레용, 2 분필 사방치기, 3 별 스티커, 4 납작하게 편 골판지 상자
+const PAS = ['#d98a86', '#e6bf6c', '#86b99a', '#7f9fca', '#a892cf', '#e2a070'];
+function heart(x, cx, cy, s) { x.beginPath(); x.moveTo(cx, cy + s * .9); x.bezierCurveTo(cx - s * 1.5, cy - s * .1, cx - s * .7, cy - s * 1.1, cx, cy - s * .35); x.bezierCurveTo(cx + s * .7, cy - s * 1.1, cx + s * 1.5, cy - s * .1, cx, cy + s * .9); x.fill(); }
+const deco = (k, v) => once('deco' + k + v, () => { const S = PHONE ? 256 : 512; return canvasTex(S, S, (x) => {
+  x.scale(S / 512, S / 512); const w = 512, h = 512; x.clearRect(0, 0, w, h); x.lineCap = 'round'; x.lineJoin = 'round';
+  let sd = 7 + v * 13 + k * 101; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  if (k === 0) { // 퍼즐 매트: 네 조각이 볼록이로 맞물림, 조각마다 끼워 넣은 모양
+    const C = [0, 2, 3, 5].map(i => PAS[(i + v * 2) % 6]), T = (i, j) => C[i + j * 2];
+    x.save(); x.beginPath(); x.roundRect(12, 12, 488, 488, 28); x.clip();
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = T(i, j); x.fillRect(12 + i * 244, 12 + j * 244, 244, 244); }
+    x.strokeStyle = 'rgba(40,20,10,.32)'; x.lineWidth = 3; x.beginPath(); x.moveTo(256, 12); x.lineTo(256, 500); x.moveTo(12, 256); x.lineTo(500, 256); x.stroke();
+    const knob = (cx, cy, col, a) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, 24, 0, TAU); x.fill(); x.beginPath(); x.arc(cx, cy, 24, a - 2, a + 2); x.stroke(); };
+    knob(267, 134, T(0, 0), 0); knob(245, 378, T(1, 1), Math.PI); knob(134, 267, T(0, 0), Math.PI / 2); knob(378, 245, T(1, 1), -Math.PI / 2);
+    const inl = (i, j, f) => { const cx = 12 + i * 244 + 122, cy = 12 + j * 244 + 122; x.fillStyle = T(1 - i, 1 - j); f(cx, cy); x.strokeStyle = 'rgba(40,20,10,.2)'; x.lineWidth = 2.5; x.stroke(); };
+    inl(0, 0, (cx, cy) => star(x, cx, cy, 62)); inl(1, 0, (cx, cy) => heart(x, cx, cy + 4, 46)); inl(0, 1, (cx, cy) => { x.beginPath(); x.arc(cx, cy, 52, 0, TAU); x.fill(); });
+    inl(1, 1, (cx, cy) => { x.beginPath(); for (let q = 0; q < 5; q++) { const a = q * TAU / 5 - Math.PI / 2; x.moveTo(cx + Math.cos(a) * 34 + 26, cy + Math.sin(a) * 34); x.arc(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34, 26, 0, TAU); } x.fill(); });
+    grain(x, w, h, 5200, .08); x.restore();
+    x.strokeStyle = 'rgba(40,20,10,.4)'; x.lineWidth = 5; x.beginPath(); x.roundRect(14, 14, 484, 484, 27); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.22)'; x.lineWidth = 3; x.beginPath(); x.roundRect(20, 20, 472, 472, 23); x.stroke();
+  } else if (k === 1) { // 아이 그림 세 장과 크레용
+    if (v) { x.translate(512, 0); x.scale(-1, 1); }
+    const sheet = (cx, cy, a, col, f) => { x.save(); x.translate(cx, cy); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 9; x.shadowOffsetY = 3; x.fillStyle = col; x.fillRect(-108, -80, 216, 160); x.shadowColor = 'transparent'; x.lineWidth = 7; f(); x.restore(); };
+    const ln = (c, pts) => { x.strokeStyle = c; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); };
+    sheet(172, 168, -.25, '#f6f0e2', () => { x.strokeStyle = '#5aa858'; x.lineWidth = 10; x.beginPath(); x.arc(-24, 126, 120, -2.55, -.6); x.stroke(); x.fillStyle = '#f0b22e'; x.beginPath(); x.arc(58, -34, 20, 0, TAU); x.fill(); x.lineWidth = 5; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ln('#f0b22e', [[58 + Math.cos(a) * 27, -34 + Math.sin(a) * 27], [58 + Math.cos(a) * 38, -34 + Math.sin(a) * 38]]); } x.lineWidth = 6; ln('#d9534a', [[-52, 22], [-52, 48]]); x.fillStyle = '#d9534a'; x.beginPath(); x.arc(-52, 16, 9, 0, TAU); x.fill(); });
+    sheet(338, 214, .32, '#e9f0f5', () => { ln('#d9534a', [[-46, 52], [-46, -6], [34, -6], [34, 52], [-46, 52]]); ln('#8a5a34', [[-58, -6], [-6, -50], [46, -6]]); x.fillStyle = '#4f7fc4'; x.fillRect(-16, 18, 20, 34); x.fillStyle = '#f0b22e'; x.fillRect(8, 6, 16, 14); x.lineWidth = 5; ln('#5aa858', [[-96, 58], [96, 58]]); });
+    sheet(214, 368, -.06, '#fbf0cc', () => { x.strokeStyle = '#8a5a34'; x.beginPath(); x.arc(0, 8, 44, 0, TAU); x.stroke(); x.beginPath(); x.arc(-34, -30, 14, 0, TAU); x.stroke(); x.beginPath(); x.arc(34, -30, 14, 0, TAU); x.stroke(); x.fillStyle = '#3a2618'; x.beginPath(); x.arc(-15, 0, 5, 0, TAU); x.arc(15, 0, 5, 0, TAU); x.fill(); x.lineWidth = 5; x.beginPath(); x.arc(0, 14, 13, .3, Math.PI - .3); x.stroke(); x.fillStyle = 'rgba(232,120,130,.7)'; x.beginPath(); x.arc(-28, 20, 8, 0, TAU); x.arc(28, 20, 8, 0, TAU); x.fill(); });
+    const cray = (cx, cy, a, col) => { x.save(); x.translate(cx, cy); x.rotate(a); x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.lineCap = 'butt'; x.lineWidth = 14; ln(col, [[-34, 0], [30, 0]]); x.shadowColor = 'transparent'; x.lineWidth = 14.5; ln('#f3e9d4', [[-16, 0], [12, 0]]); x.lineWidth = 2; ln(col, [[-10, -7], [-10, 7]]); ln(col, [[6, -7], [6, 7]]); x.fillStyle = col; x.beginPath(); x.moveTo(30, -6); x.lineTo(44, 0); x.lineTo(30, 6); x.fill(); x.restore(); };
+    cray(404, 402, .7, '#d9534a'); cray(436, 348, -.35, '#4f7fc4'); cray(96, 424, 1.9, '#5aa858'); cray(70, 300, .15, '#f0b22e');
+  } else if (k === 2) { // 분필로 그린 사방치기(가로를 두 배로 그려 1:2 판에 붙임)
+    x.save(); x.scale(2, 1); const CH = v ? ['rgba(255,236,170,.92)', 'rgba(255,196,206,.92)', 'rgba(190,226,255,.92)'] : ['rgba(255,252,240,.92)'];
+    const cell = (cx, row, n) => { const y = 500 - 84 * (row + 1), c = CH[n % CH.length]; x.strokeStyle = c; x.lineWidth = 6; x.strokeRect(cx - 42, y, 84, 84); x.fillStyle = c; x.font = 'bold 46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(n), cx, y + 45); };
+    cell(128, 0, 1); cell(128, 1, 2); cell(86, 2, 3); cell(170, 2, 4); cell(128, 3, 5); cell(86, 4, 6); cell(170, 4, 7);
+    x.strokeStyle = CH[0]; x.lineWidth = 6; x.beginPath(); x.arc(128, 80, 62, Math.PI, 0); x.stroke(); x.fillStyle = CH[0]; star(x, 128, 50, 17); x.restore();
+    x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(0,0,0,${.25 + rnd() * .6})`; x.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 4, 1 + rnd() * 2); } x.globalCompositeOperation = 'source-over';
+  } else if (k === 3) { // 바닥에 붙인 별·동그라미 스티커
+    const pts = []; for (let i = 0; i < 40 && pts.length < 9; i++) { const R = 24 + rnd() * 34, cx = 70 + rnd() * 372, cy = 70 + rnd() * 372; if (pts.some(q => Math.hypot(q[0] - cx, q[1] - cy) < q[2] + R + 16)) continue; pts.push([cx, cy, R]); }
+    pts.forEach(([cx, cy, R], i) => { x.save(); x.translate(cx, cy); x.rotate(rnd() * TAU); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.fillStyle = '#fff6e6';
+      if (i % 4 === 3) { x.beginPath(); x.arc(0, 0, R * .62 + 6, 0, TAU); x.fill(); x.shadowColor = 'transparent'; x.fillStyle = PAS[(i + v) % 6]; x.beginPath(); x.arc(0, 0, R * .62, 0, TAU); x.fill(); x.fillStyle = 'rgba(60,30,20,.75)'; x.beginPath(); x.arc(-R * .2, -R * .1, R * .07, 0, TAU); x.arc(R * .2, -R * .1, R * .07, 0, TAU); x.fill(); x.strokeStyle = 'rgba(60,30,20,.75)'; x.lineWidth = R * .07; x.beginPath(); x.arc(0, R * .04, R * .26, .35, Math.PI - .35); x.stroke(); }
+      else { star(x, 0, 0, R + 7); x.shadowColor = 'transparent'; x.fillStyle = i % 3 ? PAS[(i + v * 2) % 6] : '#eec04a'; star(x, 0, 0, R); x.fillStyle = 'rgba(255,255,255,.28)'; star(x, -R * .08, -R * .1, R * .5); }
+      x.restore(); });
+  } else { // 납작하게 편 골판지 상자: 가운데 판 + 네 날개, 테이프, '이쪽이 위' 화살표
+    x.translate(256, 256); x.rotate(v ? .12 : -.08); x.translate(-256, -256); const col = v ? '#c29a6b' : '#b88d5c';
+    x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 8; x.shadowOffsetY = 3; x.fillStyle = col; x.beginPath(); x.roundRect(156, 86, 200, 340, 7); x.roundRect(56, 176, 400, 160, 7); x.fill(); x.shadowColor = 'transparent';
+    x.strokeStyle = 'rgba(70,45,20,.07)'; x.lineWidth = 1.5; x.save(); x.beginPath(); x.roundRect(156, 86, 200, 340, 7); x.roundRect(56, 176, 400, 160, 7); x.clip(); for (let y = 86; y < 430; y += 6) { x.beginPath(); x.moveTo(50, y); x.lineTo(460, y); x.stroke(); } grain(x, w, h, 3200, .07); x.restore();
+    x.strokeStyle = 'rgba(70,45,20,.42)'; x.lineWidth = 3; x.beginPath(); x.moveTo(156, 176); x.lineTo(356, 176); x.lineTo(356, 336); x.lineTo(156, 336); x.closePath(); x.stroke();
+    x.fillStyle = 'rgba(226,210,160,.78)'; x.fillRect(238, 80, 36, 352); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(244, 80, 6, 352);
+    x.strokeStyle = 'rgba(80,50,24,.8)'; x.lineWidth = 6; for (const cx of [306, 332]) { x.beginPath(); x.moveTo(cx, 318); x.lineTo(cx, 282); x.moveTo(cx - 10, 293); x.lineTo(cx, 280); x.lineTo(cx + 10, 293); x.stroke(); } x.lineWidth = 4; x.strokeRect(292, 270, 54, 56);
+    x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(0,0,0,${.15 + rnd() * .3})`; x.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 6, 1 + rnd() * 2); } x.globalCompositeOperation = 'source-over';
+  }
+}); });
+
 // 창고 바닥에 칠한 표시(깔개 대신): 0 적재 구역, 1 통로 화살표, 2 건널목. 페인트가 군데군데 닳음
 const paint = (k, n) => once('paint' + k + n, () => canvasTex(512, k === 1 ? 192 : 512, (x, w, h) => {
   x.clearRect(0, 0, w, h); const Y = '#e8b52e', W = '#e9e4d6';
@@ -171,6 +221,11 @@ export function buildRoom(world, G, th, A, r) {
       else { m = new THREE.MeshStandardMaterial({ map: rug(k, th), roughness: 1 });
         if (k === 0) { const R = Math.min(2.1, Math.max(1.1, f + .5)); g = new THREE.CylinderGeometry(R, R, .024, 40); } else if (k === 1) { g = box(3.4, .024, 1.5); if (r() < .5) g.rotateY(Math.PI / 2); } else g = box(2.6, .024, 2.6); }
       const me = new THREE.Mesh(g, m); me.position.set(x, th === 'ware' ? .011 : .013, z); me.rotation.y = th === 'ware' ? (k !== 0 && r() < .5 ? Math.PI : 0) + (r() - .5) * .04 : k === 0 ? r() * TAU : (r() - .5) * .25; me.receiveShadow = true; if (th === 'ware') me.renderOrder = 1; room.add(me); });
+    // 바닥 소품: 깔개 사이 빈 바닥에 납작한 것들(퍼즐 매트·아이 그림·사방치기·별 스티커·편 골판지). 걸리지 않고, 빛나는 사탕과 헷갈리지 않게 색을 눌러 둠
+    { const KS = { shop: [0, 1, 2, 3], mall: [3, 0, 1], ware: [4, 2, 4], attic: [1, 4, 2, 0] }[th] || [0, 1], SZ = [[1.3, 1.3], [1.5, 1.5], [1.15, 2.3], [1.5, 1.5], [1.7, 1.7]], spot = [], k1 = Math.floor(r() * KS.length);
+      for (const [f, x, z] of cand) { if (spot.length >= (w > 21 ? 7 : 5) || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || spot.some(q => Math.hypot(q[1] - x, q[2] - z) < 3)) continue; spot.push([f, x, z]); }
+      spot.forEach(([f, x, z], i) => { let k = KS[(i + k1) % KS.length]; if (k === 2 && f < 1.25) k = KS.find(q => q !== 2); const [sw, sd] = SZ[k], g = new THREE.PlaneGeometry(sw, sd); g.rotateX(-Math.PI / 2);
+        const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: deco(k, i % 2), roughness: 1, transparent: true, depthWrite: false })); me.position.set(x, .012, z); me.rotation.y = k === 1 || k === 3 ? r() * TAU : (r() < .5 ? Math.PI / 2 : 0) + (r() - .5) * .5; me.receiveShadow = true; me.renderOrder = 1; room.add(me); }); }
     // 지붕창 달빛 자국(창고·다락방): 방 한가운데 바닥에도 푸른 달빛이 떨어짐. 손전등(노란 빛)과 색이 달라 헷갈리지 않음
     if (th === 'ware' || th === 'attic') { const sk = [];
       for (const [f, x, z] of cand) { if (sk.length >= (w > 21 ? 3 : 2) || f < .55) break; if (z < z0 + 4.5 || got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || sk.some(q => Math.hypot(q[0] - x, q[1] - z) < 6)) continue; sk.push([x, z]); }

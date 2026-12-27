@@ -1,6 +1,6 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 얼음! 인형가게: 규칙과 움직임만(그림 없음). Node 에서도 돌아가서 숫자를 잴 수 있다.
-import { LEVELS, DAILY, GRAPH, TITLE_LV } from './levels.js';
+import { LEVELS, DAILY, GRAPH, TITLE_LV, THEMES } from './levels.js';
 export const CFG = {
   walk: 3.2, run: 5.4, accel: 16, brake: 11,
   wK: 70, wC: 7.2, wG: .05, stillV: .1, stillW: .02,   // 흔들림 스프링·감쇠·쏠림, '얼음' 문턱
@@ -9,7 +9,7 @@ export const CFG = {
   susMove: 2.0, susRun: 3.6, susWob: .6, susDecay: .2, grace: .7, graceKeep: .3, graceUp: 1.2,
   markR: 1.35, markLife: 12, susMark: .36, searchT: 3, useMark: false, useSq: false, // 12/27 BK '머리 많이 안 쓰고': 자국 기억·삑삑 오리 규칙은 끔(빛 = 얼음 하나만)
   // 바스락: 사탕을 집으면 가까운 주인이 멈칫한 뒤 그쪽을 비춘다. 그때 움직이는 인형이 보이면 불빛이 따라간다(멈추면 지나감)
-  hear: 16, lookLag: .3, lookTurn: 8, lookT: 1.4, lookRange: 13, chase: 2,
+  hear: 16, lookLag: .3, lookTurn: 8, lookT: .9, lookRange: 13, chase: 2,
   perfect: .6, lives: 3, dailyLose: 8, R: .32, sqR: .6, // 오늘의 가게는 들켜도 끝나지 않고 남은 시간이 dailyLose 초 줄어듦
   fair: .45, fairCap: .95, // 억울함 막기: 새 빛이 닿고 fair 초 안에 손을 뗐다면 남아 있던 의심 때문에 들키지는 않는다(의심은 fairCap 까지만 참)
   gRange: 7.6, gHalf: .36, rRange: 4, rHalf: .3, cRange: 7.5, cHalf: .28,
@@ -48,6 +48,7 @@ export function newGame(n = 1, seed = kstDay()) {
     mark: null, guards: [], cams: [], robo: null, sq: (CFG.useSq ? lv.sq || [] : []).map(([x, z]) => ({ x, z, cd: 0, hit: 0 })),
     items: [], spots: [], si: 0, door: lv.door ? { x: lv.door[0], z: lv.door[1] } : null, box: lv.box ? { x: lv.start[0], z: lv.start[1] } : null,
     stats: { candy: 0, delivered: 0, perfect: 0, caught: 0, freeze: 0, late: 0, maxCombo: 0, bigDrop: 0, missing: 0 }, ev: [], T: lv.T || 0, total: 0, need: 0, open: false, eff: 0,
+    lag: lv.lag ?? THEMES[lv.th].lag ?? CFG.lookLag, lookT: lv.lookT ?? THEMES[lv.th].lookT ?? CFG.lookT, // 멈칫하는 초·비추는 초: 판 → 장소 → 기본값 순서
   };
   for (const gd of lv.g) g.guards.push(makeGuard(g, gd));
   for (const [x, z, base, amp, spd] of lv.cam || []) g.cams.push({ x, z, base: base * Math.PI / 180, amp: amp * Math.PI / 180, spd, L: { on: true, x, z, dir: 0, range: CFG.cRange, half: CFG.cHalf } });
@@ -139,8 +140,8 @@ function caught(g) {
 function noise(g, x, z) {
   if (!CFG.hear) return; let best = null, bd = CFG.hear; for (const G of g.guards) { const d = Math.hypot(G.x - x, G.z - z); if (d < bd) { bd = d; best = G; } }
   if (!best) return;
-  if (best.mode !== 'look') { best.mode = 'look'; best.lag = CFG.lookLag; best.saw = false; best.age = 0; ev(g, 'hear', { i: g.guards.indexOf(best), x, z }); }
-  best.t = CFG.lookT; best.aim = { x, z }; best.path = undefined; best.shine = false;
+  if (best.mode !== 'look') { best.mode = 'look'; best.lag = g.lag; best.saw = false; best.age = 0; ev(g, 'hear', { i: g.guards.indexOf(best), x, z }); }
+  best.t = g.lookT; best.aim = { x, z }; best.path = undefined; best.shine = false;
 }
 function alert(g, x, z, loud) { let best = null, bd = 1e9; for (const G of g.guards) { const d = Math.hypot(G.x - x, G.z - z); if (d < bd) { bd = d; best = G; } } if (best && bd < 14) { best.mode = 'search'; best.t = CFG.searchT; best.chase = { x, z }; ev(g, 'alert', { x, z }); } }
 const turnTo = (a, b, m) => a + clamp(ang(b - a), -m, m);
@@ -179,7 +180,7 @@ function moveGuard(g, G, dt) {
     if (G.lag > 0) G.lag -= dt; // 멈칫(물음표)
     else {
       const dp = Math.hypot(p.x - G.x, p.z - G.z);
-      if (p.v > .3 && dp < C.lookRange && !blocked(g, G.x, G.z, p.x, p.z)) { G.aim.x = p.x; G.aim.z = p.z; if (!G.saw) { G.saw = true; if (!G.shine) G.lag = C.lookLag; ev(g, 'track', { i: g.guards.indexOf(G) }); } } // 걷거나 뛰는 게 보이면 (걸어가던 중이면 한 번 멈칫한 뒤) 쫓아 비춤
+      if (p.v > .3 && dp < C.lookRange && !blocked(g, G.x, G.z, p.x, p.z)) { G.aim.x = p.x; G.aim.z = p.z; if (!G.saw) { G.saw = true; if (!G.shine) G.lag = g.lag; ev(g, 'track', { i: g.guards.indexOf(G) }); } } // 걷거나 뛰는 게 보이면 (걸어가던 중이면 한 번 멈칫한 뒤) 쫓아 비춤
       const d = Math.hypot(G.aim.x - G.x, G.aim.z - G.z), see = d < C.lookRange - 2 && !blocked(g, G.x, G.z, G.aim.x, G.aim.z);
       if (see || G.path === null || G.age > 9) { // 서서 비춘다
         G.path = undefined; G.shine = true;
