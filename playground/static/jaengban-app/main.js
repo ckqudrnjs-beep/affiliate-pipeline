@@ -193,7 +193,7 @@ function drawKart(k, v, al, full) {
   if (BL && !Q.shadow) { const b = BL[k.id]; b.visible = near > .5; b.position.set(q[X], k.yg + .05, q[Z]); b.rotation.set(-Math.atan(q[GR2]), q[YAW], 0, 'YXZ'); }
   v.root.updateMatrixWorld(true);
   // 쟁반 탑: 위층일수록 조금 전 기울기를 따라간다(채찍처럼 휜다). 늦는 정도는 주사율과 상관없다.
-  hv.set(0, .47, 0).applyMatrix4(v.head.matrixWorld); if (!R.tower || near < .1) return;
+  hv.set(0, .47, 0).applyMatrix4(v.head.matrixWorld); if (!R.tower || near <= .45) return;
   put(m0, hv.x, hv.y, hv.z, q[MH] + q[SL] * .3, near * KS);
   const n = k.n, phi = .98 + (7 - n) * .03, rdy = k.drift && k.peak >= CFG.superQ, hot2 = rdy && k.peak >= CFG.bestQ, hot = rdy ? .72 + (hot2 ? .5 : .28) * Math.sin(t0 * (hot2 ? 60 : 26)) : k.drift ? 0 : clamp((a - .8) / .3, 0, .5); let px = 0, py = .02, pz = 0, pa = 0, pp = 0;
   for (let i = 0; i < n; i++) {
