@@ -19,6 +19,8 @@ function open(){if($('bh-ov'))return;
 // ✕ 자리: 게임이 그린 단추·판(__bt.btns/panels)·보드 칸·말과 안 겹치는 곳을 골라 둔다(0.3초마다).
 // 후보: 상대 띠(bandr) 아래 오른쪽 → 가운데 → 왼쪽 → 맨 위 가운데/왼쪽 → 아래 구석. 모두 겹치면 가장 덜 겹치는 곳.
 function dock(f,x){const t=setInterval(()=>{if(!x.isConnected){clearInterval(t);return}try{const B=f.contentWindow.__bt;if(!B||!B.btns)return;
+ // 규칙 창·이야기·결과 카드가 떠 있는 동안은 숨김(글을 가리지 않게). 창을 닫으면 다시 보임
+ const mo=!!(B.modal&&B.modal());x.style.visibility=mo?'hidden':'';if(mo)return;
  const W=innerWidth,H=innerHeight,w=x.offsetWidth,h=x.offsetHeight,ps=B.panels?B.panels():[],rs=B.btns().concat(ps),band=ps.find(p=>p.label==='bandr'),tt=ps.find(p=>p.label==='title'),c=[];
  if(B.scr&&B.scr()==='game'&&B.screen&&B.S){const S=B.S(),n=(B.N&&B.N())||9,o=B.screen(0,0),e=B.screen(1,0),dx=Math.abs(e[0]-o[0])||20,dy=Math.abs(e[1]-o[1])||12;
   for(let i=0;i<n;i++)for(let j=0;j<n;j++){const q=B.screen(i,j);rs.push({x:q[0]-dx,y:q[1]-dy,w:2*dx,h:2*dy})}
