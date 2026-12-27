@@ -24,6 +24,7 @@ Added 2026-12-27. 102 short pieces cut from the recordings below, levelled and p
 | 쇠판 | "Impact" — https://opengameart.org/content/impact | qubodup (OpenGameArt) | **CC0 1.0** |
 | 조끼·철모에 맞음 | "Punch" — https://opengameart.org/content/punch | qubodup (OpenGameArt) | **CC0 1.0** |
 | 천·가죽·안전핀·차 문 | "50 RPG sound effects" — https://opengameart.org/content/50-rpg-sound-effects | Kenney (OpenGameArt) | **CC0 1.0** |
+| 나무 문 여닫기 | "Door Open, Door Close Set" — https://opengameart.org/content/door-open-door-close-set | qubodup (OpenGameArt) | **CC0 1.0** |
 | 철모에 맞음 | "Metal Impact Sounds" — https://opengameart.org/content/metal-impact-sounds | BMacZero (OpenGameArt) | **CC0 1.0** |
 | 물에 떨어짐 | "Water Splash and sand footsteps" — https://opengameart.org/content/water-splash-and-sand-footsteps | Peludo (OpenGameArt) | **CC0 1.0** |
 | 부표 | "Thud_metallic_2.wav" — https://freesound.org/s/164219/ (FSD50K 모음에서 받음) | Adam_N (Freesound) | **CC0 1.0** |

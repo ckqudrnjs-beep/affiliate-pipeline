@@ -26,6 +26,7 @@ MARK, HEAD, GAP = 0.05, 0.14, 0.032
 O = "oga/"
 K, B, V = O + "x/ken/OGG/", O + "x/brk/bfh1_", O + "x/s100/sfx100v2_"
 P, M, G = O + "x/pun/qubodupPunch/qubodupPunch", O + "x/imp/qubodupImpact/qubodupImpact", O + "sg/ShotgunSounds/"
+Q = O + "x/qdr/qubodup-Door"
 E3, AR, GR, HG = O + "equipment_clicks3.wav", O + "assaultriflereload1_0.wav", O + "gunreload1.wav", O + "reload.wav"
 
 
@@ -83,6 +84,11 @@ R = {
     'jar':[[(B+'rock_breaking_01.ogg',.01,.25,1),(V+'glass_06.ogg',.02,.4,.8,.8,0,0,5200)],[(B+'rock_breaking_01.ogg',.01,.25,1,.88),(V+'glass_06.ogg',.02,.4,.8,.72,.01,0,5000)]],  # 장독 깨짐
     'buoy':[[(V+'metal_hit_01.ogg',.02,.4,1),(fs(164219),.14,.35,.7)]],  # 부표
     'door':[[(K+'doorClose_4.ogg',.05,.42,1)]],  # 차 문
+    'dopen':[[(Q+'Open01.flac',0,.42,1,.96)],[(Q+'Open05.flac',0,.4,1,.94)],[(K+'doorOpen_1.ogg',.04,.4,1)]],  # 나무 문 여는 소리
+    'dcreak':[[(K+'creak2.ogg',.02,.5,1,.86,0,0,4200)],[(K+'creak1.ogg',.12,.5,1,.82,0,0,4200)]],  # 살살 열 때 돌쩌귀
+    'dshut':[[(Q+'Close07.flac',.02,.44,1,.96)],[(Q+'Close02.flac',0,.3,1)],[(Q+'Close09.flac',.1,.44,1,.97)]],  # 닫힘
+    'dslam':[[(B+'wood_hit_02.ogg',0,.26,1,.8),(Q+'Close04.flac',0,.34,.9,.92,.01)],[(B+'wood_hit_03.ogg',0,.3,1,.78),(Q+'Close04.flac',0,.34,.9,1.02,.01)]],  # 뛰어들며 벌컥
+    'dbrk':[[(B+'wood_breaking_03.ogg',0,.4,1,.8,0,0,9000),(B+'wood_hit_03.ogg',0,.3,.8,.75),(B+'wood_falling_01.ogg',.05,.4,.5,.9,.2)],[(B+'wood_breaking_04.ogg',0,.32,1,.78,0,0,9000),(B+'wood_hit_01.ogg',0,.25,.8,.75),(B+'wood_falling_02.ogg',0,.4,.5,.85,.24)]],  # 문이 부서짐
     'sb0':[[(E3,.2,.32,1,.9)]],  # 저격총 노리쇠: 젖힘
     'sb1':[[(E3,3.27,3.47,1)]],  # 당김
     'sb2':[[(E3,13.12,13.42,1)]],  # 밀어 넣음
