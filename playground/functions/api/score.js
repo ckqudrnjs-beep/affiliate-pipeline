@@ -12,7 +12,7 @@ import { normCode } from "./profile.js";
 const ADJ = ["빠른", "느긋한", "용감한", "졸린", "배고픈", "신난", "수줍은", "똑똑한", "엉뚱한", "반짝이는", "조용한", "씩씩한", "날쌘", "포근한", "명랑한", "꼼꼼한"];
 const ANI = ["수달", "고양이", "강아지", "판다", "펭귄", "다람쥐", "여우", "너구리", "부엉이", "고래", "토끼", "햄스터", "거북이", "사슴", "오리", "곰"];
 const MAX = { raid: 400000, spot: 30000, dodge: 20000, stop: 20000, starlight: 20000000, tongtong: 200000, tower: 100000, survivor: 3000000, starcandy: 200000,
-  numpuzzle: 7000, lasso: 5000000, isle: 9389 }; // 숫자 퍼즐: 5판×1000 + 시간 보너스 최대 1800. 네온 올가미: 한 고리 = 기본점 합 × 개수 × 콤보(최대 4) × 공명 2. 에잇섬 오늘의 섬(isle): 아래 isleScore 최대 9,389
+  numpuzzle: 7000, lasso: 5000000, isle: 9389, dollshop: 10000 }; // 숫자 퍼즐: 5판×1000 + 시간 보너스 최대 1800. 네온 올가미: 한 고리 = 기본점 합 × 개수 × 콤보(최대 4) × 공명 2. 에잇섬 오늘의 섬(isle): 아래 isleScore 최대 9,389. 얼음! 인형가게 오늘의 가게(dollshop): 90초. 한 번에 n개 넣기 = 8개까지 10×n(n+1)/2, 그 뒤로 하나에 60 + 아슬아슬 얼음 한 번에 최대 140. 자동 손 최고 2,010점, 이론으로도 6,000점 안쪽이라 1만
 const IPCAP = 20; // 같은 IP(와이파이·통신사 공유 IP)에서 하루 게임마다 따로 남는 익명 기록 수
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);

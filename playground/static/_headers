@@ -36,6 +36,11 @@ https://:version.:project.pages.dev/*
 /jaengban-app/vendor/*
   Cache-Control: public, max-age=604800
 
+# 얼음! 인형가게 본체(테스터 체험판, /games/dollshop 안 창으로 열림): 검색에 안 잡히게.
+# 모델·무늬(assets/)는 주소에 내용 해시가 없어서 오래 저장하지 않는다(기본값: 매번 바뀌었는지만 물어봄)
+/dollshop-app/*
+  X-Robots-Tag: noindex
+
 # 네온 듀얼 본체(게임 페이지 /games/duel 안 창으로 열림): 검색에는 게임 페이지만 잡히게
 /duel-app/*
   X-Robots-Tag: noindex

@@ -807,8 +807,13 @@ DESIGNS = [
     {"g": "starcandy", "id": "planet", "name": "젤리 행성", "icon": "🪐", "p": 8},
     {"g": "starcandy", "id": "gem", "name": "보석 별", "icon": "💎", "p": 12},
     {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1},
+    # 얼음! 인형가게(12/28): 곰인형이 입는 차림. 어떤 인형을 골라도 입고, 겉모습만 바뀐다(dollshop-app/models.js dressBear)
+    {"g": "dollshop", "id": "bow", "name": "물방울 리본", "icon": "🎀", "p": 5},
+    {"g": "dollshop", "id": "pack", "name": "꼬마 배낭", "icon": "🎒", "p": 8},
+    {"g": "dollshop", "id": "muffler", "name": "사탕 줄무늬 목도리", "icon": "🧣", "p": 11},
+    {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1},
 ]
-DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"]}
+DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸"]}
 # 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
@@ -1152,7 +1157,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   pg.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{const a=AVLIM.find(x=>x[1]===b.dataset.lim);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.buyLim(a[1])});
   const all=B.allAv();pg.querySelector('.coll').innerHTML=all?'👑 <b>아바타 30종 완성!</b> 칭호 「수집왕」과 프로필 금테를 받았어요.':`👑 상점 아바타 <b>${na}/30</b> 모으면 칭호 「수집왕」 + 프로필 금테 (남은 ${30-na}종)`;
   const opt=(L,pre,cur,attr,ic)=>`<button type="button" data-${attr}="" class="${cur?'':'sel'}"><span class="di">${ic}</span><b>끄기</b><small>${cur?'고르기':'사용 중'}</small></button>`+L.map(d=>{const ok=own(pre+d.id,d.p),sel=cur===d.id;return `<button type="button" data-${attr}="${d.id}" class="${sel?'sel':''}${ok?'':' lock'}"><span class="di"${d.c?` style="color:${d.c}"`:''}>${d.c?'●':d.icon}</span><b${d.c?` style="color:${d.c}"`:''}>${d.name}</b><small>${tag(ok,sel,d.p)}</small></button>`}).join('');
-  pg.querySelector('.themes').innerHTML=Object.keys(DGAMES).map(g=>{const cur=B.theme(g);return `<h3>${DGAMES[g][0]}</h3><div class="skins"><button type="button" data-th="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">🌃</span><b>기본 배경</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`+THEMES.filter(d=>d.g===g).map(d=>{const ok=own('h:'+g+':'+d.id,d.p);return `<button type="button" data-th="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}"><span class="di">${d.icon}</span><b>${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
+  pg.querySelector('.themes').innerHTML=Object.keys(DGAMES).filter(g=>THEMES.some(d=>d.g===g)).map(g=>{const cur=B.theme(g);return `<h3>${DGAMES[g][0]}</h3><div class="skins"><button type="button" data-th="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">🌃</span><b>기본 배경</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`+THEMES.filter(d=>d.g===g).map(d=>{const ok=own('h:'+g+':'+d.id,d.p);return `<button type="button" data-th="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}"><span class="di">${d.icon}</span><b>${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.th.split(':');if(B.setTheme(g,id))B.toast('배경 테마를 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.trails').innerHTML=opt(TRAILS,'r:',B.trail(),'tr','💨');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{if(B.pick(TRAILS,'r:','trail',b.dataset.tr))B.toast(b.dataset.tr?'꼬리 효과를 달았어요! 별빛·통통에 보여요':'꼬리 효과를 껐어요')});
   pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(B.pick(SOUNDS,'s:','snd',b.dataset.sd))B.toast(b.dataset.sd?'사운드 팩을 켰어요! 별빛·통통 소리가 바뀌어요':'기본 소리로 돌렸어요')});
@@ -1775,6 +1780,21 @@ if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(do
 # 표시를 지우면 원래대로 돌아온다. hidden(테스터 전용)·unlisted(목록에서만 뺌)와는 별개. 주소에 붙이는 우회(?preview 등)는 없다.
 # 로컬 검수: 환경변수 PG_SHOW_DOWN=1 로 빌드하면 down 을 무시하고 정상 게임으로 만든다(배포 빌드에는 쓰지 않는다).
 DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
+# 테스터 전용(hidden) 게임 가운데 꾸미기가 있는 것(12/28 얼음! 인형가게): 그 게임 페이지의 '이 게임 상점'에서만 보이고,
+# 공개 상점(/bonus)과 다른 페이지에는 안 나온다(아직 못 하는 게임의 스킨이 보이지 않게). 공개하면(hidden 을 빼면) 저절로 모든 곳에 나온다.
+HIDDEN_SHOP: set[str] = set()
+_SHOP_JS: dict[frozenset, str] = {}
+
+
+def shop_js(path: str) -> str:
+    """이 페이지에 넣을 상점 자료+코드. 내린 게임과, 다른 페이지에서는 테스터 전용 게임의 꾸미기를 뺀다."""
+    m = re.fullmatch(r"games/([\w-]+)", path)  # 게임 페이지 주소는 games/<slug>
+    skip = frozenset(DOWN_NOW | (HIDDEN_SHOP - {m.group(1) if m else ""}))
+    if not skip:
+        return BONUS_JS
+    if skip not in _SHOP_JS:
+        _SHOP_JS[skip] = bonus_data(skip) + BONUS_CODE
+    return _SHOP_JS[skip]
 DOWN_TEXT = "더 좋게 고치는 중이에요. 곧 다시 열어요."
 
 
@@ -1899,7 +1919,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략<span class="hs">·추천</span></a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
 <main class="wrap{" wide" if wide else ""}">{body}</main>
 <footer><div class="wrap"><p class="gameover"><span>5</span>락실</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
-<script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
+<script>{SHARE_JS}{shop_js(path)}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
 def yt_url(cfg: dict) -> str:
@@ -1958,6 +1978,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     DOWN_NOW.clear()
     DOWN_NOW.update(g["slug"] for g in downs)
     allgames = [g for g in everygame if g["slug"] not in DOWN_NOW]
+    shop_slugs = {d["g"] for d in DESIGNS + THEMES + GAME_ITEMS} | set(DESIGN_GAMES) | set(GSHOP_SHARED)
+    HIDDEN_SHOP.clear()
+    HIDDEN_SHOP.update(g["slug"] for g in allgames if g.get("hidden") and g["slug"] in shop_slugs)
+    _SHOP_JS.clear()
     # meta.json "hidden": true = 테스터 전용 체험판(BK 11/14 네온 레이드). 목록·순위 탭·사이트맵에서 빼고 페이지만 noindex로 만든다.
     games = [g for g in allgames if not g.get("hidden")]
     # meta.json "unlisted": true = 홈·게임 목록 칸에서만 뺀다(BK 12/10 인기 없는 게임 정리). 페이지·주소·사이트맵·검색은 그대로.
@@ -1967,6 +1991,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     guides = load_guides(everygame)  # 내린 게임 공략도 글 검사(길이·겹침)는 그대로 한다
     down_guides = [x for x in guides if x.get("game") in DOWN_NOW]
     guides = [x for x in guides if x.get("game") not in DOWN_NOW]
+    # 테스터 전용(hidden) 게임의 공략은 글 검사만 하고 페이지·허브·사이트맵에는 내지 않는다(아직 못 하는 게임의 글이 검색에 먼저 뜨지 않게).
+    # meta.json 의 hidden 을 지우면 그 빌드부터 함께 나온다(12/28 얼음! 인형가게).
+    hidden_slugs = {g["slug"] for g in allgames if g.get("hidden")}
+    guides = [x for x in guides if x.get("game") not in hidden_slugs]
     en_guides = load_en_guides()
     EN_ALT.clear()
     if (HERE / "games/sky/en.html").exists() and (HERE / "static/js/sky-en.js").exists():
@@ -2224,7 +2252,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     shutil.copytree(HERE / "static", out, dirs_exist_ok=True)
     # 내린 네온 듀얼 본체(12/26): 원본은 저장소에 두고, 사이트에는 안내로 넘기는 한 줄만
     (out / "duel-app" / "index.html").write_text('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>네온 듀얼 서비스 종료 안내</title><script>top.location.replace("/games/duel")</script><p>네온 듀얼은 서비스를 종료했어요. <a href="/games/eightsome" target="_top">에잇섬 하러 가기</a></p></html>', encoding="utf-8")
-    for app in ("jaengban-app", "equity-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
+    for app in ("jaengban-app", "equity-app", "dollshop-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
         if (out / app).is_dir():
             stamp_app(out / app)
     # 끊어진 하늘 영어판(레딧 베타, BK 11/15): games/sky/en.html → /en/sky (번역 결과물 static/js/sky-en.js 는 src3d/sky/i18n/build-en.mjs 로 만들어 커밋)
