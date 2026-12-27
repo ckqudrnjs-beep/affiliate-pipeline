@@ -529,10 +529,10 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261227_look28"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261227_look28"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261227_look28"), ensureScript("island-tide2.js?v=20261227_look28"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261227_look28"));   // 사격장 그림(판을 열 때만 받음)
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261227_look28b"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261227_look28b"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261227_look28b"), ensureScript("island-tide2.js?v=20261227_look28b"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261227_look28b"));   // 사격장 그림(판을 열 때만 받음)
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -8012,11 +8012,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const up = e => { for (const t of e.changedTouches) if (fragAim && fragAim.tid === t.identifier) { const el = document.elementFromPoint(t.clientX, t.clientY); fragAimEnd(!(el && (el === fx || fx.contains(el)))); } };
       fb.addEventListener("touchend", up); fb.addEventListener("touchcancel", e => { if (fragAim) fragAimEnd(false); });
       if (fx) fx.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); if (fragAim) fragAimEnd(false); }, { passive: false });
-      const sb = $("tb-smoke");   // 12/16 BK 연막탄 버튼: 던지기와 같은 방식(가진 동안만 보임)
-      if (sb) { sb.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); const t = e.changedTouches[0]; fragAimStart(t.identifier, "smoke"); }, { passive: false });
-      }
-      { const fb = $("tb-flash"); if (fb) fb.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); const t = e.changedTouches[0]; fragAimStart(t.identifier, "flash"); }, { passive: false });
-        sb.addEventListener("touchend", up); sb.addEventListener("touchcancel", e => { if (fragAim) fragAimEnd(false); }); } }
+      // 연막탄(12/16)·섬광탄(12/26): 던지기와 같은 방식(가진 동안만 보임). 12/27 BK '휴대폰에서 섬광이 안던져 진다': 섬광 단추에 손을 뗐을 때 처리가 빠져 겨눈 채로 굳었음 → 셋을 같은 길로
+      for (const k of ["smoke", "flash"]) {
+        const b = $("tb-" + k); if (!b) continue;
+        b.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); fragAimStart(e.changedTouches[0].identifier, k); }, { passive: false });
+        b.addEventListener("touchend", up); b.addEventListener("touchcancel", e => { if (fragAim) fragAimEnd(false); });
+      } }
     tap("tb-swap", () => { if (player) slotReq = 1 - Math.max(0, player.cur); });
     const ll = $("tb-lean-l"), lr = $("tb-lean-r");
     if (ll && lr) {
@@ -10939,7 +10940,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       // 120Hz 화면 등: 이번 그림에서 계산 단계가 0번이면 한 번 누른 입력(점프·줍기·장전…)이 사라지지 않게 다음 그림으로 넘김(12/13 BK '움직이면서 점프가 안 된다')
       if (n === 0 && player.alive && inMatch) {
         const i = player.input; if (i.jump) jumpPress = true; if (i.fire && !mouseDown && !touch.fire) firePress = true;
-        if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.smoke) smokeReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
+        if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.smoke) smokeReq = true; if (i.flash) flashReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
       }
       bbMark("body"); part("사건 줄", processEvents);
       if (st.duel) {
