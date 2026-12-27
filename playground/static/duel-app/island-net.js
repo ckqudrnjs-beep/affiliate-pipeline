@@ -28,7 +28,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 24;   // 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 25;   // 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -133,7 +133,7 @@
     if (!start || !bs) return;
     const box = document.createElement("div"); box.id = "net-btns";
     box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>방 고르기·코드</button><button id="range-go" disabled>사격장</button>';   // 12/16 BK: 같이 하기 = 한 번에 빠른 입장, 서버·방·코드는 두 번째 단추
-    bs.insertAdjacentElement("afterend", box);
+    (document.getElementById("go-row") || bs).insertAdjacentElement("afterend", box);
     const lb = document.createElement("div"); lb.id = "lobby"; lb.className = "hidden";
     lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div class="msg" id="lb-msg"></div><div id="lb-body"></div></div>';   // 12/16 감독관 r3: 알림은 제목 바로 밑(휴대폰 가로 화면에서 접힌 아래로 숨지 않게)
     document.body.appendChild(lb);
@@ -312,7 +312,7 @@
       case "bk": if (NET.role === "guest" && o.f === simHost) bkRecv(o); break;
       case "hm": if (NET.role === "guest" && o.f === simHost && !o.ok) endByLeave("방장이 나가서 판이 끝났어요"); break;
       case "lo": if (typeof o.c === "string" && o.c.length <= 24) loMap[o.f] = o.c; break;
-      case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
+      case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag.nade'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
       case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
       case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; if (TMAPS.includes(o.tm)) tmap = o.tm; lbWait = !!o.w; if (Array.isArray(o.L)) { lobbyView(lbOrder = o.L); if (quickIn && myId) { const sv = quickIn; quickIn = 0; if (roster().findIndex(p => p.id === myId) >= capOf(mode)) { connect(newCode(sv), true); return; } } } } break;   // 12/21 QA: 빠른 입장 서버는 방 모드를 몰라 꽉 찬 결투 방(2·4명)에 넣을 수 있음 → 바로 새 방
@@ -514,6 +514,7 @@
     const b = o.b | 0;
     g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: angIn(o.a[2]), pitch: angIn(o.a[3]), fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048), lean: (b & 4096 ? 1 : 0) - (b & 8192 ? 1 : 0), hand: !!(b & 16384) };
     if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) { g.one.throw = true; g.one.cook = Math.max(0, Math.min(2, +o.ck || 0)); } if (b & 1024) g.one.smoke = true; if (b & 32768) g.one.flash = true;
+    if (b & 1) g.one.fire = true; if (b & 65536) { g.one.undraw = true; g.one.fire = false; }   // 한 장보다 짧은 누름이 뗌에 덮여 사라지지 않게 · 활 물림
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
   }
@@ -524,7 +525,7 @@
       const i = f.input, I = g.inp;
       if (!I) { i.mx = i.mz = 0; i.fire = false; i.revive = false; continue; }
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
-      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0; i.hand = !!I.hand;   // 12/22 운전 중 '멈춤' 누르고 있기(전엔 한 번 눌림으로만 가서 친구 화면에선 1/3만 걸렸음) · 12/18 손님 기울이기도 방장에 전달
+      i.fire = I.fire || !!g.one.fire; i.undraw = !!g.one.undraw; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0; i.hand = !!I.hand;   // 12/22 운전 중 '멈춤' 누르고 있기(전엔 한 번 눌림으로만 가서 친구 화면에선 1/3만 걸렸음) · 12/18 손님 기울이기도 방장에 전달
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
       i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.cook = g.one.cook || 0; i.smoke = !!g.one.smoke; i.flash = !!g.one.flash; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
@@ -562,7 +563,7 @@
       return a;
     });
     const z = st.zone;
-    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" || g.kind === "flash" ? [g.id, g.x, g.y, g.z, g.kind === "smoke" ? 1 : 2] : [g.id, g.x, g.y, g.z]) };
+    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" || g.kind === "flash" ? [g.id, g.x, g.y, g.z, g.kind === "smoke" ? 1 : 2, g.by] : [g.id, g.x, g.y, g.z, 0, g.by]) };
     if (st.duel) { const d = st.duel; snap.D = [d.round, d.stage === "prep" ? 0 : d.stage === "fight" ? 1 : 2, Math.round(d.t * 10) / 10, Math.round(d.rt * 10) / 10, d.score[0], d.score[1], d.side]; }
     // 12/16 연막탄 구름: [id, x, z, 나이](소수 한 자리) — 16개라도 ≈0.4천 자
     if (st.smokes && st.smokes.length) snap.SM = st.smokes.map(c => [c.id, Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round((st.time - c.t0) * 10) / 10]);
@@ -624,7 +625,7 @@
     st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
     if (o.D && st.duel) { const D = o.D; st.duel.round = D[0]; st.duel.stage = D[1] === 0 ? "prep" : D[1] === 1 ? "fight" : "end"; st.duel.t = D[2]; st.duel.rt = D[3]; st.duel.score[0] = D[4]; st.duel.score[1] = D[5]; st.duel.side = D[6]; }
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
-    st.grenades = (o.G || []).map(g => g[4] ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: g[4] === 2 ? "flash" : "smoke" } : { id: g[0], x: g[1], y: g[2], z: g[3] });
+    st.grenades = (o.G || []).map(g => g[4] ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: g[4] === 2 ? "flash" : "smoke", by: g[5] } : { id: g[0], x: g[1], y: g[2], z: g[3], by: g[5] });
     { const old = st.smokes || [], S = SIM();   // 연기 구름(손님 쪽 봇은 없지만 이름표 가림·그림에 씀)
       st.smokes = (o.SM || []).map(a => { const p = old.find(c => c.id === a[0] && Math.abs(c.x - a[1]) < 0.5 && Math.abs(c.z - a[2]) < 0.5); return { id: a[0], x: a[1], z: a[2], y: p ? p.y : S.groundAt(st.world, a[1], a[2], 99), t0: o.t - a[3] }; }); }
     if (o.V && st.vehicles) onVeh(st, o.V, me, now);
@@ -708,7 +709,7 @@
     if (me.bloom > 0) me.bloom = Math.max(0, me.bloom - dt * 0.12);
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
-    if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
+    if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } else if (fireWas) sendT = 1; fireWas = !!i.fire; if (i.undraw) { pend.b = (pend.b & ~1) | 65536; sendT = 1; }   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
     if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) { pend.b |= 256; pend.ck = i.cook || 0; } if (i.smoke) pend.b |= 1024; if (i.flash) pend.b |= 32768; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;

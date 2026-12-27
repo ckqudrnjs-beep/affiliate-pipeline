@@ -57,10 +57,10 @@
       const q = new URLSearchParams(search || ""), seed = Number(q.get("fs")), r = /^(\d{1,2})\.(\d{1,2})$/.exec(q.get("r") || ""), n = cleanNick(q.get("n")), m = q.get("mode") || "ffa";
       if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295 || !r || !n || !/^[a-z0-9]{2,10}$/.test(m)) return null;
       const duel = /^(duel|tide)/.test(m), a = +r[1], b = +r[2]; if (duel ? a > 9 || b > 9 : a < 1 || a > 8 || b > 7) return null;
-      return { seed, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || (m === "tide4" ? "dune" : "square") : "", duel, a, b, nick: n, n: 0, done: false };
+      return { seed, lv: /^[02]$/.test(q.get("lv") || "") ? +q.get("lv") : 1, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || (m === "tide4" ? "dune" : "square") : "", duel, a, b, nick: n, n: 0, done: false };
     } catch (e) { return null; }
   }
-  const dareQuery = (f, nick) => "?fs=" + f.seed + "&mode=" + f.m + "&map=" + f.map + "&rule=" + f.rule + (f.duel ? "&dmap=" + f.dmap : "") + (VARS.includes(f.v) ? "&v=" + f.v : "") + "&r=" + f.a + "." + f.b + "&n=" + encodeURIComponent(nick);
+  const dareQuery = (f, nick) => "?fs=" + f.seed + "&mode=" + f.m + "&map=" + f.map + "&rule=" + f.rule + (f.duel ? "&dmap=" + f.dmap : "") + (VARS.includes(f.v) ? "&v=" + f.v : "") + (f.lv === 0 || f.lv === 2 ? "&lv=" + f.lv : "") + "&r=" + f.a + "." + f.b + "&n=" + encodeURIComponent(nick);
   // 나(me)와 친구(fr): 결투 = 점수 차이, 그 밖 = 등수 먼저, 같으면 처치. 1 이김 · 0 비김 · -1 짐
   const dareCmp = (me, fr) => Math.sign(fr.duel ? (me.a - me.b) - (fr.a - fr.b) : fr.a - me.a || me.b - fr.b);
   const dareText = f => f.duel ? `${f.a} 대 ${f.b}` : `${f.a}위, 처치 ${f.b}명`;
@@ -384,10 +384,10 @@
   const dareFor = c => DR && !DR.done && c.m === DR.m && (DR.duel ? c.dmap === DR.dmap : (c.map || "") === DR.map && (c.rule || "") === DR.rule) ? DR : null;
   function dareMenu() {   // 첫 화면: 시작 단추 위 한 줄. 이기거나 세 판을 다 쓰면 사라짐
     const b = $("btn-start"); if (!DR || !b) return;
-    if (!dLine) { dLine = document.createElement("div"); dLine.id = "dare-line"; b.insertAdjacentElement("beforebegin", dLine); }
+    if (!dLine) { dLine = document.createElement("div"); dLine.id = "dare-line"; ($("go-row") || b).insertAdjacentElement("beforebegin", dLine); }
     const md = $("mode-desc"); if (md && matchMedia("(max-height: 500px)").matches && md.nextSibling !== dLine) md.insertAdjacentElement("afterend", dLine);   // 폰 가로: 방식 설명 줄 자리(그 줄은 CSS 로 숨김)
     dLine.classList.toggle("hidden", DR.done);
-    dLine.innerHTML = `<b></b><span>'봇과 바로 하기'를 누르면 ${DR.m === "tide4" ? "같은 맵이" : DR.duel ? "같은 결투장이" : "같은 섬이"} 열려요</span>`; dLine.firstChild.textContent = `친구(${DR.nick})의 기록 ${dareText(DR)}`;
+    dLine.innerHTML = `<b></b><span>'봇과 바로 하기'를 누르면 ${DR.m === "tide4" ? "같은 맵이" : DR.duel ? "같은 결투장이" : "같은 섬이"} 열려요</span>`; dLine.firstChild.textContent = `친구(${DR.nick})의 기록 ${dareText(DR)}` + (DR.lv === 1 ? "" : ` · ${DR.lv ? "고수" : "새내기"} 봇`);
   }
   function dareResult(f) {   // island.js showResult 가 부름. f = null 이면(판이 안 끝남·오늘의 섬·같이 하기) 치움
     const st = document.querySelector("#result .stats"); if (!st) return;

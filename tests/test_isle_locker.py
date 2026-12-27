@@ -37,15 +37,15 @@ class LockerStatic(unittest.TestCase):
         js = (APP / "island-prog.js").read_text(encoding="utf-8")
         eqt = re.search(r'const EQT = \{ px: (\d+), cols: (\d+), src: "([^"?]+)\?v=[^"]+", keys: "([^"]+)"', js)
         keys = eqt.group(4).split(" ")
-        items = re.findall(r'\{ id: "(\w+)", slot: "(suit|helmet|gun)"', js)
+        items = re.findall(r'\{ id: "(\w+)", slot: "(suit|helmet|gun|nade)"', js)
         sim = (APP / "island-sim.js").read_text(encoding="utf-8")
         L = {k: re.findall(r'"(\w+)"', re.search(k + r"_IDS = \[([^\]]*)\]", sim).group(1)) for k in ("PRIMARY", "SECONDARY")}
         want = [f"wpn:{w}" for w in L["PRIMARY"] + ["bow"] + L["SECONDARY"] + ["oar"]]
-        want += [f"{s}:{i}" for s in ("suit", "helmet", "gun") for i in [""] + [a for a, b in items if b == s]]
+        want += [f"{s}:{i}" for s in ("suit", "helmet", "gun", "nade") for i in [""] + [a for a, b in items if b == s]]
         self.assertEqual(keys, want, "물건이 바뀌면 tools/isle_eq_thumbs.js 로 그림을 다시 찍기")
         sheet = APP / eqt.group(3)
         self.assertTrue(sheet.exists())
-        self.assertLess(sheet.stat().st_size, 260_000)
+        self.assertLess(sheet.stat().st_size, 300_000)   # 12/27 투척물 9칸 더함
         b = sheet.read_bytes()   # webp(VP8) 가로·세로
         i = b.index(b"\x9d\x01\x2a") + 3
         w, h = int.from_bytes(b[i:i + 2], "little") & 0x3FFF, int.from_bytes(b[i + 2:i + 4], "little") & 0x3FFF
@@ -55,17 +55,15 @@ class LockerStatic(unittest.TestCase):
     def test_every_suit_pattern_known(self):
         prog = (APP / "island-prog.js").read_text(encoding="utf-8")
         isle = (APP / "island.js").read_text(encoding="utf-8")
-        pats = set(re.findall(r'(\w+): \d', re.search(r"const SKIN_PAT = \{([^}]*)\}", isle).group(1)))
-        suits = re.findall(r'slot: "suit".*?pat: "(\w+)"', prog)
-        self.assertEqual(len(suits), 13)   # 12/22 갈대밭·갯바위·귤밭 추가
-        for p in suits:
-            self.assertIn(p, pats)
         self.assertIn("window.__islePreview", isle)
-        # 사진 무늬 군복(pat photo)은 그림 파일이 실제로 있어야 함
-        tex = re.findall(r'pat: "photo", tex: "(\w+)"', prog)
-        self.assertEqual(len(tex), 5)
-        for n in tex:
-            self.assertTrue((APP / "tex" / "pat" / f"{n}_512.jpg").exists(), n)
+        self.assertEqual(len(re.findall(r'slot: "suit"', prog)), 13)   # 12/22 갈대밭·갯바위·귤밭 추가
+        # 12/27: 군복은 모두 그림 무늬, 그림 파일과 '오기 전 평균 색'이 실제로 있어야 함
+        avg = re.search(r"const PAT_AVG = \{([^}]*)\}", isle).group(1)
+        for line in re.findall(r'\{ id: "\w+", slot: "(?:suit|nade)".*', prog):
+            n = re.search(r'tex: "(\w+)"', line)
+            self.assertTrue(n, line[:60])
+            self.assertTrue((APP / "tex" / "pat" / f"{n.group(1)}_512.jpg").exists(), n.group(1))
+            self.assertIn(n.group(1) + ":", avg)
 
     def test_rank_marks(self):
         prog = (APP / "island-prog.js").read_text(encoding="utf-8")

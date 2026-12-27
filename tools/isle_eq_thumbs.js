@@ -17,7 +17,7 @@ const PORT = process.env.PORT || 8991, OUT = path.join(__dirname, "../playground
     window.__islePreview.close(); cv.remove();
     const o = document.createElement("canvas"); o.width = COLS * PX; o.height = Math.ceil(list.length / COLS) * PX;
     const g = o.getContext("2d"); g.imageSmoothingQuality = "high";
-    list.forEach((e, i) => { const S = PX * 2, k = e.slot === "wpn" && (e.it.id === "bow" || e.it.id === "oar") ? 0.9 : e.slot === "gun" || e.slot === "wpn" ? 0.66 : 1, o0 = S * (1 - k) / 2; g.drawImage(th[e.key], o0, o0, S * k, S * k, (i % COLS) * PX, Math.floor(i / COLS) * PX, PX, PX); });   // 총은 칸에 꽉 차게
+    list.forEach((e, i) => { const S = PX * 2, k = e.slot === "wpn" && (e.it.id === "bow" || e.it.id === "oar") ? 0.9 : e.slot === "nade" ? 0.72 : e.slot === "gun" || e.slot === "wpn" ? 0.66 : 1, o0 = S * (1 - k) / 2; g.drawImage(th[e.key], o0, o0, S * k, S * k, (i % COLS) * PX, Math.floor(i / COLS) * PX, PX, PX); });   // 총은 칸에 꽉 차게
     return { keys: list.map(e => e.key).join(" "), png: o.toDataURL("image/png").split(",")[1] };
   }, [PX, COLS]);
   await b.close();
