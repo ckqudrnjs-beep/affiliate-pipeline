@@ -33,7 +33,10 @@ function makeIcons() {
   const pr = renderer.getPixelRatio(), sh = renderer.shadowMap.enabled; renderer.setPixelRatio(1); renderer.setSize(160, 160, false); renderer.shadowMap.enabled = false;
   for (const k of Object.keys(FIG.KINDS)) { let a; try { a = FIG.makeAnimal(k); } catch (e) { continue; } sc.add(a); a.rotation.y = 0.15; const low = k === 'green'; cam.position.set(0.4, low ? 1.0 : 1.9, low ? 2.8 : 2.55); cam.lookAt(0, low ? 0.6 : 0.7, 0); renderer.render(sc, cam); out[k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
   // '다음 떼' 칸에 쓰는 말랑이 얼굴(크림색으로 찍고, 떼 색은 화면에서 곱해 입힘)
-  for (const k of Object.keys(FIG.JELLY)) { let a; try { a = FIG.makeJelly(k); } catch (e) { continue; } const z = 1 / (a.userData.size || 0.55); a.scale.setScalar(z * 0.62); a.rotation.y = 0.2; sc.add(a); cam.position.set(0.3, 2.1, 2.9); cam.lookAt(0, 0.46, 0); renderer.render(sc, cam); out['j_' + k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
+  // 몸 모양대로 오리려고 흰 바탕·검은 바탕으로 두 번 찍어 투명한 정도를 셈한다
+  const cut = () => { const N = 160, g = document.createElement('canvas'); g.width = g.height = N; const x = g.getContext('2d', { willReadFrequently: true }), grab = c => { sc.background = new THREE.Color(c); renderer.render(sc, cam); x.clearRect(0, 0, N, N); x.drawImage(canvas, 0, 0, N, N); return x.getImageData(0, 0, N, N); }, w = grab(0xffffff), b = grab(0x000000), d = b.data;
+    for (let i = 0; i < d.length; i += 4) { const al = 255 - Math.max(0, Math.min(255, w.data[i + 1] - d[i + 1])); for (let q = 0; q < 3; q++) d[i + q] = al ? Math.min(255, d[i + q] * 255 / al) : 0; d[i + 3] = al; } x.putImageData(b, 0, 0); return g; };
+  for (const k of Object.keys(FIG.JELLY)) { let a; try { a = FIG.makeJelly(k); } catch (e) { continue; } const z = 1 / (a.userData.size || 0.55); a.scale.setScalar(z * (k.startsWith('boss') ? 0.4 : 0.46)); a.rotation.y = 0.2; sc.add(a); cam.position.set(0.3, 2.1, 2.9); cam.lookAt(0, 0.38, 0); out['j_' + k] = cut(); sc.remove(a); }
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); st.fit();
   return out;
 }
@@ -72,10 +75,26 @@ const xray = (() => {
   const g = new THREE.SphereGeometry(1, 18, 12); g.scale(0.76, 0.6, 0.74); g.translate(0, 0.6, 0);
   const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
     // 속은 제 색으로 옅게, 가장자리는 크림색 테: 같은 색 동물 뒤에 있어도 '여기 한 마리 있다'가 보이게
-    vertexShader: 'varying vec3 vC; varying float vR; void main(){ vC=instanceColor; mat3 q=mat3(modelViewMatrix*instanceMatrix); vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize(q*normal); vR=1.-abs(dot(n,normalize(-p.xyz))); gl_Position=projectionMatrix*p; }',
-    fragmentShader: 'varying vec3 vC; varying float vR; void main(){ float e=smoothstep(.5,.72,vR); gl_FragColor=vec4(mix(vC,vec3(1.,.93,.76),e),mix(.42,.85,e)); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include') }), BAR_N);
-  m.renderOrder = 5; m.frustumCulled = false; m.count = 0; scene.add(m); return m;
+    vertexShader: 'attribute float aV; varying float vV; varying vec3 vC; varying float vR; void main(){ vV=aV; vC=instanceColor; mat3 q=mat3(modelViewMatrix*instanceMatrix); vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize(q*normal); vR=1.-abs(dot(n,normalize(-p.xyz))); gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'varying float vV; varying vec3 vC; varying float vR; void main(){ float e=smoothstep(.5,.8,vR); gl_FragColor=vec4(mix(vC,vec3(1.,.93,.76),e*.45),mix(.5,.72,e)*vV); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include') }), BAR_N);
+  g.setAttribute('aV', new THREE.InstancedBufferAttribute(new Float32Array(BAR_N).fill(1), 1)); m.renderOrder = 5; m.frustumCulled = false; m.count = 0; scene.add(m); return m;
 })();
+// 몸이 얼마나 가려졌나(0~1): 몸의 다섯 점에서 카메라까지 곧은 선이 탑 벽·윗길·동물·꿀단지에 걸리는지 셈. 절반 넘게 가렸을 때만 비쳐 보인다
+const HP = [[0, 0.62], [-0.55, 0.5], [0.55, 0.5], [0, 0.25], [0, 0.95]], hv = new THREE.Vector3(), hd = new THREE.Vector3(), aniAt = [];
+function hiddenPart(o, r) {
+  let n = 0;
+  for (const [u, v] of HP) {
+    hv.copy(o.position).addScaledVector(cRt, u * r); hv.y += v * r; hd.copy(camera.position).sub(hv).normalize(); let hit = false;
+    const at = y => { const s = (y - hv.y) / hd.y, x = hv.x + hd.x * s, z = hv.z + hd.z * s; return [Math.hypot(x, z), Math.atan2(z, x), s]; };
+    for (let k = 0; k < TIERS.length && !hit; k++) {
+      const top = TIERS[k].y; if (top > hv.y) { const s1 = (top - hv.y) / hd.y, a = hd.x * hd.x + hd.z * hd.z, s = Math.max(0, Math.min(s1, -(hv.x * hd.x + hv.z * hd.z) / a)); if (Math.hypot(hv.x + hd.x * s, hv.z + hd.z * s) < TIERS[k].r) hit = true; }
+      if (!hit) { const y = beamY(k, Math.atan2(hv.z, hv.x)) - 0.13; if (y > hv.y + 0.5) { const q = at(y); if (Math.abs(q[0] - walkR(k)) < WALK_W / 2) hit = true; } }
+    }
+    for (let i = 0; i < aniAt.length && !hit; i++) { const A = aniAt[i], x = A.x - hv.x, y = A.y - hv.y, z = A.z - hv.z, s = x * hd.x + y * hd.y + z * hd.z; if (s > 0 && x * x + y * y + z * z - s * s < A.r * A.r) hit = true; }
+    if (hit) n++;
+  }
+  return n / HP.length;
+}
 const C_BG = new THREE.Color(0x2a1a10), C_HP = new THREE.Color(0xfff0c2);   // 체력 띠는 크림색(빨강·초록은 '약한 색' 뜻으로만 씀)
 
 // 꿀 도둑: 훔친 꿀이 담긴 작은 단지를 머리에 이고, 발밑에 금빛이 깜박인다(색 뜻과 안 섞이게 약한 색이 아닌 금빛만 씀)
@@ -149,6 +168,9 @@ function syncAnimals(t, dt) {
 }
 function syncJellies(t, dt, lead) {
   const seen = new Set(); let nb = 0, nx = 0, boss = null; cUp.set(0, 1, 0).applyQuaternion(camera.quaternion); cRt.set(1, 0, 0).applyQuaternion(camera.quaternion); cFw.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  { let i = 0; const push = r => { const A = aniAt[i++] || (aniAt[i - 1] = new THREE.Vector3()); A.copy(V); A.r = r; };
+    for (const row of animals) for (const a of row) if (a) { a.getWorldPosition(V); V.y += 0.55 * ANIMAL_SCALE; push(0.42 * ANIMAL_SCALE); V.y += 0.6 * ANIMAL_SCALE; push(0.36 * ANIMAL_SCALE); }
+    V.copy(W.pot.position); V.y += 0.85; push(1.05); aniAt.length = i; }
   for (const m of G.mobs) {
     if (m.dead) continue; seen.add(m.id);
     const D = SIM.MOB[m.type]; let o = jellies.get(m.id);
@@ -175,7 +197,8 @@ function syncJellies(t, dt, lead) {
     if (o.userData.born > 0) { o.userData.born = Math.max(0, o.userData.born - dt * 3); }
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
     if (nx < BAR_N && (m.s < 3.5 || m.s > 7.5)) {   // 다리 들머리는 몸이 다 보이는 곳이라 비침을 끔
-       const q = o.userData.uK, r = D.r; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); }
+       const hp = hiddenPart(o, D.r), vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
+       xray.geometry.attributes.aV.setX(nx, vis); const q = o.userData.uK, r = D.r * 0.9; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); } }
     const f = m.hp / m.max;
     if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {
       const w = Math.max(0.8, D.r * 1.7), h = 0.13, up = D.r * 1.15 + 0.2;    // 화면 위쪽으로 띄움(내려다보는 각이 커서 세상 위쪽으로 띄우면 얼굴을 가림)
@@ -186,7 +209,7 @@ function syncJellies(t, dt, lead) {
       nb++;
     }
   }
-  xray.count = nx; if (nx) { xray.instanceMatrix.needsUpdate = true; if (xray.instanceColor) xray.instanceColor.needsUpdate = true; }
+  xray.count = nx; if (nx) { xray.instanceMatrix.needsUpdate = xray.geometry.attributes.aV.needsUpdate = true; if (xray.instanceColor) xray.instanceColor.needsUpdate = true; }
   bars.count = nb * 2; if (nb) { bars.instanceMatrix.needsUpdate = true; if (bars.instanceColor) bars.instanceColor.needsUpdate = true; }
   for (const [id, o] of jellies) if (!seen.has(id)) { dropJelly(o); jellies.delete(id); }
   if (mode !== 'title') UI.boss(boss ? { name: boss.carry ? '꿀 훔친 왕!' : boss.mini ? '꼬마 왕' : MOB_NAME[boss.type] || (FIG.JELLY[boss.type] || FIG.JELLY.boss).name, f: boss.hp / boss.max, weak: SIM.weakOf(G, boss), twin: boss.type === 'boss2' ? boss.twin : null } : null);
