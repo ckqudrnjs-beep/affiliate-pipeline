@@ -80,9 +80,10 @@ const xray = (() => {
   g.setAttribute('aV', new THREE.InstancedBufferAttribute(new Float32Array(BAR_N).fill(1), 1)); m.renderOrder = 5; m.frustumCulled = false; m.count = 0; scene.add(m); return m;
 })();
 // 몸이 얼마나 가려졌나(0~1): 몸의 다섯 점에서 카메라까지 곧은 선이 탑 벽·윗길·동물·꿀단지에 걸리는지 셈. 절반 넘게 가렸을 때만 비쳐 보인다
-const HP = [[0, 0.62], [-0.55, 0.5], [0.55, 0.5], [0, 0.25], [0, 0.95]], hv = new THREE.Vector3(), hd = new THREE.Vector3(), aniAt = [];
+const SEE = 0.5;   // 말랑이를 가린 동물의 진하기
+const HP = [[0, 0.62], [-0.55, 0.5], [0.55, 0.5], [0, 0.25], [0, 0.95]], hv = new THREE.Vector3(), hd = new THREE.Vector3(), aniAt = [], aniOf = [], hidBy = new Map();
 function hiddenPart(o, r) {
-  let n = 0;
+  let n = 0; hidBy.clear();
   for (const [u, v] of HP) {
     hv.copy(o.position).addScaledVector(cRt, u * r); hv.y += v * r; hd.copy(camera.position).sub(hv).normalize(); let hit = false;
     const at = y => { const s = (y - hv.y) / hd.y, x = hv.x + hd.x * s, z = hv.z + hd.z * s; return [Math.hypot(x, z), Math.atan2(z, x), s]; };
@@ -90,7 +91,7 @@ function hiddenPart(o, r) {
       const top = TIERS[k].y; if (top > hv.y) { const s1 = (top - hv.y) / hd.y, a = hd.x * hd.x + hd.z * hd.z, s = Math.max(0, Math.min(s1, -(hv.x * hd.x + hv.z * hd.z) / a)); if (Math.hypot(hv.x + hd.x * s, hv.z + hd.z * s) < TIERS[k].r) hit = true; }
       if (!hit) { const y = beamY(k, Math.atan2(hv.z, hv.x)) - 0.13; if (y > hv.y + 0.5) { const q = at(y); if (Math.abs(q[0] - walkR(k)) < WALK_W / 2) hit = true; } }
     }
-    for (let i = 0; i < aniAt.length && !hit; i++) { const A = aniAt[i], x = A.x - hv.x, y = A.y - hv.y, z = A.z - hv.z, s = x * hd.x + y * hd.y + z * hd.z; if (s > 0 && x * x + y * y + z * z - s * s < A.r * A.r) hit = true; }
+    for (let i = 0; i < aniAt.length && !hit; i++) { const A = aniAt[i], x = A.x - hv.x, y = A.y - hv.y, z = A.z - hv.z, s = x * hd.x + y * hd.y + z * hd.z; if (s > 0 && x * x + y * y + z * z - s * s < A.r * A.r) { hit = true; const a = aniOf[i]; if (a) hidBy.set(a, (hidBy.get(a) || 0) + 1); } }
     if (hit) n++;
   }
   return n / HP.length;
@@ -169,8 +170,8 @@ function syncAnimals(t, dt) {
 function syncJellies(t, dt, lead) {
   const seen = new Set(); let nb = 0, nx = 0, boss = null; cUp.set(0, 1, 0).applyQuaternion(camera.quaternion); cRt.set(1, 0, 0).applyQuaternion(camera.quaternion); cFw.set(0, 0, -1).applyQuaternion(camera.quaternion);
   { let i = 0; const push = r => { const A = aniAt[i++] || (aniAt[i - 1] = new THREE.Vector3()); A.copy(V); A.r = r; };
-    for (const row of animals) for (const a of row) if (a) { a.getWorldPosition(V); V.y += 0.55 * ANIMAL_SCALE; push(0.42 * ANIMAL_SCALE); V.y += 0.6 * ANIMAL_SCALE; push(0.36 * ANIMAL_SCALE); }
-    V.copy(W.pot.position); V.y += 0.85; push(1.05); aniAt.length = i; }
+    for (const row of animals) for (const a of row) if (a) { a.getWorldPosition(V); V.y += 0.55 * ANIMAL_SCALE; aniOf[i] = aniOf[i + 1] = a; a.userData.seeTo = 1; push(0.42 * ANIMAL_SCALE); V.y += 0.6 * ANIMAL_SCALE; push(0.36 * ANIMAL_SCALE); }
+    V.copy(W.pot.position); V.y += 0.85; aniOf[i] = null; push(1.05); aniAt.length = i; }
   for (const m of G.mobs) {
     if (m.dead) continue; seen.add(m.id);
     const D = SIM.MOB[m.type]; let o = jellies.get(m.id);
@@ -197,7 +198,7 @@ function syncJellies(t, dt, lead) {
     if (o.userData.born > 0) { o.userData.born = Math.max(0, o.userData.born - dt * 3); }
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
     if (nx < BAR_N && (m.s < 3.5 || m.s > 7.5)) {   // 다리 들머리는 몸이 다 보이는 곳이라 비침을 끔
-       const hp = hiddenPart(o, D.r), vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
+       const hp = hiddenPart(o, D.r); if (hp >= 0.6) for (const [a, c] of hidBy) if (c >= 2) a.userData.seeTo = SEE; const vis = o.userData.xv = (o.userData.xv || 0) + ((hp >= 0.6 ? 1 : 0) - (o.userData.xv || 0)) * Math.min(1, dt * 10); if (vis > 0.03) {
        xray.geometry.attributes.aV.setX(nx, vis); const q = o.userData.uK, r = o.scale.x * o.userData.size * 0.98; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); } }
     const f = m.hp / m.max;
     if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {
@@ -209,6 +210,7 @@ function syncJellies(t, dt, lead) {
       nb++;
     }
   }
+  for (const row of animals) for (const a of row) if (a) { const u = a.userData, v = u.see + (u.seeTo - u.see) * Math.min(1, dt * 7); if (v !== u.see) FIG.setAnimalSee(a, Math.abs(v - u.seeTo) < 0.01 ? u.seeTo : v); }
   xray.count = nx; if (nx) { xray.instanceMatrix.needsUpdate = xray.geometry.attributes.aV.needsUpdate = true; if (xray.instanceColor) xray.instanceColor.needsUpdate = true; }
   bars.count = nb * 2; if (nb) { bars.instanceMatrix.needsUpdate = true; if (bars.instanceColor) bars.instanceColor.needsUpdate = true; }
   for (const [id, o] of jellies) if (!seen.has(id)) { dropJelly(o); jellies.delete(id); }
@@ -236,6 +238,7 @@ function handleEvents() {
         Snd.pop(big || e.type === 'fat', panOf(e));
         if (big) {
           FX.shake = Math.max(FX.shake, 1); buzz(80); FX.boom(V.set(e.x, e.y, e.z), col, e.mini ? 4.6 : 7); for (let i = 0; i < 3; i++) FX.splat(V.set(e.x + (i - 1) * 0.9, e.y + 0.5, e.z), i === 1 ? 0xffd34a : col, 0.9);
+          if (e.type === 'boss3') [0xff5a4a, 0xffb02e, 0x4fc25a, 0x3f8dff, 0xa35be0].forEach((c, i) => FX.splat(V.set(e.x + Math.cos(i * 1.26) * 1.3, e.y + 0.7, e.z + Math.sin(i * 1.26) * 1.3), c, 0.8));   // 무지개 왕은 여러 색으로 터짐
           if (e.type === 'boss2') UI.toast('둘로 갈라졌어요!', 'gold');
           else if (e.type !== 'boss2b' || !G.mobs.some(m => !m.dead && m.type === 'boss2b')) { king = e; if (mode === 'play') FX.stop = 0.4; UI.king(e.mini ? '꼬마 왕을 막았다!' : { boss2b: '쌍둥이 왕을 막았다!', boss3: '무지개 왕을 막았다!' }[e.type] || '왕을 막았다!', G.wave >= 10 ? '' : '이대로 왕을 또 막아 봐요'); Snd.clear(); FX.lvup(V.set(e.x, e.y + 0.4, e.z), 0xffc93c); }
         }
@@ -244,7 +247,7 @@ function handleEvents() {
       case 'combo': {
         FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n, e.lv), e.lv); if (e.lv >= 2 && e.hits > e.bad) FX.punch = e.lv >= 3 ? 1 : 0.55; Snd.combo(e); if (!king) UI.combo(e); if (!tut) UI.streak(e.streak, e.was);
         if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3 && !king) FX.stop = [0, 0.05, 0.1, 0.17][e.lv];
-        else if (!tut && e.bad * 2 > e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
+        else if (!tut && e.hits && e.bad >= e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
         idleFull = 0; if (!tut && e.hits > e.bad) clacks++;
         break;
       }
@@ -449,7 +452,7 @@ function finish() {
   const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, saved: G.saved, why: whyLost(G), kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
   const mine = RANK.saveLocal(res);
   const R = rec, ghost = () => R.key && RANK.ghostFor(R.key, R.seed);
-  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other(), log: kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5), rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
+  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, rrank: pace ? pace.rank : 1, other: RANK.other(), log: kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5), rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
   RANK.submit(res).then(r => { if (rec !== R || mode !== 'over') return; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
 }
 const nightHome = () => store.get('nt') === '1' && RANK.everBest() > 30;   // 완주한 사람은 첫 화면을 밤 탑으로 바꿀 수 있음
@@ -614,7 +617,7 @@ async function warm() {
   const g = new THREE.Group(), next = () => new Promise(r => setTimeout(r)); g.add(FX.samples()); g.scale.setScalar(0.02); g.position.set(0, 9.5, 3);
   const J = Object.keys(FIG.JELLY), A = Object.keys(FIG.KINDS), all = J.length + A.length; let n = 0; const step = async () => { LOAD.set(0.76 + 0.16 * ++n / all); await next(); };
   for (const k of J) { g.add(FIG.makeJelly(k)); await step(); }
-  for (const k of A) { const a = FIG.makeAnimal(k); for (const lv of [1, 2]) { FIG.setAnimalLevel(a, lv); await next(); } g.add(a); await step(); }
+  for (const k of A) { const a = FIG.makeAnimal(k); for (const lv of [1, 2]) { FIG.setAnimalLevel(a, lv); await next(); } g.add(a); if (k === A[0]) { const b = FIG.makeAnimal(k); FIG.setAnimalSee(b, 0.5); g.add(b); } await step(); }
   bM.makeScale(0, 0, 0); for (const I of [bars, xray]) { I.setMatrixAt(0, bM); I.setColorAt(0, C_BG); I.count = 1; }
   g.traverse(o => { o.frustumCulled = false; }); scene.add(g);
   for (const p of [2, 0]) { st.light(p); W.update(0, 0, p); renderer.render(scene, camera); LOAD.set(p ? 0.95 : 0.98); await next(); }

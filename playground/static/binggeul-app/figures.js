@@ -210,14 +210,21 @@ export function makeAnimal(kind) {
   const uM = { value: new THREE.Vector4(0, 0, 0, 0) }, U = { uM, uPH: { value: new THREE.Vector3(...S.ph) }, uPT: { value: new THREE.Vector3(...S.pt) }, uPA: { value: new THREE.Vector3(...S.pa) } };
   const m = new THREE.Mesh(undefined, mark(felt({ kind: 'a', U }), 2)); m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = depthMat('a', U); body.add(m);
   let f = null; if (!LOW) { f = new THREE.Mesh(undefined, fuzz(U)); f.receiveShadow = true; body.add(f); }
-  G.userData = { kind, body, uM: uM.value, mesh: m, fuzz: f, lv: -1 };
+  G.userData = { kind, body, uM: uM.value, U, mesh: m, fuzz: f, pre: null, see: 1, lv: -1 };
   setAnimalLevel(G, 0); return G;
 }
 // 단계 모습: 0 맨몸 · 1 목도리와 망토(조금 커짐) · 2 왕관과 별 배지
 export function setAnimalLevel(G, lv) {
   const u = G.userData; lv = Math.max(0, Math.min(2, lv | 0)); if (u.lv === lv) return; u.lv = lv;
-  const g = animalGeo(u.kind, lv); u.mesh.geometry = g.geo; if (u.fuzz) u.fuzz.geometry = g.fz;
+  const g = animalGeo(u.kind, lv); u.mesh.geometry = g.geo; if (u.pre) u.pre.geometry = g.geo; if (u.fuzz) u.fuzz.geometry = g.fz;
   u.body.scale.setScalar((u.kind === 'green' ? 0.92 : 1) * (1 + lv * 0.06));   // 거북은 넓어서 방석 밖으로 발이 나가지 않게 조금 줄임
+}
+// 뒤에 말랑이가 숨으면 동물 쪽을 옅게(1 = 그대로). 깊이만 먼저 그려 속이 겹쳐 보이지 않고, 뒤의 말랑이는 제 모습 그대로 보인다
+export function setAnimalSee(G, a) {
+  const u = G.userData, m = u.mesh.material, on = a < 0.985; u.see = a;
+  if (on && !u.pre) { const pm = mark(felt({ kind: 'a', U: u.U }), 1); pm.colorWrite = false; pm.transparent = true; u.pre = new THREE.Mesh(u.mesh.geometry, pm); u.pre.renderOrder = 4; u.body.add(u.pre); }
+  if (m.transparent !== on) { m.transparent = on; m.stencilRef = on ? 1 : 2; m.needsUpdate = true; u.mesh.renderOrder = on ? 4.5 : 0; if (u.pre) u.pre.visible = on; if (u.fuzz) u.fuzz.visible = !on; }
+  m.opacity = on ? a : 1;
 }
 // 숨쉬기 · 쏠 때 움찔 · 합동 때 팔짝
 export function animateAnimal(G, t, shoot = 0, cheer = 0) {

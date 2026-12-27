@@ -200,9 +200,9 @@ ol li.me{background:#ffe9a8}
 /* 왕 막대가 떠 있으면 합동 글자를 그 아래로, 알림은 '다음' 칸 위로 */
 @media (orientation:portrait){body:has(#h-boss:not([hidden])) #combo{top:18.5%}#combo span{margin-top:2px}body #toasts{bottom:calc(186px + var(--sb))}}
 @media (orientation:landscape) and (max-height:520px){#banner b,#banner.king b{font-size:44px}#banner,#banner.king{top:18%}}
-/* 옆 작은 탑이 도둑 표시를 가리지 않게: 단계 칸 아래로 옮기고 그동안 모드 이름을 감춤 */
-@media (orientation:portrait){#s-hud.gh .thf{left:128px;z-index:3}#s-hud.gh:has(.thf:not([hidden])) #h-mode{visibility:hidden}}
-.ghost{transition:opacity .18s}#s-hud.hush .ghost{opacity:0}
+/* '뺏긴 꿀'은 늘 꿀 칸 바로 밑. 그동안 옆 작은 탑이 조금 내려가 자리를 내줌 */
+@media (orientation:portrait){#s-hud.gh:has(.thf:not([hidden])) .ghost{top:calc(94px + var(--st))}}
+.ghost{transition:opacity .18s,top .22s}#s-hud.hush .ghost{opacity:0}
 #ring{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:4px solid #fff3d6;box-shadow:0 0 0 3px #7a1f0c,inset 0 0 0 2px #7a1f0c;pointer-events:none;animation:ring .7s ease-in-out infinite alternate}#ring[hidden]{display:none}@keyframes ring{from{transform:scale(1.22)}to{transform:scale(.95)}}
 .oweek{text-align:center;margin:2px 0}.oweek[hidden]{display:none}.oweek ol{display:flex;justify-content:center;gap:5px;list-style:none;margin:0 0 4px;padding:0}.oweek li{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;background:#efe0bd;color:#8a6a45}.oweek li.td{box-shadow:0 0 0 2px #c9a36a}.oweek li.on{background:var(--r,#c23a3a);color:#fff8e6;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .oweek p{margin:0;font-size:13.5px;line-height:1.35;color:var(--brown)}.oweek p b{font-weight:400;color:var(--red)}.oweek p span{display:inline-block}
@@ -233,3 +233,11 @@ body.paused #banner,body.paused #combo,body.paused #toasts{display:none}
 @media (orientation:landscape) and (max-height:520px){#s-over.win .owhy{flex-direction:row}#s-over.win .owhy i{width:56px;height:52px}body .solo .ocard{grid-template-columns:1fr;width:min(calc(100vw - 190px),400px)}body .solo .ocard .oside{display:none}}
 #s-hud.watch .ib.txt,#s-hud.watch .chip{white-space:nowrap}@media (orientation:portrait){#s-hud.watch .ib.txt{padding:0 9px;font-size:15px}}
 @media (orientation:landscape) and (max-height:520px){.ocard .oside{align-self:center}}
+/* 그림 6차: 왕 막대 위에 빈 꿀단지 글자가 안 겹치게, 합동 글자는 넓은 화면에서 왼쪽 책상에, 누운 폰에서는 옆 작은 탑 아래에 */
+@media (orientation:portrait){body:has(#h-boss:not([hidden])) #banner.low{top:18.5%}body:has(#h-boss:not([hidden])) #banner.low span{display:none}body:has(#s-hud.gh) #combo.miss{left:118px}}
+@media (orientation:landscape) and (min-height:521px){body #combo{left:12px;right:auto;width:21vw;top:40%}body #combo b{font-size:clamp(32px,3.2vw,52px);word-break:keep-all}body #combo.big b{font-size:clamp(38px,3.9vw,64px)}body #combo span{font-size:clamp(14px,1.3vw,19px);padding:4px 12px;border-radius:14px}}
+@media (orientation:landscape) and (max-height:520px){body:has(#s-hud.gh) #combo{top:calc(232px + var(--st))}body:has(#s-hud.gh) #combo b{font-size:clamp(22px,3.6vw,30px)}body:has(#s-hud.gh) #combo span{margin-top:2px}body:has(#s-hud.gh):has(#combo:not([hidden])) #toasts{visibility:hidden}#s-over.win .goal{display:none}}
+body.paused #ring{display:none}
+@media (orientation:landscape) and (min-height:521px) and (max-height:820px){#s-over.win .owhy{flex-direction:row;margin-top:4px}#s-over.win .owhy i{width:72px;height:66px}}
+/* 누운 폰 제목: 사이트의 '나가기' 단추가 종이 모서리에 안 겹치게 조금 내림 */
+@media (orientation:landscape) and (max-height:480px){.tcard{margin-top:32px}.tcard .trank li:nth-child(n+3){display:none}}

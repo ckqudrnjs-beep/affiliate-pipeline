@@ -157,9 +157,11 @@ export function makeUI() {
   // 말랑이 얼굴: 배경 없이 몸 모양대로 오려 둔 크림색 사진에 떼 색을 곱해 입힘(색마다 한 번만 만들어 둠)
   // 하늘색 나무 방패는 몸 색을 곱하면 검은 구멍처럼 보여, 크림색보다 푸른 곳은 원래 색으로 되돌림
   const keep = (src, v, x) => { const a = src.getContext('2d').getImageData(0, 0, v.width, v.height).data, o = x.getImageData(0, 0, v.width, v.height), d = o.data; for (let i = 0; i < d.length; i += 4) if (a[i + 3] > 20 && a[i + 2] > a[i] + 6) { d[i] = a[i]; d[i + 1] = a[i + 1]; d[i + 2] = a[i + 2]; } x.putImageData(o, 0, 0); };
+  // 나무 방패는 테와 별까지 통째로 원래 색: 하늘색 널이 있는 네모를 찾아 그 둘레 동그라미 안을 되돌림
+  const shieldKeep = (src, v, x) => { const w = v.width, a = src.getContext('2d').getImageData(0, 0, w, v.height).data, o = x.getImageData(0, 0, w, v.height), d = o.data; let l = 1e9, r = -1, t = 1e9, b = -1; for (let i = 0; i < d.length; i += 4) if (a[i + 3] > 20 && a[i + 2] > a[i] + 25) { const X = i / 4 % w, Y = i / 4 / w | 0; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); } if (r < l) return; const cx = (l + r) / 2, cy = (t + b) / 2, rx = (r - l) / 2 * 1.16, ry = (b - t) / 2 * 1.16; for (let i = 0; i < d.length; i += 4) { const X = (i / 4 % w - cx) / rx, Y = ((i / 4 / w | 0) - cy) / ry; if (X * X + Y * Y < 1) { d[i] = a[i]; d[i + 1] = a[i + 1]; d[i + 2] = a[i + 2]; } } x.putImageData(o, 0, 0); };
   const jcache = {}, jelly = (t, c) => {
     const src = icons['j_' + t], h = tint(c); if (!src) return ''; const key = t + h; if (jcache[key]) return jcache[key];
-    if (h) { const v = document.createElement('canvas'); v.width = src.width; v.height = src.height; const x = v.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = h; x.fillRect(0, 0, v.width, v.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0); keep(src, v, x); return jcache[key] = v.toDataURL(); }
+    if (h) { const v = document.createElement('canvas'); v.width = src.width; v.height = src.height; const x = v.getContext('2d'); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = h; x.fillRect(0, 0, v.width, v.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(src, 0, 0); (t === 'shield' ? shieldKeep : keep)(src, v, x); return jcache[key] = v.toDataURL(); }
     return jcache[key] = src.toDataURL();
   };
   UI.next = L => {
@@ -210,8 +212,9 @@ export function makeUI() {
   UI.combo = e => {
     if (performance.now() - kingT < 1200) return; comboT = performance.now();
     const el = $('combo'), hits = e.hits || 0, good = e.good || 0, bad = e.bad || 0, kills = e.kills || 0;
-    const miss = !hits || bad * 2 > hits; el.firstElementChild.textContent = !hits ? '빗나갔다!' : miss ? '튕겼다!' : ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
-    el.lastElementChild.textContent = miss ? (e.lv >= 2 ? '모은 게이지는 한 칸만 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : `${hits}마리 맞음`;
+    const miss = hits <= bad;   // 규칙(sim.js 의 G.whiff)과 같은 기준: 제대로 맞은 말랑이가 하나도 없을 때만 헛방
+    el.firstElementChild.textContent = !hits ? '빗나갔다!' : miss ? '튕겼다!' : ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
+    el.lastElementChild.textContent = miss ? (e.lv >= 2 ? '모은 게이지는 한 칸만 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : bad ? `${hits - bad}마리 맞고 ${bad}마리는 색이 달라 튕김` : `${hits}마리 맞음`;
     el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2 && !miss); el.classList.toggle('miss', miss); flash(el, 1100); if (e.lv >= 2) hush(1100);
   };
   const tcount = {};
@@ -251,11 +254,11 @@ export function makeUI() {
     else el.innerHTML = (r.off ? '' : '<p class="mine">오늘 순위는 비어 있어요. 첫 기록의 주인이 되어 보세요!</p>') + mine;
   };
   // 끝 화면
-  const goalOf = (res, rival) => {
+  const goalOf = (res, rival, rank = 1) => {   // rank = 견주는 상대(옆 작은 탑의 주인)의 등수
     const st = res.stage, up = rival ? Math.floor(rival / 100000) - st : 0;
     if (res.win) return '다음엔 꿀을 더 남겨 볼까요? 남은 꿀이 점수예요';
-    if (up >= 1 && up <= 3) return `1위까지 <b>${up}단계</b> 남았어요`;
-    if (rival && up === 0 && rival > res.score) return `1위와 같은 단계! <b>${rival - res.score}점</b>만 더`;
+    if (up >= 1 && up <= 3) return `${rank}위까지 <b>${up}단계</b> 남았어요`;
+    if (rival && up === 0 && rival > res.score) return `${rank}위와 같은 단계! <b>${rival - res.score}점</b>만 더`;
     if (st <= 10) return st === 10 ? '왕을 막으면 <b>보라 부엉이</b>가 와요' : `<b>${10 - st}단계</b> 더 가면 큰 왕, 막으면 보라 부엉이가 와요`;
     if (st <= 20) return st === 20 ? '쌍둥이 왕을 막으면 <b>분홍 토끼</b>가 와요' : `<b>${20 - st}단계</b> 더 가면 쌍둥이 왕, 막으면 분홍 토끼가 와요`;
     if (st <= 30) return st === 30 ? '무지개 왕만 막으면 <b>완주</b>예요' : `<b>${30 - st}단계</b> 더 가면 마지막 무지개 왕이에요`;
@@ -268,7 +271,7 @@ export function makeUI() {
     $('o-sub').innerHTML = !mine || !mine.best ? (all ? '30단계 완주' : '한 줄을 맞추는 순간이 가장 세요') : mine.isNew && p ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(p), en)}` : mine.isNew ? (all ? '<em>첫 완주!</em> 30단계를 다 막았어요' : '<em>첫 기록!</em> 다음엔 한 단계 더') : `${en ? '내 최고' : '이 탑 내 최고'} ${stg(stOf(mine.best), en)}`;
     $('o-stats').innerHTML = `<div><b>${res.best}</b><span>최고 한 방</span></div><div><b>${res.saved || 0}</b><span>되찾은 꿀</span></div><div><b>${res.streak || 0}</b><span>최고 연속</span></div><div><b>${mmss(res.secs)}</b><span>버틴 시간</span></div>`;
     const y = res.why, ye = $('o-why'); ye.hidden = !y && !all; if (all) ye.innerHTML = `<i><img src="${jelly('boss3', 0)}" alt=""></i><span>끝까지 지킨 꿀 <b>${res.honey}개</b></span>`; else if (y) ye.innerHTML = `<i><img src="${jelly(y.type, y.color)}" alt=""></i><span>${y.color && CW[y.color] ? `<b>${CW[y.color]}</b> ` : ''}${esc(y.name)}에게 꿀 <b>${y.n}개</b>를 뺏겼어요</span>`;
-    $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>'; $('o-goal').innerHTML = goalOf(res, x.rival);
+    $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>'; $('o-goal').innerHTML = goalOf(res, x.rival, x.rrank);
     const L = x.log, le = $('o-week'); le.hidden = !L;
     if (L) {
       const cmp = L.yesterday ? (res.stage > L.yesterday ? `어제 ${L.yesterday}단계보다 <b>${res.stage - L.yesterday}단계 더</b>` : res.stage === L.yesterday ? '어제와 같은 단계' : `어제는 ${L.yesterday}단계`) : '';

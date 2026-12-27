@@ -30,15 +30,16 @@ export const GAUGE_START = 0.28;       // 처음 게이지. 시작하고 3.6초�
 
 // 밸런스 숫자는 여기 한 곳에서만 바꾼다(tools/binggeul_bot.mjs 로 여러 씨앗을 돌려 맞춤).
 export const TUNE = {
-  hpGrow: 1.145,       // 단계마다 젤리 체력
+  hpGrow: [1.15, 1.145, 1.21],   // 단계마다 젤리 체력: 10단계까지 / 20단계까지 / 그 뒤
   comboBase: 52,       // 1단계 두 마리 줄 합동 한 방(흰 말랑이 체력 26)
   comboGrow: 1.08,     // 단계마다 합동 세기(체력보다 덜 자람 → 동물을 키워야 따라감)
   big: 2,              // 세 마리 줄 배수
   lvCombo: 0.25,       // 줄에 선 동물의 단(0·1·2) 합마다 +25%
+  col: [0.25, 0.02, 0.6],   // 색 떼 비율: 처음 / 단계마다 더하기 / 끝
   same: 1.5, other: 0.15,  // 색 젤리: 같은 색 줄 / 다른 색 줄(거의 튕김)
   killGauge: 0.03,     // 하나 잡을 때마다 게이지(합동으로 잡아도 참 → 떼를 잘 맞추면 다음 합동이 빨리 옴)
   gaugeCap: 0.4,       // 합동 직후 게이지는 여기까지만
-  lvDmg: [0.7, 2.8, 5.5], lvWide: [0, 0.22, 0.42],   // 게이지 한·두·세 칸 합동의 세기 배수, 빛줄기 반폭 더하기
+  lvDmg: [0.75, 2.7, 5.2], lvWide: [0, 0.22, 0.42],   // 게이지 한·두·세 칸 합동의 세기 배수, 빛줄기 반폭 더하기
   over: 1.7,           // 첫 칸이 찬 뒤 둘째·셋째 칸이 차는 빠르기 배수(참는 보람)
   whiff: 0.35,          // 헛방(제대로 맞은 말랑이 0)이면 다음 게이지가 이만큼 늦게 시작
   pack0: 1.6, packN: 0.2,   // n단계 떼 수 = pack0 + n × packN
@@ -47,11 +48,11 @@ export const TUNE = {
   thiefHp: 0.6,        // 꿀을 먹고 기운이 남: 훔친 순간 체력이 적어도 이만큼
   thiefAuto: 0.2,      // 꿀 도둑에게 보통 공격은 이만큼만(잡는 것은 합동의 몫)
   thief: 1.8,          // 꿀을 안고 달아나는 빠르기 배수
-  thiefHit1: 1.5,       // 한 칸 합동은 꿀 도둑에게 이만큼 더 세다(급할 때 작게)
+  thiefHit1: 3,       // 한 칸 합동은 꿀 도둑에게 이만큼 더 세다(급할 때 작게)
   tough: 1.4,          // 두 칸 이상 합동은 왕·뚱·사탕껍질에게 이만큼 더 세다(튼튼한 것에 크게)
   stealGauge: 0.8, stealEvery: 3,   // 꿀을 뺏긴 순간 게이지를 여기까지 채워 줌(3초에 한 번) → 바로 쫓을 수 있게
   any3: 0.8,           // 세 칸 합동은 다른 색 말랑이에게도 이만큼 들어감(색 상관없음 → 다 모은 보람, 외우기 쉬운 규칙)
-  wait: 0.5, wait0: 0.2,   // 통하는 말랑이가 빛에 들어올 때까지 기다렸다 터짐(초): 게이지보다 먼저 맞춰 둔 줄 / 방금 손으로 맞춘 줄
+  wait: 0.1, wait0: 0.1,   // 통하는 말랑이가 빛에 들어올 때까지 기다렸다 터짐(초): 게이지보다 먼저 맞춰 둔 줄 / 방금 손으로 맞춘 줄
   bump: 5, bumpR: 16,  // 꿀을 뺏긴 순간 꼭대기 근처(bumpR 안) 다른 말랑이를 이만큼 밀어냄(한꺼번에 다 털리지 않게)
   streak: 0.04, streakMax: 6, streakHits: 3,   // 연속 1마다 다음 게이지 +4%(6연속까지), 이어지는 조건 = 제대로 맞은 말랑이 수
   ease: [0.7, 0.05, 7], // 처음 단계들은 체력이 낮음: 1단계 70%에서 단계마다 +5%, 7단계부터 100%
@@ -132,15 +133,16 @@ export function boardAt(board, now = new Date()) {
 }
 
 // 단계 구성(씨앗으로 정해짐): [{type, at(초), color, hpMul}]. 젤리는 떼로 오고, 떼 하나는 한 종류·한 색.
+const hpAt = n => ipow(TUNE.hpGrow[0], Math.min(n, 10) - 1) * ipow(TUNE.hpGrow[1], Math.max(0, Math.min(n, 20) - 10)) * ipow(TUNE.hpGrow[2], Math.max(0, n - 20));
 export function makeWave(n, R, M = MODS.none) {
   const ease = n < TUNE.ease[2] ? TUNE.ease[0] + TUNE.ease[1] * (n - 1) : 1;
-  const out = [], hpMul = ipow(TUNE.hpGrow, n - 1) * ease * (M.hp || 1), cm = M.count || 1;
+  const out = [], hpMul = hpAt(n) * ease * (M.hp || 1), cm = M.count || 1;
   const bossN = n % 10 === 0 ? n / 10 : 0, mini = n % 10 === 5;   // 5·15·25단계 = 꼬마 왕
   const pool = ['plain', 'plain']; for (const k in FRESH) if (n >= +k) pool.push(FRESH[k]);
   const cols = M === MODS.noblue ? ['red', 'yellow', 'green'] : BASE;
   const packs = Math.max(1, Math.round((TUNE.pack0 + n * TUNE.packN) * cm * (bossN || mini ? TUNE.bossPacks : 1)));
   const gap = Math.max(1.2, 3 - n * 0.07) / cm;
-  const pc = n < 3 ? 0 : Math.min(0.85, 0.3 + n * 0.035);     // 색 떼 비율: 3단계부터, 뒤로 갈수록 많이
+  const pc = n < 3 ? 0 : Math.min(TUNE.col[2], TUNE.col[0] + n * TUNE.col[1]);     // 색 떼 비율: 3단계부터, 뒤로 갈수록 많이
   let t = 0;
   for (let p = 0; p < packs; p++) {
     const r1 = R(), r2 = R(), r3 = R(), r4 = R(), r5 = R();     // 떼마다 난수를 같은 수만큼 씀(조건이 달라도 순서가 안 밀리게)
