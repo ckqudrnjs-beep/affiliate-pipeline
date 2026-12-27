@@ -36,6 +36,16 @@ https://:version.:project.pages.dev/*
 /jaengban-app/vendor/*
   Cache-Control: public, max-age=604800
 
+# 빙글 탑 본체(테스터 체험판, /games/binggeul 안 창으로 열림): 검색에 안 잡히게. 그림·소리는 일주일 저장(바꾸면 파일 이름이나 ?v= 숫자를 올린다)
+/binggeul-app/*
+  X-Robots-Tag: noindex
+/binggeul-app/tex/*
+  Cache-Control: public, max-age=604800
+/binggeul-app/snd/*
+  Cache-Control: public, max-age=604800
+/binggeul-app/vendor/*
+  Cache-Control: public, max-age=604800
+
 # 네온 듀얼 본체(게임 페이지 /games/duel 안 창으로 열림): 검색에는 게임 페이지만 잡히게
 /duel-app/*
   X-Robots-Tag: noindex
