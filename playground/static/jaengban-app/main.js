@@ -61,14 +61,14 @@ function events() {
     const k = e.k, me = k && k.me, v = k && V[k.id];
     if (e.e === 'spill') { FX.spill(k, e.dir);
       if (me) { GR.secs.hit('쟁반을 쏟았어요'); Snd.crash(3); vib([35, 25, 60]); shake = Math.max(shake, .34); plus('쨍그랑!', W * (.5 + e.dir * -.1), H * .42); if (time - msgT > .55 || !$('msg').className.includes('red')) msg(e.by === 'bump' ? SAY.bump[0] : pick(SAY.spill), 'red'); } else if (dist(k) < 26) Snd.crash(0); }
-    else if (e.e === 'boost') { if (me) boosted(e, k); v.pop = e.by === 'tap' ? .5 : 1; FX.boost(k, e.sup || e.by === 'dash'); }
+    else if (e.e === 'boost') { if (me) boosted(e, k); v.pop = e.weak ? .2 : e.by === 'tap' ? .5 : 1; if (!e.weak) FX.boost(k, e.sup || e.by === 'dash'); }
     else if (e.e === 'draft') { if (me && !(R.t < (R.airT || 0))) { R.airT = R.t + 14; if (!portrait) sk('바람 탔다!', 'air'); Snd.air(); } }
     else if (e.e === 'drift') { if (me) { Snd.drift(); vib(8); edge = 0; edge2 = 0; } }
     else if (e.e === 'land') { if (me) { Snd.land(); if (e.air > .4) shake = Math.max(shake, .16); } v.sq = Math.min(.34, .16 + e.air * .2); FX.land(k); }
     else if (e.e === 'soon' || e.e === 'on') banner(e.v, e.e === 'on');
     else if (e.e === 'off') { if (evOn === e.v) $('evb').className = 'now'; }
     else if (e.e === 'coin') { if (me) { Snd.clink(.16); vib(8); coinHud(k); const p = T.pt(e.c.s, e.c.d); for (let i = 0; i < 7; i++) FX.add({ k: 4, x: p.x, y: .8, z: p.z, vx: Math.sin(k.mh) * k.v * .7 + rr(-3, 3), vy: rr(1, 4), vz: Math.cos(k.mh) * k.v * .7 + rr(-3, 3), g: 9, l: rr(.3, .5), s: .3, a: .9, c: [1, .85, .35] }, p.y); } }
-    else if (e.e === 'smash') { const p = T.pt(e.o.s, e.o.d); FX.knock(k, p.x, p.z, 'box'); if (me) { Snd.knock('box', 1); vib(30); shake = Math.max(shake, .26); GR.secs.hit('쌓아 둔 물건을 들이받았어요'); if (e.o.k !== 'burr') msg('와르르!', 'red'); } else if (dist(k) < 24) Snd.knock('box', .5); }
+    else if (e.e === 'smash') { const p = T.pt(e.o.s, e.o.d); FX.knock(k, p.x, p.z, 'box'); if (me) { Snd.knock('box', 1); vib(30); shake = Math.max(shake, .26); GR.secs.hit('쌓아 둔 물건을 들이받았어요'); if (e.o.k !== 'burr') msg('쿵! 우당탕', 'red'); } else if (dist(k) < 24) Snd.knock('box', .5); }
     else if (e.e === 'dud') { if (me) sk('헛손질! 천천히', 'air'); }
     else if (e.e === 'crash') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .32); msg('쿵! 핑그르르~', 'red'); GR.secs.hit('지나가던 것에 부딪혔어요'); } FX.wall(k, 0, 5); }
     else if (e.e === 'gap') { if (me) { Snd.bonk(); vib(40); shake = Math.max(shake, .3); msg('빨랫줄에 튕!', 'red'); GR.secs.hit('지붕 틈에 빠졌어요'); } FX.land(k); }
@@ -91,7 +91,7 @@ function boosted(e, k) {
   if (e.weak) { if ((k.wk = (k.wk || 0) + 1) < 4) sk('발판 위에서 톡!'); return; } if (e.by === 'pad') { Snd.boost(!!e.hi || e.n > 2); vib(e.hi ? 26 : 14); sk(e.n > 1 ? '이어 밟기 ' + e.n + '!' : e.tp ? '발판 톡!' : '버티며 밟기!', e.n > 1 || e.hi ? 'best' : 'tap'); return; } if (e.by === 'land') { Snd.tap(); vib(18); sk('착지 톡!', 'best'); return; } if (e.by === 'coin') { Snd.boost(true); vib(26); sk('꾸러미 부스터!', 'best'); shake = Math.max(shake, .12); return; }
   Snd.boost(e.sup, e.best); vib(e.best ? 40 : e.sup ? 24 : 12); if (!e.sup) return; const n = k.run, more = n > 2 ? n + '연속 ' + pick(['시장이 술렁술렁', '배달의 달인', '떡집 할매도 기립']) : ''; if (e.best) msg('딱! 슝~', 'best', more || '쓰러지기 직전에 놓았어요'); else msg(n > 1 ? n + '연속 슝~' : pick(time - knT < 1.2 ? SAY.sup.slice(0, 2) : SAY.sup), 'yel', more && ''); shake = Math.max(shake, e.best ? .2 : .1);
 }
-let evOn = null; function banner(v, on) { evOn = v; const e = $('evb'); e.innerHTML = '<b>' + (on ? '' : '곧! ') + v.name + '</b><span>' + v.tip + '</span>'; e.className = on ? 'on now' : 'on'; if (on) { Snd.load(1); setTimeout(() => { if (evOn === v) $('evb').className = 'now'; }, 3200); } else Snd.edge(); }
+const LATE = { march: 3600, train: 3600 }; let evOn = null; function banner(v, on) { evOn = v; if (on === true && LATE[v.k]) { const r0 = R; setTimeout(() => { if (R === r0 && !over && evOn === v) banner(v, 1); }, LATE[v.k]); return; } const e = $('evb'); e.innerHTML = '<b>' + (on ? '' : '곧! ') + v.name + '</b><span>' + v.tip + '</span>'; e.className = on ? 'on now' : 'on'; if (on) { Snd.load(1); setTimeout(() => { if (evOn === v) $('evb').className = 'now'; }, 3200); } else Snd.edge(); }
 const coinHud = k => { const l = $('cn').children; for (let i = 0; i < 3; i++) l[i].className = i < (k.coin || 0) ? 'on' : ''; };
 const dist = k => Math.hypot(k.x - R.karts[0].x, k.z - R.karts[0].z);
 function split() { const l = R.karts[0].laps; if (!best || !best.laps || !l.length || best.laps.length < l.length) return ''; const d = l[l.length - 1] - best.laps[l.length - 1]; return '내 최고보다 ' + (d <= 0 ? Math.abs(d).toFixed(2) + '초 빠름' : d.toFixed(2) + '초 늦음'); }

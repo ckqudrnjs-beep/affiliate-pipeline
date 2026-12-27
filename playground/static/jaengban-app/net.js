@@ -177,7 +177,7 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
     for (const e of [...R.ev]) {
       const k = e.k; if (!k || k.net || N.final) continue;
       if (e.e === 'spill') { const l = []; for (const D of R.deb) if (D.nid === undefined && D.own === k.id) { D.nid = my * NAIL + (nid++ % NAIL); l.push(packD(D, R)); } out.push(['s', k.seat, ms, e.dir, l]); }
-      else if (e.e === 'boost') out.push(['b', k.seat, ms, e.best ? 2 : e.sup ? 1 : 0]); else if (e.e === 'bump') out.push(['j', k.seat, ms]); else if (e.e === 'wall') { if (e.vn > 3) out.push(['w', k.seat, ms, e.sd, Math.round(clamp(e.vn, 0, 30) * 10)]); }
+      else if (e.e === 'boost') { if (!e.weak) out.push(['b', k.seat, ms, e.best ? 2 : e.sup ? 1 : 0]); } else if (e.e === 'bump') out.push(['j', k.seat, ms]); else if (e.e === 'wall') { if (e.vn > 3) out.push(['w', k.seat, ms, e.sd, Math.round(clamp(e.vn, 0, 30) * 10)]); }
       else if (e.e === 'slip') { let b = null, bd = 9; for (const D of R.deb) { if (D.told || !(D.used || (D.dead && D.t < D.life))) continue; const g = Math.hypot(D.x - k.x, D.z - k.z); if (g < bd) { bd = g; b = D; } } if (b) b.told = 1; out.push(['p', k.seat, ms, e.by.seat, b && b.nid !== undefined ? b.nid : -1]); }
       else if (e.e === 'crash') out.push(['x', k.seat, ms]);
       else if (e.e === 'pot') out.push(['o', k.seat, ms, e.by.seat]);

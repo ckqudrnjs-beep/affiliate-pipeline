@@ -90,7 +90,7 @@ export function newRace(T, rnd = Math.random) {
     const slot = [1, 0, 2, 3][i]; // 나는 둘째 칸에서 출발
     const s = -4 - slot * 3.4, d = [-2, 2, -2, 2][slot], p = T.pt(s, d);
     return { id: i, me: i === 0, hum: i === 0, seat: i, name: r.name, r, x: p.x, z: p.z, h: p.h, mh: p.h, v: 0, a: 0, shed: 0, lat: 0, st: 0, w: 0, vs: 0, y: 0, vy: 0, slip: 0, drift: 0, dT: 0, peak: 0, boost: 0, vB: 0, n: RULE.tiers[0], tgt: RULE.tiers[0], th: 0, om: 0, c: 0, cool: 0, pitch: 0, pv: 0,
-      spilled: 0, keep: RULE.tiers[0], rel: 9, press: 9, gap: 9, was: false, tapped: true, dash: 0, dr: 0, drOn: 0, bests: 0, taps: 0, drafts: 0, walls: 0, run: 0, runMax: 0, spin: 0, pot: 0, safe: 0, stum: 0, fell: 0, idx: T.at(s), s, d, lap: 0, prog: s, rank: slot + 1, fin: 0, laps: [], offs: r.lane, rr: 0.8, wall: 0, wrong: 0, inS: 0, inD: 0, top: 0, drifts: 0, supers: 0, hits: 0, yg: T.yAt(s), vg: 0, air: 0, lt: -9, pad: -1, got: new Set(), coin: 0, coins: 0, airs: 0, hz: 0 };
+      spilled: 0, keep: RULE.tiers[0], rel: 9, press: 9, gap: 9, was: false, tapped: true, dash: 0, dr: 0, drOn: 0, bests: 0, taps: 0, drafts: 0, walls: 0, run: 0, runMax: 0, spin: 0, pot: 0, safe: 0, stum: 0, la: 0, pl: -1, plt: -9, fell: 0, idx: T.at(s), s, d, lap: 0, prog: s, rank: slot + 1, fin: 0, laps: [], offs: r.lane, rr: 0.8, wall: 0, wrong: 0, inS: 0, inD: 0, top: 0, drifts: 0, supers: 0, hits: 0, yg: T.yAt(s), vg: 0, air: 0, lt: -9, pad: -1, got: new Set(), coin: 0, coins: 0, airs: 0, hz: 0 };
   });
   return { T, karts, deb: [], down: new Float32Array(T.obs.length), t: 0, on: T.ev.map(() => false), warn: T.ev.map(() => 0), mod: {}, go: false, ev: [], rnd, over: false, tower: true };
 }
@@ -138,7 +138,8 @@ function release(R, k) {
 function give(k, dur, v) { k.vB = k.boost > .05 ? Math.max(k.vB, v) : v; k.boost = Math.max(k.boost, dur); }
 // 발판: 그냥 밟으면 살짝만 민다. 밟는 순간 톡 누르거나 드리프트로 버티며 밟아야 제값을 준다. 이어 밟는 맵(chain)은 제대로 밟은 것만 이어진다(1단 → 2단 → 3단)
 function pad(R, k, tp) {
-  const q = k.drift ? clamp((k.peak - .3) / .4, 0, 1) : 0, ok = tp || q > 0 || (k.hum ? k.press < .2 && k.gap > .4 : 1), ch = R.T.co.chain, cd = R.T.co.chd || [0, .35, .75, 1.25], top = cd.length - 1, b = R.T.patch[k.pad].b || 0;
+  if (!tp) { if (k.pl === k.pad && R.t - k.plt < 3) return; k.pl = k.pad; k.plt = R.t; } // 같은 발판을 옆으로 넘나들며 또 받을 수 없다
+  const q = k.drift ? clamp((k.peak - .3) / .4, 0, 1) : 0, ok = tp || q > 0 || (k.hum ? k.press < (k.drift ? .42 : .18) && k.gap > .56 : 1), ch = R.T.co.chain, cd = R.T.co.chd || [0, .35, .75, 1.25], top = cd.length - 1, b = R.T.patch[k.pad].b || 0;
   if (!ok) { k.pw = R.t; k.v += .6; ev(R, 'boost', k, { q: .2, sup: false, by: 'pad', dur: 0, n: 0, weak: true }); return; }
   k.pw = -9; k.pn = ch ? (R.t - (k.pt ?? -99) < ch ? Math.min(top, (k.pn || 0) + 1) : 1) : 0; k.pt = R.t;
   const dur = (ch ? cd[k.pn] : Math.max(b, k.hum ? .85 : .35, .35 + 1.15 * q)) * (R.mod.pad || 1), hi = ch ? k.pn === top : q > .7; give(k, dur, hi ? CFG.vBest : CFG.vSuper); k.v += (ch ? 2.5 : 1 + 1.5 * q) + (hi ? 2.5 : 0); k.pv -= 2.6; ev(R, 'boost', k, { q: 1, sup: false, by: 'pad', dur, n: k.pn, hi, tp: !q });
@@ -153,8 +154,8 @@ export function stepKart(R, k, inp, dt) {
   const edge = wantD && !k.was; k.was = wantD; if (edge) k.gap = k.press; k.press = edge ? 0 : k.press + dt; k.rel += dt; let used = false;
   if (R.go && !k.dash && !k.fin) { if (k.hum ? k.press < .16 : R.rnd() < .5) { k.dash = 1; if (k.hum || R.rnd() < RULE.ai.dash) { give(k, 1.0, CFG.vSuper); k.v += 5; k.pv -= 3; k.dash = 2; used = true; ev(R, 'boost', k, { q: 1, sup: false, by: 'dash', dur: 1 }); } } else if (R.t > .3) k.dash = 1; }
   if (k.hum ? edge && !k.tapped && k.rel > CFG.tapA && k.rel < CFG.tapB && Math.abs(steer) < .3 && !inp.dir : k.auto > 0 && (k.auto -= dt) <= 0 && !k.drift) { tap(R, k); used = true; }
-  if (k.hum && edge && R.t - k.lt < .22) { landTap(R, k); used = !inp.dir; }
-  if (k.hum && edge && k.gap > .4 && k.pad >= 0 && R.t - (k.pw ?? -9) < .28) { pad(R, k, 1); used = !inp.dir; }
+  if (k.hum && edge && k.gap > Math.max(.56, k.la || 0) && R.t - k.lt < .22) { landTap(R, k); used = !inp.dir; }
+  if (k.hum && edge && k.gap > .56 && k.pad >= 0 && R.t - (k.pw ?? -9) < .24) { pad(R, k, 1); used = !inp.dir; }
   if (used) k.lock = true;
   // 드리프트 시작·끝
   if (R.go && wantD && !k.lock && !k.drift && k.v > 11 && dir && k.spin <= 0 && k.y < .4) { k.drift = dir; k.lost = false; k.dT = 0; k.peak = 0; k.pv -= 1.6; k.om += k.drift * -1.1; k.vs += k.drift * 1.5; k.drifts++; ev(R, 'drift', k, { dir: k.drift }); }
@@ -241,7 +242,7 @@ export function stepKart(R, k, inp, dt) {
 }
 // ---------- AI ----------
 export function aiInput(R, k, dt, o = {}) {
-  const T = R.T, me = R.lead || R.karts[0], A = RULE.ai, skill = o.skill || (k.r.skill || 1) * A.pace, risk = o.risk || (k.r.risk || .85) + A.risk, HW = T.w[T.at(k.s + 7 + k.v * .4)];
+  const T = R.T, me = R.lead || R.karts[0], A = RULE.ai, skill = o.skill || (k.r.skill || 1) * A.pace * (T.co.ai || 1), risk = o.risk || (k.r.risk || .85) + A.risk, HW = T.w[T.at(k.s + 7 + k.v * .4)];
   if (!k.me) { // 너무 벌어지지 않게 조금만 맞춘다
     const gap = k.prog - me.prog; const ez = (R.ease || 0) * (k.r.soft || 1), tgt = (skill - ez) * (1 - (gap > 0 ? Math.min(.2 + ez * .6, gap / (260 - Math.min(.1, ez) * 1300)) : Math.max(-.045, gap / 700))); k.pace = (k.pace || 1) + (tgt - (k.pace || 1)) * Math.min(1, dt * 1.2);
   }
@@ -278,7 +279,7 @@ export function fly(R, k, dt) {
   if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
   k.vy -= 19 * dt; k.y = abs + k.vy * dt - g1; k.air += dt;
   if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a }); if (k.net || k.fin) return;
-    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (!fell && (k.hum ? k.press < .16 : R.rnd() < RULE.ai.tap)) landTap(R, k); else shed(k, .07); } }
+    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; k.la = Math.min(1.1, a); if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (!fell && (k.hum ? k.press < .16 && k.gap > Math.max(.56, k.la) : R.rnd() < RULE.ai.tap)) landTap(R, k); else shed(k, .07); } }
 }
 function landTap(R, k) { k.lt = -9; k.taps++; k.shed = 0; const dur = R.T.co.land || 1.1; give(k, dur, dur > 1.3 ? CFG.vBest : CFG.vSuper); k.v += 3; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur }); }
 const byRank = (a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog;
