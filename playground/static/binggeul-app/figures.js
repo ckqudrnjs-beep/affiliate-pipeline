@@ -203,12 +203,12 @@ function fuzzGeo(parts, S) {
   return B.build(false);
 }
 
-// 보이는 자리에 표(스텐실 1)를 남김 → main.js 의 '비쳐 보이는 윤곽'은 표가 없는 자리(= 벽에 가려진 자리)에만 그려짐
-const mark = m => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m; };
+// 말랑이는 표(스텐실) 1, 동물은 2. main.js 의 '비쳐 보이는 윤곽'은 1이 아닌 자리(벽이나 동물에 가려진 자리)에만 그려짐
+const mark = (m, ref = 1) => { m.stencilWrite = true; m.stencilRef = ref; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m; };
 export function makeAnimal(kind) {
   const G = new THREE.Group(), body = new THREE.Group(), S = sculpt(kind).S; G.add(body);
   const uM = { value: new THREE.Vector4(0, 0, 0, 0) }, U = { uM, uPH: { value: new THREE.Vector3(...S.ph) }, uPT: { value: new THREE.Vector3(...S.pt) }, uPA: { value: new THREE.Vector3(...S.pa) } };
-  const m = new THREE.Mesh(undefined, mark(felt({ kind: 'a', U }))); m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = depthMat('a', U); body.add(m);
+  const m = new THREE.Mesh(undefined, mark(felt({ kind: 'a', U }), 2)); m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = depthMat('a', U); body.add(m);
   let f = null; if (!LOW) { f = new THREE.Mesh(undefined, fuzz(U)); f.receiveShadow = true; body.add(f); }
   G.userData = { kind, body, uM: uM.value, mesh: m, fuzz: f, lv: -1 };
   setAnimalLevel(G, 0); return G;
@@ -231,7 +231,7 @@ export function animateAnimal(G, t, shoot = 0, cheer = 0) {
 // 색 = 약한 색(규칙 3판): 종류는 모양으로만 가르고, 몸 색은 '어느 색 줄이 통하나'만 말한다.
 //   우유 젤리(MILK) = 아무 줄이나 통함 · 동물 색(KINDS 의 네 색) = 그 색 줄만 통함 · 콜라 젤리(COLA) = 왕(약한 색 없음).
 // 여기 color 는 약한 색이 없을 때의 몸 색이고, 색 떼·변덕·무지개 왕은 main.js 가 setJellyColor 로 동물 색을 입힌다.
-export const MILK = 0xe8cd98, COLA = 0x6e3216;
+export const MILK = 0xe8cd98, COLA = 0xa8562a;
 export const JELLY = {
   plain: { color: MILK, size: 0.55, name: '말랑이' },
   fast: { color: MILK, size: 0.42, name: '날쌘 말랑이' },

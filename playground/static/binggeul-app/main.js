@@ -29,9 +29,9 @@ const store = { get: k => { try { return localStorage.getItem('bg_' + k); } catc
 function makeIcons() {
   const out = {}, sc = new THREE.Scene(); sc.background = new THREE.Color(0xf3e6c8);
   sc.add(new THREE.HemisphereLight(0xffffff, 0xb79c7c, 2.1)); const dl = new THREE.DirectionalLight(0xfff2dd, 2.4); dl.position.set(1.4, 2.4, 4); sc.add(dl);
-  const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 20); cam.position.set(0.55, 1.15, 2.7); cam.lookAt(0, 0.72, 0);     // 얼굴이 크게(작은 칸에서도 누구인지 보이게)
+  const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 20); cam.position.set(0.4, 1.9, 2.55); cam.lookAt(0, 0.7, 0);     // 얼굴이 크게(작은 칸에서도 누구인지 보이게)
   const pr = renderer.getPixelRatio(), sh = renderer.shadowMap.enabled; renderer.setPixelRatio(1); renderer.setSize(160, 160, false); renderer.shadowMap.enabled = false;
-  for (const k of Object.keys(FIG.KINDS)) { let a; try { a = FIG.makeAnimal(k); } catch (e) { continue; } sc.add(a); a.rotation.y = 0.3; renderer.render(sc, cam); out[k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
+  for (const k of Object.keys(FIG.KINDS)) { let a; try { a = FIG.makeAnimal(k); } catch (e) { continue; } sc.add(a); a.rotation.y = 0.15; const low = k === 'green'; cam.position.set(0.4, low ? 1.0 : 1.9, low ? 2.8 : 2.55); cam.lookAt(0, low ? 0.6 : 0.7, 0); renderer.render(sc, cam); out[k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); st.fit();
   return out;
 }
@@ -67,8 +67,11 @@ bars.renderOrder = 6; bars.frustumCulled = false; bars.count = 0; scene.add(bars
 const bM = new THREE.Matrix4(), bS = new THREE.Vector3(), bV = new THREE.Vector3(), cUp = new THREE.Vector3(), cRt = new THREE.Vector3();
 // 가려진 말랑이 비쳐 보이기: 벽·다리·꿀단지 뒤에 들어간 부분만 제 색 윤곽으로(깊이가 더 먼 곳 + 스텐실 표가 없는 곳에만 그림)
 const xray = (() => {
-  const g = new THREE.SphereGeometry(1, 14, 10); g.scale(0.86, 0.68, 0.84); g.translate(0, 0.66, 0);
-  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), BAR_N);
+  const g = new THREE.SphereGeometry(1, 18, 12); g.scale(0.76, 0.6, 0.74); g.translate(0, 0.6, 0);
+  const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+    // 속은 제 색으로 옅게, 가장자리는 크림색 테: 같은 색 동물 뒤에 있어도 '여기 한 마리 있다'가 보이게
+    vertexShader: 'varying vec3 vC; varying float vR; void main(){ vC=instanceColor; mat3 q=mat3(modelViewMatrix*instanceMatrix); vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vec3 n=normalize(q*normal); vR=1.-abs(dot(n,normalize(-p.xyz))); gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'varying vec3 vC; varying float vR; void main(){ float e=smoothstep(.5,.72,vR); gl_FragColor=vec4(mix(vC,vec3(1.,.93,.76),e),mix(.42,.85,e)); #include <colorspace_fragment>\n }'.replace(' #include', '\n#include') }), BAR_N);
   m.renderOrder = 5; m.frustumCulled = false; m.count = 0; scene.add(m); return m;
 })();
 const C_BG = new THREE.Color(0x2a1a10), C_HP = new THREE.Color(0xfff0c2);   // 체력 띠는 크림색(빨강·초록은 '약한 색' 뜻으로만 씀)
@@ -118,6 +121,7 @@ function syncJellies(t, dt, lead) {
     }
     const still = m.stunT > 0, sp = still ? 0 : m.spd * (m.slowT > 0 ? 1 - m.slow : 1);
     pathAt(m.s + sp * lead, P); o.position.set(P.x, P.y, P.z);
+    if (!D.boss) { const q = (m.id % 2 ? 0.16 : -0.16) / Math.hypot(P.x, P.z); o.position.x += P.x * q; o.position.z += P.z * q; }   // 그림만 안팎으로 조금 엇갈려 줄지어 가도 한 덩어리로 안 보이게
     { const yw = faceYaw(m.type, Math.PI / 2 - P.dir); o.rotation.y = o.userData.born === 1 ? yw : o.rotation.y + angDiff(yw, o.rotation.y) * Math.min(1, dt * 9); }
     const wk = SIM.weakOf(G, m), sc = shownColor(m, D), hex = sc ? FIG.KINDS[sc].color : FIG.JELLY[o.userData.type].color;
     if (o.userData.wk !== undefined && o.userData.wk !== wk) o.userData.flash = 1;      // 약한 색이 바뀌는 순간 움찔
@@ -128,7 +132,8 @@ function syncJellies(t, dt, lead) {
     FIG.animateJelly(o, t, still ? 0.15 : m.slowT > 0 ? 0.55 : 1, Math.max(m.hit, o.userData.flash * 0.6));
     if (o.userData.born > 0) { o.userData.born = Math.max(0, o.userData.born - dt * 3); }
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
-    if (nx < BAR_N) { bM.compose(o.position, o.quaternion, bS.setScalar(D.r)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); }
+    if (nx < BAR_N && (m.s < 3.5 || m.s > 7.5)) {   // 다리 들머리는 몸이 다 보이는 곳이라 비침을 끔
+       const q = o.userData.uK, r = D.r; V.copy(o.position); V.y += q.z * r; bM.compose(V, o.quaternion, bS.set(r * q.x, r * q.y, r * q.x)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); }
     const f = m.hp / m.max;
     if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {
       const w = Math.max(0.8, D.r * 1.7), h = 0.13, up = D.r * 1.15 + 0.2;    // 화면 위쪽으로 띄움(내려다보는 각이 커서 세상 위쪽으로 띄우면 얼굴을 가림)
@@ -294,7 +299,7 @@ function tutUpdate(dt) {
     UI.hint({ text: '가운데 층을 쓸어서 여우 둘을 한 줄로!', from: anchor(1, m1, w), to: anchor(1, (m1 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
   } else if (tut.step === 2) {
     if (j2 >= 0 || !G.hand.length) return tutNext(3);
-    if (tut.t < 1.1) { UI.hint({ text: '같은 색이 한 줄이면 합동!' }); return; }
+    if (tut.t < 1.15) { UI.hint(null); return; }   // 첫 '합동!' 글자를 말풍선이 덮지 않게
     const m = j0 >= 0 ? lineOf(0, j0) : 0; let tm = (m + 1) % SLOTS; const jj = ((tm - G.rot[2]) % SLOTS + SLOTS) % SLOTS;
     UI.hint({ text: '새 친구를 꼭대기 층 빈 자리에 톡!', at: G.slots[2][jj] ? null : anchor(2, tm, w) });
   } else if (tut.step === 3) {

@@ -154,7 +154,7 @@ export function makeUI() {
     el.hidden = false; const key = b.name + '|' + (b.weak || '') + '|' + (b.twin || '');
     if (last.boss !== key) {
       last.boss = key; el.firstElementChild.textContent = b.name; const em = el.lastElementChild;
-      em.textContent = b.weak && CW[b.weak] ? `${CW[b.weak]} 줄만 통해요` : b.twin ? `갈라지면 ${CW[b.twin[0]]}·${CW[b.twin[1]]}` : '';
+      em.textContent = b.weak && CW[b.weak] ? `${CW[b.weak]} 줄만 통해요` : b.twin ? `갈라지면 ${CW[b.twin[0]]}·${CW[b.twin[1]]}` : '모든 줄이 통해요';
       em.style.color = b.weak && KINDS[b.weak] ? '#' + KINDS[b.weak].light.toString(16).padStart(6, '0') : '';
     }
     const p = Math.round(b.f * 100); if (last.bossP !== p) { last.bossP = p; el.children[1].firstElementChild.style.width = p + '%'; }
@@ -192,7 +192,7 @@ export function makeUI() {
   UI.toast = (text, cls = '', max = 0) => {
     if (max) { tcount[text] = (tcount[text] || 0) + 1; if (tcount[text] > max) return; }
     const box = $('toasts'); if (box.lastElementChild && box.lastElementChild.textContent === text) return;
-    while (box.children.length >= 2) box.firstElementChild.remove();
+    while (box.children.length >= (innerWidth > innerHeight ? 1 : 2)) box.firstElementChild.remove();
     const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = text; box.appendChild(t); setTimeout(() => t.remove(), 2300);
   };
   UI.hurt = () => { const el = $('hurt'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); const h = $('h-honey'); h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake'); };

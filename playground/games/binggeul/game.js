@@ -6,7 +6,7 @@ const COARSE=matchMedia('(pointer: coarse)').matches;
 const app=()=>{const f=document.querySelector('#bg-ov iframe');try{return f&&f.contentWindow.__bg||null}catch(e){return null}};
 window.__pgBusy=()=>{try{const B=app();return !!(B&&B.busy())}catch(e){return false}};
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
-function close(){const ov=$('bg-ov');if(!ov)return;try{ov._chk()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';$('bg-go').textContent='▶ 다시 지키러 가기';
+function close(){const ov=$('bg-ov');if(!ov)return;try{ov._chk()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';window.__toastHold=false;$('bg-go').textContent='▶ 다시 지키러 가기';
  const w=document.querySelector('#rankbox [data-w="0"]');if(w)w.click()}  // 방금 올린 기록이 아래 순위에 보이게
 function open(){if($('bg-ov'))return;
  const ov=document.createElement('div');ov.id='bg-ov';
@@ -18,7 +18,8 @@ function open(){if($('bg-ov'))return;
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});ov._chk=watch(f,x)}
 // 판이 끝난 순간 한 번만 Bonus.played 를 부른다('1위 판 보기'는 mode 가 watch 라 세지 않음)
 function watch(f,x){let was=false;const chk=()=>{try{const B=f.contentWindow.__bg,over=!!(B&&B.mode==='over');
-  x.classList.toggle('in',!!B&&(B.mode==='play'||B.mode==='watch'));   // 판 중에는 본체의 소리·멈춤 단추 아래로 내려서 가리지 않게
+  const on=!!B&&(B.mode==='play'||B.mode==='watch');if(on!==!!window.__toastHold)window.__toastHold=on;   // 판 중에는 사이트 알림(보너스 등)을 쌓아 뒀다가 끝난 뒤에
+  x.classList.toggle('in',on);   // 판 중에는 본체의 소리·멈춤 단추 아래로 내려서 가리지 않게
   if(over&&!was&&window.Bonus)Bonus.played('binggeul');was=over}catch(e){}};
  const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},250);return chk}
 

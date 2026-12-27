@@ -52,7 +52,7 @@ ol li.me{background:#ffe9a8}
   .tbtns{top:auto;bottom:calc(10px + var(--sb))}
   .logo h1{font-size:clamp(56px,8.5vw,112px)}
   .tcard{margin-right:2.5vw;width:min(34vw,380px)}
-  .hbub{top:calc(74px + var(--st))}
+  body .hbub{top:calc(74px + var(--st))}
 }
 /* 넓은 화면: 왼쪽은 살아 있는 탑, 오른쪽 한 줄에 이름과 단추 */
 @media (orientation:landscape) and (min-width:700px) and (min-height:560px){
@@ -120,14 +120,14 @@ ol li.me{background:#ffe9a8}
 .gauge.arm{box-shadow:0 0 0 3px #ffe7a6,0 6px 14px rgba(40,22,6,.3)}.gauge.arm i{background:linear-gradient(90deg,#f09a12,#ffe07a)}
 .gauge.hold{animation:glow .28s ease-in-out infinite alternate}.gauge.hold span{font-size:17px}
 #combo.miss b{color:#d9cdb8}
-@media (orientation:landscape) and (min-width:700px){.tray{position:absolute;left:0;bottom:0}.bottom{align-items:center}.ghost{top:calc(106px + var(--st))}
+@media (orientation:landscape) and (min-width:700px){body #toasts{bottom:calc(58px + var(--sb))}.tray{position:absolute;left:0;bottom:0}.bottom{align-items:center}.ghost{top:calc(106px + var(--st))}
   .streak{right:auto;left:calc(50% + min(50%,270px) + 14px);bottom:-6px}
   .mid{position:absolute;left:calc(10px + var(--sl));top:calc(66px + var(--st));align-items:flex-start;margin-top:0}.boss{width:min(30vw,300px)}}
 /* 폰을 눕힌 화면: 게이지를 좁히고 손 칸을 작게(서로 안 겹치게) */
 @media (orientation:landscape) and (max-height:480px){
   .gauge{width:min(42vw,360px);height:28px}.gauge span{font-size:14px}.gauge.full span,.gauge.hold span{font-size:14.5px}
   .tray .ani.first{width:52px;height:52px;border-radius:15px}.tray .ani{width:36px;height:36px}.ttip{font-size:13px;padding:4px 8px}
-  .hbub{top:calc(62px + var(--st));font-size:16px;padding:6px 13px}#toasts{bottom:calc(56px + var(--sb))}
+  body .hbub{left:auto;right:calc(12px + var(--sr));top:calc(100px + var(--st));transform:none;max-width:172px;white-space:normal;text-align:center;font-size:16px;line-height:1.25;padding:8px 12px}body #toasts{bottom:calc(52px + var(--sb))}
   .ghost{top:calc(62px + var(--st))}.chip.stage i{display:none}
   /* 왕 막대는 단계 칸 오른쪽 빈자리(탑 꼭대기를 안 가리게) */
   .mid{left:calc(50% + 70px);top:calc(10px + var(--st));align-items:flex-start}.boss{flex-wrap:wrap;justify-content:space-between;gap:3px 8px;width:min(27vw,236px);border-radius:14px;padding:5px 12px 7px;font-size:13.5px}.boss .bar{order:3;flex:1 0 100%;height:9px}.boss em{font-size:11.5px}
@@ -135,6 +135,9 @@ ol li.me{background:#ffe9a8}
   .ocard{width:min(94vw,720px);display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:14px 16px 10px}.ocard .orank{grid-row:1/span 2;grid-column:2}.ocard .stats{margin:8px 0 4px}.ocard .btn.big{margin-top:6px}
   .tcard{padding:12px 12px 10px}.btn.big{min-height:50px;font-size:19px;margin-top:8px}.btn.sub{min-height:44px;font-size:15px}.trank{margin-top:6px}
 }
+
+/* 큰 화면: 글자와 단추를 키움(놓는 자리는 그대로) */
+@media (orientation:landscape) and (min-height:900px){.chip,.ib,.card,.gauge,.tray,.toast,.streak,.boss,.ghost,.hbub{zoom:1.3}}
 
 /* 끝·멈춤 */
 .osub{margin-top:4px;font-size:15px;color:var(--brown)}.osub em{font-style:normal;background:var(--honey);color:#4a2a08;padding:1px 9px;border-radius:999px;margin-right:4px}
