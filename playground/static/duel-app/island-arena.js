@@ -112,7 +112,8 @@ window.ISLE_ARENA = (() => {
   function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 
   function face(g, P, tile, col, o) {
-    const n = norm(cross(sub(P[1], P[0]), sub(P[2], P[0])));
+    let n = norm(cross(sub(P[1], P[0]), sub(P[2], P[0])));
+    if (!n[0] && !n[1] && !n[2]) n = norm(cross(sub(P[2], P[0]), sub(P[3], P[0])));   // 두 점이 겹친 세모꼴: 법선이 0이면 까맣게 그려진다
     const U = [];
     if (o && o.unit) {
       const a = o.unit; U.push([0, 0], [a[0], 0], [a[0], a[1]], [0, a[1]]);
