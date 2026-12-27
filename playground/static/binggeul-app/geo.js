@@ -21,6 +21,17 @@ export const walkR = k => TIERS[k].r + WALK_GAP + WALK_W / 2;
 export const baseY = k => (k === 0 ? 0 : TIERS[k - 1].y);
 export const slotR = k => TIERS[k].r - 0.82;
 
+// 규칙 계산용 삼각함수: 사칙연산만 써서 어느 기기·브라우저·서버에서나 끝자리까지 같은 값이 나온다
+// (Math.sin 은 브라우저마다 끝자리가 다를 수 있어, 같은 입력을 다시 돌렸을 때 판이 어긋날 수 있다). 오차 1e-11 아래.
+const TAU = Math.PI * 2, HPI = Math.PI / 2;
+export function dsin(x) {
+  x -= TAU * Math.floor((x + Math.PI) / TAU);
+  if (x > HPI) x = Math.PI - x; else if (x < -HPI) x = -Math.PI - x;
+  const q = x * x;
+  return x * (1 + q * (-1 / 6 + q * (1 / 120 + q * (-1 / 5040 + q * (1 / 362880 + q * (-1 / 39916800 + q * (1 / 6227020800 + q * (-1 / 1307674368000))))))));
+}
+export const dcos = x => dsin(x + HPI);
+
 // 길 조각: 들판 길(in) + [바퀴(lap) + 안쪽으로 건너는 다리(cross)] × 3. 마지막 다리는 꿀단지 앞까지.
 const segs = [];
 (function build() {
@@ -35,7 +46,7 @@ const segs = [];
 })();
 export const SEGS = segs;
 export const PATH_LEN = segs.reduce((a, s) => a + s.len, 0);
-const CA = Math.cos(START_A), SA = Math.sin(START_A);
+const CA = dcos(START_A), SA = dsin(START_A);
 
 // s → {x,y,z, a(각도), k(층), r, cross, out(탑 밖 들판 길), dir(진행 방향 각; 모델 rotation.y = π/2 - dir)}
 export function pathAt(s, out = {}) {
@@ -51,7 +62,7 @@ export function pathAt(s, out = {}) {
         out.dir = START_A + Math.PI / 2;
       } else if (g.kind === 'lap') {
         const a = START_A + t * Math.PI * 2;
-        out.x = Math.cos(a) * g.r; out.z = Math.sin(a) * g.r; out.y = g.y0 + (g.y1 - g.y0) * t;
+        out.x = dcos(a) * g.r; out.z = dsin(a) * g.r; out.y = g.y0 + (g.y1 - g.y0) * t;
         out.a = a; out.r = g.r;
         out.dir = a + Math.PI / 2;   // 각도가 커지는 쪽으로 돎 → 진행 방향은 접선
       } else {

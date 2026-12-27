@@ -1,8 +1,8 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 빙글 탑 규칙(그림 없음). 고정 틱(1/60초)이라 같은 씨앗 + 같은 입력 = 같은 결과
 // → 오늘의 탑 순위·1위 따라 보기(입력만 저장)·서버 확인(서버가 이 파일을 그대로 돌려 점수를 다시 셈).
-// 그래서 여기서는 Math.random·시계·Math.pow·Math.hypot 을 쓰지 않는다(기기마다 끝자리가 달라질 수 있음).
-import { TIERS, SLOTS, slotR, slotA, lineA, pathAt, PATH_LEN, angDiff } from './geo.js';
+// 그래서 여기서는 Math.random·시계·Math.pow·Math.hypot·Math.sin·Math.cos 을 쓰지 않는다(기기마다 끝자리가 달라질 수 있음). 삼각함수는 geo.js 의 dsin·dcos.
+import { TIERS, SLOTS, slotR, slotA, lineA, pathAt, PATH_LEN, angDiff, dsin, dcos } from './geo.js';
 
 export const DT = 1 / 60;
 export const BASE = ['red', 'blue', 'yellow', 'green'];
@@ -272,7 +272,7 @@ export function step(G) {
     for (let j = 0; j < SLOTS; j++) {
       const u = G.slots[k][j]; if (!u) continue;
       u.shot = Math.max(0, u.shot - DT * 4); u.cheer = Math.max(0, u.cheer - DT * 1.2);
-      const U = UNIT[u.c]; const a = slotA(j, G.rotVis[k]); const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const U = UNIT[u.c]; const a = slotA(j, G.rotVis[k]); const x = dcos(a) * r, z = dsin(a) * r;
       const fast = u.buff > 0 ? 1.5 : 1; u.buff = Math.max(0, u.buff - DT);
       u.cd -= DT * fast; if (u.cd > 0) continue;
       // 사거리 안에서 가장 앞선(꿀단지에 가까운) 몬스터
@@ -344,6 +344,8 @@ function fireCombo(G, m, c) {
   G.ev.push({ e: 'combo', m, color: c.color, n: c.n, hits, kills, A });
 }
 
-// 끝 점수: 막아 낸 단계가 먼저, 같으면 점수
-export function finalScore(G) { return G.cleared * 100000 + Math.min(99999, G.score); }
+// 도달한 단계(화면 위 숫자와 같음). 꼭대기 단계까지 다 막으면(완주) 꼭대기 단계 + 1.
+export const stageOf = G => (G.win ? G.last + 1 : Math.max(1, G.wave));
+// 끝 점수: 도달한 단계가 먼저, 같으면 점수. 순위표는 이 값 하나로 줄을 세운다(단계 = 점수 ÷ 100000 의 몫).
+export function finalScore(G) { return stageOf(G) * 100000 + Math.min(99999, G.score); }
 export { PATH_LEN, lineA as lineAngle };

@@ -7,7 +7,7 @@ const LS = { get: k => { try { return JSON.parse(localStorage.getItem('bg_' + k)
 const site = () => { try { const P = window.parent; return P && P !== window && P.bgRank ? P.bgRank : null; } catch (e) { return null; } };
 export const boardKey = kind => (kind === 'week' ? 'w' + weekKey() : kind === 'endless' ? 'e' + dayKey() : 'd' + dayKey());
 const better = (a, b) => !b || a.score > b.score;
-const slim = r => ({ v: 1, kind: r.kind, seed: r.seed, opts: r.opts, cleared: r.cleared, score: r.score, combos: r.combos, secs: r.secs, win: !!r.win, inputs: r.inputs, at: Date.now() });
+const slim = r => ({ v: 1, kind: r.kind, seed: r.seed, opts: r.opts, stage: r.stage, score: r.score, combos: r.combos, secs: r.secs, win: !!r.win, inputs: r.inputs, at: Date.now() });
 
 // 이 기기 최고 기록(판 종류·날짜별 하나). 돌려준 값: {best, prev, isNew}
 export function saveLocal(res) {
@@ -16,7 +16,7 @@ export function saveLocal(res) {
   if (isNew) { if (!LS.set(key, slim(res))) { const s = slim(res); s.inputs = null; LS.set(key, s); } LS.set('pending_' + boardKey(res.kind), 1); }
   // 지난 날짜 기록은 지움(자리 아끼기). 가장 높이 간 단계는 따로 남김.
   try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^bg_(best|pending)_[dew]/.test(k) && !k.endsWith(boardKey('day')) && !k.endsWith(boardKey('week')) && !k.endsWith(boardKey('endless'))) localStorage.removeItem(k); } } catch (e) {}
-  const top = LS.get('top') || 0; if (res.cleared > top) LS.set('top', res.cleared);
+  const top = LS.get('top') || 0; if (res.stage > top) LS.set('top', res.stage);
   return { best: isNew ? res : prev, prev, isNew };
 }
 export const localBest = (kind = 'day') => LS.get('best_' + boardKey(kind));
@@ -29,7 +29,7 @@ export function ghostFor(kind, seed) {
   const b = localBest(kind); if (b && b.seed === seed && b.inputs) return Object.assign({ nick: '내 최고', me: true }, b);
   return null;
 }
-// 순위표: {list:[{nick, cleared, score, me}], total, rank?} 또는 null(사이트 창구 없음·실패)
+// 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(사이트 창구 없음·실패). 단계 = score ÷ 100000 의 몫
 export async function top(kind = 'day') {
   const S = site(); if (!S) return null;
   const r = await S.top(kind, boardKey(kind)); if (r && r.ghost && r.ghost.inputs) topRec[boardKey(kind)] = r.ghost;

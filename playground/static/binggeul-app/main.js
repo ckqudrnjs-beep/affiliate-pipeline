@@ -139,7 +139,7 @@ function handleEvents() {
       case 'wave': if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
       case 'gift': Snd.gift(); if (e.bonus) UI.toast(e.c === 'purple' ? '보라 부엉이가 왔어요! 어느 색 줄에도 껴요' : '분홍 토끼가 왔어요! 어느 색 줄에도 껴요', 'gold'); break;
       case 'clear': if (e.n % 5 === 0) Snd.clear(); break;
-      case 'over': Snd[e.win ? 'clear' : 'over'](); endT = 1.3; break;
+      case 'over': Snd[e.win ? 'clear' : 'over'](); break;
     }
   }
   G.ev.length = 0;
@@ -251,7 +251,6 @@ function startGame(k = 'day') {
   const top = RANK.ghostFor(k, seed);          // 같은 판 1위 기록(있으면 속도 비교)
   pace = top ? { nick: top.nick, G: SIM.newGame(seed, top.opts || opts), list: top.inputs, i: 0 } : null;
   UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last }); UI.pace(null);
-  window.__pgBusy = true;
 }
 function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입력을 같은 틱에 넣어 그대로 다시 돌림
   clearBoard(); pace = null; tut = null; UI.hint(null);
@@ -262,8 +261,8 @@ function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입
 function togglePause(v) { if (mode !== 'play') return; paused = v === undefined ? !paused : v; UI.pause(paused); }
 function finish() {
   if (mode === 'watch') { mode = 'title'; UI.show('title'); refreshTitle(); return; }
-  if (mode !== 'play') return; mode = 'over'; window.__pgBusy = false; UI.hint(null); UI.boss(null);
-  const res = Object.assign({}, rec, { cleared: G.cleared, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
+  if (mode !== 'play') return; mode = 'over'; UI.hint(null); UI.boss(null);
+  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
   const mine = RANK.saveLocal(res);
   UI.result(res, mine); UI.setGhost(RANK.ghostFor(kind, rec.seed));
   RANK.submit(res).then(r => { UI.rank(r, res); UI.setGhost(RANK.ghostFor(kind, rec.seed)); }).catch(() => UI.rank(null, res));
@@ -272,7 +271,7 @@ UI.on('start', k => { unlock(); startGame(k); });
 UI.on('pause', () => togglePause());
 UI.on('resume', () => togglePause(false));
 UI.on('mute', () => { setMuted(!isMuted()); store.set('mute', isMuted() ? '1' : ''); UI.muted(isMuted()); });
-UI.on('home', () => { mode = 'title'; window.__pgBusy = false; clearBoard(); G = null; UI.show('title'); refreshTitle(); });
+UI.on('home', () => { mode = 'title'; clearBoard(); G = null; UI.show('title'); refreshTitle(); });
 UI.on('retry', () => startGame(kind));
 UI.on('watch', r => { unlock(); if (r && r.inputs) startWatch(r); });
 UI.on('speed', () => { if (watch) { watch.speed = watch.speed >= 4 ? 1 : watch.speed * 2; UI.speed(watch.speed); } });
@@ -299,8 +298,8 @@ function frame(fix) {
     if (n >= 10) acc = 0;
     handleEvents(); tutUpdate(dt);
     if (mode === 'play' && !tut && G.gauge >= 1 && G.lines.some(Boolean)) { idleFull += dt; if (idleFull > 4) { idleFull = -6; UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
-    if (G.over && endT > 0) { endT -= dt; if (endT <= 0) finish(); }
-    if (pace) UI.pace({ nick: pace.nick, his: pace.G.cleared, me: G.cleared, over: pace.G.over });
+    if (G.over) { if (endT <= 0) endT = 1.3; endT -= dt; if (endT <= 0) { endT = 0; finish(); } }
+    if (pace) UI.pace({ nick: pace.nick, his: Math.max(1, pace.G.wave), me: Math.max(1, G.wave), over: pace.G.over, win: pace.G.win });
   }
   // 층 회전 그림: 끄는 동안은 손가락을 그대로, 놓으면 가까운 칸으로
   for (let k = 0; k < TIERS.length; k++) {
@@ -334,8 +333,9 @@ function frame(fix) {
 renderer.setAnimationLoop(() => frame());
 UI.show('title'); refreshTitle();
 
-// 시험·사진용 손잡이(게임에는 영향 없음)
+// 사이트 쪽(게임 페이지)과 시험·사진 도구가 쓰는 손잡이(게임에는 영향 없음). busy() = 판을 하는 중(게임 페이지가 '한 번 더!' 확인에 씀)
 window.__bg = {
+  busy: () => mode === 'play' && !!G && !G.over,
   get G() { return G; }, get mode() { return mode; }, SIM, FIG, W, st, scene, camera, renderer, startGame, startWatch, finish,
   input: a => SIM.input(G, a),
   fast: n => { for (let i = 0; i < n && !G.over; i++) { simTick(); G.ev.length = 0; } },

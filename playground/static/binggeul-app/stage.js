@@ -35,12 +35,15 @@ export function makeStage(canvas) {
     camera.fov = portrait ? 50 : 34;
     const hf = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect);
     const need = 11.5 / Math.tan(Math.min(hf, camera.fov * Math.PI / 180) / 2);
-    const dist = portrait ? need : Math.max(30, need);
-    const el = portrait ? 0.95 : 0.76;   // 내려다보는 각(라디안)
+    const dist = portrait ? need : Math.max(30, need) * 1.075;   // 가로 화면은 아래 게이지 줄만큼 조금 작게
+    const el = portrait ? 0.86 : 0.76;   // 내려다보는 각(라디안). 세로 화면도 너무 내려다보면 동물이 납작해 보임
     target.set(0, portrait ? 2.4 : 3.0, portrait ? 1.0 : 0.4);
     camBase.set(0, target.y + dist * Math.sin(el), target.z + dist * Math.cos(el));
     if (QS.get('cam') === 'close') { camera.fov = 30; camBase.set(4, 12, 15); target.set(0, 6.2, 2); }
     camera.position.copy(camBase); camera.lookAt(target);
+    // 아래쪽 글자 화면(새 친구·합동 게이지)에 탑이 가리지 않게 그림을 조금 위로 올림(원근은 그대로)
+    const up = QS.get('cam') === 'close' ? 0 : Math.round(portrait ? h * 0.05 : h * 0.062);
+    if (up) camera.setViewOffset(w, h, 0, up, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
   addEventListener('resize', st.fit); st.fit();

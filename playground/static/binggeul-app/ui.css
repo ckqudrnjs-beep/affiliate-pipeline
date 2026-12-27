@@ -92,7 +92,8 @@ ol li.me{background:#ffe9a8}
 .gauge.full{animation:glow .6s ease-in-out infinite alternate}
 .gauge.full i{background:linear-gradient(90deg,#ffe07a,#fff6cf)}
 .gauge.full span{color:#5a3208;text-shadow:none}
-@media (orientation:landscape) and (min-width:700px){.tray{position:absolute;left:0;bottom:0}.bottom{align-items:center}}
+@media (orientation:landscape) and (min-width:700px){.tray{position:absolute;left:0;bottom:0}.bottom{align-items:center}
+  .mid{position:absolute;left:calc(10px + var(--sl));top:calc(66px + var(--st));align-items:flex-start;margin-top:0}.boss{width:min(30vw,300px)}}
 
 /* 끝·멈춤 */
 .osub{margin-top:4px;font-size:15px;color:var(--brown)}.osub em{font-style:normal;background:var(--honey);color:#4a2a08;padding:1px 9px;border-radius:999px;margin-right:4px}

@@ -69,7 +69,7 @@ export function run(mode, seed, maxT = 2400, opts = {}) {
     }
   }
   const lv = [0, 0, 0]; for (const row of G.slots) for (const u of row) if (u) lv[u.lv]++;
-  return { mode, seed, cleared: G.cleared, wave: G.wave, win: G.win, honey: G.honey, sec: Math.round(G.t), combos: G.combos, kills: G.kills, rots, best: G.best, lv: lv.join('/'), full: Math.round(fullAt), score: S.finalScore(G), inputs: G.inputs.length, G };
+  return { mode, seed, stage: S.stageOf(G), cleared: G.cleared, wave: G.wave, win: G.win, honey: G.honey, sec: Math.round(G.t), combos: G.combos, kills: G.kills, rots, best: G.best, lv: lv.join('/'), full: Math.round(fullAt), score: S.finalScore(G), inputs: G.inputs.length, G };
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [mode = 'all', seedArg, maxT = '2400', mod = 'none', endless] = process.argv.slice(2);

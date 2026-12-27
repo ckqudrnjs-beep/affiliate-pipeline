@@ -10,6 +10,7 @@ const IC = {
   hand: '<svg viewBox="0 0 48 48"><path d="M19 6.500a3.500 3.500 0 0 1 7 0V22l9.500 2.200a5 5 0 0 1 3.800 5.700l-1.500 8.600A6 6 0 0 1 31.900 43H22a6 6 0 0 1-4.700-2.300L9 30.200a3.300 3.300 0 0 1 4.800-4.500L19 30z" fill="#fff7e6" stroke="#3a2416" stroke-width="2.500" stroke-linejoin="round"/></svg>',
 };
 const KST = () => { const d = new Date(Date.now() + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+const stg = (n, endless) => (!endless && n > 30 ? '완주' : `${n}단계`), stOf = x => (x.stage != null ? x.stage : Math.floor((x.score || 0) / 100000));
 const mmss = s => `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, '0')}초`;
 
 export function makeUI() {
@@ -138,7 +139,7 @@ export function makeUI() {
     const el = $('h-pace'); if (!p) { el.hidden = true; return; }
     const key = p.his + '|' + p.me + '|' + p.over; if (last.pace === key) return; last.pace = key; el.hidden = false;
     const d = p.me - p.his;
-    el.innerHTML = `<span>${esc(p.nick)} ${p.his}단계${p.over ? '에서 끝' : ''}</span><b class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? `${d}단계 앞서요` : d < 0 ? `${-d}단계 뒤져요` : '나란히 가요'}</b>`;
+    el.innerHTML = `<span>${esc(p.nick)} ${p.win ? '완주' : p.his + '단계' + (p.over ? '에서 끝' : '')}</span><b class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? `${d}단계 앞서요` : d < 0 ? `${-d}단계 뒤져요` : '나란히 가요'}</b>`;
   };
 
   // 잠깐 뜨는 것들
@@ -173,9 +174,9 @@ export function makeUI() {
     $('t-week').textContent = d.weekMod ? d.weekMod.name : '';
     last.tbest = d.best || null; UI.titleRank(undefined);
   };
-  const rankList = (r, n) => r.list.slice(0, n).map((x, i) => `<li class="${x.me ? 'me' : ''}"><i>${i + 1}</i><span>${esc(x.nick)}</span><b>${x.cleared}단계</b></li>`).join('');
+  const rankList = (r, n) => r.list.slice(0, n).map((x, i) => `<li class="${x.me ? 'me' : ''}"><i>${i + 1}</i><span>${esc(x.nick)}</span><b>${stg(stOf(x), kind === 'endless')}</b></li>`).join('');
   UI.titleRank = r => {
-    const el = $('t-rank'), b = last.tbest, mine = b ? `<p class="mine">내 오늘 최고 <b>${b.cleared}단계</b></p>` : '';
+    const el = $('t-rank'), b = last.tbest, mine = b ? `<p class="mine">내 오늘 최고 <b>${stg(stOf(b))}</b></p>` : '';
     if (r && r.list && r.list.length) el.innerHTML = `<h3>오늘의 순위 <small>${r.total || r.list.length}명 도전</small></h3><ol>${rankList(r, 3)}</ol>${mine}`;
     else el.innerHTML = mine || (r === undefined ? '' : '<p class="mine">오늘은 아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요.</p>');
   };
@@ -183,8 +184,9 @@ export function makeUI() {
   UI.result = (res, mine) => {
     only('s-over'); for (const id of ['banner', 'combo', 'hint']) $(id).hidden = true; $('s-pause').hidden = true;
     const all = res.win;
-    $('o-title').textContent = all ? '30단계 완주!' : res.cleared > 0 ? `${res.cleared}단계까지 지켰어요` : '첫 단계에서 꿀을 뺏겼어요';
-    $('o-sub').innerHTML = all ? `꿀단지를 끝까지 지켰어요. 남은 꿀 ${res.honey}` : mine && mine.isNew && mine.prev ? `<em>새 기록!</em> 지난 최고 ${mine.prev.cleared}단계` : mine && mine.best && !mine.isNew ? `내 최고는 ${mine.best.cleared}단계예요` : '한 줄을 맞추는 순간이 가장 세요';
+    kind = res.kind; const en = res.kind === 'endless';
+    $('o-title').textContent = all ? '30단계 완주!' : `${res.stage}단계까지 갔어요`;
+    $('o-sub').innerHTML = all ? `꿀단지를 끝까지 지켰어요. 남은 꿀 ${res.honey}` : mine && mine.isNew && mine.prev ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(mine.prev), en)}` : mine && mine.best && !mine.isNew ? `내 최고는 ${stg(stOf(mine.best), en)}${stOf(mine.best) > 30 && !en ? '' : '예요'}` : mine && mine.isNew ? '<em>첫 기록!</em> 다음엔 한 단계 더' : '한 줄을 맞추는 순간이 가장 세요';
     $('o-stats').innerHTML = `<div><b>${res.combos}</b><span>합동</span></div><div><b>${res.best}</b><span>한 번에 맞힌 수</span></div><div><b>${res.kills}</b><span>막은 말랑이</span></div><div><b>${mmss(res.secs)}</b><span>버틴 시간</span></div>`;
     $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>';
     $('o-note').textContent = res.kind === 'day' ? '오늘의 탑은 밤 12시에 새 판으로 바뀌어요.' : res.kind === 'week' ? '주간 리그는 월요일마다 새 조건으로 바뀌어요.' : '';
