@@ -1966,7 +1966,9 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     trial = trial_box([g for g in allgames if g.get("hidden")])
     guides = load_guides(everygame)  # 내린 게임 공략도 글 검사(길이·겹침)는 그대로 한다
     down_guides = [x for x in guides if x.get("game") in DOWN_NOW]
-    guides = [x for x in guides if x.get("game") not in DOWN_NOW]
+    # 테스터 전용(hidden) 게임의 공략은 글 검사만 하고 공개하지 않는다(2026-12-27 빙글 탑). hidden 을 떼면 저절로 올라간다
+    held = DOWN_NOW | {g["slug"] for g in allgames if g.get("hidden")}
+    guides = [x for x in guides if x.get("game") not in held]
     en_guides = load_en_guides()
     EN_ALT.clear()
     if (HERE / "games/sky/en.html").exists() and (HERE / "static/js/sky-en.js").exists():
@@ -2224,7 +2226,9 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     shutil.copytree(HERE / "static", out, dirs_exist_ok=True)
     # 내린 네온 듀얼 본체(12/26): 원본은 저장소에 두고, 사이트에는 안내로 넘기는 한 줄만
     (out / "duel-app" / "index.html").write_text('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>네온 듀얼 서비스 종료 안내</title><script>top.location.replace("/games/duel")</script><p>네온 듀얼은 서비스를 종료했어요. <a href="/games/eightsome" target="_top">에잇섬 하러 가기</a></p></html>', encoding="utf-8")
-    for app in ("jaengban-app", "equity-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
+    for f in ("look.html", "look.js"):  # 빙글 탑 그림 확인용 개발 화면은 사이트에 안 올린다
+        (out / "binggeul-app" / f).unlink(missing_ok=True)
+    for app in ("jaengban-app", "equity-app", "binggeul-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
         if (out / app).is_dir():
             stamp_app(out / app)
     # 끊어진 하늘 영어판(레딧 베타, BK 11/15): games/sky/en.html → /en/sky (번역 결과물 static/js/sky-en.js 는 src3d/sky/i18n/build-en.mjs 로 만들어 커밋)

@@ -4,6 +4,9 @@ import * as THREE from 'three';
 import { LOW } from './env.js';
 import { rng } from './sculpt.js';
 
+// 노을·밤에 화면 전체가 물들 때 덜 물드는 것(색을 읽어야 하는 것). stage.js 의 CustomToneMapping 이 본다
+export const lit = m => { m.defines = Object.assign(m.defines || {}, { BG_LIT: '' }); return m; };
+
 // 한 장에 세 가지 결: R 엉킨 양모 실, G 설탕 알갱이, B 보풀 점
 let GRAIN = null;
 export function grain() {
@@ -64,7 +67,7 @@ export function felt(o = {}) {
       .replace('#include <emissivemap_fragment>', o.glow ? 'totalEmissiveRadiance += diffuseColor.rgb*vGlow*.9;' : '');
   };
   m.customProgramCacheKey = () => ['felt', o.kind, S, rim, !!o.glow, !!o.tint, LOW].join();
-  return m;
+  return o.kind || o.glow ? lit(m) : m;
 }
 // 보풀 껍질(PC 전용): 겉으로 갈수록 성긴 점만 남겨 솜털 윤곽을 만든다. aX.y = 껍질 높이 0..1
 export function fuzz(U) {
@@ -75,7 +78,7 @@ export function fuzz(U) {
     sh.fragmentShader = TRI + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec3 aN=abs(vON); vec2 fu=aN.x>aN.y&&aN.x>aN.z?vOP.yz:aN.y>aN.z?vOP.zx:vOP.xy; float fz=texture2D(tGrain,fu*2.6).b; if(vX.y<.99&&fz<.35+vX.y*.55) discard; diffuseColor.rgb*=1.04+vX.y*.16;`);
   };
-  m.customProgramCacheKey = () => 'fuzz'; return m;
+  m.customProgramCacheKey = () => 'fuzz'; return lit(m);
 }
 
 // ── 구미 젤리 겉살. 가운데는 맑고 가장자리는 진함. 설탕 가루가 묻어 무광.
@@ -92,5 +95,5 @@ export function gummy(color, U, rain) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n ${LOW ? '' : `{float gB=.02*(1.-pud); ${BUMP}}`} float gV=saturate(dot(normal,normalize(vViewPosition))); float gF=pow(1.-gV,1.6); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(diffuseColor.rgb*.8+.35),gF*.8*(1.-pud)); diffuseColor.a=mix(min(1.,mix(.78,1.12,gF)+sug*.2), .62*vX.y, pud);`)
       .replace('#include <emissivemap_fragment>', `float thru=pow(1.-gV,2.)*.3+.12+.2*smoothstep(1.2,0.,vOP.y); totalEmissiveRadiance += diffuseColor.rgb*thru*(1.-pud);`);
   };
-  m.customProgramCacheKey = () => 'gummy' + LOW; return m;
+  m.customProgramCacheKey = () => 'gummy' + LOW; return lit(m);
 }

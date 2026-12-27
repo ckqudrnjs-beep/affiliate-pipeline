@@ -1,52 +1,62 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
-// 빙글 탑 기록·순위. 이 기기에는 그날 최고 판(입력까지)을 남기고, 사이트(5락실 게임 페이지)가 있으면 그쪽 창구(parent.bgRank)로 올리고 받아 온다.
+// 빙글 탑 기록·순위. 이 기기에는 판(board)마다 최고 기록을 입력까지 남기고, 사이트(5락실 게임 페이지)가 있으면 그쪽 창구(parent.bgRank)로 올리고 받아 온다.
 // 순위에는 실제 사람이 올린 기록만 나온다(가짜 이름·봇 기록을 섞지 않음). 사이트 창구가 없으면(게임만 따로 열었을 때) 순위 칸은 비워 둔다.
-import { dayKey, weekKey } from './sim.js';
+// 기록 지키기: 못 올린 기록(인터넷 끊김·프로필 없음)은 '올릴 것(pending)'으로 남겨 두고, 그 판을 서버가 받아 주는 동안(sim.js boardAt) 첫 화면에 올 때마다 다시 보낸다.
+import { boardOf, boardAt, kindOf } from './sim.js';
 
-const LS = { get: k => { try { return JSON.parse(localStorage.getItem('bg_' + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('bg_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+const LS = { get: k => { try { return JSON.parse(localStorage.getItem('bg_' + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('bg_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del: k => { try { localStorage.removeItem('bg_' + k); } catch (e) {} } };
+const keys = re => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const m = re.exec(localStorage.key(i)); if (m) out.push(m[1]); } } catch (e) {} return out; };
 const site = () => { try { const P = window.parent; return P && P !== window && P.bgRank ? P.bgRank : null; } catch (e) { return null; } };
-export const boardKey = kind => (kind === 'week' ? 'w' + weekKey() : kind === 'endless' ? 'e' + dayKey() : 'd' + dayKey());
+const nowKey = kind => { const B = boardOf(kind); return B ? B.board : null; };
 const better = (a, b) => !b || a.score > b.score;
-const slim = r => ({ v: 1, kind: r.kind, seed: r.seed, opts: r.opts, stage: r.stage, score: r.score, combos: r.combos, secs: r.secs, win: !!r.win, inputs: r.inputs, at: Date.now() });
+const slim = r => ({ v: 1, kind: r.kind, key: r.key, seed: r.seed, opts: r.opts, stage: r.stage, score: r.score, combos: r.combos, secs: r.secs, win: !!r.win, inputs: r.inputs, at: Date.now() });
 
-// 이 기기 최고 기록(판 종류·날짜별 하나). 돌려준 값: {best, prev, isNew}
+// 이 기기 최고 기록. 돌려준 값: {best, prev, isNew, ever}. prev = 견줄 지난 최고(끝없는 탑은 날짜와 상관없이 전체 기간 최고), ever = 이 종류 전체 기간 최고(이번 판 앞)
 export function saveLocal(res) {
-  if (res.kind === 'free') return { best: null, prev: null, isNew: false };
-  const key = 'best_' + boardKey(res.kind), prev = LS.get(key), isNew = better(res, prev);
-  if (isNew) { if (!LS.set(key, slim(res))) { const s = slim(res); s.inputs = null; LS.set(key, s); } LS.set('pending_' + boardKey(res.kind), 1); }
-  // 지난 날짜 기록은 지움(자리 아끼기). 가장 높이 간 단계는 따로 남김.
-  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^bg_(best|pending)_[dew]/.test(k) && !k.endsWith(boardKey('day')) && !k.endsWith(boardKey('week')) && !k.endsWith(boardKey('endless'))) localStorage.removeItem(k); } } catch (e) {}
+  if (res.kind === 'free' || !res.key) return { best: null, prev: null, isNew: false, ever: null };
+  const bk = 'best_' + res.key, day = LS.get(bk), ever = LS.get('ever_' + res.kind), prev = res.kind === 'endless' ? ever || day : day;
+  if (better(res, day)) {
+    if (!LS.set(bk, slim(res))) { tidy(true); if (!LS.set(bk, slim(res))) { const s = slim(res); s.inputs = null; LS.set(bk, s); } }   // 저장 공간이 모자라면 다른 판 기록부터 비움
+    LS.set('pending_' + res.key, 1);
+  }
+  if (better(res, ever)) LS.set('ever_' + res.kind, { stage: res.stage, score: res.score, win: !!res.win, at: Date.now() });
+  tidy(false);
   const top = LS.get('top') || 0; if (res.stage > top) LS.set('top', res.stage);
-  return { best: isNew ? res : prev, prev, isNew };
+  const isNew = better(res, prev); return { best: isNew ? res : prev, prev, isNew, ever };
 }
-export const localBest = (kind = 'day') => LS.get('best_' + boardKey(kind));
-export const everBest = () => LS.get('top') || 0;
+// 서버가 더는 받지 않는 지난 판 기록을 지운다(자리 아끼기). hard = 이미 올린 것도 지움. 전체 기간 최고(ever_*)는 지우지 않는다
+function tidy(hard) { for (const k of keys(/^bg_best_([dwe]\d.*)$/)) if (!boardAt(k) || (hard && !LS.get('pending_' + k))) { LS.del('best_' + k); LS.del('pending_' + k); } }
+export const localBest = (kind = 'day') => LS.get('best_' + nowKey(kind));
+export const ever = (kind = 'day') => LS.get('ever_' + kind);
+export const everBest = () => LS.get('top') || 0;       // 어느 판에서든 가장 높이 간 단계
 
-// 같은 판(씨앗)의 겨룰 상대: 사이트에서 받아 둔 1위 기록, 없으면 내 최고 기록
-let topRec = {};
-export function ghostFor(kind, seed) {
-  const t = topRec[boardKey(kind)]; if (t && t.seed === seed && t.inputs) return t;
-  const b = localBest(kind); if (b && b.seed === seed && b.inputs) return Object.assign({ nick: '내 최고', me: true }, b);
+// 같은 판(이름·씨앗)의 겨룰 상대: 사이트에서 받아 둔 1위 기록, 없으면 내 최고 기록
+const topRec = {};
+export function ghostFor(key, seed) {
+  const t = topRec[key]; if (t && t.seed === seed && t.inputs) return t;
+  const b = LS.get('best_' + key); if (b && b.seed === seed && b.inputs) return Object.assign({ nick: '내 최고', me: true }, b);
   return null;
 }
-// 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(사이트 창구 없음·실패). 단계 = score ÷ 100000 의 몫
-export async function top(kind = 'day') {
-  const S = site(); if (!S) return null;
-  const r = await S.top(kind, boardKey(kind)); if (r && r.ghost && r.ghost.inputs) topRec[boardKey(kind)] = r.ghost;
-  return r;
-}
-// 한 판 올리기: 사이트가 같은 씨앗으로 입력을 다시 돌려 확인한 뒤 순위에 넣는다. 프로필이 없을 때 남겨 둔 그날 최고 기록은 프로필이 생기면 다시 보낸다.
+const keep = (key, r) => { if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
+// 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(실패) · {off} 사이트 창구 없음. 단계 = score ÷ 100000 의 몫
+export async function top(kind = 'day') { const S = site(), key = nowKey(kind); return S ? keep(key, await S.top(kind, key)) : { off: true }; }
+// 올린 결과를 보고 '올릴 것' 표시를 지운다: 프로필에 남았거나(saved), 서버가 틀린 기록·남의 판이라고 확정한 것(reject)
+const settle = (key, r) => { if (r && (r.saved || r.reject)) LS.set('pending_' + key, 0); return keep(key, r); };
+// 한 판 올리기: 사이트가 같은 씨앗으로 입력을 다시 돌려 확인한 뒤 순위에 넣는다(더 좋은 내 기록이 이 기기에 있으면 그것을 보냄)
 export async function submit(res) {
-  if (res.kind === 'free') return null;
-  const S = site(); if (!S) return null;
-  const key = boardKey(res.kind), best = localBest(res.kind), send = best && best.inputs && better(best, res) ? best : slim(res);
-  const r = await S.submit(send, key);
-  if (r && r.saved) LS.set('pending_' + key, 0);
-  if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost;
-  return r;
+  if (res.kind === 'free' || !res.key) return null;
+  const S = site(); if (!S) return { off: true };
+  const best = LS.get('best_' + res.key); return settle(res.key, await S.submit(best && best.inputs && better(best, res) ? best : slim(res), res.key));
 }
-// 프로필이 나중에 생겼을 때: 못 올린 그날 최고 기록을 다시 보냄
+// 못 올린 기록을 모두 다시 보냄(어제 자정을 넘긴 판, 프로필을 나중에 만든 사람의 끝없는 탑). 보낸 것이 있으면 true
 export async function resend() {
-  const S = site(); if (!S) return;
-  for (const kind of ['day', 'week', 'endless']) { const key = boardKey(kind); if (!LS.get('pending_' + key)) continue; const b = localBest(kind); if (!b || !b.inputs) continue; try { const r = await S.submit(b, key); if (r && r.saved) LS.set('pending_' + key, 0); } catch (e) {} }
+  const S = site(); let sent = false; if (!S) return sent;
+  for (const key of keys(/^bg_pending_([dwe]\d.*)$/)) {
+    if (!LS.get('pending_' + key)) continue; const b = LS.get('best_' + key), kind = kindOf(key);
+    if (!boardAt(key) || !b || !b.inputs || b.kind !== kind) { LS.del('pending_' + key); continue; }
+    try { const r = settle(key, await S.submit(b, key)); if (r && r.saved) sent = true; } catch (e) {}
+  }
+  return sent;
 }
+// 끝 화면의 '오늘의 다른 도전' 한 칸({href, name}). 사이트 안에서 열었을 때만
+export const other = () => { try { const S = site(); return (S && S.other && S.other()) || null; } catch (e) { return null; } };

@@ -9,10 +9,10 @@ import { felt, fuzz, gummy, depthMat } from './mats.js';
 
 // 색 = 합동 색
 export const KINDS = {
-  red: { name: '불꽃 여우', color: 0xe2461c, light: 0xff8a4a },
+  red: { name: '횃불 여우', color: 0xe2461c, light: 0xff8a4a },
   blue: { name: '눈뭉치 펭귄', color: 0x2478dc, light: 0x86c8ff },
   yellow: { name: '콩알 병아리', color: 0xf5bd12, light: 0xffe680 },
-  green: { name: '풀잎 거북', color: 0x3c9f35, light: 0xa6ea6e },
+  green: { name: '단추 거북', color: 0x3c9f35, light: 0xa6ea6e },
   purple: { name: '보라 부엉이', color: 0x7a3fc4, light: 0xc79bff },
   pink: { name: '분홍 토끼', color: 0xec6a9c, light: 0xffb9d6 },
 };
@@ -131,7 +131,7 @@ function dress(kind, S, lv, B) {
   if (lv >= 2) {
     const [x, y, z, r] = S.hat; B.add(crown(r, 0.17, 5, 0.2, LOW ? 25 : 40), { m: mat4(x, y - 0.055, z, -0.12), col: 0xffd24a, part: 1 });
     for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; B.add(ball(7), { m: mat4(x + Math.cos(a) * r * 1.02, y + 0.115 - Math.sin(a) * r * 0.12, z + Math.sin(a) * r * 1.02, 0, 0, 0, 0.03), col: 0xfff6e0, part: 1 }); }
-    const bz = kind === 'green' ? [0, 0.62, -0.06, -1.35, 0.15] : [-0.1, 0.36, (kind === 'yellow' ? 0.29 : 0.235), -0.12, 0.085];
+    const bz = kind === 'green' ? [0, 0.665, -0.06, -1.35, 0.13] : [-0.1, 0.36, (kind === 'yellow' ? 0.29 : 0.235), -0.12, 0.085];
     B.add(plate(star(bz[4], 0.55), 0.03, 0.02), { m: mat4(bz[0], bz[1], bz[2], bz[3]), col: 0xffd24a });
   }
 }
@@ -164,11 +164,19 @@ function animalGeo(kind, lv) {
   if (S.nose) { const [x, y, , r] = S.nose; H.add(ball(8), { m: mat4(x, y, hit(hf, x, y) - r * 0.15, 0, 0, 0, r * 1.15, r * 0.85, r * 0.8), col: kind === 'pink' ? 0xd94a78 : BLACK, part: 1, gloss: kind === 'pink' ? 0 : 1 }); }
   // X자 바늘땀(밝은 실)
   if (kind !== 'green') { const x0 = kind === 'red' ? 0.13 : 0.15; for (let i = 0; i < 4; i++) { const y = 0.14 + i * 0.07, x = x0 - Math.abs(i - 1.5) * 0.018, z = hit(bf, x, y) + 0.003; for (const r of [0.8, -0.8]) B.add(rod([x - Math.sin(r) * 0.024, y - Math.cos(r) * 0.024, z], [x + Math.sin(r) * 0.024, y + Math.cos(r) * 0.024, z - 0.004], 0.006, 0.006, 4), { col: kind === 'blue' ? 0xcfe6ff : THREAD }); } }
-  if (kind === 'green') { // 등딱지에 얹은 펠트 잎사귀들 + 새싹
-    const f = field(S.shell, { lump: 0 }), up = (a, t, r, col, w, h) => { const g = plate(leaf(w, h), 0.012, 0.012), p = g.attributes.position; const ca = Math.cos(a), sa = Math.sin(a); for (let i = 0; i < p.count; i++) { const lx = p.getX(i), ly = p.getY(i) + r, lz = p.getZ(i), x = ca * ly - sa * lx, z = sa * ly + ca * lx - 0.045; let y = 0.8; for (let q = 0; q < 40; q++) { const d = f(x, y, z); if (d < 0.003 || y < 0.24) break; y -= Math.max(d * 0.7, 0.003); } p.setXYZ(i, x, y + lz + 0.012, z); } g.computeVertexNormals(); B.add(g, { col }); B.add(tube([0.1, 0.5, 0.92].map(q => { const d = r + h * q, x = ca * d, z = sa * d - 0.045; let y = 0.8; for (let k = 0; k < 40; k++) { const e = f(x, y, z); if (e < 0.003 || y < 0.24) break; y -= Math.max(e * 0.7, 0.003); } return [x, y + 0.032, z]; }), 0.006, 6, 4), { col: 0xe4f5b4 }); };
-    for (let i = 0; i < 6; i++) up(i / 6 * 6.283 + 0.52, 0, 0.055, i % 2 ? 0x8fd655 : 0x6cbb42, 0.095, 0.225);
-    B.add(tube([[0, 0.58, -0.05], [0.01, 0.7, -0.05], [0.03, 0.78, -0.04]], 0.016, 8, 5), { col: 0x4d8a2c }); 
-    B.add(plate(leaf(0.075, 0.2), 0.015, 0.02), { m: mat4(0.03, 0.77, -0.04, 0.5, 0.4, -0.75), col: 0xa6e05a }); B.add(plate(leaf(0.07, 0.17), 0.015, 0.02), { m: mat4(0.03, 0.77, -0.04, 0.4, -0.3, 0.8), col: 0x86cc48 });
+  if (kind === 'green') { // 등딱지에 실로 꿰맨 단추들(책상 위 반짇고리 단추와 같은 물건). 위에서 내려다보는 화면에서 거북의 표시
+    const f = field(S.shell, { lump: 0 }), q0 = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), N = new THREE.Vector3(), sg = LOW ? 12 : 20;
+    const btn = (x, z, r, col, thread, turn) => {
+      let y = 0.8; for (let q = 0; q < 60; q++) { const d = f(x, y, z); if (d < 0.002 || y < 0.24) break; y -= Math.max(d * 0.7, 0.002); }
+      N.set(f(x + 0.01, y, z) - f(x - 0.01, y, z), f(x, y + 0.01, z) - f(x, y - 0.01, z), f(x, y, z + 0.01) - f(x, y, z - 0.01)).normalize();
+      const M = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q0.setFromUnitVectors(Y, N), new THREE.Vector3(1, 1, 1)).multiply(mat4(0, 0, 0, 0, turn, 0)), at = (m) => M.clone().multiply(m);
+      B.add(new THREE.CylinderGeometry(r * 0.96, r, r * 0.3, sg), { m: at(mat4(0, r * 0.13, 0)), col });
+      B.add(new THREE.TorusGeometry(r * 0.86, r * 0.15, 6, sg), { m: at(mat4(0, r * 0.28, 0, Math.PI / 2)), col, shade: () => 1.06 });
+      for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) B.add(new THREE.CircleGeometry(r * 0.15, 8), { m: at(mat4(i * r * 0.27, r * 0.29, j * r * 0.27, -Math.PI / 2)), col: 0x3a2a18 });
+      for (const k of [1, -1]) B.add(rod([-r * 0.27, r * 0.33, -r * 0.27 * k], [r * 0.27, r * 0.33, r * 0.27 * k], r * 0.07, r * 0.07, 4), { m: M, col: thread });
+    };
+    btn(0, -0.045, 0.125, 0xf7ecd0, 0x3f8f34, 0.3);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.31; btn(Math.cos(a) * 0.2, Math.sin(a) * 0.195 - 0.045, 0.062, i % 2 ? 0xd9ec9a : 0xf2dc9c, 0x4f8a2e, a); }
   }
   if (kind === 'purple') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) { const x = (j - i / 2) * 0.07, y = 0.16 + i * 0.075; if (s > 0) B.add(ball(6), { m: mat4(x, y, hit(bf, x, y), 0, 0, 0, 0.02, 0.028, 0.01), col: 0x7a3fc4 }); }
   prop(kind, B, H); const D = new Bag(); dress(kind, S, lv, D);
@@ -195,10 +203,12 @@ function fuzzGeo(parts, S) {
   return B.build(false);
 }
 
+// 보이는 자리에 표(스텐실 1)를 남김 → main.js 의 '비쳐 보이는 윤곽'은 표가 없는 자리(= 벽에 가려진 자리)에만 그려짐
+const mark = m => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m; };
 export function makeAnimal(kind) {
   const G = new THREE.Group(), body = new THREE.Group(), S = sculpt(kind).S; G.add(body);
   const uM = { value: new THREE.Vector4(0, 0, 0, 0) }, U = { uM, uPH: { value: new THREE.Vector3(...S.ph) }, uPT: { value: new THREE.Vector3(...S.pt) }, uPA: { value: new THREE.Vector3(...S.pa) } };
-  const m = new THREE.Mesh(undefined, felt({ kind: 'a', U })); m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = depthMat('a', U); body.add(m);
+  const m = new THREE.Mesh(undefined, mark(felt({ kind: 'a', U }))); m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = depthMat('a', U); body.add(m);
   let f = null; if (!LOW) { f = new THREE.Mesh(undefined, fuzz(U)); f.receiveShadow = true; body.add(f); }
   G.userData = { kind, body, uM: uM.value, mesh: m, fuzz: f, lv: -1 };
   setAnimalLevel(G, 0); return G;
@@ -218,34 +228,38 @@ export function animateAnimal(G, t, shoot = 0, cheer = 0) {
 }
 
 // ── 구미 젤리. size = 몸 반지름(세상 단위). 모양은 반지름 1 로 빚고 크기만 곱한다.
+// 색 = 약한 색(규칙 3판): 종류는 모양으로만 가르고, 몸 색은 '어느 색 줄이 통하나'만 말한다.
+//   우유 젤리(MILK) = 아무 줄이나 통함 · 동물 색(KINDS 의 네 색) = 그 색 줄만 통함 · 콜라 젤리(COLA) = 왕(약한 색 없음).
+// 여기 color 는 약한 색이 없을 때의 몸 색이고, 색 떼·변덕·무지개 왕은 main.js 가 setJellyColor 로 동물 색을 입힌다.
+export const MILK = 0xe8cd98, COLA = 0x6e3216;
 export const JELLY = {
-  plain: { color: 0x35b98a, size: 0.55, name: '말랑이' },
-  fast: { color: 0x27b4d8, size: 0.42, name: '날쌘 말랑이' },
-  fat: { color: 0xf07a18, size: 0.78, name: '뚱 말랑이' },
-  shield: { color: 0xa9bd1e, size: 0.6, name: '방패 말랑이' },
-  color: { color: 0xe2461c, size: 0.55, name: '물든 말랑이' },
-  split: { color: 0xb5376c, size: 0.66, name: '쌍둥이 말랑이' },
-  armor: { color: 0x3f63c8, size: 0.62, name: '사탕껍질 말랑이' },
-  healer: { color: 0xf4ead4, size: 0.5, name: '꿀방울 말랑이' },
-  boss: { color: 0xc81e34, size: 1.25, name: '왕 말랑이' },
-  boss2: { color: 0x8a35c0, size: 1.15, name: '쌍둥이 왕' },
+  plain: { color: MILK, size: 0.55, name: '말랑이' },
+  fast: { color: MILK, size: 0.42, name: '날쌘 말랑이' },
+  fat: { color: MILK, size: 0.78, name: '뚱 말랑이' },
+  shield: { color: MILK, size: 0.6, name: '방패 말랑이' },
+  color: { color: MILK, size: 0.55, name: '변덕 말랑이' },     // 뿔 둘 + 깃발(깃발도 몸 색을 따라 바뀜)
+  split: { color: MILK, size: 0.66, name: '쌍둥이 말랑이' },
+  armor: { color: MILK, size: 0.62, name: '사탕껍질 말랑이' },
+  healer: { color: MILK, size: 0.5, name: '꿀방울 말랑이' },
+  boss: { color: COLA, size: 1.25, name: '왕 말랑이' },
+  boss2: { color: COLA, size: 1.15, name: '쌍둥이 왕' },
   boss3: { color: 0xffffff, size: 1.35, name: '무지개 왕' },
 };
 const RAIN = [0xd92a3a, 0xf28a1e, 0xf5cf2a, 0x46b04a, 0x2f7fd8, 0x8a45c8];
 const W = 0xffffff;
-// face: [가로 자리, 세로 자리, 눈 크기]
+// faces: [가로 자리, 얼굴 중심 높이, 눈 크기, 위로 젖힌 각(라디안), 앞뒤 자리]. 카메라가 59°로 내려다보므로 눈을 이마 쪽에 얹어야 보인다.
 const JS = {
-  plain: () => ({ body: [E(0, 0.62, 0, 0.92, 0.7, 0.9, W), E(0, 0.2, 0, 1.02, 0.3, 1.0, W, 0.35), E(0.03, 1.28, -0.05, 0.2, 0.22, 0.2, W, 0.35)], faces: [[0, 0.74, 0.17]] }),
-  fast: () => ({ body: [E(0, 0.6, 0.3, 0.8, 0.62, 0.78, W, 0.05, [0.3, 0, 0]), C([0, 0.5, 0], [0, 0.42, -1.25], 0.62, 0.1, W, 0.3), C([0, 1.05, 0.1], [0, 1.45, -0.55], 0.26, 0.05, W, 0.25)], faces: [[0, 0.76, 0.17]] }),
-  fat: () => ({ body: [E(0, 0.72, -0.02, 1.0, 0.7, 0.92, W), E(0, 0.34, 0.1, 1.12, 0.36, 1.02, W, 0.07), ...both(s => C([s * 0.86, 0.72, 0.15], [s * 1.12, 0.52, 0.42], 0.24, 0.17, W, 0.2)), ...both(s => E(s * 0.5, 1.3, -0.05, 0.17, 0.2, 0.15, W, 0.16))], faces: [[0, 0.92, 0.155]] }),
-  shield: () => ({ body: [E(0, 0.72, 0, 0.88, 0.82, 0.84, W), E(0, 0.2, 0, 1.0, 0.28, 0.95, W, 0.3), ...both(s => C([s * 0.72, 0.7, 0.3], [s * 0.62, 0.7, 0.98], 0.2, 0.14, W, 0.15))], faces: [[0, 1.16, 0.17]] }),
-  color: () => ({ body: [E(0, 0.6, 0, 0.92, 0.68, 0.9, W), E(0, 0.2, 0, 1.02, 0.3, 1.0, W, 0.35), ...both(s => C([s * 0.45, 1.05, -0.05], [s * 0.62, 1.42, -0.1], 0.24, 0.12, W, 0.2))], faces: [[0, 0.74, 0.17]] }),
-  split: () => ({ body: [E(0.4, 0.78, -0.05, 0.66, 0.8, 0.68, W), E(-0.62, 0.5, 0.12, 0.48, 0.5, 0.5, W, 0.08), E(0, 0.2, 0, 1.08, 0.26, 0.78, W, 0.16), E(0.45, 1.5, -0.1, 0.13, 0.2, 0.13, W, 0.3), E(-0.66, 0.98, 0.08, 0.1, 0.15, 0.1, W, 0.2)], faces: [[0.4, 0.98, 0.135], [-0.62, 0.62, 0.105]] }),
-  armor: () => ({ body: [E(0, 0.6, 0, 0.88, 0.66, 0.86, W), E(0, 0.2, 0, 1.02, 0.3, 1.0, W, 0.35)], faces: [[0, 0.6, 0.165]] }),
-  healer: () => ({ body: [E(0, 0.55, 0, 0.8, 0.6, 0.78, W), E(0, 1.05, 0, 0.55, 0.5, 0.55, W, 0.3), E(0, 0.18, 0, 0.95, 0.26, 0.92, W, 0.3), C([0.6, 0.62, 0.2], [0.92, 0.85, 0.42], 0.18, 0.13, W, 0.12)], faces: [[0, 1.0, 0.155]] }),
-  boss: () => ({ body: [E(0, 0.45, 0, 1.02, 0.46, 0.98, W), E(0, 0.85, 0, 0.86, 0.6, 0.84, W, 0.2), E(0, 1.25, -0.02, 0.6, 0.32, 0.6, W, 0.2), ...both(s => C([s * 0.75, 0.75, 0.2], [s * 1.0, 0.45, 0.55], 0.22, 0.17, W, 0.12))], faces: [[0, 0.98, 0.14]], top: [[0, 1.5, -0.03, 0.42]] }),
-  boss2: () => ({ body: [E(0, 0.4, 0, 1.1, 0.42, 0.88, W), ...both(s => E(s * 0.5, 0.9 + s * 0.09, 0, 0.56, 0.56, 0.58, W, 0.1))], faces: [[0.5, 1.02, 0.115], [-0.5, 0.84, 0.115]], top: [[0.52, 1.5, 0, 0.29], [-0.52, 1.32, 0, 0.29]] }),
-  boss3: () => ({ body: [E(0, 0.72, 0, 0.95, 0.86, 0.9, W), E(0, 0.24, 0, 1.05, 0.32, 1.0, W, 0.4), ...both(s => C([s * 0.78, 0.72, 0.15], [s * 1.05, 0.48, 0.45], 0.24, 0.17, W, 0.14))], faces: [[0, 0.98, 0.14]], top: [[0, 1.5, 0, 0.4]], rain: 1 }),
+  plain: () => ({ body: [E(0, 0.62, 0, 0.92, 0.7, 0.9, W), E(0, 0.2, 0, 1.02, 0.3, 1.0, W, 0.35), E(0.03, 1.28, -0.12, 0.2, 0.22, 0.2, W, 0.35)], faces: [[0, 0.62, 0.25, 0.7]] }),
+  fast: () => ({ body: [E(0, 0.6, 0.3, 0.8, 0.62, 0.78, W, 0.05, [0.3, 0, 0]), C([0, 0.5, 0], [0, 0.42, -1.25], 0.62, 0.1, W, 0.3), C([0, 1.05, 0.1], [0, 1.45, -0.55], 0.26, 0.05, W, 0.25)], faces: [[0, 0.6, 0.24, 0.75, 0.3]] }),
+  fat: () => ({ body: [E(0, 0.72, -0.02, 1.0, 0.7, 0.92, W), E(0, 0.34, 0.1, 1.12, 0.36, 1.02, W, 0.07), ...both(s => C([s * 0.86, 0.72, 0.15], [s * 1.12, 0.52, 0.42], 0.24, 0.17, W, 0.2)), ...both(s => E(s * 0.5, 1.3, -0.05, 0.17, 0.2, 0.15, W, 0.16))], faces: [[0, 0.72, 0.22, 0.62]] }),
+  shield: () => ({ body: [E(0, 0.72, 0, 0.88, 0.82, 0.84, W), E(0, 0.2, 0, 1.0, 0.28, 0.95, W, 0.3), ...both(s => C([s * 0.72, 0.7, 0.3], [s * 0.62, 0.7, 0.98], 0.2, 0.14, W, 0.15))], faces: [[0, 0.8, 0.23, 0.86]] }),
+  color: () => ({ body: [E(0, 0.6, 0, 0.92, 0.68, 0.9, W), E(0, 0.2, 0, 1.02, 0.3, 1.0, W, 0.35), ...both(s => C([s * 0.45, 1.05, -0.1], [s * 0.62, 1.42, -0.18], 0.24, 0.12, W, 0.2))], faces: [[0, 0.6, 0.245, 0.66]] }),
+  split: () => ({ body: [E(0.4, 0.78, -0.05, 0.66, 0.8, 0.68, W), E(-0.62, 0.5, 0.12, 0.48, 0.5, 0.5, W, 0.08), E(0, 0.2, 0, 1.08, 0.26, 0.78, W, 0.16), E(0.45, 1.5, -0.1, 0.13, 0.2, 0.13, W, 0.3), E(-0.66, 0.98, 0.08, 0.1, 0.15, 0.1, W, 0.2)], faces: [[0.4, 0.78, 0.2, 0.7, -0.05], [-0.62, 0.5, 0.155, 0.7, 0.12]] }),
+  armor: () => ({ body: [E(0, 0.6, 0, 0.88, 0.66, 0.86, W), E(0, 0.2, 0, 1.02, 0.3, 1.0, W, 0.35)], faces: [[0, 0.58, 0.215, 0.52]] }),
+  healer: () => ({ body: [E(0, 0.55, 0, 0.8, 0.6, 0.78, W), E(0, 1.05, 0, 0.55, 0.5, 0.55, W, 0.3), E(0, 0.18, 0, 0.95, 0.26, 0.92, W, 0.3), C([0.6, 0.62, 0.2], [0.92, 0.85, 0.42], 0.18, 0.13, W, 0.12)], faces: [[0, 0.98, 0.2, 0.6]] }),
+  boss: () => ({ body: [E(0, 0.45, 0, 1.02, 0.46, 0.98, W), E(0, 0.85, 0, 0.86, 0.6, 0.84, W, 0.2), E(0, 1.25, -0.02, 0.6, 0.32, 0.6, W, 0.2), ...both(s => C([s * 0.75, 0.75, 0.2], [s * 1.0, 0.45, 0.55], 0.22, 0.17, W, 0.12))], faces: [[0, 0.86, 0.19, 0.5]], top: [[0, 1.5, -0.12, 0.42]] }),
+  boss2: () => ({ body: [E(0, 0.4, 0, 1.1, 0.42, 0.88, W), ...both(s => E(s * 0.5, 0.9 + s * 0.09, 0, 0.56, 0.56, 0.58, W, 0.1))], faces: [[0.5, 0.98, 0.155, 0.5], [-0.5, 0.8, 0.155, 0.5]], top: [[0.52, 1.5, -0.08, 0.29], [-0.52, 1.32, -0.08, 0.29]] }),
+  boss3: () => ({ body: [E(0, 0.72, 0, 0.95, 0.86, 0.9, W), E(0, 0.24, 0, 1.05, 0.32, 1.0, W, 0.4), ...both(s => C([s * 0.78, 0.72, 0.15], [s * 1.05, 0.48, 0.45], 0.24, 0.17, W, 0.14))], faces: [[0, 0.78, 0.19, 0.52]], top: [[0, 1.5, -0.1, 0.4]], rain: 1 }),
 };
 const jg = {};
 function jellyGeo(type) {
@@ -262,15 +276,19 @@ function jellyGeo(type) {
   for (let i = 0; i < nS * 3 && O.seeds !== nS; i++) { const a = r() * 6.283, y = 0.25 + r() * 0.95, q = 0.35 + r() * 0.55, x = Math.cos(a) * q, z = Math.sin(a) * q, d = f(x, y, z); if (d > -0.045 || d < -0.125) continue; O.seeds = (O.seeds || 0) + 1; if (O.seeds % 3) O.add(ball(7), { m: mat4(x, y, z, r() * 3, r() * 3, 0, 0.055, 0.095, 0.045), part: 5, col: [0.16, 0.13, 0.12] }); else O.add(ball(7), { m: mat4(x, y, z, 0, 0, 0, 0.05 + r() * 0.04), col: 0xfffaf0 }); }
   // 얼굴: 눈은 겉살에 절반쯤 박고, 작은 입
   const hit = (x, y) => { let z = 1.8; for (let i = 0; i < 80 && z > 0; i++) { const d = f(x, y, z); if (d < 0.004) break; z -= Math.max(d * 0.7, 0.004); } return Math.max(z, 0.1); };
-  for (const [fx, fy, es] of D.faces) {
+  for (const [fx, cy, es, el, cz = 0] of D.faces) {
+    // 얼굴 판: 몸 가운데에서 el 만큼 위를 보는 방향. (u, v) 자리에서 몸 겉면까지 쏘아 닿는 곳 + o 만큼 바깥
+    const S = Math.sin(el), Cc = Math.cos(el), at = (u, v, o = 0) => { let d = 2.4; const x = fx + u, y0 = cy + Cc * v, z0 = cz - S * v; while (d > 0.05) { const q = f(x, y0 + S * d, z0 + Cc * d); if (q < 0.004) break; d -= Math.max(q * 0.7, 0.004); } d += o; return [x, y0 + S * d, z0 + Cc * d]; };
+    const angry = type.startsWith('boss') || type === 'shield', eg = es * 1.12;
     for (const s of [-1, 1]) {
-      const x = fx + s * es * 1.55, z = hit(x, fy), an = s * 0.3 + fx * 0.3; O.add(ball(LOW ? 9 : 14), { m: mat4(x, fy, z - es * 0.18, -0.25, an, 0, es, es * 1.14, es * 0.72), col: 0xfffdf6, gloss: 1 });
-      O.add(ball(LOW ? 8 : 12), { m: mat4(x - s * es * 0.12, fy + es * 0.05, z + es * 0.36, -0.25, an, 0, es * 0.58, es * 0.7, es * 0.28), col: BLACK, gloss: 1 });
-      O.add(ball(6), { m: mat4(x - s * es * 0.12 + es * 0.18, fy + es * 0.36, z + es * 0.6, 0, 0, 0, es * 0.17), col: W, gloss: 1 });
-      if (type.startsWith('boss') || type === 'shield') { const yb = fy + es * 1.35, x1 = fx + s * es * 0.6, x2 = fx + s * es * 2.5, y1 = yb - es * 0.25, y2 = yb + es * 0.35; O.add(tube([[x1, y1, hit(x1, y1) + 0.03], [(x1 + x2) / 2, (y1 + y2) / 2 + 0.03, hit((x1 + x2) / 2, yb) + 0.05], [x2, y2, hit(x2, y2) + 0.02]], es * 0.2, 6, 5), { part: 5, col: [0.1, 0.07, 0.07] }); }
+      const an = s * 0.22 + fx * 0.25, e = at(s * eg, 0, -es * 0.2), pu = at(s * (eg - es * 0.14), -es * 0.02, 0), gl = [pu[0] + es * 0.2, pu[1], pu[2]];
+      const put = (q, o, w, h, d, col, n) => O.add(ball(LOW ? Math.max(7, n - 4) : n), { m: mat4(q[0], q[1] + S * o, q[2] + Cc * o, -el, an, 0, w, h, d), col, gloss: 1 });
+      put(e, 0, es, es * 1.12, es * 0.74, 0xfffdf6, 14); put(pu, es * 0.3, es * 0.66, es * 0.8, es * 0.3, BLACK, 12);
+      gl[1] += Cc * es * 0.3; gl[2] -= S * es * 0.3; put(gl, es * 0.56, es * 0.22, es * 0.22, es * 0.12, W, 7);
+      if (angry) O.add(tube([at(s * es * 0.35, es * 0.92, 0.05), at(s * es * 1.2, es * 1.28, 0.07), at(s * es * 2.1, es * 1.55, 0.03)], es * 0.19, 6, 5), { part: 5, col: [0.1, 0.07, 0.07] });
     }
-    const my = fy - es * 1.35, mw = es * (type.startsWith('boss') ? 1.1 : 0.62), pts = [-1, -0.5, 0, 0.5, 1].map(q => { const y = my - (1 - q * q) * es * 0.42, x = fx + q * mw; return [x, y, hit(x, y) + 0.012]; });
-    O.add(tube(pts, es * 0.14, 10, 5), { col: 0x2a0d10 });
+    const mw = es * (type.startsWith('boss') ? 0.95 : 0.5), mv = -es * 1.42;
+    O.add(tube([-1, -0.5, 0, 0.5, 1].map(q => at(q * mw, mv - (1 - q * q) * es * 0.36, 0.012)), es * 0.12, 10, 5), { col: 0x2a0d10 });
   }
   // 종류별 든 것
   if (type === 'shield') { // 칠한 나무 방패: 볼록한 널 판, 둥근 테, 나무못 4개, 앞으로 15도
@@ -294,42 +312,47 @@ function jellyGeo(type) {
   if (D.top) for (const [x, y, z, cr] of D.top) { // 펠트 왕관: 몸 꼭대기 위에 얹음
     const top = (() => { let q = 2.4; while (q > 0.5 && f(x, q, z) > 0) q -= 0.01; return q; })(); O.add(crown(cr, cr * 0.95, 5, 0.2, LOW ? 30 : 50), { m: mat4(x, top - cr * 0.16, z, 0.03, 0.3, x * -0.12), col: 0xe9ac22, part: 7 }); O.add(new THREE.TorusGeometry(cr * 1.03, cr * 0.12, 7, LOW ? 20 : 32), { m: mat4(x, top - cr * 0.08, z, Math.PI / 2 + 0.03, 0, 0), col: 0xf6ead2, part: 7 });
     for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 0.3; O.add(ball(8), { m: mat4(x + Math.cos(a) * cr * 1.08, top + cr * 0.84, z + Math.sin(a) * cr * 1.08, 0, 0, 0, cr * 0.17), col: D.rain ? RAIN[i] : 0xf6ead2, part: 7 }); }
-    O.add(new THREE.CircleGeometry(cr * 0.85, 20), { m: mat4(x, top + cr * 0.05, z, -Math.PI / 2), col: type === 'boss' ? 0x7a1424 : 0x4a2470, part: 7 });
+    O.add(ball(LOW ? 12 : 18), { m: mat4(x, top + cr * 0.26, z, 0, 0, 0, cr * 0.9, cr * 0.5, cr * 0.9), col: D.rain ? 0xf6ead2 : 0x8a5fb0, part: 7 });   // 왕관 속은 봉긋한 벨벳 + 단추(위에서 봐도 '왕관'으로 읽히게)
+    O.add(ball(10), { m: mat4(x, top + cr * 0.76, z, 0, 0, 0, cr * 0.2, cr * 0.09, cr * 0.2), col: 0xfff3d2, part: 7 });
   }
   if (type === 'boss') { O.add(tube([[-0.62, 0.72, 0.5], [-0.3, 0.52, 0.86], [0, 0.46, 0.98], [0.3, 0.52, 0.86], [0.62, 0.72, 0.5]].map(([x, y]) => [x, y, hit(x, y) + 0.02]), 0.045, 14, 6), { col: 0xe9ac22 }); O.add(plate(star(0.17, 0.55), 0.05, 0.03), { m: mat4(0, 0.42, hit(0, 0.42) + 0.03, 0.1), col: 0xe9ac22 }); }
   let cap = null;
   if (type === 'armor') { // 딱딱한 설탕 껍질: 깨진 달걀 껍데기처럼 톱니 진 덮개 + 얼음설탕 결정
     const A = new Bag(), n = LOW ? 36 : 60, m = LOW ? 7 : 11, p = [], ix = [], sf = field(D.body, { lump: 0 }), dirs = (a, e, h) => { let d = 2; const x = Math.sin(a) * Math.cos(e), y = Math.sin(e), z = Math.cos(a) * Math.cos(e); while (d > 0.1 && sf(x * d, 0.55 + y * d, z * d) > h) d -= 0.012; return [x * d, 0.55 + y * d, z * d]; };
-    for (const h of [0.13, 0.02]) for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * 6.283, front = Math.max(0, Math.cos(a)), jag = 0.09 * Math.sin(i / n * 6.283 * 9) + 0.05 * noise(i % n * 1.7, 0, 3), e0 = -0.12 + front * front * 0.68 + jag, e = 1.57 + (e0 - 1.57) * (j / m), fac = noise(a * 2, e * 3, 1) * 0.02; p.push(...dirs(a, e, h + (h > 0.1 ? fac : 0))); }
+    for (const h of [0.13, 0.02]) for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * 6.283, front = Math.max(0, Math.cos(a)), jag = 0.09 * Math.sin(i / n * 6.283 * 9) + 0.05 * noise(i % n * 1.7, 0, 3), e0 = -0.12 + front * front * 1.02 + jag, e = 1.57 + (e0 - 1.57) * (j / m), fac = noise(a * 2, e * 3, 1) * 0.02; p.push(...dirs(a, e, h + (h > 0.1 ? fac : 0))); }
     const s = (m + 1) * (n + 1); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } for (let i = 0; i < n; i++) { const a = m * (n + 1) + i; ix.push(a, a + s, a + 1, a + 1, a + s, a + s + 1); }
-    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); { const c = [], w = lin(0xfaf3e6), b = lin(0xe0588a), N = p.length / 6; for (let i = 0; i < N * 2; i++) { const j = Math.floor((i % N) / (n + 1)), q = (i % N) % (n + 1), st = Math.sin((q / n * 6 + j / m * 1.1) * 6.283), k = Math.max(0, Math.min(1, st * 4 + 0.5)); c.push(...[0, 1, 2].map(v => (w[v] + (b[v] - w[v]) * k) * (i < N ? 1 : 0.6))); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } A.add(g);
-    const oc = new THREE.OctahedronGeometry(1, 0); for (let i = 0; i < (LOW ? 10 : 18); i++) { const a = 0.6 + r() * 5.1, e = -0.1 + r() * 0.6, q = dirs(a, e, 0.12), k = 0.07 + r() * 0.08; A.add(oc, { m: mat4(q[0], q[1], q[2], r() * 0.8, r() * 6, r() * 0.8, k * 0.75, k * 1.3, k * 0.75), col: i % 3 ? 0xfffaf0 : 0xf7c6d8 }); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
+    // 줄무늬: 흰 칸은 그대로(part 0), 색 칸은 몸 색을 곱함(part 5). 칸 경계에서 꼭짓점을 나눠 색이 번지지 않게 삼각형째로 가름
+    const N = p.length / 6, tri = [[], []], cell = i => { const j = Math.floor((i % N) / (n + 1)), q = (i % N) % (n + 1); return [q, j]; };
+    for (let i = 0; i < ix.length; i += 3) { let q = 0, j = 0, inn = 0; for (let e = 0; e < 3; e++) { const c = cell(ix[i + e]); q += c[0] / 3; j += c[1] / 3; if (ix[i + e] >= N) inn = 1; } tri[Math.sin((q / n * 6 + j / m * 1.1) * 6.283) > 0 ? 1 : 0].push(ix[i], ix[i + 1], ix[i + 2]); }
+    for (const z of [0, 1]) { const h = g.clone(); h.setIndex(tri[z]); A.add(h, { col: z ? [1, 1, 1] : 0xfdf6e8, part: z ? 5 : 0 }); }
+    const oc = new THREE.OctahedronGeometry(1, 0); for (let i = 0; i < (LOW ? 10 : 18); i++) { const a = 0.9 + r() * 4.5, e = -0.1 + r() * 0.6, q = dirs(a, e, 0.12), k = 0.07 + r() * 0.08; A.add(oc, { m: mat4(q[0], q[1], q[2], r() * 0.8, r() * 6, r() * 0.8, k * 0.75, k * 1.3, k * 0.75), col: i % 3 ? 0xfffaf0 : [1, 1, 1], part: i % 3 ? 0 : 5 }); }
     cap = A.build(false);
   }
   return jg[type] = { shell: K.build(false), core: O.build(false), cap };
 }
-let capMat = null;
+const CAP_PLAIN = 0xd9a86a;   // 약한 색이 없는 사탕껍질의 줄무늬(캐러멜)
 export function makeJelly(type) {
   const J = JELLY[type], G = new THREE.Group(), g = jellyGeo(type), rain = { value: type === 'boss3' ? 1 : 0 };
   const uJ = { value: new THREE.Vector4(0, 0.03, 0, 0) }, uK = { value: new THREE.Vector4(1, 1, 0, 0) }, U = { uJ, uK };
-  const mat = gummy(J.color, U, rain), cm = felt({ kind: 'j', U, tint: type === 'boss3' ? new THREE.Color(0xe0a878) : mat.color, scale: 1.1, rim: 0.2 });
+  const mat = mark(gummy(J.color, U, rain)), cm = mark(felt({ kind: 'j', U, tint: type === 'boss3' ? new THREE.Color(0xe0a878) : mat.color, scale: 1.1, rim: 0.2 }));
   const dm = depthMat('j', U), core = new THREE.Mesh(g.core, cm), shell = new THREE.Mesh(g.shell, mat);
   shell.castShadow = true; shell.customDepthMaterial = dm; shell.receiveShadow = true; core.receiveShadow = false; shell.renderOrder = 2;
   G.add(core, shell); for (const m of [core, shell]) { m.scale.setScalar(J.size); m.frustumCulled = true; }
   if (g.core.boundingSphere === null) { g.core.computeBoundingSphere(); g.shell.computeBoundingSphere(); g.shell.boundingSphere.radius *= 1.4; g.core.boundingSphere.radius *= 1.3; }
   if (['shield', 'color', 'healer', 'boss', 'boss2', 'boss3'].includes(type)) { core.castShadow = true; core.customDepthMaterial = dm; }
-  let cap = null;
-  if (g.cap) { cap = new THREE.Mesh(g.cap, felt({ kind: 'j', U, scale: 2.2, rim: 0.9 })); cap.scale.setScalar(J.size); cap.receiveShadow = true; cap.renderOrder = 3; G.add(cap); }
-  G.userData = { size: J.size, type, mat, core: cm, cap, rain, uJ: uJ.value, uK: uK.value };
+  let cap = null; const capTint = new THREE.Color(CAP_PLAIN);
+  if (g.cap) { cap = new THREE.Mesh(g.cap, mark(felt({ kind: 'j', U, scale: 2.2, rim: 0.9, tint: capTint }))); cap.scale.setScalar(J.size); cap.receiveShadow = true; cap.renderOrder = 3; G.add(cap); }
+  G.userData = { size: J.size, type, mat, core: cm, cap, capTint, rain, uJ: uJ.value, uK: uK.value };
   return G;
 }
 // 몸 색 바꾸기(깃발·속살도 같이). 무지개 왕은 띠를 옅게 남기고 그 색으로 물든다.
-export function setJellyColor(G, hex) { const u = G.userData; u.mat.color.set(hex); if (u.type === 'boss3') u.rain.value = hex === 0xffffff ? 1 : 0.16; }
+export function setJellyColor(G, hex) { const u = G.userData; u.mat.color.set(hex); u.capTint.set(hex === MILK ? CAP_PLAIN : hex); if (u.type === 'boss3') u.rain.value = hex === 0xffffff ? 1 : 0.16; }
 export function setJellyCracked(G, on) { const c = G.userData.cap; if (c) c.visible = !on; }
 export function animateJelly(G, t, speed = 1, hit = 0) {
   const u = G.userData, ph = (G.id % 9) * 0.7, hop = (t * (u.size > 1 ? 1.1 : 2.1) * Math.max(0.2, speed) + ph) % 1, up = Math.sin(hop * Math.PI);
   const sq = hop < 0.14 ? 1 - hop / 0.14 : hop > 0.86 ? (hop - 0.86) / 0.14 : 0;
   u.uJ.x = t + ph * 3; u.uJ.y = 0.028 + sq * 0.03 + hit * 0.06;
-  u.uK.set(1 + sq * 0.13 - up * 0.03 + hit * 0.22, 1 - sq * 0.17 + up * 0.07 - hit * 0.2, up * (u.size > 1 ? 0.1 : 0.24), 0);
-  u.mat.emissive.setRGB(hit * 0.9, hit * 0.9, hit * 0.9);
+  u.uK.set(1 + sq * 0.13 - up * 0.03 + hit * 0.3, 1 - sq * 0.17 + up * 0.07 - hit * 0.3, up * (u.size > 1 ? 0.1 : 0.24), 0);
+  u.mat.emissive.copy(u.mat.color).multiplyScalar(hit * 0.75);
 }

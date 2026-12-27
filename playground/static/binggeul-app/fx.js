@@ -2,14 +2,15 @@
 // 효과: 동물이 던지는 것(불씨·눈뭉치·낟알·잎·별·솜방울), 젤리 터짐, 한 줄 합동 빛줄기, 앉히기 먼지, 자람 반짝, 꿀 빼앗김, 화면 흔들림.
 // 빛은 합동과 불씨에만 쓴다(나머지는 무광 장난감 재질) → 화면이 번들거리지 않게.
 import * as THREE from 'three';
-import { TIERS, slotR, walkR, baseY } from './geo.js';
+import { TIERS, slotR, walkR, baseY, WALK_W, START_A, wrapA } from './geo.js';
 import { LOW } from './env.js';
+import { lit } from './mats.js';
 
 const SHOT = {
   red:    { col: 0xff8a3a, glow: 0xff7a20, size: 0.13, arc: 0.35, spark: 7, add: true },
   blue:   { col: 0xf4faff, glow: 0xcfeaff, size: 0.15, arc: 0.9, spark: 5 },
   yellow: { col: 0xf2c84b, glow: 0xffe38a, size: 0.085, arc: 0.2, spark: 3 },
-  green:  { col: 0x7fc65a, glow: 0xb9ec8f, size: 0.15, arc: 0.9, spark: 4, flat: true },
+  green:  { col: 0xa9d86a, glow: 0xcdee9f, size: 0.17, arc: 0.9, spark: 4, flat: true },
   purple: { col: 0xb48cf0, glow: 0xc9a8ff, size: 0.14, arc: 0.5, spark: 6, add: true },
   pink:   { col: 0xff9ec4, glow: 0xffc4dc, size: 0.14, arc: 0.6, spark: 5 },
 };
@@ -18,19 +19,55 @@ function glowTex() {
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
 }
+// 바닥에 번진 빛: 네 가장자리가 모두 부드럽게 사라짐(딱딱한 네모로 보이지 않게)
+let softT = null;
+export function softTex() {
+  if (softT) return softT; const c = document.createElement('canvas'); c.width = 128; c.height = 48; const g = c.getContext('2d'), im = g.createImageData(128, 48), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 128; x++) { const v = 1 - Math.abs((y + 0.5) / 24 - 1), u = 1 - Math.abs((x + 0.5) / 64 - 1), i = (y * 128 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255 * sm(u * 4.5) * (0.62 * sm(v * 1.5) + 0.38 * sm((v - 0.45) * 2.4)); }
+  g.putImageData(im, 0, 0); return (softT = new THREE.CanvasTexture(c));
+}
 function puffTex() {   // 솜뭉치 같은 부드러운 먼지
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
   for (let i = 0; i < 7; i++) { const x = 32 + Math.cos(i * 0.9) * 11, y = 32 + Math.sin(i * 0.9) * 11; const gr = g.createRadialGradient(x, y, 0, x, y, 16); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
   return new THREE.CanvasTexture(c);
 }
 
+// 합동 빛줄기가 닿는 곳: 길(나선 비탈) 위 부채꼴 띠. 규칙의 반폭(라디안)과 똑같은 넓이로 그려 '보이는 곳 = 맞는 곳'.
+const beamGeos = {};
+export function beamGeo(k, half) {
+  const key = k + ':' + half; if (beamGeos[key]) return beamGeos[key];
+  const r = walkR(k), r0 = r - WALK_W / 2 - 0.06, r1 = r + WALK_W / 2 + 0.06, N = 16, slope = (TIERS[k].y - baseY(k)) / (Math.PI * 2);
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) {
+    const a = -half + 2 * half * i / N, y = slope * a;
+    pos.push(Math.cos(a) * r0, y, Math.sin(a) * r0, Math.cos(a) * r1, y, Math.sin(a) * r1); uv.push(i / N, 0, i / N, 1);
+    if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  return (beamGeos[key] = g);
+}
+// 줄 각도 A 에서 길 k 의 높이(빛띠를 놓을 자리)
+export const beamY = (k, A) => baseY(k) + (TIERS[k].y - baseY(k)) * wrapA(A - START_A) / (Math.PI * 2) + 0.13;
+const beamTex = {};
+// 양 끝이 부드럽게 사라지는 빛띠. mark = 겨눈 자리 표시용(양 끝이 더 밝아 '여기부터 여기까지'가 보임)
+export function beamMat(color, opacity = 0, mark = false) {
+  const key = mark ? 'mark' : 'beam';
+  if (!beamTex[key]) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 4; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 128, 0);
+    const stops = mark ? [[0, 0], [0.05, 1], [0.13, 0.5], [0.87, 0.5], [0.95, 1], [1, 0]] : [[0, 0], [0.16, 1], [0.84, 1], [1, 0]];
+    for (const [t, a] of stops) gr.addColorStop(t, `rgba(255,255,255,${a})`);
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 4); beamTex[key] = new THREE.CanvasTexture(c);
+  }
+  return new THREE.MeshBasicMaterial({ color, map: beamTex[key], transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+}
+
 export function makeFX(scene, camera) {
-  const F = { list: [], shake: 0 };
+  const F = { list: [], shake: 0, stop: 0 };      // stop = 큰 합동이 꽂히는 순간 판을 아주 잠깐 멈춤(초). 화면만 멈추고 규칙 틱은 그대로라 기록과 어긋나지 않음
   const GLOW = glowTex(), PUFF = puffTex();
-  const geo = { ball: new THREE.SphereGeometry(1, 12, 9), leaf: new THREE.CircleGeometry(1, 10), drop: new THREE.SphereGeometry(1, 8, 6), ring: new THREE.RingGeometry(0.72, 1, 32), band: new THREE.PlaneGeometry(1, 1) };
-  const mats = {}; for (const k in SHOT) mats[k] = SHOT[k].add ? new THREE.MeshBasicMaterial({ color: SHOT[k].col }) : new THREE.MeshStandardMaterial({ color: SHOT[k].col, roughness: 0.9, side: THREE.DoubleSide });
+  const geo = { ball: new THREE.SphereGeometry(1, 12, 9), leaf: new THREE.CylinderGeometry(1, 1, 0.42, 14), drop: new THREE.SphereGeometry(1, 8, 6), ring: new THREE.RingGeometry(0.72, 1, 32), band: new THREE.PlaneGeometry(1, 1) };
+  const mats = {}; for (const k in SHOT) mats[k] = lit(SHOT[k].add ? new THREE.MeshBasicMaterial({ color: SHOT[k].col }) : new THREE.MeshStandardMaterial({ color: SHOT[k].col, roughness: 0.9, side: THREE.DoubleSide }));
   const shared = new Set(Object.values(mats));
-  const sprite = (color, size, add = true, map = GLOW) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); s.scale.setScalar(size); return s; };
+  const sprite = (color, size, add = true, map = GLOW) => { const s = new THREE.Sprite(lit(new THREE.SpriteMaterial({ map, color, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }))); s.scale.setScalar(size); return s; };
   const add = (o, life, upd, parent = scene) => { parent.add(o); F.list.push({ o, life, t: 0, upd, parent }); return o; };
   const rnd = (a = 1) => (Math.random() - 0.5) * a;
 
@@ -38,7 +75,7 @@ export function makeFX(scene, camera) {
     const K = SHOT[e.c] || SHOT.red, from = new THREE.Vector3(e.x, e.y + 0.9, e.z), to = new THREE.Vector3(e.tx, e.ty + 0.45, e.tz);
     const dur = 0.15 + from.distanceTo(to) * 0.028; let o;
     if (K.add) { o = new THREE.Group(); const core = new THREE.Mesh(geo.ball, mats[e.c]); core.scale.setScalar(K.size); o.add(core); o.add(sprite(K.glow, 0.85)); }
-    else { o = new THREE.Mesh(K.flat ? geo.leaf : geo.ball, mats[e.c]); if (K.flat) o.scale.set(K.size, K.size * 0.62, 1); else o.scale.setScalar(K.size); }
+    else { o = new THREE.Mesh(K.flat ? geo.leaf : geo.ball, mats[e.c]); o.scale.setScalar(K.size); }
     o.position.copy(from);
     add(o, dur, (p, dt) => { o.position.lerpVectors(from, to, p); o.position.y += Math.sin(p * Math.PI) * K.arc; o.rotation.x += dt * 14; o.rotation.y += dt * 9; if (p >= 1) F.hit(e.c, to); });
   };
@@ -51,7 +88,7 @@ export function makeFX(scene, camera) {
   };
   // 젤리 터짐: 몸 색 방울이 튀어 바닥에 '철퍽' 눌어붙었다 사라짐
   F.splat = (pos, color, size = 0.5) => {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, transparent: true });
+    const m = lit(new THREE.MeshStandardMaterial({ color, roughness: 0.45, transparent: true }));
     const n = Math.round((LOW ? 5 : 10) * Math.min(2, 0.7 + size));
     for (let i = 0; i < n; i++) {
       const d = new THREE.Mesh(geo.drop, m), s = size * (0.14 + Math.random() * 0.17); d.scale.setScalar(s); d.position.set(pos.x, pos.y + size * 0.7, pos.z);
@@ -62,25 +99,26 @@ export function makeFX(scene, camera) {
     add(ring, 0.3, p => { ring.scale.setScalar(0.3 + p * size * 2.4); ring.material.opacity = 0.6 * (1 - p); });
   };
   // 한 줄 합동: 꼭대기에서 바깥으로, 층계를 따라 빛줄기가 번쩍 쓸고 내려가며 길마다 빛기둥이 솟는다
-  F.combo = (A, c, n, light = 0xffe08a) => {
+  F.combo = (A, c, n, light = 0xffe08a, half = n >= 3 ? 0.5 : 0.36) => {
     const g = new THREE.Group(); g.rotation.y = -A; scene.add(g); const big = n >= 3, col = new THREE.Color(light);
-    const mk = (op) => new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const mk = (op) => lit(new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     const parts = [];
     for (let k = TIERS.length - 1; k >= 0; k--) {
       const delay = (TIERS.length - 1 - k) * 0.07, wr = walkR(k), y0 = baseY(k), w = big ? 2.0 : 1.3;
-      const band = new THREE.Mesh(geo.band, mk(0)); band.rotation.x = -Math.PI / 2; band.scale.set(3.0, w, 1); band.position.set(slotR(k) - 0.3, TIERS[k].y + 0.4, 0); g.add(band);
-      const path = new THREE.Mesh(geo.band, mk(0)); path.rotation.x = -Math.PI / 2; path.scale.set(1.9, w * 1.25, 1); path.position.set(wr, y0 + 0.12, 0); g.add(path);
-      const pil = sprite(light, 1); pil.material.opacity = 0; pil.position.set(wr, y0 + 1.6, 0); g.add(pil);
-      const ring = new THREE.Mesh(geo.ring, mk(0)); ring.rotation.x = -Math.PI / 2; ring.position.set(wr, y0 + 0.16, 0); g.add(ring);
+      const band = new THREE.Mesh(geo.band, mk(0)); band.material.map = softTex(); band.rotation.x = -Math.PI / 2; band.scale.set(3.6, w * 1.5, 1); band.position.set(slotR(k) - 0.3, TIERS[k].y + 0.4, 0); g.add(band);
+      const yb = beamY(k, A);
+      const path = new THREE.Mesh(beamGeo(k, half), beamMat(light)); path.position.y = yb + 0.03; path.renderOrder = 4; g.add(path);
+      const pil = sprite(light, 1); pil.material.opacity = 0; pil.position.set(wr, yb + 1.5, 0); g.add(pil);
+      const ring = new THREE.Mesh(geo.ring, mk(0)); ring.rotation.x = -Math.PI / 2; ring.position.set(wr, yb + 0.05, 0); g.add(ring);
       parts.push({ delay, band, path, pil, ring, w });
     }
     const sparks = [];
-    for (let i = 0; i < (LOW ? 10 : 22) * (big ? 1.4 : 1); i++) { const s = sprite(light, 0.35 + Math.random() * 0.5); const k = i % TIERS.length; s.position.set(walkR(k) + rnd(1.6), baseY(k) + 0.3, rnd(big ? 1.6 : 1)); s.userData.v = new THREE.Vector3(rnd(2) + 1.5, 3 + Math.random() * 4, rnd(2.5)); s.material.opacity = 0; g.add(s); sparks.push(s); }
+    for (let i = 0; i < (LOW ? 10 : 22) * (big ? 1.4 : 1); i++) { const s = sprite(light, 0.35 + Math.random() * 0.5); const k = i % TIERS.length; { const a = rnd(half * 1.7); s.position.set(Math.cos(a) * (walkR(k) + rnd(1.2)), beamY(k, A) + 0.2, Math.sin(a) * (walkR(k) + rnd(1.2))); } s.userData.v = new THREE.Vector3(rnd(2) + 1.5, 3 + Math.random() * 4, rnd(2.5)); s.material.opacity = 0; g.add(s); sparks.push(s); }
     F.list.push({ o: g, life: 0.85, t: 0, parent: scene, upd: (p, dt) => {
       const t = p * 0.85;
       for (const P of parts) {
         const q = Math.min(1, Math.max(0, (t - P.delay) / 0.5)), a = q <= 0 ? 0 : q < 0.18 ? q / 0.18 : 1 - (q - 0.18) / 0.82;
-        P.band.material.opacity = 0.7 * a; P.path.material.opacity = 0.85 * a;
+        P.band.material.opacity = 0.9 * a; P.path.material.opacity = 0.95 * a;
         P.pil.material.opacity = a; P.pil.scale.set((big ? 2.6 : 1.8) * (0.6 + q * 0.6), (big ? 6.5 : 4.5) * (0.4 + q), 1);
         P.ring.material.opacity = 0.8 * (1 - q) * (q > 0 ? 1 : 0); P.ring.scale.setScalar(0.4 + q * (big ? 3.4 : 2.4));
       }
@@ -99,8 +137,15 @@ export function makeFX(scene, camera) {
     for (let i = 0; i < (LOW ? 5 : 9); i++) { const s = sprite(color, 0.3 + Math.random() * 0.25); s.position.set(pos.x + rnd(1.2), pos.y + 0.3 + Math.random(), pos.z + rnd(1.2)); const sp = 1.5 + Math.random() * 2; add(s, 0.7 + Math.random() * 0.3, (p, dt) => { s.position.y += sp * dt; s.material.opacity = p < 0.2 ? p / 0.2 : 1 - (p - 0.2) / 0.8; }); }
   };
   F.steal = potPos => {
-    for (let i = 0; i < 7; i++) { const d = new THREE.Mesh(geo.drop, new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, transparent: true })); d.scale.setScalar(0.12 + Math.random() * 0.08); d.position.copy(potPos).add(new THREE.Vector3(0, 1.3, 0)); const v = new THREE.Vector3(rnd(4), 3 + Math.random() * 2.5, rnd(4)); add(d, 0.8, (p, dt) => { v.y -= dt * 10; d.position.addScaledVector(v, dt); d.material.opacity = 1 - Math.max(0, p - 0.6) / 0.4; }); }
+    for (let i = 0; i < 7; i++) { const d = new THREE.Mesh(geo.drop, lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, transparent: true }))); d.scale.setScalar(0.12 + Math.random() * 0.08); d.position.copy(potPos).add(new THREE.Vector3(0, 1.3, 0)); const v = new THREE.Vector3(rnd(4), 3 + Math.random() * 2.5, rnd(4)); add(d, 0.8, (p, dt) => { v.y -= dt * 10; d.position.addScaledVector(v, dt); d.material.opacity = 1 - Math.max(0, p - 0.6) / 0.4; }); }
     F.shake = Math.max(F.shake, 0.4);
+  };
+  // 여는 화면 뒤에서 한 번 그려 둘 것들: 효과마다 재질 하나씩. 재질을 버리지 않고 들고 있어야 셰이더가 남아, 판 중에 처음 쓸 때 멈칫하지 않는다
+  F.samples = () => {
+    const g = new THREE.Group(), put = (geom, m) => g.add(new THREE.Mesh(geom, m)), bm = o => new THREE.MeshBasicMaterial(Object.assign({ transparent: true, depthWrite: false }, o));
+    for (const k in mats) put(geo.ball, mats[k]); put(geo.drop, lit(new THREE.MeshStandardMaterial({ roughness: 0.45, transparent: true }))); put(geo.ring, bm({}));
+    put(geo.band, lit(bm({ side: THREE.DoubleSide, blending: THREE.AdditiveBlending }))); put(geo.band, lit(bm({ side: THREE.DoubleSide, blending: THREE.AdditiveBlending, map: softTex() })));
+    put(geo.band, beamMat(0xffffff, 0.01)); g.add(sprite(0xffffff, 1), sprite(0xffffff, 1, false, PUFF)); return g;
   };
   F.update = dt => {
     for (let i = F.list.length - 1; i >= 0; i--) {

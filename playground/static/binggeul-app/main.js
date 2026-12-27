@@ -7,13 +7,18 @@ import { buildWorld } from './world.js';
 import * as FIG from './figures.js';
 import { TIERS, SLOTS, STEP, slotR, slotA, lineA, pathAt, walkR, baseY, WALK_W, angDiff, ANIMAL_SCALE } from './geo.js';
 import * as SIM from './sim.js';
-import { makeFX } from './fx.js';
-import { S as Snd, unlock, setMuted, isMuted } from './audio.js';
+import { makeFX, beamGeo, beamY, beamMat, softTex } from './fx.js';
+import { S as Snd, unlock, setMuted, isMuted, music, duck, setMusic, musicOn, _dbg as sndDbg } from './audio.js';
 import { makeUI } from './ui.js';
 import * as RANK from './rank.js';
+import { lit } from './mats.js';
+import { makeMini } from './mini.js';
 
+const LOAD = window.__load || { set() {}, done() {}, fail() {} };   // 여는 화면(index.html): set(0~1) 막대 · done() 걷기 · fail(글)
+LOAD.set(0.3); THREE.DefaultLoadingManager.onProgress = (u, n, all) => LOAD.set(0.3 + 0.45 * n / Math.max(all, 13));
+const filesIn = new Promise(r => { THREE.DefaultLoadingManager.onLoad = r; setTimeout(r, 25000); });   // 그림 파일이 다 왔거나 25초가 지남
 const canvas = document.getElementById('c');
-const st = makeStage(canvas);
+const st = (() => { try { return makeStage(canvas); } catch (e) { LOAD.fail('이 기기에서는 3D 화면을 열 수 없어요. 다른 브라우저로 열어 보세요.', true); throw e; } })();
 const { renderer, scene, camera } = st;
 const W = await buildWorld(scene, renderer);
 const FX = makeFX(scene, camera, renderer);
@@ -23,17 +28,19 @@ const store = { get: k => { try { return localStorage.getItem('bg_' + k); } catc
 // ── 손 칸에 쓰는 동물 얼굴: 실제 인형을 한 번 찍어 씀(그림체가 섞이지 않게)
 function makeIcons() {
   const out = {}, sc = new THREE.Scene(); sc.background = new THREE.Color(0xf3e6c8);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x9a8468, 1.5)); const dl = new THREE.DirectionalLight(0xfff2dd, 2.2); dl.position.set(2, 3, 4); sc.add(dl);
-  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0.75, 1.15, 2.7); cam.lookAt(0, 0.5, 0);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xb79c7c, 2.1)); const dl = new THREE.DirectionalLight(0xfff2dd, 2.4); dl.position.set(1.4, 2.4, 4); sc.add(dl);
+  const cam = new THREE.PerspectiveCamera(20, 1, 0.1, 20); cam.position.set(0.55, 1.15, 2.7); cam.lookAt(0, 0.72, 0);     // 얼굴이 크게(작은 칸에서도 누구인지 보이게)
   const pr = renderer.getPixelRatio(), sh = renderer.shadowMap.enabled; renderer.setPixelRatio(1); renderer.setSize(160, 160, false); renderer.shadowMap.enabled = false;
   for (const k of Object.keys(FIG.KINDS)) { let a; try { a = FIG.makeAnimal(k); } catch (e) { continue; } sc.add(a); a.rotation.y = 0.3; renderer.render(sc, cam); out[k] = canvas.toDataURL('image/jpeg', 0.85); sc.remove(a); }
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); st.fit();
   return out;
 }
 UI.setIcons(makeIcons(), FIG.KINDS);
+const mini = makeMini(document.getElementById('g-cv'), FIG.KINDS, FIG.MILK);
 
 // ── 게임 상태 ↔ 그림
 let G = null, mode = 'title', kind = 'day', paused = false, acc = 0, rec = null, watch = null, pace = null, tut = null, endT = 0, idleFull = 0;
+let go = false;                                   // 첫 손길이 닿기 전에는 판이 흐르지 않는다(첫 합동이 첫 떼에 맞게)
 const visRot = TIERS.map(() => 0);               // 그려지는 층 회전(칸 단위, 소수)
 const animals = TIERS.map(() => Array(SLOTS).fill(null));
 const jellies = new Map();
@@ -43,18 +50,37 @@ const V = new THREE.Vector3(), P = {};
 const lineGlow = [];
 for (let m = 0; m < SLOTS; m++) {
   const g = new THREE.Group(); g.rotation.y = -lineA(m); scene.add(g);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  for (let k = 0; k < TIERS.length; k++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), mat); p.rotation.x = -Math.PI / 2; p.position.set(slotR(k) - 0.2, TIERS[k].y + 0.36, 0); p.renderOrder = 3; g.add(p); }
+  const mat = lit(new THREE.MeshBasicMaterial({ color: 0xffffff, map: softTex(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  for (let k = 0; k < TIERS.length; k++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.15), mat); p.rotation.x = -Math.PI / 2; p.position.set(slotR(k) - 0.2, TIERS[k].y + 0.36, 0); p.renderOrder = 3; g.add(p); }
   g.visible = false; lineGlow.push({ g, mat });
 }
+// 겨눈 줄 미리 보기: 지금 터지면(게이지가 차면·손을 떼면) 빛줄기가 닿을 길 위 자리. 합동 빛띠(fx.js)와 같은 모양·넓이라 '보이는 곳 = 맞는 곳'.
+const aimGlow = [2, 3].map(n => {
+  const half = SIM.beamHalf(n), g = new THREE.Group(), mat = beamMat(0xffffff, 0, true); g.visible = false; scene.add(g);
+  const parts = TIERS.map((_, k) => { const p = new THREE.Mesh(beamGeo(k, half), mat); p.renderOrder = 3; g.add(p); return p; });
+  return { n, g, mat, parts, m: -1 };
+});
 // 체력 띠: 다친 젤리 머리 위. 한 번에 그림(인스턴스)
 const BAR_N = 90, barGeo = new THREE.PlaneGeometry(1, 1);
 const bars = new THREE.InstancedMesh(barGeo, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, toneMapped: false }), BAR_N * 2);
 bars.renderOrder = 6; bars.frustumCulled = false; bars.count = 0; scene.add(bars);
-const bM = new THREE.Matrix4(), bQ = new THREE.Quaternion(), bS = new THREE.Vector3(), bC = new THREE.Color();
-const C_BG = new THREE.Color(0x2a1a10), C_HP = new THREE.Color(0xff6a3d), C_BOSS = new THREE.Color(0xffc233);
+const bM = new THREE.Matrix4(), bS = new THREE.Vector3(), bV = new THREE.Vector3(), cUp = new THREE.Vector3(), cRt = new THREE.Vector3();
+// 가려진 말랑이 비쳐 보이기: 벽·다리·꿀단지 뒤에 들어간 부분만 제 색 윤곽으로(깊이가 더 먼 곳 + 스텐실 표가 없는 곳에만 그림)
+const xray = (() => {
+  const g = new THREE.SphereGeometry(1, 14, 10); g.scale(0.86, 0.68, 0.84); g.translate(0, 0.66, 0);
+  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }), BAR_N);
+  m.renderOrder = 5; m.frustumCulled = false; m.count = 0; scene.add(m); return m;
+})();
+const C_BG = new THREE.Color(0x2a1a10), C_HP = new THREE.Color(0xfff0c2);   // 체력 띠는 크림색(빨강·초록은 '약한 색' 뜻으로만 씀)
 
-const jType = t => FIG.JELLY[t] ? t : ({ color: 'plain', split: 'fat', armor: 'shield', healer: 'fast', boss2: 'boss', boss2b: 'boss', boss3: 'boss' })[t] || 'plain';
+const jType = t => FIG.JELLY[t] ? t : ({ fickle: 'color', boss2b: 'boss' })[t] || 'plain';
+const MOB_NAME = { fickle: '변덕 말랑이', boss2b: '쌍둥이 왕' };
+// 젤리 몸 색 = 약한 색. 색이 바뀌는 젤리(변덕·무지개 왕)는 바뀌기 0.6초 전부터 다음 색으로 깜박여 미리 알린다.
+function shownColor(m, D) {
+  const wk = SIM.weakOf(G, m), per = D.rainbow || D.fickle; if (!wk || !per) return wk;
+  const left = per - (G.t % per); if (left > 0.6 || ((t * 9) | 0) % 2) return wk;
+  return SIM.BASE[(SIM.BASE.indexOf(wk) + 1) % SIM.BASE.length];
+}
 function addAnimal(k, j, c) {
   const a = FIG.makeAnimal(FIG.KINDS[c] ? c : 'red'); const ang = slotA(j, 0), r = slotR(k);
   a.position.set(Math.cos(ang) * r, 0.3, Math.sin(ang) * r); a.rotation.y = Math.PI / 2 - ang; a.userData.c = c; a.userData.pop = 1; a.userData.lv = 0;
@@ -63,7 +89,7 @@ function addAnimal(k, j, c) {
 function clearBoard() {
   for (const [, o] of jellies) scene.remove(o); jellies.clear();
   for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { if (animals[k][j]) { W.rims[k].remove(animals[k][j]); animals[k][j] = null; } W.setSlot && W.setSlot(k, j, null, 0); }
-  bars.count = 0; for (const L of lineGlow) L.g.visible = false;
+  bars.count = 0; xray.count = 0; for (const L of lineGlow) L.g.visible = false; for (const S of aimGlow) { S.g.visible = false; S.mat.opacity = 0; S.m = -1; }
 }
 function syncAnimals(t, dt) {
   for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) {
@@ -74,80 +100,100 @@ function syncAnimals(t, dt) {
     a.userData.pop = Math.max(0, a.userData.pop - dt * 2.6);
     const pop = a.userData.pop, s = ANIMAL_SCALE * (1 + u.lv * 0.07) * (1 + Math.sin(pop * Math.PI) * 0.3);
     a.scale.setScalar(s);
+    // 보는 쪽: 쏜 지 얼마 안 됐으면 그 말랑이 쪽, 아니면 바깥쪽(화면에서 완전히 등지지는 않게 126°까지만)
+    const rim = -visRot[k] * STEP, ud = a.userData; ud.aimT = Math.max(0, (ud.aimT || 0) - dt);
+    let yw = angDiff(Math.PI / 2 - slotA(j, 0) + rim, 0); yw = ud.aimT > 0 ? ud.aimY : Math.sign(yw) * Math.min(2.2, Math.abs(yw));
+    a.rotation.y += angDiff(yw - rim, a.rotation.y) * Math.min(1, dt * (ud.aimT > 0 ? 12 : 5));
     FIG.animateAnimal(a, t, u.shot, u.cheer);
   }
 }
 function syncJellies(t, dt, lead) {
-  const seen = new Set(); let nb = 0, boss = null;
+  const seen = new Set(); let nb = 0, nx = 0, boss = null; cUp.set(0, 1, 0).applyQuaternion(camera.quaternion); cRt.set(1, 0, 0).applyQuaternion(camera.quaternion);
   for (const m of G.mobs) {
     if (m.dead) continue; seen.add(m.id);
     const D = SIM.MOB[m.type]; let o = jellies.get(m.id);
     if (!o) {
       o = FIG.makeJelly(jType(m.type)); const want = D.r / (o.userData.size || D.r); if (Math.abs(want - 1) > 0.02) o.scale.setScalar(want);
-      o.userData.c = null; o.userData.shell = true; scene.add(o); jellies.set(m.id, o); o.userData.born = 1;
+      o.userData.hex = -1; o.userData.wk = undefined; o.userData.flash = 0; o.userData.shell = true; scene.add(o); jellies.set(m.id, o); o.userData.born = 1;
     }
     const still = m.stunT > 0, sp = still ? 0 : m.spd * (m.slowT > 0 ? 1 - m.slow : 1);
     pathAt(m.s + sp * lead, P); o.position.set(P.x, P.y, P.z);
-    o.rotation.y += angDiff(Math.PI / 2 - P.dir, o.rotation.y) * Math.min(1, dt * 9);
-    const mc = D.rainbow ? m.rainbowC : m.type === 'color' ? m.color : null;
-    if (mc && o.userData.c !== mc) { o.userData.c = mc; const hex = FIG.KINDS[mc].color; if (FIG.setJellyColor) FIG.setJellyColor(o, hex); else if (o.userData.mat) o.userData.mat.color.set(hex); }
+    { const yw = faceYaw(m.type, Math.PI / 2 - P.dir); o.rotation.y = o.userData.born === 1 ? yw : o.rotation.y + angDiff(yw, o.rotation.y) * Math.min(1, dt * 9); }
+    const wk = SIM.weakOf(G, m), sc = shownColor(m, D), hex = sc ? FIG.KINDS[sc].color : FIG.JELLY[o.userData.type].color;
+    if (o.userData.wk !== undefined && o.userData.wk !== wk) o.userData.flash = 1;      // 약한 색이 바뀌는 순간 움찔
+    o.userData.wk = wk;
+    if (o.userData.hex !== hex) { o.userData.hex = hex; FIG.setJellyColor(o, hex); }
     if (o.userData.shell && !m.shell && D.shell) { o.userData.shell = false; FIG.setJellyCracked && FIG.setJellyCracked(o, true); }
-    FIG.animateJelly(o, t, still ? 0.15 : m.slowT > 0 ? 0.55 : 1, m.hit);
+    o.userData.flash = Math.max(0, o.userData.flash - dt * 4);
+    FIG.animateJelly(o, t, still ? 0.15 : m.slowT > 0 ? 0.55 : 1, Math.max(m.hit, o.userData.flash * 0.6));
     if (o.userData.born > 0) { o.userData.born = Math.max(0, o.userData.born - dt * 3); }
     if (D.boss && (!boss || m.s > boss.s)) boss = m;
+    if (nx < BAR_N) { bM.compose(o.position, o.quaternion, bS.setScalar(D.r)); xray.setMatrixAt(nx, bM); xray.setColorAt(nx++, o.userData.mat.color); }
     const f = m.hp / m.max;
-    if (f < 0.995 && nb < BAR_N && !D.boss) {
-      const w = Math.max(0.8, D.r * 1.7), h = 0.13; V.set(P.x, P.y + D.r * 2.1 + 0.35, P.z);
+    if (f < 0.995 && nb < BAR_N && !D.boss && mode !== 'title') {
+      const w = Math.max(0.8, D.r * 1.7), h = 0.13, up = D.r * 1.15 + 0.2;    // 화면 위쪽으로 띄움(내려다보는 각이 커서 세상 위쪽으로 띄우면 얼굴을 가림)
+      bV.set(P.x, P.y + D.r * 0.7, P.z).addScaledVector(cUp, up); V.copy(bV);
       bS.set(w + 0.06, h + 0.06, 1); bM.compose(V, camera.quaternion, bS); bars.setMatrixAt(nb * 2, bM); bars.setColorAt(nb * 2, C_BG);
-      V.addScaledVector(V.set(1, 0, 0).applyQuaternion(camera.quaternion), 0); // (아래에서 왼쪽 맞춤)
-      const left = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-      V.set(P.x, P.y + D.r * 2.1 + 0.35, P.z).addScaledVector(left, -(1 - f) * w / 2);
+      V.copy(bV).addScaledVector(cRt, -(1 - f) * w / 2);
       bS.set(Math.max(0.02, w * f), h, 1); bM.compose(V, camera.quaternion, bS); bars.setMatrixAt(nb * 2 + 1, bM); bars.setColorAt(nb * 2 + 1, C_HP);
       nb++;
     }
   }
+  xray.count = nx; if (nx) { xray.instanceMatrix.needsUpdate = true; if (xray.instanceColor) xray.instanceColor.needsUpdate = true; }
   bars.count = nb * 2; if (nb) { bars.instanceMatrix.needsUpdate = true; if (bars.instanceColor) bars.instanceColor.needsUpdate = true; }
   for (const [id, o] of jellies) if (!seen.has(id)) { scene.remove(o); jellies.delete(id); }
-  UI.boss(boss ? { name: (FIG.JELLY[boss.type] || FIG.JELLY.boss || {}).name || '왕 말랑이', f: boss.hp / boss.max, weak: SIM.MOB[boss.type].rainbow ? boss.rainbowC : null } : null);
+  if (mode !== 'title') UI.boss(boss ? { name: MOB_NAME[boss.type] || (FIG.JELLY[boss.type] || FIG.JELLY.boss).name, f: boss.hp / boss.max, weak: SIM.weakOf(G, boss), twin: boss.type === 'boss2' ? boss.twin : null } : null);
+}
+// 말랑이가 도는 방향: 꼬리(날쌘)·방패가 있는 것은 가는 쪽 그대로. 나머지는 얼굴이 늘 화면 쪽에서 보이게 고개를 돌린다.
+// (가는 쪽이 화면에서 100° 안이면 조금 덜 돌리고, 그보다 뒤를 보게 되면 서서히 이쪽을 돌아봄 → 탑 왼쪽 길에서 천천히 돌아서며 끊김 없음)
+const TRUE_YAW = { fast: 1, shield: 1 };
+function faceYaw(type, yaw) {
+  if (TRUE_YAW[type]) return yaw;
+  const y = angDiff(yaw, 0), a = Math.abs(y), Y0 = 1.75; return Math.sign(y) * (a <= Y0 ? a * 0.72 : 0.72 * Y0 * (Math.PI - a) / (Math.PI - Y0));
 }
 const slotWorld = (k, j, out) => { const a = slotA(j, visRot[k]); return out.set(Math.cos(a) * slotR(k), TIERS[k].y + 0.3, Math.sin(a) * slotR(k)); };
 const toScreen = v => { V.copy(v).project(camera); return { x: (V.x * 0.5 + 0.5) * innerWidth, y: (-V.y * 0.5 + 0.5) * innerHeight }; };
 
+const panOf = p => (p.x * cRt.x + p.z * cRt.z) / 16;   // 소리가 나는 쪽(화면 왼쪽·오른쪽)
 function handleEvents() {
   for (const e of G.ev) {
     switch (e.e) {
-      case 'shot': FX.shot(e); if ((G.tick + e.k * 7 + e.j) % 3 === 0) Snd.shot(e.c); break;
+      case 'shot': { const a = animals[e.k][e.j]; if (a) { a.userData.aimY = Math.atan2(e.tx - e.x, e.tz - e.z); a.userData.aimT = 1.1; } FX.shot(e); if ((G.tick + e.k * 7 + e.j) % 3 === 0) Snd.shot(e.c, panOf(e)); break; }
       case 'die': {
         const o = jellies.get(e.id), big = SIM.MOB[e.type].boss; const col = o && o.userData.mat ? o.userData.mat.color.getHex() : 0x7fd36a;
-        FX.splat(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r); Snd.pop(big || e.type === 'fat');
+        FX.splat(V.set(e.x, e.y, e.z), col, SIM.MOB[e.type].r); Snd.pop(big || e.type === 'fat', panOf(e));
         if (big) { FX.shake = Math.max(FX.shake, 0.9); UI.toast(e.type === 'boss2' ? '둘로 갈라졌어요!' : '왕 말랑이를 막았어요!', 'gold'); buzz(60); }
         break;
       }
       case 'combo': {
-        FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light); Snd.combo(e.n); UI.combo(e.n, e.color, e.hits); buzz(e.n >= 3 ? 35 : 18);
-        if (tut) tutNext(tut.step < 2 ? 2 : 4);
+        FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n)); Snd.combo(e); UI.combo(e); UI.streak(e.streak, e.was);
+        if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3) FX.stop = e.n >= 3 ? 0.1 : 0.055;
+        if (!tut && !e.hits) UI.toast('말랑이가 빛나는 길 위에 있을 때 터뜨려요', 'dim', 3);
+        else if (!tut && e.bad * 2 > e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
         idleFull = 0;
         break;
       }
-      case 'weak': Snd.weak(); if (!tut) UI.toast('게이지가 차면 터져요', 'dim', 3); break;
-      case 'rot': Snd.rot(e.k); buzz(6); break;
-      case 'place': { Snd.place(); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
+      case 'weak': Snd.weak(); if (!tut) UI.toast('게이지가 차면 저절로 터져요', 'dim', 2); break;
+      case 'rot': Snd.rot(e.k, drag && drag.k === e.k ? (drag.x / innerWidth - 0.5) * 0.8 : 0); buzz(6); break;
+      case 'place': { slotWorld(e.k, e.j, V); Snd.place(panOf(V)); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
       case 'lvup': { Snd.merge(); FX.lvup(slotWorld(e.k, e.j, V), 0xffe08a); UI.toast(e.lv === 2 ? '3단! 다 자랐어요' : '2단으로 자랐어요', 'gold'); break; }
+      case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); UI.toast(`꿀을 ${e.n}개 되찾았어요!`, 'gold'); break;
       case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
-      case 'crack': Snd.block(); break;
-      case 'wave': if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
+      case 'crack': Snd.crack(e.x === undefined ? 0 : panOf(e)); break;
+      case 'wave': song(); if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
       case 'gift': Snd.gift(); if (e.bonus) UI.toast(e.c === 'purple' ? '보라 부엉이가 왔어요! 어느 색 줄에도 껴요' : '분홍 토끼가 왔어요! 어느 색 줄에도 껴요', 'gold'); break;
       case 'clear': if (e.n % 5 === 0) Snd.clear(); break;
-      case 'over': Snd[e.win ? 'clear' : 'over'](); break;
+      case 'over': Snd.over(e.win); break;
     }
   }
   G.ev.length = 0;
 }
-const NEW_AT = { 3: '날쌘 말랑이: 빨라요', 4: '방패 말랑이: 지나간 뒤에 때려요', 6: '뚱 말랑이: 튼튼해요', 7: '색깔 말랑이: 같은 색에 약해요', 9: '쌍둥이 말랑이: 터지면 둘', 12: '사탕 갑옷: 합동으로 깨요', 14: '꿀물 말랑이: 둘레를 되살려요' };
+const NEW_AT = { 3: '빨간 말랑이: 빨간 줄만 통해요', 4: '날쌘 말랑이: 빨라요', 6: '방패 말랑이: 합동은 방패를 뚫어요', 7: '뚱 말랑이: 튼튼해요', 8: '변덕 말랑이: 색이 자꾸 바뀌어요', 9: '쌍둥이 말랑이: 터지면 둘', 12: '사탕껍질 말랑이: 합동으로 깨요', 14: '꿀방울 말랑이: 둘레를 되살려요' };
 const buzz = ms => { try { if (LOW && navigator.vibrate && !isMuted()) navigator.vibrate(ms); } catch (e) {} };
 
 // ── 입력: 층을 잡고 끌면 돌아감(손가락을 그대로 따라오고 놓으면 가까운 칸에 딸깍) / 빈 자리를 톡 누르면 앉힘 / 휠·키보드
+// 규칙 3판: 잡고 있는 동안에는 합동이 터지지 않고(hold), 손을 떼면 손가락에서 가장 가까운 새 줄(aim)이 터진다.
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function setRay(cx, cy) { ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); }
 function pick(cx, cy) {   // 누른 곳이 어느 층인가(윗면·옆면 모두)
@@ -161,33 +207,43 @@ function pick(cx, cy) {   // 누른 곳이 어느 층인가(윗면·옆면 모�
   return best;
 }
 function angleAt(cx, cy, k) { setRay(cx, cy); const o = ray.ray.origin, d = ray.ray.direction; if (d.y > -1e-4) return null; const t = (TIERS[k].y + 0.3 - o.y) / d.y; return Math.atan2(o.z + d.z * t, o.x + d.x * t); }
-let drag = null, selTier = 1;
+const lineNear = a => (a === null ? -1 : ((Math.round((a - lineA(0)) / STEP) % SLOTS) + SLOTS) % SLOTS);   // 그 각도에서 가장 가까운 줄(0~5)
+let drag = null, selTier = 1, kHold = false;
 const canPlay = () => mode === 'play' && G && !G.over && !paused;
-function doRot(k, d) { if (canPlay()) SIM.input(G, { type: 'rot', k, d }); }
+function doRot(k, d, h = -1) { if (canPlay()) SIM.input(G, { type: 'rot', k, d, h }); }
+function holdOn() { if (drag && !drag.held && canPlay()) { drag.held = true; SIM.input(G, { type: 'hold', on: 1, h: drag.h }); } }
+function dropDrag() {      // 잡은 손을 놓음(멈춤·탭 숨김·손가락 놓침 때도 꼭 불러 '잡은 채'로 남지 않게)
+  const d = drag; drag = null; if (d && d.held && G && mode === 'play' && !G.over) SIM.input(G, { type: 'hold', on: 0, h: d.h });
+  return d;
+}
 canvas.addEventListener('pointerdown', e => {
   unlock(); if (!canPlay() || drag) return;
   const k = pick(e.clientX, e.clientY); if (k < 0) return;
   const a = angleAt(e.clientX, e.clientY, k); if (a === null) return;
-  drag = { id: e.pointerId, k, last: a, acc: 0, sent: 0, base: G.rot[k], x: e.clientX, y: e.clientY, moved: 0, t0: performance.now() };
+  drag = { id: e.pointerId, k, last: a, acc: 0, sent: 0, base: G.rot[k], x: e.clientX, y: e.clientY, moved: 0, t0: performance.now(), held: false, h: lineNear(a) };
   selTier = k; try { canvas.setPointerCapture(e.pointerId); } catch (er) {}
 });
 canvas.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
   const a = angleAt(e.clientX, e.clientY, drag.k); if (a === null) return;
-  drag.acc += angDiff(a, drag.last); drag.last = a;
+  drag.acc += angDiff(a, drag.last); drag.last = a; drag.h = lineNear(a);
   if (drag.moved < 9) return;                    // 여기까지는 '톡'일 수 있음
   const steps = Math.round(drag.acc / STEP);
-  while (drag.sent < steps) { doRot(drag.k, 1); drag.sent++; }
-  while (drag.sent > steps) { doRot(drag.k, -1); drag.sent--; }
+  while (drag.sent !== steps) {                   // 첫 칸은 '잡으면서 돌리기' 한 줄로 기록(끌기 한 번 = 기록 두 줄)
+    const d = steps > drag.sent ? 1 : -1; drag.sent += d; if (!canPlay()) continue;
+    SIM.input(G, { type: 'rot', k: drag.k, d, h: drag.h, on: !drag.held }); drag.held = true;
+  }
 });
 const endDrag = e => {
   if (!drag || e.pointerId !== drag.id) return;
-  const d = drag; drag = null;
+  if (e.type === 'pointerup') { const a = angleAt(e.clientX, e.clientY, drag.k); if (a !== null) drag.h = lineNear(a); }
+  const d = dropDrag();
   if (e.type === 'pointerup' && d.moved < 9 && performance.now() - d.t0 < 450) tapAt(e.clientX, e.clientY);
 };
-canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
-canvas.addEventListener('wheel', e => { if (!canPlay()) return; const k = pick(e.clientX, e.clientY); if (k < 0) return; e.preventDefault(); selTier = k; doRot(k, e.deltaY > 0 ? 1 : -1); }, { passive: false });
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag); canvas.addEventListener('lostpointercapture', endDrag);
+addEventListener('blur', () => { dropDrag(); kHold = false; });
+canvas.addEventListener('wheel', e => { if (!canPlay()) return; const k = pick(e.clientX, e.clientY); if (k < 0) return; e.preventDefault(); selTier = k; doRot(k, e.deltaY > 0 ? 1 : -1, lineNear(angleAt(e.clientX, e.clientY, k))); }, { passive: false });
 function tapAt(cx, cy) {   // 가장 가까운 자리(화면 거리)
   if (!canPlay()) return;
   let best = null, bd = 1e9; const w = new THREE.Vector3();
@@ -201,7 +257,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'p' || k === 'escape') { if (mode === 'play') togglePause(); return; }
   if (!canPlay()) return;
-  if (k === '1' || k === '2' || k === '3') selTier = +k - 1;
+  if (k === ' ') { if (!e.repeat && !kHold && !drag) { kHold = true; SIM.input(G, { type: 'hold', on: 1, h: -1 }); } }   // 스페이스를 누르고 있는 동안 = 잡고 있기
+  else if (k === '1' || k === '2' || k === '3') selTier = +k - 1;
   else if (k === 'arrowup' || k === 'w') selTier = Math.min(TIERS.length - 1, selTier + 1);
   else if (k === 'arrowdown' || k === 's') selTier = Math.max(0, selTier - 1);
   else if (k === 'arrowleft' || k === 'a') doRot(selTier, 1);
@@ -209,20 +266,31 @@ addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
+addEventListener('keyup', e => { if (e.key === ' ' && kHold) { kHold = false; if (G && mode === 'play' && !G.over) SIM.input(G, { type: 'hold', on: 0, h: -1 }); } });
 
-// ── 처음 하는 사람 길잡이(세 걸음, 30초 안): ① 가운데 층을 쓸어 여우 둘을 한 줄로 → 합동 ② 새 여우를 꼭대기 층에 톡 ③ 게이지가 차면 꼭대기 층을 쓸어 셋을 한 줄로 → 큰 합동
+// ── 처음 하는 사람 길잡이(세 걸음, 30초 안): ① 가운데 층을 쓸어 여우 둘을 한 줄로 → 게이지가 차면 합동 ② 새 여우를 꼭대기 층에 톡 ③ 말랑이 떼가 줄에 다가올 때 꼭대기 층을 쓸어 셋을 한 줄로 → 큰 합동
 const lineOf = (k, j) => ((j + G.rot[k]) % SLOTS + SLOTS) % SLOTS, redAt = k => G.slots[k].findIndex(u => u && u.c === 'red');
 const stepTo = (from, to) => { let d = ((to - from) % SLOTS + SLOTS) % SLOTS; if (d > SLOTS / 2) d -= SLOTS; return d; };
 const anchor = (k, m, w) => { const a = lineA(m); return toScreen(w.set(Math.cos(a) * slotR(k), TIERS[k].y + 1.0, Math.sin(a) * slotR(k))); };
-function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; if (step >= 4) { store.set('tut', '1'); UI.hint(null); tut = null; } }
+const anyLine = () => { for (let m = 0; m < SLOTS; m++) if (SIM.comboOf(G, m)) return true; return false; };
+// tau 초 뒤에 줄 m 의 빛줄기(반폭 half) 안에 들어와 있을 말랑이 수
+function comingTo(m, half, tau) {
+  const A = lineA(m); let n = 0;
+  for (const mob of G.mobs) { if (mob.dead) continue; pathAt(mob.s + mob.spd * tau, P); if (!P.out && Math.abs(angDiff(P.a, A)) <= half) n++; }
+  return n;
+}
+function tutNext(step) { if (!tut) return; tut.step = step; tut.t = 0; tut.c = G.combos; if (step >= 4) { store.set('tut', '1'); UI.hint(null); tut = null; } }
 function tutUpdate(dt) {
-  if (!tut) return; tut.t += dt; tut.all = (tut.all || 0) + dt; const w = new THREE.Vector3();
+  UI.trayMute(!!tut && tut.step === 0); if (!tut) return; tut.t += dt; if (go) tut.all = (tut.all || 0) + dt; const w = new THREE.Vector3();
   if (tut.all > 75 || G.over) return tutNext(4);
+  // 걸음은 판의 상태로 넘긴다(사건을 놓쳐도 멈추지 않게): 첫 합동이 터지면 ②, 꼭대기 층에 앉히면 ③, 그 뒤 합동이 한 번 더 터지면 끝
+  if (tut.step === 0 && G.combos > 0) tutNext(2);
+  else if (tut.step === 3 && G.combos > tut.c) return tutNext(4);
   const j0 = redAt(0), j1 = redAt(1), j2 = redAt(2);
   if (tut.step === 0) {
     if (j0 < 0 || j1 < 0) return tutNext(4);
     const m0 = lineOf(0, j0), m1 = lineOf(1, j1), d = stepTo(m1, m0);
-    if (d === 0) { UI.hint({ text: '같은 색이 한 줄이면 합동!' }); return; }
+    if (d === 0) { UI.hint({ text: G.gauge < 1 ? '좋아요! 게이지가 차면 터져요' : '같은 색이 한 줄이면 합동!' }); return; }
     UI.hint({ text: '가운데 층을 쓸어서 여우 둘을 한 줄로!', from: anchor(1, m1, w), to: anchor(1, (m1 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
   } else if (tut.step === 2) {
     if (j2 >= 0 || !G.hand.length) return tutNext(3);
@@ -230,76 +298,164 @@ function tutUpdate(dt) {
     const m = j0 >= 0 ? lineOf(0, j0) : 0; let tm = (m + 1) % SLOTS; const jj = ((tm - G.rot[2]) % SLOTS + SLOTS) % SLOTS;
     UI.hint({ text: '새 친구를 꼭대기 층 빈 자리에 톡!', at: G.slots[2][jj] ? null : anchor(2, tm, w) });
   } else if (tut.step === 3) {
-    if (G.gauge < 1) { UI.hint({ text: '게이지가 차면 또 터뜨릴 수 있어요' }); return; }
     if (j0 < 0 || j2 < 0) { UI.hint({ text: '층을 돌려 같은 색을 한 줄로 맞추면 터져요' }); return; }
     const m = lineOf(0, j0), m2 = lineOf(2, j2), d = stepTo(m2, m);
-    if (d === 0) UI.hint({ text: '한 칸 뺐다가 다시 맞추면 또 터져요', from: anchor(2, m2, w), to: anchor(2, (m2 + 1) % SLOTS, new THREE.Vector3()) });
-    else UI.hint({ text: '꼭대기 층을 쓸어서 셋을 한 줄로!', from: anchor(2, m2, w), to: anchor(2, (m2 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
+    if (d === 0) { if (!SIM.isFresh(SIM.comboOf(G, m), G.lines[m])) return tutNext(4); UI.hint({ text: G.gauge < 1 ? '셋이 한 줄! 게이지가 차면 큰 합동' : '셋이 한 줄이면 큰 합동!' }); return; }
+    // 떼가 줄에 다가올 때 쓸게 한다(언제 터뜨리느냐가 이 게임의 손맛). 게이지가 덜 찼거나 떼가 멀면 기다리라고만 알림
+    const soon = comingTo(m, SIM.beamHalf(3), 0.9);
+    if (G.gauge >= 1 && soon >= 2) tut.now = 1.2; else tut.now = Math.max(0, (tut.now || 0) - dt);
+    if (tut.now > 0 || tut.t > 14) UI.hint({ text: '지금! 꼭대기 층을 쓸어서 셋을 한 줄로!', from: anchor(2, m2, w), to: anchor(2, (m2 + Math.sign(d) + SLOTS) % SLOTS, new THREE.Vector3()) });
+    else UI.hint({ text: G.gauge < 1 ? '게이지가 차는 동안 잠깐 기다려요' : '말랑이 떼가 여우 줄에 다가오면…' });
   }
 }
 
 // ── 한 판 시작·끝
 function startGame(k = 'day') {
-  kind = k; clearBoard(); watch = null;
+  const old = rec && rec.kind === k ? rec.key : null; kind = k; clearBoard(); watch = null;
   const first = !store.get('tut') && !QS.has('notut');
-  const opts = { mod: k === 'week' ? SIM.weekMod() : 'none', endless: k === 'endless' };
-  const seed = k === 'week' ? SIM.weekSeed() : k === 'free' ? (Math.random() * 4e9) >>> 0 : k === 'endless' ? SIM.daySeed() + 300000000 : SIM.daySeed();
-  rec = { v: 1, kind: k, seed, opts };
-  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0;
+  const B = SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
+  const { seed, opts } = B; rec = { v: 1, kind: k, key: B.board, seed, opts };
+  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; go = false; drag = null; kHold = false;
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
-  const top = RANK.ghostFor(k, seed);          // 같은 판 1위 기록(있으면 속도 비교)
-  pace = top ? { nick: top.nick, G: SIM.newGame(seed, top.opts || opts), list: top.inputs, i: 0 } : null;
-  UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last }); UI.pace(null);
+  setPace(B.board && RANK.ghostFor(B.board, seed));
+  if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play') setPace(RANK.ghostFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
+  song(); UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last });
+  if (!tut) UI.hint({ text: '층을 쓸면 시작해요' });
+  if (old && B.board && old !== B.board) UI.toast(k === 'week' ? '새 주가 시작돼 조건이 바뀌었어요' : '밤 12시가 지나 새 탑으로 바뀌었어요', 'gold');
+}
+// 같은 판 1위 기록(없으면 내 최고): 같은 시각의 모습을 옆 작은 탑으로 같이 돌린다. 늦게 받아 와도 지금 틱까지 따라잡음
+function setPace(top) {
+  if (!top) { pace = null; return; } if (pace && pace.final === top.score && pace.nick === top.nick) return;
+  pace = { nick: top.nick, me: !!top.me, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0 };
+  while (pace.G.tick < G.tick && !pace.G.over) paceTick();
+}
+function paceTick() {
+  const g = pace.G; while (pace.i < pace.list.length && pace.list[pace.i][0] <= g.tick) SIM.replayInput(g, pace.list[pace.i++]);
+  SIM.step(g); for (const e of g.ev) if (e.e === 'combo') mini.hit(e); g.ev.length = 0;
 }
 function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입력을 같은 틱에 넣어 그대로 다시 돌림
-  clearBoard(); pace = null; tut = null; UI.hint(null);
+  clearBoard(); pace = null; tut = null; UI.hint(null); UI.ghost(null); drag = null; kHold = false;
   G = SIM.newGame(r.seed, r.opts || {}); watch = { list: r.inputs, i: 0, nick: r.nick, speed: 2 }; mode = 'watch'; paused = false; acc = 0; endT = 0;
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
-  UI.show('watch', { nick: r.nick, speed: 2 });
+  song(); UI.show('watch', { nick: r.nick, speed: 2 });
 }
-function togglePause(v) { if (mode !== 'play') return; paused = v === undefined ? !paused : v; UI.pause(paused); }
+function togglePause(v) { if (mode !== 'play') return; paused = v === undefined ? !paused : v; duck(paused ? 0.3 : 1); if (paused) { dropDrag(); if (kHold) { kHold = false; SIM.input(G, { type: 'hold', on: 0, h: -1 }); } } UI.pause(paused); }
 function finish() {
-  if (mode === 'watch') { mode = 'title'; UI.show('title'); refreshTitle(); return; }
+  if (mode === 'watch') { startDemo(); UI.show('title'); refreshTitle(); return; }
   if (mode !== 'play') return; mode = 'over'; UI.hint(null); UI.boss(null);
-  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
+  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
   const mine = RANK.saveLocal(res);
-  UI.result(res, mine); UI.setGhost(RANK.ghostFor(kind, rec.seed));
-  RANK.submit(res).then(r => { UI.rank(r, res); UI.setGhost(RANK.ghostFor(kind, rec.seed)); }).catch(() => UI.rank(null, res));
+  const R = rec, ghost = () => R.key && RANK.ghostFor(R.key, R.seed);
+  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, other: RANK.other() }); UI.setGhost(ghost());
+  RANK.submit(res).then(r => { if (rec !== R || mode !== 'over') return; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
 }
+const nightHome = () => store.get('nt') === '1' && RANK.everBest() > 30;   // 완주한 사람은 첫 화면을 밤 탑으로 바꿀 수 있음
 UI.on('start', k => { unlock(); startGame(k); });
 UI.on('pause', () => togglePause());
 UI.on('resume', () => togglePause(false));
 UI.on('mute', () => { setMuted(!isMuted()); store.set('mute', isMuted() ? '1' : ''); UI.muted(isMuted()); });
-UI.on('home', () => { mode = 'title'; clearBoard(); G = null; UI.show('title'); refreshTitle(); });
+UI.on('home', () => { startDemo(); duck(0.7); music('day'); UI.show('title'); refreshTitle(); });
+UI.on('night', () => { store.set('nt', store.get('nt') === '1' ? '' : '1'); UI.night(nightHome()); });
 UI.on('retry', () => startGame(kind));
 UI.on('watch', r => { unlock(); if (r && r.inputs) startWatch(r); });
+UI.on('mus', () => { setMusic(!musicOn()); store.set('mus', musicOn() ? '' : '0'); UI.musicOn(musicOn()); });
 UI.on('speed', () => { if (watch) { watch.speed = watch.speed >= 4 ? 1 : watch.speed * 2; UI.speed(watch.speed); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused && G && !G.over) togglePause(true); });
 if (store.get('mute')) { setMuted(true); UI.muted(true); }
+if (store.get('mus') === '0') { setMusic(false); UI.musicOn(false); }
+UI.night(nightHome());
 function refreshTitle() {
-  UI.title({ day: SIM.dayKey(), weekMod: SIM.MODS[SIM.weekMod()], best: RANK.localBest() }); UI.setGhost(RANK.ghostFor('day', SIM.daySeed()));
-  RANK.resend(); RANK.top('day').then(r => { UI.titleRank(r); UI.setGhost(RANK.ghostFor('day', SIM.daySeed())); }).catch(() => UI.titleRank(null));
+  const B = SIM.boardOf('day'), ghost = () => RANK.ghostFor(B.board, B.seed);
+  UI.title({ weekMod: SIM.MODS[SIM.weekMod()], best: RANK.localBest(), ever: RANK.everBest() }); UI.setGhost(ghost());
+  // 못 올린 기록부터 보내고 순위를 읽는다(방금 만든 프로필에 어제·오늘 기록이 붙은 순위가 보이게)
+  RANK.resend().catch(() => {}).then(() => RANK.top('day')).then(r => { if (mode !== 'title') return; UI.titleRank(r); UI.setGhost(ghost()); }).catch(() => { if (mode === 'title') UI.titleRank(null); });
+}
+
+// ── 첫 화면 뒤의 살아 있는 판(시범): 동물 열둘이 서 있고, 게이지가 차면 말랑이가 제일 많이 걸리는 줄을 스스로 맞춰 터뜨린다.
+// 첫 화면만 봐도 '돌려서 → 한 줄 → 쾅'이 보이게. 소리·글자·순위·저장과는 무관하고, 판을 시작하면 버린다.
+const DEMO = [['red', 'yellow', null, 'blue', 'green', null], ['blue', 'red', 'yellow', null, 'green', 'red'], ['green', null, 'red', 'blue', null, 'yellow']];
+let demoWait = 0;
+function startDemo() {
+  clearBoard(); mode = 'title'; drag = null; kHold = false; tut = null; watch = null; pace = null; acc = 0; endT = 0; demoWait = 0;
+  G = SIM.newGame(20261227, { endless: true }); G.slots = DEMO.map((r, k) => r.map((c, j) => c && { c, lv: (k * 2 + j) % 3, xp: 0, cd: 0.3 * j, shot: 0, cheer: 0, buff: 0 }));
+  G.hand.length = 0; G.arriveI = G.arrive.length; G.wave = 5; G.cleared = 5; G.gauge = 0.55;
+  for (let i = 0; i < 60 * 7; i++) demoTick();          // 처음부터 말랑이가 길에 나와 있게 7초쯤 미리 돌림
+  G.ev.length = 0; for (let k = 0; k < TIERS.length; k++) visRot[k] = G.rot[k];
+}
+function demoTick() {
+  G.honey = G.honeyMax; if (G.wave > 12) G.wave = 6;
+  for (const m of G.mobs) if (!m.dead && m.s > SIM.PATH_LEN * 0.82) m.hp = Math.min(m.hp, 1);   // 꿀단지 앞에서는 꼭 막음
+  if (G.gauge >= 0.95 && G.tick % 10 === 0) {
+    demoWait += 10 / 60; let best = null;
+    for (let k = 0; k < TIERS.length; k++) for (const d of [1, -1]) {
+      const r0 = G.rot[k]; G.rot[k] = (r0 + d + SLOTS) % SLOTS;
+      for (let m = 0; m < SLOTS; m++) {
+        const c = SIM.comboOf(G, m); if (!SIM.isFresh(c, G.lines[m]) || !c.members.some(x => x.k === k)) continue;
+        const A = lineA(m), w = SIM.beamHalf(c.n); let v = c.n * 0.4;
+        for (const b of G.mobs) { if (b.dead) continue; pathAt(b.s + b.spd * 0.25, P); if (P.out || Math.abs(angDiff(P.a, A)) > w) continue; const wk = SIM.weakOf(G, b); v += !wk ? 1 : wk === c.color ? 1.5 : 0.1; }
+        if (!best || v > best.v) best = { k, d, m, v };
+      }
+      G.rot[k] = r0;
+    }
+    if (best && (best.v > 3.6 || demoWait > 2.4)) { SIM.input(G, { type: 'rot', k: best.k, d: best.d, h: best.m }); G.inputs.length = 0; demoWait = 0; }
+  }
+  SIM.step(G); if (G.over) { G.over = false; }
+}
+function demoEvents() {
+  for (const e of G.ev) {
+    if (e.e === 'shot') { const a = animals[e.k][e.j]; if (a) { a.userData.aimY = Math.atan2(e.tx - e.x, e.tz - e.z); a.userData.aimT = 1.1; } FX.shot(e); }
+    else if (e.e === 'die') { const o = jellies.get(e.id); FX.splat(V.set(e.x, e.y, e.z), o ? o.userData.mat.color.getHex() : FIG.MILK, SIM.MOB[e.type].r); }
+    else if (e.e === 'combo') { FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n)); FX.shake = 0; }
+  }
+  G.ev.length = 0;
 }
 
 // ── 그리기 고리
-const clock = new THREE.Clock(); let t = 0;
+const clock = new THREE.Clock(); let t = 0, wasReady = false;
 function simTick() {
+  if (mode === 'title') return demoTick();
   if (mode === 'watch') { while (watch.i < watch.list.length && watch.list[watch.i][0] <= G.tick) SIM.replayInput(G, watch.list[watch.i++]); }
   SIM.step(G);
-  if (pace && !pace.G.over) { const g = pace.G; while (pace.i < pace.list.length && pace.list[pace.i][0] <= g.tick) SIM.replayInput(g, pace.list[pace.i++]); SIM.step(g); g.ev.length = 0; }
+  if (pace && !pace.G.over) paceTick();
 }
+// 같은 시각의 1위 판: 작은 탑은 매 장면, 글자는 0.2초마다. 1위의 마지막 점수를 넘는 순간 한 번 알림
+function paceUpdate(dt) {
+  mini.draw(pace.G, dt); pace.at -= dt; if (pace.at > 0) return; pace.at = 0.2;
+  const g = pace.G, me = SIM.finalScore(G);
+  UI.ghost({ nick: pace.nick, me: pace.me, stage: SIM.stageOf(g), honey: g.honey, over: g.over, win: g.win, dStage: SIM.stageOf(G) - SIM.stageOf(g), dScore: G.score - g.score, beat: pace.beat });
+  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : '1위를 넘었어요! 여기서부터 새 1위', 'gold'); }
+}
+// 때: 낮(1~9단계) → 노을(10~19) → 밤(20~30). 끝없는 탑은 30단계마다 되풀이
+const phaseOf = n => { const s = n > 30 ? (n - 31) % 30 + 1 : n; return s >= 20 ? 2 : s >= 10 ? 1 : 0; };
+let light = 0;
+const song = () => { duck(1); music(phaseOf(SIM.stageOf(G)) === 2 ? 'night' : 'day'); };
+const TITLE_X = 0.15;                             // 첫 화면(가로)에서 탑을 왼쪽으로 미는 정도: 오른쪽 카드에 안 가리게
 function frame(fix) {
   const dt = fix || Math.min(0.05, clock.getDelta()); t += dt;
-  const running = G && ((mode === 'play' && !paused) || mode === 'watch');
+  { const want = mode === 'title' && !st.portrait ? TITLE_X : 0; if (Math.abs(st.sx - want) > 1e-4) { st.sx += (want - st.sx) * Math.min(1, dt * 5); if (Math.abs(st.sx - want) < 0.002) st.sx = want; st.view(); } }
+  const live = G && mode === 'play' && !paused && !G.over;
+  if (live) {
+    // 첫 손길(돌리기·앉히기)이 닿으면 판이 흐르기 시작. 처음 하는 사람은 첫 줄을 맞출 때까지 기다려 줌(첫 합동이 첫 떼에 맞도록)
+    if (!go && G.inputs.some(r => r[1] !== 2) && (!tut || anyLine() || G.inputs.length >= 6)) { go = true; if (!tut) UI.hint(null); }
+    if (drag && !drag.held && performance.now() - drag.t0 > 220) holdOn();                    // 꾹 누르고 있기 = 잡고 있기
+    if (G.hold && !drag && !kHold) SIM.input(G, { type: 'hold', on: 0, h: -1 });              // 놓침 방지
+  }
+  const running = G && ((mode === 'play' && !paused && go) || mode === 'watch' || mode === 'title');
   if (running) {
-    acc += dt * (mode === 'watch' ? watch.speed : 1);
+    if (FX.stop > 0) FX.stop -= dt; else acc += dt * (mode === 'watch' ? watch.speed : 1);
     let n = 0; while (acc >= SIM.DT && n < 10) { if (!G.over) simTick(); acc -= SIM.DT; n++; }
     if (n >= 10) acc = 0;
+  }
+  const fire = G && mode !== 'over' ? SIM.pickLine(G, drag && drag.moved >= 9 ? drag.h : G.aim) : -1;   // 지금 터지면 터질 줄
+  if (G && mode === 'title') demoEvents();
+  if (G && (mode === 'watch' || (mode === 'play' && !paused))) {
     handleEvents(); tutUpdate(dt);
-    if (mode === 'play' && !tut && G.gauge >= 1 && G.lines.some(Boolean)) { idleFull += dt; if (idleFull > 4) { idleFull = -6; UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
+    if (mode === 'play' && !tut && go && G.gauge >= 1 && fire < 0 && anyLine()) { idleFull += dt; if (idleFull > 4) { idleFull = -8; UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
+  }
+  if (running) {
     if (G.over) { if (endT <= 0) endT = 1.3; endT -= dt; if (endT <= 0) { endT = 0; finish(); } }
-    if (pace) UI.pace({ nick: pace.nick, his: Math.max(1, pace.G.wave), me: Math.max(1, G.wave), over: pace.G.over, win: pace.G.win });
+    if (pace && !tut) paceUpdate(dt);
   }
   // 층 회전 그림: 끄는 동안은 손가락을 그대로, 놓으면 가까운 칸으로
   for (let k = 0; k < TIERS.length; k++) {
@@ -311,35 +467,67 @@ function frame(fix) {
   }
   if (G) {
     syncAnimals(t, dt); syncJellies(t, dt, running && !G.over ? acc : 0);
-    // 줄 빛띠 + 자리 빛: 같은 색이 선 줄은 은은하게, 게이지가 차 있으면 또렷하게. 손에 동물이 있으면 빈 자리가 깜박
-    const ready = G.gauge >= 1, hand = mode === 'play' && G.hand.length > 0;
+    // 줄 빛띠 + 겨눈 줄 미리 보기 + 자리 빛.
+    //  · 층 위 빛띠: 이미 터뜨린 줄은 아주 옅게, 새로 맞춘 줄은 은은하게, 지금 터질 줄(fire)은 또렷하게
+    //  · 길 위 빛띠: 지금 터질 줄이 닿는 자리. 게이지가 차 있으면(= 손만 떼면 터짐) 세게 깜박
+    //  · 자리: 손에 든 동물을 놓으면 줄이 되는 빈 자리는 그 동물 색으로 빛남
+    const ready = G.gauge >= 1; if (ready !== wasReady) { wasReady = ready; if (ready && mode !== 'title') Snd.ready(); }
+    const handC = mode === 'play' && G.hand.length ? G.hand[0] : null, fc = fire >= 0 ? SIM.comboOf(G, fire) : null;
     for (let m = 0; m < SLOTS; m++) {
-      const c = SIM.comboOf(G, m), L = lineGlow[m]; const want = c ? (c.n >= 3 ? 0.5 : 0.3) : 0;
-      L.mat.opacity += (want - L.mat.opacity) * Math.min(1, dt * 8); L.g.visible = L.mat.opacity > 0.01; if (c) L.mat.color.set(FIG.KINDS[c.color].light);
+      const c = SIM.comboOf(G, m), L = lineGlow[m];
+      const want = !c ? 0 : m === fire ? (ready ? 0.62 + Math.sin(t * 9) * 0.2 : 0.5) : SIM.isFresh(c, G.lines[m]) ? 0.3 : 0.1;
+      L.mat.opacity += (want - L.mat.opacity) * Math.min(1, dt * 10); L.g.visible = L.mat.opacity > 0.01; if (c) L.mat.color.set(FIG.KINDS[c.color].light);
     }
+    for (const S of aimGlow) {
+      const on = fc && (fc.n >= 3 ? 3 : 2) === S.n;
+      if (on && S.m !== fire) { S.m = fire; const A = lineA(fire); S.g.rotation.y = -A; for (let k = 0; k < TIERS.length; k++) S.parts[k].position.y = beamY(k, A); S.mat.color.set(FIG.KINDS[fc.color].light); S.mat.opacity = Math.min(S.mat.opacity, 0.08); }
+      else if (on) S.mat.color.set(FIG.KINDS[fc.color].light);
+      const want = !on ? 0 : ready ? 0.62 + Math.sin(t * 9) * 0.2 : 0.34 + Math.sin(t * 4) * 0.06;
+      S.mat.opacity += (want - S.mat.opacity) * Math.min(1, dt * 12); S.g.visible = S.mat.opacity > 0.01; if (!on && !S.g.visible) S.m = -1;
+    }
+    const joins = (k, j) => { const L = SIM.lineAt(G, lineOf(k, j)); return SIM.WILD[handC] ? L.length > 0 : L.some(x => x.u.c === handC || SIM.WILD[x.u.c]); };
     if (W.setSlot) for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) {
       const u = G.slots[k][j];
       if (u) W.setSlot(k, j, FIG.KINDS[u.c].color, u.buff > 0 ? (ready ? 0.6 + Math.sin(t * 7) * 0.3 : 0.35) : 0);
-      else W.setSlot(k, j, null, hand ? 0.45 + Math.sin(t * 5 + k + j) * 0.3 : 0);
+      else if (!handC) W.setSlot(k, j, null, 0);
+      else if (joins(k, j)) W.setSlot(k, j, FIG.KINDS[handC].light, 0.75 + Math.sin(t * 6) * 0.25);
+      else W.setSlot(k, j, null, 0.28 + Math.sin(t * 5 + k + j) * 0.12);
     }
     if (W.pot) { const s = W.pot.userData.shake || 0; W.pot.userData.shake = Math.max(0, s - dt * 2.2); W.pot.rotation.z = Math.sin(t * 42) * 0.07 * s; if (W.honey) W.honey.scale.y = 0.12 + 0.88 * (G.honey / G.honeyMax); }
-    if (mode === 'play' || mode === 'watch') UI.hud(G);
+    if (mode === 'play' || mode === 'watch') UI.hud(G, { fire: fire >= 0, hold: mode === 'play' && (!!drag && drag.held || kHold), wait: mode === 'play' && !go });
   }
-  W.update && W.update(t, dt);
+  // 때가 바뀜: 노을·밤으로는 몇 초에 걸쳐 천천히, 새 판이 시작되면 낮으로 얼른
+  { const want = mode === 'title' ? (nightHome() ? 2 : 0) : G ? phaseOf(SIM.stageOf(G)) : 0; if (light !== want) { light = want > light ? Math.min(want, light + dt * 0.28) : Math.max(want, light - dt * 1.7); st.light(light); } }
+  W.update(t, dt, light);
   FX.update(dt);
   const sh = FX.shake; camera.position.copy(st.camBase); if (sh > 0.001) { camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; } camera.lookAt(st.target);
   renderer.render(scene, camera);
 }
+// 여는 화면 뒤에서 미리 준비: 말랑이 11가지와 동물 6가지의 세 단계 모습을 빚고, 낮·밤 두 장면에 모든 재질을 한 번씩 그려 셰이더를 만들어 둔다.
+// 판 중에 새 말랑이·합동·밤이 처음 나올 때 화면이 멈칫하지 않게(재질 표본은 숨긴 채 계속 들고 있음).
+async function warm() {
+  const g = new THREE.Group(), next = () => new Promise(r => setTimeout(r)); g.add(FX.samples()); g.scale.setScalar(0.02); g.position.set(0, 9.5, 3);
+  const J = Object.keys(FIG.JELLY), A = Object.keys(FIG.KINDS), all = J.length + A.length; let n = 0; const step = async () => { LOAD.set(0.76 + 0.16 * ++n / all); await next(); };
+  for (const k of J) { g.add(FIG.makeJelly(k)); await step(); }
+  for (const k of A) { const a = FIG.makeAnimal(k); for (const lv of [1, 2]) { FIG.setAnimalLevel(a, lv); await next(); } g.add(a); await step(); }
+  bM.makeScale(0, 0, 0); for (const I of [bars, xray]) { I.setMatrixAt(0, bM); I.setColorAt(0, C_BG); I.count = 1; }
+  g.traverse(o => { o.frustumCulled = false; }); scene.add(g);
+  for (const p of [2, 0]) { st.light(p); W.update(0, 0, p); renderer.render(scene, camera); LOAD.set(p ? 0.95 : 0.98); await next(); }
+  g.visible = false; bars.count = xray.count = 0;
+}
+startDemo(); st.sx = st.portrait ? 0 : TITLE_X; st.view();
+await filesIn; await st.ready; await warm();
 renderer.setAnimationLoop(() => frame());
-UI.show('title'); refreshTitle();
+UI.show('title'); refreshTitle(); requestAnimationFrame(() => requestAnimationFrame(() => LOAD.done()));
 
 // 사이트 쪽(게임 페이지)과 시험·사진 도구가 쓰는 손잡이(게임에는 영향 없음). busy() = 판을 하는 중(게임 페이지가 '한 번 더!' 확인에 씀)
 window.__bg = {
   busy: () => mode === 'play' && !!G && !G.over,
   get G() { return G; }, get mode() { return mode; }, SIM, FIG, W, st, scene, camera, renderer, startGame, startWatch, finish,
-  input: a => SIM.input(G, a),
+  input: a => SIM.input(G, a), go: () => { go = true; }, get started() { return go; }, get fire() { return G ? SIM.pickLine(G) : -1; },
   fast: n => { for (let i = 0; i < n && !G.over; i++) { simTick(); G.ev.length = 0; } },
   load: (record, tick) => { startWatch(record); watch.speed = 0; while (!G.over && G.tick < tick) { simTick(); G.ev.length = 0; } },
+  snd: sndDbg, watchSpeed: v => { if (watch) watch.speed = v; }, set light(v) { light = v; st.light(v); }, get light() { return light; },
   xy: (k, m) => anchor(k, m, new THREE.Vector3()), frames: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) frame(dt); }, get tut() { return tut && tut.step; },
   info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: renderer.info.memory.textures, geo: renderer.info.memory.geometries }),
 };

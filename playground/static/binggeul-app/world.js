@@ -7,12 +7,12 @@ import { GLTFLoader } from '/duel-app/vendor/jsm/loaders/GLTFLoader.js';
 import { LOW } from './env.js';
 import { TIERS, SLOTS, STEP, WALK_W, START_A, PAD_R, BAND_W, POT_R, walkR, baseY, slotR, slotA, pathAt } from './geo.js';
 import { Bag, mat4, ball, rod, tube, block, slab, plate, star, leaf, lin, rng, noise, mesh as sculptMesh, field, E, C, P } from './sculpt.js';
-import { felt } from './mats.js';
+import { felt, lit } from './mats.js';
 
 const TL = new THREE.TextureLoader(), RES = LOW ? '_s' : '', PI2 = Math.PI * 2;
 let ANISO = 4;
 function tex(name, kind, rx, ry, srgb) {
-  const t = TL.load(`tex/${name}_${kind}${RES}.jpg`);
+  const u = `tex/${name}_${kind}${RES}.jpg`, t = TL.load(u, undefined, undefined, () => setTimeout(() => TL.load(u + '?again', a => { t.image = a.image; t.needsUpdate = true; }), 1200));   // 한 장을 못 받으면 한 번 더
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = ANISO; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -78,6 +78,7 @@ export async function buildWorld(scene, renderer) {
   // ── 비탈길: 널빤지 하나하나 + 테두리 보 + 기둥 + 밧줄
   const inP = [0, 1, 2, 3, 4, 5, 6, 7].map(s => { const p = pathAt(s); return [p.x, p.z]; }), nearIn = (x, z) => Math.min(...inP.map(p => Math.hypot(p[0] - x, p[1] - z)));
   const TONE = [0xa8763f, 0xb58350, 0x9b6a38, 0xbf9060, 0xa57344].map(lin);
+  const lampAt = [];   // 종이등을 걸 기둥(비탈길 아래에서 위로 차례대로)
   for (let k = 0; k < 3; k++) {
     const r = TIERS[k].r, y0 = baseY(k), y1 = TIERS[k].y, rc = walkR(k), arc = PI2 * rc, ri = r + 0.17, ro = rc + WALK_W / 2 + 0.02, yA = t => y0 + (y1 - y0) * t;
     const nb = Math.round(arc / (LOW ? 0.5 : 0.42));
@@ -91,6 +92,7 @@ export async function buildWorld(scene, renderer) {
       S.wood.add(rod([x, blocked ? y - 0.3 : bot, z], [x + rr(-0.02, 0.02), y + 0.52, z + rr(-0.02, 0.02)], 0.075, 0.062, LOW ? 6 : 8), { col: [0x7d5230, 0x865a36][i % 2], uv: [0.4, R(), R()], shade: (_, yy) => lerp(0.5, 1, sm(bot, bot + 0.7, yy)) });
       S.wood.add(ball(LOW ? 6 : 8), { m: mat4(x, y + 0.53, z, 0, 0, 0, 0.085, 0.06, 0.085), col: 0xe9dcbe });
       if (!LOW && prev && y - bot > 1.0 && !blocked && !prev[3]) S.wood.add(rod([prev[0], prev[1] - 0.95, prev[2]], [x, y - 0.22, z], 0.035, 0.035, 5), { col: 0x74492a });
+      if (i % 3 === 1 && i < nP - 1 && !blocked) lampAt.push([x, y, z, a, k, rc]);
       pts.push([x, y + 0.42, z]); prev = [x, y, z, blocked];
     }
     const rp = pts.flatMap((p, i) => i ? [[(p[0] + pts[i - 1][0]) / 2 * 1.004, (p[1] + pts[i - 1][1]) / 2 - 0.1, (p[2] + pts[i - 1][2]) / 2 * 1.004], p] : [p]);
@@ -141,7 +143,7 @@ export async function buildWorld(scene, renderer) {
   { const Y = -1.95, spool = (x, z, c, s = 1) => { for (const y of [0.25, 3.4]) S.wood.add(new THREE.CylinderGeometry(1.7 * s, 1.7 * s, 0.5 * s, LOW ? 18 : 28), { m: mat4(x, Y + y * s, z), col: 0xb98a56, uv: [0.6, R(), R()] }); const n = 13; const pr = []; for (let i = 0; i <= n * 2; i++) pr.push(new THREE.Vector2((1.35 + (i % 2 ? 0.07 : 0)) * s, (0.45 + i / (n * 2) * 2.75) * s)); S.felt.add(new THREE.LatheGeometry(pr, LOW ? 16 : 28), { m: mat4(x, Y, z), col: c }); S.clay.add(new THREE.CylinderGeometry(0.45 * s, 0.45 * s, 0.03, 12), { m: mat4(x, Y + 3.67 * s, z), col: 0x2a170c }); };
     spool(-20.5, -9.5, 0xc8553a); spool(-23.6, -6.2, 0x4d7fa8); spool(19.8, -13.5, 0xdaa83a); spool(5.5, 20.6, 0x7d9a55, 0.8);
     const yarn = (x, z, r, c) => { const g = new THREE.SphereGeometry(r, LOW ? 20 : 34, LOW ? 14 : 24), cc = lin(c); S.felt.add(g, { m: mat4(x, Y + r * 0.96, z), col: cc.map(v => v * 0.5) }); for (let i = 0; i < (LOW ? 26 : 40); i++) S.felt.add(new THREE.TorusGeometry(r * rr(0.965, 1.01), 0.17, 5, LOW ? 20 : 34), { m: mat4(x, Y + r * 0.96, z, R() * 3.1, R() * 3.1, 0), col: cc.map(v => v * rr(0.85, 1.1)) }); };
-    yarn(23.5, -3.0, 3.1, 0xe6d8bd); yarn(-11.5, -21.5, 2.6, 0x8aa7a0);
+    yarn(23.5, -3.0, 3.1, 0x5f8c88); yarn(-11.5, -21.5, 2.6, 0xe6d8bd);
     const pen = (x, z, a, c) => { const m = mat4(x, Y + 0.42, z, 0, a); S.clay.add(rod([0, 0, 0], [15, 0, 0], 0.42, 0.42, 6), { m, col: c }); S.clay.add(rod([15, 0, 0], [16.3, 0, 0], 0.42, 0.13, 6), { m, col: 0xe0bd8a }); S.clay.add(rod([16.3, 0, 0], [16.8, 0, 0], 0.13, 0.02, 6), { m, col: 0x2a2320 }); S.felt.add(rod([-1.0, 0, 0], [0, 0, 0], 0.4, 0.4, 8), { m, col: 0xd98d86 }); };
     pen(-26, 14.5, 0.55, 0x3f6f6a); pen(7, -20.5, 0.18, 0xc27a2c);
     const btn = (x, z, r, c) => { S.clay.add(new THREE.LatheGeometry([[0, 0.16], [r * 0.62, 0.16], [r * 0.75, 0.3], [r * 0.92, 0.3], [r, 0.16], [r * 0.95, 0]].reverse().map(p => new THREE.Vector2(...p)), LOW ? 16 : 26), { m: mat4(x, Y, z), col: c }); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) S.clay.add(new THREE.CylinderGeometry(r * 0.1, r * 0.1, 0.02, 8), { m: mat4(x + a * r * 0.2, Y + 0.175, z + b * r * 0.2), col: 0x24150d }); };
@@ -159,15 +161,15 @@ export async function buildWorld(scene, renderer) {
     // 헝겊 이름표 대신 벌집 조각 셋
     for (const [x, y] of [[-0.17, 0.52], [0.17, 0.52], [0, 0.24]]) B.add(plate(star(0.175, 1, 3), 0.05, 0.02), { m: mat4(x, y + 0.02, Math.sqrt(Math.max(0, 1.13 ** 2 - x * x)) - (0.6 - y) * 0.36, 0.25 - (0.6 - y) * 0.9, x * 0.9), col: 0xf2ac28 });
     B.add(rod([0.25, 1.35, -0.1], [0.86, 2.75, -0.42], 0.05, 0.062, 8), { col: 0xb98a56 }); for (let i = 0; i < 4; i++) { const q = 0.02 + i * 0.075; B.add(ball(10), { m: mat4(lerp(0.25, 0.86, q), lerp(1.35, 2.75, q), lerp(-0.1, -0.42, q), 0.2, 0, -0.4, 0.2, 0.045, 0.2), col: 0xa8773f }); }
-    const jar = new THREE.Mesh(B.build(false), M.clay); jar.castShadow = jar.receiveShadow = true; pot.add(jar);
+    const jar = new THREE.Mesh(B.build(false), lit(M.clay.clone())); jar.castShadow = jar.receiveShadow = true; pot.add(jar);
     const hm = new THREE.MeshStandardMaterial({ color: 0xee8e0a, roughness: 0.42, emissive: 0xc85f00, emissiveIntensity: 0.38 });
     const hp = [[0, 1.45], [0.35, 1.44], [0.66, 1.4], [0.79, 1.33], [0.86, 1.1], [0.86, 0.5], [0.5, 0.05], [0, 0]].reverse().map(q => new THREE.Vector2(...q)), honey = W.honey = new THREE.Mesh(new THREE.LatheGeometry(hp, LOW ? 26 : 40), hm); honey.position.y = 0.12; pot.add(honey);
     const D = new Bag(); for (const [a, l, w] of [[1.25, 0.62, 0.115], [1.75, 0.34, 0.09], [0.55, 0.4, 0.1], [2.7, 0.5, 0.11], [4.2, 0.45, 0.1], [5.4, 0.3, 0.1]]) { const ca = Math.cos(a), sa = Math.sin(a), q = (r, y) => [ca * r, y, sa * r], pr2 = [C(q(0.74, 1.54), q(0.98, 1.64), w * 1.5, w * 1.2, 0xffffff, 0.06), C(q(0.98, 1.64), q(1.03, 1.45), w * 1.2, w, 0xffffff, 0.06), C(q(1.03, 1.45), q(1.03 + 0.1 * l, 1.5 - l), w, w * 1.15, 0xffffff, 0.06)]; D.add(sculptMesh(pr2, { cell: LOW ? 0.085 : 0.055, ao: 0 })); }
     const dg = D.build(false); dg.deleteAttribute('color'); const drip = new THREE.Mesh(dg, hm); drip.castShadow = false; drip.receiveShadow = true; pot.add(drip);
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,196,90,.85)'); gr.addColorStop(0.35, 'rgba(255,170,60,.32)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-    const glow = W.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.17, fog: false })); glow.scale.set(5, 4.2, 1); glow.position.y = 1.5; pot.add(glow);
-    if (!LOW) { const l = W.potLight = new THREE.PointLight(0xffa544, 5, 5, 1.8); l.position.set(0, 2.5, 0.7); pot.add(l); }
-    W.honeyMat = hm; }
+    const glow = W.glow = new THREE.Sprite(lit(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.17, fog: false }))); glow.scale.set(5, 4.2, 1); glow.position.y = 1.5; pot.add(glow);
+    if (!LOW) { const l = W.potLight = new THREE.PointLight(0xffa544, 5, 8, 1.7); l.position.set(0, 2.9, 1.1); pot.add(l); }
+    W.honeyMat = lit(hm); }
 
   // ── 돌아가는 고리: 자갈 바닥 + 회전목마처럼 번갈아 칠한 나무 테 + 칸막이 줄 + 방석
   W.cush = []; const cushG = cushion(), cushM = felt({ scale: 0.9, glow: true });
@@ -196,10 +198,36 @@ export async function buildWorld(scene, renderer) {
 
   for (const k in S) { const m = new THREE.Mesh(S[k].build(k !== 'felt' && k !== 'clay'), M[k]); m.receiveShadow = true; m.castShadow = k !== 'soil' && k !== 'cobble'; W.root.add(m); }
 
-  // 밤: 창빛을 줄이고 꿀단지 빛을 키운다(원래 값은 처음 부를 때 기억)
-  let day = null;
-  W.setNight = on => { const L = []; scene.traverse(o => { if (o.isDirectionalLight || o.isHemisphereLight) L.push(o); }); if (!day) day = L.map(l => [l.intensity, l.color.clone()]); L.forEach((l, i) => { l.intensity = day[i][0] * (on ? 0.42 : 1); l.color.copy(day[i][1]); if (on) l.color.lerp(new THREE.Color(0x7f9cff), 0.55); }); scene.backgroundIntensity = on ? 0.2 : 0.55; if (!W.expo) W.expo = renderer.toneMappingExposure; renderer.toneMappingExposure = W.expo * (on ? 0.66 : 1); W.night = !!on; };
-  W.update = t => { const f = 0.92 + 0.08 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.1); W.glow.material.opacity = (W.night ? 0.7 : 0.17) * f; if (W.potLight) W.potLight.intensity = (W.night ? 20 : 5) * f; };
+  // ── 종이등: 비탈길 기둥 셋마다 하나. 낮에는 꺼진 종이등, 노을이 지면 아래에서 위로 하나씩 켜진다. 등 몸통·빛무리·바닥에 번진 빛이 각각 한 번에 그려짐
+  { const n = lampAt.length, B = new Bag(), prof = [[0, -0.2], [0.09, -0.2], [0.155, -0.16], [0.215, -0.06], [0.225, 0.03], [0.2, 0.12], [0.13, 0.19], [0.08, 0.205]].map(q => new THREE.Vector2(...q)), sg = LOW ? 10 : 16;
+    const g = new THREE.LatheGeometry(prof, sg); B.add(g, { col: 0xf6d9a0, shade: (x, y) => 1 - 0.16 * Math.pow(Math.abs(Math.sin(y * 34)), 6) });
+    for (const [y, r2] of [[-0.215, 0.095], [0.215, 0.085]]) B.add(new THREE.CylinderGeometry(r2, r2, 0.045, sg).translate(0, y, 0), { col: 0x4a2c18 });
+    B.add(rod([0, 0.23, 0], [0, 0.4, 0], 0.012, 0.012, 4), { col: 0x3a2416 }); B.add(rod([0, 0.4, 0.02], [0, 0.44, -0.34], 0.03, 0.036, 5), { col: 0x6b4327 }); B.add(rod([0, -0.24, 0], [0, -0.4, 0], 0.02, 0.008, 4), { col: 0xc8553a });
+    const im = new THREE.InstancedMesh(B.build(false), felt({ scale: 1.4, glow: true, rim: 0.2 }), n), gl = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); im.geometry.setAttribute('aGlow', gl);
+    const gp = [], gc = new Float32Array(n * 3), pp = [], pu = [], pc = new Float32Array(n * 12), pi = [], o = new THREE.Object3D();
+    lampAt.forEach(([x, y, z, a, k, rc], i) => {
+      const ox = Math.cos(a) * 0.34, oz = Math.sin(a) * 0.34; o.position.set(x + ox, y + 0.12, z + oz); o.rotation.y = Math.PI / 2 - a; o.updateMatrix(); im.setMatrixAt(i, o.matrix); gp.push(x + ox * 1.1, y + 0.14, z + oz * 1.1);
+      const cx = Math.cos(a) * (rc + 0.2), cz = Math.sin(a) * (rc + 0.2), S2 = 2.35, tx = -Math.sin(a), tz = Math.cos(a), sl = (TIERS[k].y - baseY(k)) / (PI2 * rc);   // 길의 기울기를 따라 눕힘
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pp.push(cx + tx * u * S2 + Math.cos(a) * v * S2, y + 0.07 + sl * u * S2, cz + tz * u * S2 + Math.sin(a) * v * S2); pu.push(u / 2 + 0.5, v / 2 + 0.5); }
+      const b = i * 4; pi.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    });
+    im.castShadow = !LOW; im.receiveShadow = true; im.frustumCulled = false; W.root.add(im);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 1, 32, 32, 32); for (const [q, v] of [[0, 1], [0.12, 0.62], [0.35, 0.24], [0.65, 0.07], [1, 0]]) gr.addColorStop(q, `rgba(255,255,255,${v})`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const gt = new THREE.CanvasTexture(cv);
+    const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, map: gt, toneMapped: false, fog: false };
+    const G1 = new THREE.BufferGeometry(); G1.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); G1.setAttribute('color', new THREE.BufferAttribute(gc, 3)); const glow = new THREE.Points(G1, new THREE.PointsMaterial({ size: 3.1, sizeAttenuation: true, ...add })); glow.frustumCulled = false; glow.renderOrder = 6; W.root.add(glow);
+    const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); G2.setAttribute('uv', new THREE.Float32BufferAttribute(pu, 2)); G2.setAttribute('color', new THREE.BufferAttribute(pc, 3)); G2.setIndex(pi); const pool = new THREE.Mesh(G2, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, ...add })); pool.frustumCulled = false; pool.renderOrder = 2; W.root.add(pool);
+    // 반딧불(밤에만)
+    const F = LOW ? 16 : 28, fp = new Float32Array(F * 3), fc = new Float32Array(F * 3), fs = []; for (let i = 0; i < F; i++) fs.push([R() * PI2, rr(10.8, 15), rr(0.5, 3.4), rr(0.05, 0.16) * (i % 2 ? 1 : -1), R() * 9]); const G3 = new THREE.BufferGeometry(); G3.setAttribute('position', new THREE.BufferAttribute(fp, 3)); G3.setAttribute('color', new THREE.BufferAttribute(fc, 3)); const fly = new THREE.Points(G3, new THREE.PointsMaterial({ size: 0.62, sizeAttenuation: true, ...add })); fly.frustumCulled = false; fly.renderOrder = 6; W.root.add(fly);
+    let at = -1;
+    W.lamps = (p, t) => {   // p = 때(0 낮, 1 노을, 2 밤)
+      const lv = Math.max(0, Math.min(1, (p - 0.55) / 0.9)); glow.visible = pool.visible = lv > 0; fly.visible = p > 1.3; if (lv === 0 && at === 0) return; if (t - at < 0.05 && at > 0) return; at = lv === 0 ? 0 : Math.max(1e-6, t);
+      const pow = 0.62 + 0.38 * Math.max(0, p - 1); for (let i = 0; i < n; i++) { const on = sm(0, 0.12, lv * 1.12 - i / n), f = on * pow * (0.94 + 0.06 * Math.sin(t * 2.1 + i * 1.7)); gl.setX(i, f * 1.75); gc.set([f * 0.62, f * 0.34, f * 0.12], i * 3); for (let q = 0; q < 4; q++) pc.set([f * 0.6, f * 0.32, f * 0.1], i * 12 + q * 3); }
+      gl.needsUpdate = G1.attributes.color.needsUpdate = G2.attributes.color.needsUpdate = true;
+      if (fly.visible) { const v = Math.min(1, (p - 1.3) / 0.5); for (let i = 0; i < F; i++) { const [a0, d, h, s, ph] = fs[i], a = a0 + t * s, b = v * Math.pow(Math.max(0, Math.sin(t * 0.9 + ph)), 2); fp.set([Math.cos(a) * d + Math.sin(t * 0.7 + ph) * 0.4, h + Math.sin(t * 1.1 + ph * 2) * 0.35, Math.sin(a) * d], i * 3); fc.set([b * 0.75, b * 0.85, b * 0.25], i * 3); } G3.attributes.position.needsUpdate = G3.attributes.color.needsUpdate = true; }
+    };
+    W.lampN = n; }
+
+  W.update = (t, dt, p = 0) => { const n = Math.max(0, p - 1), g = Math.min(1, p), f = 0.92 + 0.08 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.1); W.glow.material.opacity = (0.17 + 0.13 * g + 0.16 * n) * f; W.honeyMat.emissiveIntensity = 0.38 + 0.06 * g; if (W.potLight) W.potLight.intensity = (4 + 2 * g - 1 * n) * f; W.lamps(p, t); };
   return W;
 }
 
