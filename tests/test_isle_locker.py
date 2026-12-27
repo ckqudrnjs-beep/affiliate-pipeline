@@ -21,7 +21,7 @@ PW = os.environ.get("PW", "/opt/node-tools/node_modules/playwright")
 class LockerStatic(unittest.TestCase):
     def test_3d_decided_before_first_paint(self):
         js = (APP / "island-prog.js").read_text(encoding="utf-8")
-        body = js[js.index("function openEquip()"):js.index("function try3d()")]
+        body = js[js.index("function openEquip(slot, w)"):js.index("function try3d()")]
         self.assertIn("try3d()", body)
         self.assertLess(body.index("try3d()"), body.rindex("paintEquip()"), "3D 를 정한 뒤 칸을 그려야 처음부터 실제 그림 카드")
 
@@ -38,7 +38,10 @@ class LockerStatic(unittest.TestCase):
         eqt = re.search(r'const EQT = \{ px: (\d+), cols: (\d+), src: "([^"?]+)\?v=[^"]+", keys: "([^"]+)"', js)
         keys = eqt.group(4).split(" ")
         items = re.findall(r'\{ id: "(\w+)", slot: "(suit|helmet|gun)"', js)
-        want = [f"{s}:{i}" for s in ("suit", "helmet", "gun") for i in [""] + [a for a, b in items if b == s]]
+        sim = (APP / "island-sim.js").read_text(encoding="utf-8")
+        L = {k: re.findall(r'"(\w+)"', re.search(k + r"_IDS = \[([^\]]*)\]", sim).group(1)) for k in ("PRIMARY", "SECONDARY")}
+        want = [f"wpn:{w}" for w in L["PRIMARY"] + ["bow"] + L["SECONDARY"] + ["oar"]]
+        want += [f"{s}:{i}" for s in ("suit", "helmet", "gun") for i in [""] + [a for a, b in items if b == s]]
         self.assertEqual(keys, want, "물건이 바뀌면 tools/isle_eq_thumbs.js 로 그림을 다시 찍기")
         sheet = APP / eqt.group(3)
         self.assertTrue(sheet.exists())

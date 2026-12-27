@@ -56,8 +56,8 @@
     try {
       const q = new URLSearchParams(search || ""), seed = Number(q.get("fs")), r = /^(\d{1,2})\.(\d{1,2})$/.exec(q.get("r") || ""), n = cleanNick(q.get("n")), m = q.get("mode") || "ffa";
       if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295 || !r || !n || !/^[a-z0-9]{2,10}$/.test(m)) return null;
-      const duel = /^duel/.test(m), a = +r[1], b = +r[2]; if (duel ? a > 9 || b > 9 : a < 1 || a > 8 || b > 7) return null;
-      return { seed, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || "square" : "", duel, a, b, nick: n, n: 0, done: false };
+      const duel = /^(duel|tide)/.test(m), a = +r[1], b = +r[2]; if (duel ? a > 9 || b > 9 : a < 1 || a > 8 || b > 7) return null;
+      return { seed, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || (m === "tide4" ? "dune" : "square") : "", duel, a, b, nick: n, n: 0, done: false };
     } catch (e) { return null; }
   }
   const dareQuery = (f, nick) => "?fs=" + f.seed + "&mode=" + f.m + "&map=" + f.map + "&rule=" + f.rule + (f.duel ? "&dmap=" + f.dmap : "") + (VARS.includes(f.v) ? "&v=" + f.v : "") + "&r=" + f.a + "." + f.b + "&n=" + encodeURIComponent(nick);
@@ -387,7 +387,7 @@
     if (!dLine) { dLine = document.createElement("div"); dLine.id = "dare-line"; b.insertAdjacentElement("beforebegin", dLine); }
     const md = $("mode-desc"); if (md && matchMedia("(max-height: 500px)").matches && md.nextSibling !== dLine) md.insertAdjacentElement("afterend", dLine);   // 폰 가로: 방식 설명 줄 자리(그 줄은 CSS 로 숨김)
     dLine.classList.toggle("hidden", DR.done);
-    dLine.innerHTML = `<b></b><span>'봇과 바로 하기'를 누르면 ${DR.duel ? "같은 결투장이" : "같은 섬이"} 열려요</span>`; dLine.firstChild.textContent = `친구(${DR.nick})의 기록 ${dareText(DR)}`;
+    dLine.innerHTML = `<b></b><span>'봇과 바로 하기'를 누르면 ${DR.m === "tide4" ? "같은 맵이" : DR.duel ? "같은 결투장이" : "같은 섬이"} 열려요</span>`; dLine.firstChild.textContent = `친구(${DR.nick})의 기록 ${dareText(DR)}`;
   }
   function dareResult(f) {   // island.js showResult 가 부름. f = null 이면(판이 안 끝남·오늘의 섬·같이 하기) 치움
     const st = document.querySelector("#result .stats"); if (!st) return;
@@ -401,12 +401,12 @@
     dCur = f; const t = dRow.firstChild; t.textContent = ""; dBtn.textContent = dLbl(); dRow.classList.remove("vs");
     if (dareFor(f) && f.seed === DR.seed) {
       const c = dareCmp(f, DR); DR.n++; DR.done = c > 0 || DR.n >= DARE_MAX;
-      dRow.classList.add("vs"); t.textContent = `친구(${DR.nick})는 ${dareText(DR)} · ` + (c > 0 ? "내가 이겼어요" : c === 0 ? "비겼어요" : "아직 친구가 앞서요") + (DR.done ? "" : f.duel ? " · 다시 하면 같은 결투장" : " · 다시 하면 같은 섬"); dareMenu();
-    } else t.textContent = f.duel ? "같은 결투장에서 누가 더 잘하나 겨뤄 보세요" : "같은 섬에서 누가 더 잘하나 겨뤄 보세요";
+      dRow.classList.add("vs"); t.textContent = `친구(${DR.nick})는 ${dareText(DR)} · ` + (c > 0 ? "내가 이겼어요" : c === 0 ? "비겼어요" : "아직 친구가 앞서요") + (DR.done ? "" : f.m === "tide4" ? " · 다시 하면 같은 맵" : f.duel ? " · 다시 하면 같은 결투장" : " · 다시 하면 같은 섬"); dareMenu();
+    } else t.textContent = f.m === "tide4" ? "같은 맵에서 누가 더 잘하나 겨뤄 보세요" : f.duel ? "같은 결투장에서 누가 더 잘하나 겨뤄 보세요" : "같은 섬에서 누가 더 잘하나 겨뤄 보세요";
   }
   const dLbl = () => matchMedia("(max-height: 500px)").matches ? "도전장 보내기" : "친구에게 도전장 보내기";
   function sendDare(f, btn) {
-    const link = shareLink({ score: 0, day: "" }).split("?")[0] + dareQuery(f, myNick()), text = f.duel ? `에잇섬 결투 ${f.a} 대 ${f.b} · 같은 상대와 붙어 봐` : `에잇섬 ${f.a}위, 처치 ${f.b}명 · 같은 섬에서 나를 이겨 봐`;
+    const link = shareLink({ score: 0, day: "" }).split("?")[0] + dareQuery(f, myNick()), text = f.m === "tide4" ? `에잇섬 밀물전 ${f.a} 대 ${f.b} · 같은 상대와 붙어 봐` : f.duel ? `에잇섬 결투 ${f.a} 대 ${f.b} · 같은 상대와 붙어 봐` : `에잇섬 ${f.a}위, 처치 ${f.b}명 · 같은 섬에서 나를 이겨 봐`;
     const copy = () => copyLink(link).then(ok => { btn.textContent = ok ? "링크를 복사했어요" : "복사가 안 돼요"; setTimeout(() => { btn.textContent = dLbl(); }, 2500); });
     if (navigator.share && matchMedia("(pointer: coarse)").matches) navigator.share({ title: "에잇섬", text, url: link }).catch(er => { if (!er || er.name !== "AbortError") copy(); }); else copy();
   }

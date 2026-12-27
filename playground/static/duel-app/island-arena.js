@@ -2121,5 +2121,7 @@ window.ISLE_ARENA = (() => {
     };
   }
 
-  return { build };
+  // 밀물전 맵(island-tide.js)이 같은 도구를 씀
+  const kit = T => { THREE = T; return { cvs, cTex, heightToNormal, loadTownTex, hex, tint, GB, face, box, cyl, rod, contactBox, contactStrip, stripTex, sub, cross, norm }; };
+  return { build, kit };
 })();

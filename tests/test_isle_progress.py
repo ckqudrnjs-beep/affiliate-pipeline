@@ -122,7 +122,7 @@ class IsleProgress(unittest.TestCase):
     def test_game_save_monotonic_and_backup(self):
         c = self.c
         self.assertGreater(c["x1"], 0)
-        self.assertEqual(c["nr"]["coins"], 7)
+        self.assertEqual(c["nr"]["coins"], 9)   # 있던 7개 + 레벨 2 보상 2개(12/26)
         self.assertEqual(c["nr"]["own"], {"a:koala": 1})
         self.assertEqual(c["nr"]["isle"]["xp"], c["x1"])
         self.assertEqual(c["adoptBig"], 9000)

@@ -12,7 +12,7 @@ import * as T from '../playground/static/duel-app/vendor/three.module.js';
 import fs from 'fs';
 import { createRequire } from 'module';
 async function dumpGuns(port, file) {
- const { chromium } = createRequire(import.meta.url)('playwright'), ws = 'rifle,smg,battle,carbine,shotgun,sniper', b = await chromium.launch();
+ const { chromium } = createRequire(import.meta.url)('playwright'), ws = process.env.WS || 'rifle,smg,battle,carbine,shotgun,sniper', b = await chromium.launch();
  const p = await (await b.newContext({ viewport: { width: 900, height: 500 } })).newPage();
  await p.goto(`http://localhost:${port}/duel-app/island.html?seed=3&autostart=1&q=high&v=day&mode=ffa`,{timeout:180000});
 await p.waitForFunction(()=>window.__isle&&__isle.state().ready,null,{timeout:400000});

@@ -35,10 +35,10 @@ export async function onRequestPost({ request, env }) {
     return none();
   }
   // 2026-12-22 에잇섬: 한 판에 한 번. dv m 휴대폰·d 컴퓨터, cl 기기 급(휴대폰 lo2 메모리 2GB 이하·lo4 4GB 이하 또는 코어 4개 이하·mid·hi 8GB+8코어·unk 모름(아이폰 등) / 컴퓨터 old 옛 내장그래픽·light 가벼운 섬·norm),
-  // gm 맵(i 섬·t 소금장터·d 결투장), q 끝난 화질(a 자동·m 직접 고름·u 최상 + 단계 0~4 + c 30fps 고정), e 끝난 방식(r 결과 화면·q 판 중간에 나감), fa 평균·fl 느린 1% 프레임 구간
+  // gm 맵(i 섬·t 소금장터·d 결투장·w 밀물전), q 끝난 화질(a 자동·m 직접 고름·u 최상 + 단계 0~4 + c 30fps 고정), e 끝난 방식(r 결과 화면·q 판 중간에 나감), fa 평균·fl 느린 1% 프레임 구간
   if (k === "iperf") {
     const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", q = u.get("q") || "", e = u.get("e") || "", B = /^(lt20|20|30|45|55)$/;
-    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itd]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^[rq]$/.test(e)) return none();
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^[rq]$/.test(e)) return none();
     await ensureFunnel(env.DB);
     const put = [["avg", u.get("fa")], ["low", u.get("fl")]].filter((x) => B.test(x[1] || ""));
     if (/^(0|025|1|3)$/.test(u.get("fm") || "")) put.push(["hit", u.get("fm")]);   // 12/24 그 판에서 가장 길게 굳은 한 장(0 = 0.25초 미만 · 025 = 1초 미만 · 1 = 3초 미만 · 3 = 3초 이상)
@@ -46,11 +46,19 @@ export async function onRequestPost({ request, env }) {
       await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, kind, b).run();
     return none();
   }
+  // 2026-12-27 에잇섬 한 번 들어온 동안: 마지막에 있던 곳 e(load 로딩·start 첫 화면·lob 같이 하기 방·play 판 중·dead 탈락 뒤 관전·res 결과·rng 사격장), 판 수 구간 r, 화면을 본 시간 구간 b(분: 0 30초 미만·05 2분 미만·2·5·15·40 이상)
+  if (k === "ivis") {
+    const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", e = u.get("e") || "", r = u.get("r") || "", b = u.get("b") || "";
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^(load|start|lob|play|dead|res|rng)$/.test(e) || !/^[01248]$/.test(r) || !/^(0|05|2|5|15|40)$/.test(b)) return none();
+    await ensureFunnel(env.DB);
+    await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, 'stay', ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, r, e, b).run();
+    return none();
+  }
   // 2026-12-24 에잇섬 공개 뒤 '열 판쯤 하다 멈춤' 확인: 멈춤이 났다는 사실만 센다. x rz 스스로 다시 엶(b 까닭)·gl 그래픽 끊김·dead 판을 하던 창이 인사 없이 끝남(b now 3분 안에 다시 옴·old 나중에),
   // e 는 그 방문에서 몇 판째였는지 구간(1·2~5·6~10·11 이상)
   if (k === "iev") {
     const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", q = u.get("q") || "", e = u.get("e") || "", x = u.get("x") || "", b = u.get("b") || "";
-    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itd]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^(1|2|6|11)$/.test(e) || !/^(rz-(gl|load|raf|err|stall)|gl-1|dead-(now|old))$/.test(x + "-" + b)) return none();
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^(1|2|6|11)$/.test(e) || !/^(rz-(gl|load|raf|err|stall)|gl-1|dead-(now|old))$/.test(x + "-" + b)) return none();
     await ensureFunnel(env.DB);
     await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, x, b).run();
     return none();

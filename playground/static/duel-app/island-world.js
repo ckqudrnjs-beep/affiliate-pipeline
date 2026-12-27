@@ -2325,6 +2325,10 @@ ${SEA_GLSL}
     sniper: { wood: "#3c5a78", metal: "#b9bfc4" },
     revolver: { wood: "#9b6a4e", metal: "#d8d2c4" },
     battle: { wood: "#5b7f78", metal: "#3a3f43" },
+    marksman: { wood: "#a98f63", metal: "#33383a" },
+    lmg: { wood: "#4c5a44", metal: "#3d4246" },
+    autopistol: { wood: "#3a3532", metal: "#8f9a9c" },
+    twin: { wood: "#7a4a30", metal: "#b8b0a0" },
   };
   function paintGun(root, wid) {
     const P = PAINT[wid]; if (!P) return;
@@ -2348,7 +2352,7 @@ ${SEA_GLSL}
   }
 
   // ───────── 물건 받침대 ─────────
-  const AMMO_COL = { light: "#e0b24a", heavy: "#5aa0d8", shell: "#d0553c" };
+  const AMMO_COL = { light: "#e0b24a", heavy: "#5aa0d8", shell: "#d0553c", arrow: "#c9a873" };
   let _glowDisc = null;
   function glowDiscTex() {   // 가운데 밝고 바깥으로 사라지는 원(받침 둘레 빛)
     if (_glowDisc) return _glowDisc;
@@ -2966,6 +2970,8 @@ ${SEA_GLSL}
     if (!BODIES.value) BODIES.value = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0));   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
     freeOwn(); LOW = !!opts.mobile; PHOTO_OFF = !!(opts && opts.qual === 0); LEANW = !!opts.lean;
     if (!PHOTO_OFF) for (const a of PHOTO_WAIT.splice(0)) photoPx(a[0], a[1], a[2]);
+    if (world.tide && window.ISLE_TIDE) return window.ISLE_TIDE.build(world, opts, { makeSky, makeWater, farScene, lit, weather, patch, pickupMesh, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, SEA_T, own: t => (OWN.push(t), t),
+      palm: (lean, seed, far) => palmGeo(lean, seed, far), tree: far => treeGeo(far), bush: (seed, far) => bushGeo(seed, far), leafMat: () => leafMat(opts.mobile), palmMat: () => leafSoft(lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, map: palmTex(), alphaTest: 0.35 }), 0.0012), 0.14, 0.3), !opts.mobile, 0.5) });   // 12/27 밀물전 맵(모래언덕 마을·절벽 계단마을·멈춘 조선소)
     if (world.arena && window.ISLE_ARENA) return window.ISLE_ARENA.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/19 결투장 새 맵(학교 옥상·목욕탕)
     if (world.town && window.ISLE_TOWN) { const A = [world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU, clothGeo, clothMat, kitApply, onRoot }], N = window.ISLE_TOWN; return N.buildSteps ? yield* N.buildSteps(...A) : N.build(...A); }   // 12/16 소금장터(island-town.js)
     const S = ISLE_SIM, root = new THREE.Group(); root.userData.making = true;

@@ -17,9 +17,9 @@
   NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0, openSent = false, lbWait = false;
   // 팀전(12/13): 방장이 방식(혼자/듀오/4대4/결투 1대1·2대2)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
-  let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4" || m === "duel1" || m === "duel2") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
-  const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", duel1: "결투 1대1", duel2: "결투 2대2" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀", duel1: "1대1 · 먼저 4승", duel2: "2대2 · 먼저 4승" };
-  const isDuelM = m => m === "duel1" || m === "duel2";
+  let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4" || m === "tide4" || m === "duel1" || m === "duel2") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
+  const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4, tide4: 4, duel1: 1, duel2: 2 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", tide4: "밀물전 4대4", duel1: "결투 1대1", duel2: "결투 2대2" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀", tide4: "4대4 · 물이 차오름 · 먼저 3승", duel1: "1대1 · 먼저 4승", duel2: "2대2 · 먼저 4승" };
+  const isDuelM = m => m === "duel1" || m === "duel2" || m === "tide4";   // 라운드로 겨루는 방식(결투 · 12/27 밀물전)
   const capOf = m => m === "duel1" ? 2 : m === "duel2" ? 4 : 8;
   const TEAM_COL = ["#3fe0c5", "#ff8a6a", "#ffd36b", "#c9a2ff"];
   // 12/15 날씨(같은 섬 변형): 방장이 고름(랜덤이면 시작할 때 하나로 정해 {k:"start", v} 로 보냄 → 모두 같은 하늘). 예전 손님은 v 를 모르고 한낮으로 봄(판 규칙은 같음)
@@ -28,7 +28,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 21;   // 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 23;   // 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -41,6 +41,9 @@
   }
   const MAPS = ["", "town"], MAP_NAME = { "": "섬", town: "소금장터" };   // 12/16 새 지도: 방장이 고름
   const DMAPS = ["square", "roof", "bath", "rnd"], DMAP_NAME = { square: "느티나무 마당", roof: "학교 옥상", bath: "목욕탕", rnd: "랜덤" };
+  const TMAPS = ["dune", "cliff", "yard", "rnd"], TMAP_NAME = { dune: "모래언덕 마을", cliff: "절벽 계단마을", yard: "멈춘 조선소", rnd: "랜덤" };   // 12/27 밀물전 맵(이름은 island-sim.js TIDE_DEFS 와 같게)
+  let tmap = (() => { try { const r = localStorage.getItem("isleTideMap"); if (TMAPS.includes(r)) return r; } catch (e) {} return "dune"; })();
+  const arenaName = () => mode === "tide4" ? TMAP_NAME[tmap] : DMAP_NAME[dmap];
   let mp = (() => { try { const r = localStorage.getItem("isleMap"); if (MAPS.includes(r)) return r; } catch (e) {} return ""; })();
   let dmap = (() => { try { const r = localStorage.getItem("isleDuelMap"); if (DMAPS.includes(r)) return r; } catch (e) {} return "square"; })();
   let rule = (() => { try { const r = localStorage.getItem("isleRule"); if (RULES.includes(r)) return r; } catch (e) {} return ""; })();
@@ -48,7 +51,7 @@
   let fireWas = false, snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
   const guests = new Map();   // 방장: 손님 id → { idx, inp, q, one, mk(마지막 보낸 m 내용), mT(그 뒤 지난 초), shots(그 뒤 쏜 발 수) }
   const M_SYNC = 2, MSG_FIT = 5800;   // m 다시 맞추기 간격(초) · 한 통 안전 길이(서버 6000자, 서버가 붙이는 f 자리 남김)
-  const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"];   // 새 총은 끝에만 더함(번호로 주고받음)
+  const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle", "marksman", "lmg", "autopistol", "twin", "bow", "oar"];   // 새 총은 끝에만 더함(번호로 주고받음)
   const r2 = (k, v) => typeof v === "number" ? Math.round(v * 100) / 100 : v;
   const J = o => JSON.stringify(o, r2);
 
@@ -122,7 +125,7 @@
   #lobby .lv{padding:0;font-weight:700}
   #lobby .code,#lobby .rooms .rc{color:#f4f1e8}
   #lobby .seg{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;padding:0;gap:0}
-  #lobby .seg button,body.mob #lobby .seg button{border-radius:0;border-bottom:3px solid transparent;color:rgba(244,241,232,.65);min-height:44px}
+  #lobby .seg button,body.mob #lobby .seg button{border-radius:0;border-bottom:3px solid transparent;color:rgba(244,241,232,.65);min-height:44px;white-space:nowrap} #lb-mode{flex-wrap:nowrap;max-width:100%} #lobby #lb-mode button{padding:6px 11px;font-size:14px}
   #lobby .seg button.on{background:none;color:#fff;border-bottom-color:var(--hot)}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -240,7 +243,7 @@
     if (hostId !== myId && lbOrder) { const o = lbOrder.map(id => all.find(p => p.id === id)).filter(Boolean); return o.concat(all.filter(p => !o.includes(p))).slice(0, 8); }
     return all.sort((a, b) => (a.id === hostId ? -1 : b.id === hostId ? 1 : 0)).slice(0, 8);
   }
-  function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, mp, dm: dmap, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
+  function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, mp, dm: dmap, tm: tmap, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
   function waitNote() {   // 방장 결과 화면: 판이 끝난 뒤 새로 들어와 기다리는 사람 수를 '한 판 더' 단추에 보임(12/15)
     const ag = $("btn-again"), st = core() && core().st(); if (!ag || hostId !== myId || !st || !st.over) return;
     const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
@@ -256,15 +259,15 @@
     const teamOf = i => Math.floor(i / sz), myTeam = teamOf(Math.max(0, list.findIndex(p => p.id === myId)));
     const tm = i => (sz > 1 || duel) && i < cap ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
     const bots = Math.max(0, cap - Math.min(cap, list.filter(p => !pvBad(p.id)).length));
-    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4", "duel1", "duel2"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg">${duel ? `<button id="lb-dmap" class="on">결투장 · ${DMAP_NAME[dmap]} ›</button>` : `<button id="lb-map" class="on">맵 · ${MAP_NAME[mp]} ›</button><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button>`}<button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
+    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4", "tide4", "duel1", "duel2"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${m === "tide4" ? "밀물전" : MODE_NAME[m]}</button>`).join("")}</div><div class="seg">${duel ? `<button id="lb-dmap" class="on">${mode === "tide4" ? "맵" : "결투장"} · ${arenaName()} ›</button>` : `<button id="lb-map" class="on">맵 · ${MAP_NAME[mp]} ›</button><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button>`}<button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
     show(`<div class="hint">친구를 부르려면 링크를 보내거나 코드를 알려 주세요 · 최대 ${cap}명(빈 자리는 봇)</div><div class="code">${code}</div><div class="row"><button class="ghost" id="lb-link">초대 링크 보내기</button></div>
-      ${pick}${sz > 1 || duel ? loadRow() : ""}<div class="modeline">${duel ? `결투장: ${DMAP_NAME[dmap]}` : `맵: ${MAP_NAME[mp]}`} · 방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${duel ? "" : ` · 규칙: ${RULE_NAME[rule]}`} · 날씨: ${VAR_NAME[vr]}${sz > 1 || duel ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
+      ${pick}${sz > 1 || duel ? loadRow() : ""}<div class="modeline">${duel ? `${mode === "tide4" ? "맵" : "결투장"}: ${arenaName()}` : `맵: ${MAP_NAME[mp]}`} · 방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${duel ? "" : ` · 규칙: ${RULE_NAME[rule]}`} · 날씨: ${VAR_NAME[vr]}${sz > 1 || duel ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
       <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}${i >= cap ? '<i class="pvx">정원 초과 · 다음 판 대기</i>' : ""}${pvBad(p.id) ? '<i class="pvx">새로고침 필요 · 이번 판은 봇이 대신</i>' : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 || duel ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 || duel ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
       <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 시작합니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
     if (isHost) {
       $("lb-start").onclick = hostStart;
       $("lb-mode").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem("isleMode", mode); } catch (e) {} sendLobby(); lobbyView(); });
-      if ($("lb-dmap")) $("lb-dmap").onclick = () => { dmap = DMAPS[(DMAPS.indexOf(dmap) + 1) % DMAPS.length]; try { localStorage.setItem("isleDuelMap", dmap); } catch (e) {} sendLobby(); lobbyView(); };
+      if ($("lb-dmap")) $("lb-dmap").onclick = () => { if (mode === "tide4") { tmap = TMAPS[(TMAPS.indexOf(tmap) + 1) % TMAPS.length]; try { localStorage.setItem("isleTideMap", tmap); } catch (e) {} sendLobby(); lobbyView(); return; } dmap = DMAPS[(DMAPS.indexOf(dmap) + 1) % DMAPS.length]; try { localStorage.setItem("isleDuelMap", dmap); } catch (e) {} sendLobby(); lobbyView(); };
       if ($("lb-map")) $("lb-map").onclick = () => { mp = MAPS[(MAPS.indexOf(mp) + 1) % MAPS.length]; try { localStorage.setItem("isleMap", mp); } catch (e) {} sendLobby(); lobbyView(); };
       if ($("lb-rule")) $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
@@ -312,7 +315,7 @@
       case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
       case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
-      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; lbWait = !!o.w; if (Array.isArray(o.L)) { lobbyView(lbOrder = o.L); if (quickIn && myId) { const sv = quickIn; quickIn = 0; if (roster().findIndex(p => p.id === myId) >= capOf(mode)) { connect(newCode(sv), true); return; } } } } break;   // 12/21 QA: 빠른 입장 서버는 방 모드를 몰라 꽉 찬 결투 방(2·4명)에 넣을 수 있음 → 바로 새 방
+      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; if (TMAPS.includes(o.tm)) tmap = o.tm; lbWait = !!o.w; if (Array.isArray(o.L)) { lobbyView(lbOrder = o.L); if (quickIn && myId) { const sv = quickIn; quickIn = 0; if (roster().findIndex(p => p.id === myId) >= capOf(mode)) { connect(newCode(sv), true); return; } } } } break;   // 12/21 QA: 빠른 입장 서버는 방 모드를 몰라 꽉 찬 결투 방(2·4명)에 넣을 수 있음 → 바로 새 방
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
         if (NET.active) {   // 12/16 판 중: 계산 방장이 나가면 남은 사람 중 가장 좋은 기기가 이어받음(판은 계속)
@@ -344,7 +347,7 @@
     // 계산 방장 후보는 나와 판 번호가 똑같은 사람만(예전 판·모르는 사람은 후보 아님)
     const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] && pvOf(h[0]) === PROTO ? h[0] : b, myId);
     touchMap[myId] = MY_TOUCH; const T = H.map(h => touchMap[h[0]] ? 1 : 0);
-    const useDm = isDuelM(mode) ? (dmap === "rnd" ? ["square", "roof", "bath"][Math.floor(Math.random() * 3)] : dmap) : "square";
+    const useDm = mode === "tide4" ? (tmap === "rnd" ? TMAPS[Math.floor(Math.random() * 3)] : tmap) : isDuelM(mode) ? (dmap === "rnd" ? ["square", "roof", "bath"][Math.floor(Math.random() * 3)] : dmap) : "square";
     const useMp = isDuelM(mode) ? (useDm === "square" ? "town" : useDm) : mp, useR = isDuelM(mode) ? "" : rule;
     openSent = false; send({ k: "start", seed, H, m: mode, v, r: useR, sh, D, mp: useMp, dm: useDm, pv: PROTO, T });
     begin(seed, H, mode, v, useR, sh, D, useMp, T, useDm);
@@ -354,7 +357,7 @@
   function begin0(sd, list, m, v, r, sh, D, p, T, dm) {
     rule = RULES.includes(r) ? r : "";
     mp = MAPS.includes(p || "") ? p || "" : "";
-    const useDm = DMAPS.includes(dm) && dm !== "rnd" ? dm : "square";
+    const useDm = (m === "tide4" ? TMAPS : DMAPS).includes(dm) && dm !== "rnd" ? dm : m === "tide4" ? "dune" : "square";
     mode = TEAM_SZ[m] ? m : "ffa";
     const c = core(); if (!c || !c.ready()) return;
     H = list; seed = sd;
@@ -370,7 +373,7 @@
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
     const sz = TEAM_SZ[mode], duel = isDuelM(mode), cap = capOf(mode);
-    c.banner((sz > 1 || duel ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (duel ? ` · ${DMAP_NAME[useDm]}` : (mp ? ` · ${MAP_NAME[mp]}` : "")) + (!duel && rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${Math.max(0, cap - H.length)}` + (sz > 1 || duel ? ` · 나는 팀 ${Math.floor(me / sz) + 1}` : ""), 4);
+    c.banner((sz > 1 || duel ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (duel ? ` · ${mode === "tide4" ? TMAP_NAME[useDm] : DMAP_NAME[useDm]}` : (mp ? ` · ${MAP_NAME[mp]}` : "")) + (!duel && rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${Math.max(0, cap - H.length)}` + (sz > 1 || duel ? ` · 나는 팀 ${Math.floor(me / sz) + 1}` : ""), 4);
   }
   function endByLeave(t) {
     NET.active = false; NET.role = null;
@@ -496,7 +499,7 @@
     H.forEach((h, i) => {
       const f = st.fighters[i]; if (h[0] === myId || !f) return;
       if (here.includes(h[0])) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 });
-      else if (f.alive && !f.isBot) { f.isBot = true; f.ai = S._newAI(st.R); }
+      else if ((f.alive || st.duel) && !f.isBot) { f.isBot = true; f.ai = S._newAI(st.R); }
     });
     evQ = []; snapT = 1; bkQ = []; bkT = 0; acc = 0; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false;
     if (c.syncPickups) c.syncPickups();
@@ -510,7 +513,7 @@
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
     g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: angIn(o.a[2]), pitch: angIn(o.a[3]), fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048), lean: (b & 4096 ? 1 : 0) - (b & 8192 ? 1 : 0), hand: !!(b & 16384) };
-    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) { g.one.throw = true; g.one.cook = Math.max(0, Math.min(2, +o.ck || 0)); } if (b & 1024) g.one.smoke = true;
+    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) { g.one.throw = true; g.one.cook = Math.max(0, Math.min(2, +o.ck || 0)); } if (b & 1024) g.one.smoke = true; if (b & 32768) g.one.flash = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
   }
@@ -523,7 +526,7 @@
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
       i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0; i.hand = !!I.hand;   // 12/22 운전 중 '멈춤' 누르고 있기(전엔 한 번 눌림으로만 가서 친구 화면에선 1/3만 걸렸음) · 12/18 손님 기울이기도 방장에 전달
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
-      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.cook = g.one.cook || 0; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
+      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.cook = g.one.cook || 0; i.smoke = !!g.one.smoke; i.flash = !!g.one.flash; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
     }
   }
@@ -534,7 +537,7 @@
   function dropGuest(id) {   // 판 중에 나간 손님 → 그 자리는 봇이 이어받음
     const g = guests.get(id); if (!g) return; guests.delete(id);
     const st = core().st(), f = st.fighters[g.idx];
-    if (f && f.alive) { f.isBot = true; f.ai = SIM()._newAI(st.R); }
+    if (f && (f.alive || st.duel)) { f.isBot = true; f.ai = SIM()._newAI(st.R); }   // 라운드제: 쓰러진 뒤 나가도 다음 라운드부터 봇이 이어받음
   }
   function hostAfter(dt) {
     const st = core().st();
@@ -559,7 +562,7 @@
       return a;
     });
     const z = st.zone;
-    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" ? [g.id, g.x, g.y, g.z, 1] : [g.id, g.x, g.y, g.z]) };
+    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" || g.kind === "flash" ? [g.id, g.x, g.y, g.z, g.kind === "smoke" ? 1 : 2] : [g.id, g.x, g.y, g.z]) };
     if (st.duel) { const d = st.duel; snap.D = [d.round, d.stage === "prep" ? 0 : d.stage === "fight" ? 1 : 2, Math.round(d.t * 10) / 10, Math.round(d.rt * 10) / 10, d.score[0], d.score[1], d.side]; }
     // 12/16 연막탄 구름: [id, x, z, 나이](소수 한 자리) — 16개라도 ≈0.4천 자
     if (st.smokes && st.smokes.length) snap.SM = st.smokes.map(c => [c.id, Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round((st.time - c.t0) * 10) / 10]);
@@ -583,10 +586,10 @@
       g.mT += 1 / 13;
       // 바뀌었는지 볼 내용: 시계(장전·붕대·쏘기 간격)는 켜짐/꺼짐만, 탄창은 '보낸 뒤 쏜 발 수'를 더해(손님이 직접 줄임), 준 피해는 2초마다로 충분
       const mag = f.slots.reduce((n, sl) => n + (sl ? sl.mag : 0), 0) + g.shots;
-      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.smokes, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
+      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.smokes, f.flashes, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
       if (mk === g.mk && g.mT < M_SYNC) continue;
       g.mk = mk; g.mT = 0; g.shots = 0;
-      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd, f.smokes, f.shotsFired || 0, f.shotsHit || 0] });
+      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd, f.smokes, f.shotsFired || 0, f.shotsHit || 0, f.flashes || 0] });
     }
   }
 
@@ -601,11 +604,13 @@
       if (e.type === "end" && e.team != null) { st.winTeam = e.team; st.teamPlace[e.team] = 1; st.fighters.forEach(f => { if (f.team === e.team) f.placement = 1; }); }
       if (e.type === "revived") { const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; tg.revivedOnce = true; } }
       if (e.type === "kill") { const f = st.fighters[e.tgt]; if (f) { f.alive = false; f.downed = false; f.deathT = st.time; if (!st.teamMode) f.placement = e.place; if (e.att >= 0) { f.killedBy = e.att; const a = st.fighters[e.att]; if (a) a.kills = (a.kills || 0) + (e.att === me ? 0 : 1); } f.killInfo = { w: e.how === "zone" ? "zone" : (e.w || null), dist: e.dist || 0, hits: e.hits || 0, heads: e.heads || 0, legs: e.legs || 0, pen: !!e.pen, ax: e.ax != null ? e.ax : null, az: e.az != null ? e.az : null }; } }
-      if (e.type === "duelPrep" && st.duel) { st.duel.round = e.round; st.duel.stage = "prep"; st.duel.t = e.t || 3; st.duel.side = e.side || 0; if (e.score) st.duel.score = e.score.slice(); pendSnap = true; hist = []; corr.x = corr.z = 0; st.fighters.forEach(f => { f.alive = true; f.hp = 100; f.armor = 50; f._buf = []; }); }
+      if (e.type === "duelPrep" && st.duel) { st.duel.round = e.round; st.duel.stage = "prep"; st.duel.t = e.t || 3; st.duel.side = e.side || 0; if (e.score) st.duel.score = e.score.slice(); pendSnap = true; hist = []; corr.x = corr.z = 0; st.fighters.forEach(f => { f.alive = true; f.hp = 100; f.armor = 50; f._buf = []; f.swim = false; f.swimT = 0; }); }
       if (e.type === "duelRoundEnd" && st.duel) { st.duel.stage = "end"; st.duel.t = 2; if (e.score) st.duel.score = e.score.slice(); st.duel.rounds.push({ round: e.round, win: e.winTeam, reason: e.reason }); }
       if (e.type === "end") { st.over = true; st.winner = e.winner; if (e.score && st.duel) st.duel.score = e.score.slice(); }
       if (e.type === "hit" && e.tgt === me && !e.zone) { const mf = st.fighters[me]; if (mf && !mf.downed) mf.slowT = 0.3; }
-      if (e.type === "shot" && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; if (f) { f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0; f.bloom = Math.min(0.035, (f.bloom || 0) + (W && W.auto ? 0.0035 : 0.008)); } }   // 12/17 내 반동 무늬 칸(조준점 오름)도 바로 · 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
+      if (e.type === "flashPop" && e.B) for (const b of e.B) { const t = st.fighters[b[0]]; if (t) t.blindT = Math.max(t.blindT || 0, b[1]); }
+      if (e.type === "swing" && e.f === me) { const f = st.fighters[me], W = SIM().WEAPONS[e.w]; if (f && W) f.fireCd = 60 / W.rpm; }
+      if ((e.type === "shot" || e.type === "arrow") && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; if (f) { f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0; f.bloom = Math.min(0.035, (f.bloom || 0) + (W && W.auto ? 0.0035 : 0.008)); } }   // 12/17 내 반동 무늬 칸(조준점 오름)도 바로 · 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
       st.events.push(e);
     }
   }
@@ -619,7 +624,7 @@
     st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
     if (o.D && st.duel) { const D = o.D; st.duel.round = D[0]; st.duel.stage = D[1] === 0 ? "prep" : D[1] === 1 ? "fight" : "end"; st.duel.t = D[2]; st.duel.rt = D[3]; st.duel.score[0] = D[4]; st.duel.score[1] = D[5]; st.duel.side = D[6]; }
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
-    st.grenades = (o.G || []).map(g => g[4] === 1 ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: "smoke" } : { id: g[0], x: g[1], y: g[2], z: g[3] });
+    st.grenades = (o.G || []).map(g => g[4] ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: g[4] === 2 ? "flash" : "smoke" } : { id: g[0], x: g[1], y: g[2], z: g[3] });
     { const old = st.smokes || [], S = SIM();   // 연기 구름(손님 쪽 봇은 없지만 이름표 가림·그림에 씀)
       st.smokes = (o.SM || []).map(a => { const p = old.find(c => c.id === a[0] && Math.abs(c.x - a[1]) < 0.5 && Math.abs(c.z - a[2]) < 0.5); return { id: a[0], x: a[1], z: a[2], y: p ? p.y : S.groundAt(st.world, a[1], a[2], 99), t0: o.t - a[3] }; }); }
     if (o.V && st.vehicles) onVeh(st, o.V, me, now);
@@ -663,6 +668,7 @@
     if (d[7] <= 0 && f.fallT > 0 && srvMe) f.fallT = 0;   // 방장 쪽에서 이미 내려섰음
     f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13]; f.smokes = d[14] | 0;
     if (d[15] != null) f.shotsFired = d[15] | 0; if (d[16] != null) f.shotsHit = d[16] | 0;
+    f.flashes = d[17] | 0;
     if (o.q != null) reconcile(+o.q);   // 예전 방장(m 에 q 를 싣던 판)과도 맞춤
   }
   function reconcile(q) {
@@ -691,17 +697,19 @@
   const lerpA = (a, b, t) => a + angWrap(b - a) * t;
   function guestStep(dt) {
     const c = core(), st = c.st(), me = c.player(), S = SIM(), now = performance.now();
-    st.time += dt;
+    st.time += dt; if (st.world.tide && st.duel) S.setSea(st.world, S.tideLevel(S.DUEL_MAPS[st.world.tide], st.duel.stage === "prep" ? 0 : st.duel.rt));   // 밀물전: 물 높이는 라운드 시계로 정해져 모두 같음
     // m 은 바뀔 때만 오므로 장전·붕대·쏘기 간격 시계는 내 쪽에서 줄임(끝은 방장 m 이 정함: 0 직전에서 멈춰 기다림)
     if (me.reloadT > 0) me.reloadT = Math.max(0.01, me.reloadT - dt);
     if (me.healT > 0) me.healT = Math.max(0.01, me.healT - dt);
     if (me.fireCd > 0) me.fireCd = Math.max(0, me.fireCd - dt);
+    for (const f of st.fighters) if (f.blindT > 0) f.blindT = Math.max(0, f.blindT - dt);   // 섬광탄 눈부심도 받은 쪽에서 줄임(방장은 터진 순간만 알려 줌)
+    if (st.world.tide) me.swimT = me.swim ? (me.swimT || 0) + dt : Math.max(0, (me.swimT || 0) - dt * 1.5);   // 헤엄친 시간(알림 글자용. 체력은 방장이 정함)
     S.recoilTick(me, dt);   // 12/17 반동 무늬 되돌아옴(방장과 같은 식)
     if (me.bloom > 0) me.bloom = Math.max(0, me.bloom - dt * 0.12);
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
-    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) { pend.b |= 256; pend.ck = i.cook || 0; } if (i.smoke) pend.b |= 1024; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
+    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) { pend.b |= 256; pend.ck = i.cook || 0; } if (i.smoke) pend.b |= 1024; if (i.flash) pend.b |= 32768; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;
     const myV = me.veh >= 0 && st.vehicles ? st.vehicles[me.veh] : null;
