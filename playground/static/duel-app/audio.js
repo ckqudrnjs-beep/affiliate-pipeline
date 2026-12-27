@@ -108,7 +108,27 @@ window.FPS_AUDIO = (() => {
     // 에잇섬 전투소총 '너울'(12/14): 파도보다 낮고 묵직하게(저음 쿵·짧은 금속 울림·긴 낮은 꼬리)
     heavy:    { crack: 0.7, crackMs: 0.8, blast: 1.15, bTau: 0.036, bFc: 1150, thump: 1.05, f0: 98, f1: 30, tTau: 0.062, ring: [[780, 0.08, 0.05]], mech: [[0.06, 1200, 0.24, 0.009], [0.088, 1750, 0.10, 0.006]], tail: 0.46, tlTau: 0.24, tlFc: 520, len: 0.85, vol: 0.7 },
   };
+  // 12/26 에잇섬 새 총 넷: 바다매(마르고 또렷한 '탕' + 긴 메아리) · 소나기(낮고 고른 '두두') · 잔물결(짧고 가벼운 '따닥') · 돌풍(두 총열 짧은 '쾅')
+  GUN.marks = { crack: 0.95, crackMs: 0.75, blast: 1.05, bTau: 0.03, bFc: 1900, thump: 0.8, f0: 118, f1: 36, tTau: 0.055, ring: [[1050, 0.08, 0.05]], mech: [[0.055, 2100, 0.2, 0.008], [0.092, 2900, 0.12, 0.005]], tail: 0.46, tlTau: 0.38, tlFc: 640, len: 1.0, vol: 0.76 };
+  GUN.lmg = { crack: 0.6, crackMs: 0.7, blast: 1.05, bTau: 0.024, bFc: 1350, thump: 0.95, f0: 112, f1: 38, tTau: 0.045, ring: [[560, 0.06, 0.05]], mech: [[0.044, 1350, 0.26, 0.009], [0.07, 2050, 0.14, 0.006]], tail: 0.3, tlTau: 0.15, tlFc: 600, len: 0.6, vol: 0.64 };
+  GUN.autop = { crack: 0, crackMs: 0, blast: 0.7, bTau: 0.008, bFc: 4100, thump: 0.34, f0: 285, f1: 125, tTau: 0.013, ring: [[3500, 0.03, 0.02]], mech: [[0.02, 4300, 0.12, 0.003]], tail: 0.14, tlTau: 0.06, tlFc: 1500, len: 0.28, vol: 0.58 };
+  GUN.twin = { crack: 0.12, crackMs: 0.5, blast: 1.25, bTau: 0.034, bFc: 1500, thump: 1.0, f0: 96, f1: 32, tTau: 0.06, ring: [[520, 0.07, 0.05]], mech: [], tail: 0.4, tlTau: 0.24, tlFc: 760, len: 0.75, vol: 0.82 };
   GUN.sniperIsle = Object.assign({}, GUN.sniper, { cyc: [] });   // 12/26 에잇섬 내 저격총: 총성만(노리쇠 소리는 boltIsle 이 손 그림 박자에 맞춰 냄)
+  // 12/26 활: 시위가 손을 떠나는 '퉁' — 낮은 활대 울림 + 시위 떨림(살짝 어긋난 배음) + 짧은 바람
+  GUN.bow = { thump: 0.12, vol: 0.27, make(c) {
+    const sr = c.sampleRate, n = Math.floor(sr * 0.42), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0), f0 = 112 * (0.97 + Math.random() * 0.06);
+    const M = [1, 2.02, 3.07, 4.15, 5.3, 6.6].map((m, i) => [f0 * m, [0.9, 0.7, 0.5, 0.3, 0.2, 0.12][i], [0.075, 0.055, 0.04, 0.028, 0.02, 0.014][i], Math.random() * 6.283]);
+    let l = 0, b = 0, l2 = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, w = Math.random() * 2 - 1, at = Math.min(1, t / 0.0012); let v = 0;
+      for (const [f, a, tau, ph] of M) v += Math.sin(6.283 * f * (1 + 0.05 * Math.exp(-t / 0.02)) * t + ph) * a * Math.exp(-t / tau);
+      l2 += (w - l2) * 0.22; v = v * 0.62 * at + (w - l2) * 0.55 * Math.exp(-t / 0.0035) + l2 * 1.5 * Math.exp(-t / 0.011) + Math.sin(6.283 * (74 - 60 * t) * t) * 0.7 * Math.exp(-t / 0.05) * at;
+      const f = 2 * Math.sin(Math.PI * (2600 - 1500 * Math.min(1, t / 0.2)) / sr); l += f * b; const h = w - l - 1.1 * b; b += f * h; v += b * 0.24 * Math.min(1, t / 0.02) * Math.exp(-t / 0.075);
+      d[i] = v;
+    }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); const fo = Math.floor(sr * 0.03); for (let i = 0; i < n; i++) d[i] *= 0.95 / (pk || 1) * (i > n - fo ? (n - i) / fo : 1);
+    return buf;
+  } };
   const gunBufs = {};
   let reverb = null, reverbIn = null, lastOwn = null;
   // 좌우(스테레오) 위치: -1 왼쪽 ~ 1 오른쪽
@@ -134,6 +154,7 @@ window.FPS_AUDIO = (() => {
     o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + 0.02);
   }
   function makeGunBuffer(c, P) {
+    if (P.make) return P.make(c);   // 12/26 활처럼 화약이 아닌 것
     const sr = c.sampleRate, n = Math.floor(sr * P.len), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
     // ② 화약 폭발: 1ms 안에 솟고 지수로 줄어드는 소음, 한 번 걸러서 밝기 조절(낮은 Fc = 묵직)
     const a = Math.exp(-2 * Math.PI * P.bFc / sr), aT = Math.exp(-2 * Math.PI * P.tlFc / sr);
@@ -365,6 +386,26 @@ window.FPS_AUDIO = (() => {
   return {
     rangeSnd,
     boltIsle: playBolt,
+    // 12/26 에잇섬 활·노·섬광탄. kind: body 몸 · ground 흙 · wood 나무·벽 · metal 쇠 · water 물
+    arrowHitIsle(kind, dist = 0) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain || dist > 90) return; const t = c.currentTime, m = masterGain, v = 1 / (1 + dist / 10);
+      if (kind === "body") { nb(c, m, t, 0.05, 700, "lowpass", 0.8, 0.26 * v, 260); tone(c, m, t, 150, 70, 0.06, "sine", 0.16 * v); }
+      else if (kind === "water") { nb(c, m, t, 0.12, 1500, "bandpass", 0.8, 0.14 * v, 500); tone(c, m, t + 0.02, 420, 760, 0.05, "sine", 0.05 * v); }
+      else if (kind === "ground") { nb(c, m, t, 0.05, 480, "lowpass", 0.9, 0.3 * v, 200); nb(c, m, t, 0.012, 2400, "bandpass", 1, 0.07 * v); tone(c, m, t, 120, 62, 0.05, "sine", 0.14 * v); }
+      else if (kind === "metal") { [[1720, 0.12], [2930, 0.07], [4410, 0.04]].forEach(([f, a]) => tone(c, m, t, f, f * 0.99, 0.16, "sine", a * v)); nb(c, m, t, 0.012, 4800, "highpass", 0.8, 0.12 * v); }
+      else { nb(c, m, t, 0.014, 2300, "bandpass", 1.2, 0.24 * v); tone(c, m, t, 340, 230, 0.05, "triangle", 0.2 * v); tone(c, m, t, 168, 120, 0.07, "sine", 0.2 * v); for (let i = 1; i < 6; i++) tone(c, m, t + i * 0.021, 205, 190, 0.018, "triangle", 0.075 * v * Math.exp(-i * 0.45)); }   // 박히고 화살대가 파르르
+    },
+    oarSwing(dist = 0) { const c = ensure(); if (!c || !noiseBuf || !masterGain || dist > 30) return; const t = c.currentTime + 0.05, v = 1 / (1 + dist / 5); nb(c, masterGain, t, 0.24, 320, "bandpass", 1.1, 0.34 * v, 950); nb(c, masterGain, t + 0.05, 0.17, 1300, "bandpass", 0.9, 0.07 * v, 600); },
+    oarHit(what, dist = 0) {   // 1 몸 · 2 벽·땅
+      const c = ensure(); if (!c || !noiseBuf || !masterGain || dist > 40) return; const t = c.currentTime, m = masterGain, v = 1 / (1 + dist / 7);
+      nb(c, m, t, 0.07, what === 1 ? 620 : 1100, "lowpass", 0.8, 0.42 * v, 180); tone(c, m, t, what === 1 ? 128 : 190, 60, 0.09, "sine", 0.34 * v);
+      tone(c, m, t, 410, 300, 0.05, "triangle", (what === 1 ? 0.1 : 0.24) * v); tone(c, m, t, 655, 520, 0.03, "triangle", (what === 1 ? 0.04 : 0.12) * v); nb(c, m, t, 0.01, 2600, "bandpass", 1, 0.16 * v);
+    },
+    flashIsle(dist = 0, pan = 0, blind = 0) {   // 짧고 날카로운 '빵' + 눈이 부셨으면 귀울림(점점 작게)
+      const c = ensure(); if (!c || !noiseBuf || !masterGain || dist > 160) return; const t = c.currentTime, v = 3.2 / (1 + dist / 16), o = panOut(c, pan * Math.min(1, dist / 3));
+      nb(c, o, t, 0.012, 5200, "highpass", 0.7, 0.5 * v); nb(c, o, t, 0.11, 2600, "lowpass", 0.8, 0.75 * v, 400); tone(c, o, t, 210, 48, 0.1, "sine", 0.5 * v); nb(c, o, t + 0.03, 0.55, 900, "lowpass", 0.6, 0.14 * v, 180);
+      if (blind > 0.4) { const L = Math.min(2.6, blind), g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.028 * Math.min(1, blind / 1.5), t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + L); g.connect(masterGain); for (const f of [3180, 3207]) { const q = c.createOscillator(); q.type = "sine"; q.frequency.value = f; q.connect(g); q.start(t); q.stop(t + L + 0.02); } }
+    },
     // 12/17 에잇섬 BK '소리가 안 들려': 사파리 등은 손가락·클릭 처리 안에서 resume 해야 풀림 → 그때 부르는 함수(추가만)
     unlockAudio() { const c = ensure(); if (c && c.state !== "running") { try { c.resume().catch(() => {}); } catch (e) {} } try { if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) {} return c ? c.state : "none"; },
     toggle() { enabled = !enabled; if (!enabled && bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } return enabled; },
@@ -530,6 +571,8 @@ window.FPS_AUDIO = (() => {
       else if (k === "rounds") { for (let i = 0; i < 3; i++) nb(c, m, t + i * 0.045, 0.03, 2400 + i * 300, "bandpass", 2, 0.08 * v); tone(c, m, t + 0.1, 280, 160, 0.04, "triangle", 0.08 * v); }
       else if (k === "pin") { tone(c, m, t, 2600, 2400, 0.12, "sine", 0.05 * v); tone(c, m, t, 3900, 3700, 0.08, "sine", 0.025 * v); nb(c, m, t, 0.02, 4200, "bandpass", 2, 0.07 * v); }
       else if (k === "tape") nb(c, m, t, 0.22, 2600, "bandpass", 0.9, 0.045 * v, 4200);
+      else if (k === "arrowOut") { nb(c, m, t, 0.13, 1900, "bandpass", 1.4, 0.05 * v, 3100); tone(c, m, t + 0.09, 720, 640, 0.03, "triangle", 0.04 * v); }   // 화살통에서 스윽
+      else if (k === "nock") { nb(c, m, t, 0.014, 2700, "bandpass", 2, 0.13 * v); tone(c, m, t, 880, 700, 0.025, "triangle", 0.07 * v); nb(c, m, t + 0.07, 0.2, 420, "bandpass", 5, 0.09 * v, 620); }   // 오늬 딸깍 + 활대가 당겨지는 삐걱
       else if (k === "reach") nb(c, m, t, 0.14, 900, "lowpass", 0.7, 0.05 * v, 500);
     },
     // 12/11: 맞힘 = 몸은 '퍽+딱', 머리는 쇳소리 '팅' — 눈 감고도 구분되게

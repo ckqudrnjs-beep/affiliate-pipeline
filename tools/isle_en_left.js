@@ -3,7 +3,7 @@
 //  node tools/isle_en_left.js p|m [그림 폴더]  브라우저로 첫 화면·설정·꾸미기·병사 등록·같이 하기·판·결과·오늘의 섬을 돌며 남은 한글을 찾음(p=PC 1280x720, m=폰 740x340). PT=포트(기본 8868)
 //  남은 한글 수가 0 이면 끝값 0, 아니면 1.
 const fs = require("fs"), path = require("path"), APP = path.join(__dirname, "../playground/static/duel-app"), KO = /[\u3131-\u318e\uac00-\ud7a3]/;
-const FILES = ["island.html", "island.js", "island-sim.js", "island-net.js", "island-prog.js", "island-daily.js", "island-id.js", "island-town.js", "island-world.js", "island-arena.js", "island-veh.js", "audio.js"];
+const FILES = ["island.html", "island.js", "island-sim.js", "island-net.js", "island-prog.js", "island-daily.js", "island-id.js", "island-town.js", "island-world.js", "island-arena.js", "island-tide.js", "island-range.js", "island-veh.js", "audio.js"];
 // 화면에 안 나오거나(그림 셰이더·기록용) 일부러 한국어로 두는 것(섬의 간판)
 const KEEP = new Set(["천일염", "졸업해도 놀러 와", "소금상회", "갯마을 슈퍼", "바다 철물", "포구 식당", "등대 다방", "갈매기 이발", "파도 세탁", "물결 문구", "해초 약방", "조개 국수", "모래 사진관", "어부 수선", "소라 분식", "썰물 철공", "돛단배 여관", "해풍 정미소", "닻 전파사", "그물 공방", "새벽 빵집", "밀물 꽃집",
   "바닷바람 부는 우리 마을", "소금창고", "체육 창고", "온탕 · 냉탕 · 건식/습식 사우나", "건식 사우나", "습식 사우나", "온탕 41°C", "냉탕 18°C", "한국어", "한국어: 이 판이 끝나고 다시 열면", "과", "와", "꾸미기 3D"]);

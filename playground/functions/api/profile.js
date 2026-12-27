@@ -47,15 +47,20 @@ export function cleanIsle(i) {
   if (!i || typeof i !== "object" || Array.isArray(i)) return undefined;
   const eq = {};
   if (i.eq && typeof i.eq === "object") for (const k of ["suit", "helmet", "gun", "tag"]) if (typeof i.eq[k] === "string" && /^[a-z0-9]{1,12}$/.test(i.eq[k])) eq[k] = i.eq[k];
+  // gk 총별 처치 수(12/26 숙련도), cl 레벨 보상 코인을 어디까지 줬는지(31부터는 별). 있을 때만 칸이 생김
+  const gk = {}; if (i.gk && typeof i.gk === "object" && !Array.isArray(i.gk)) for (const k of Object.keys(i.gk).slice(0, 40)) if (/^[a-z]{2,12}$/.test(k)) { const n = int(i.gk[k], 0, 1e6); if (n) gk[k] = n; }
+  const cl = int(i.cl, 0, 9999);
   return { v: int(i.v, 1, 99), xp: int(i.xp, 0, ISLE_MAX_XP), lv: int(i.lv, 1, 99), st: int(i.st, 0, 9999), t3: int(i.t3, 0, 9999), w: int(i.w, 0, 1e6), m: int(i.m, 0, 1e6), eq,
-    d: int(i.d, 0, 99991231), dw: i.dw ? 1 : 0, t: int(i.t, 0, Date.now() + 864e5), ...(i.ft ? { ft: 1 } : {}) };   // 시계가 앞선 기기가 꾸미기를 붙잡지 않게 하루 뒤까지만
+    d: int(i.d, 0, 99991231), dw: i.dw ? 1 : 0, t: int(i.t, 0, Date.now() + 864e5), ...(i.ft ? { ft: 1 } : {}), ...(Object.keys(gk).length ? { gk } : {}), ...(cl ? { cl } : {}) };   // 시계가 앞선 기기가 꾸미기를 붙잡지 않게 하루 뒤까지만
 }
 // 두 기기·서버 기록 합치기: 경험치·1위 수·판 수·레벨은 큰 쪽(절대 줄지 않음), 연승·오늘 보너스는 경험치 많은 쪽, 꾸미기는 나중에 고른 쪽, 첫 물때 배지는 한쪽에만 있어도 남음
 export function mergeIsle(a, b) {
   a = cleanIsle(a); b = cleanIsle(b);
   if (!a) return b; if (!b) return a;
   const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
-  return { ...hi, xp: Math.max(a.xp, b.xp), lv: Math.max(a.lv, b.lv), w: Math.max(a.w, b.w), m: Math.max(a.m, b.m), eq: { ...nw.eq }, t: Math.max(a.t, b.t), v: Math.max(a.v, b.v), ...(a.ft || b.ft ? { ft: 1 } : {}) };
+  const gk = { ...a.gk }; for (const k in b.gk) gk[k] = Math.max(gk[k] || 0, b.gk[k]);   // 숙련도도 절대 줄지 않음
+  const cl = Math.max(a.cl || 0, b.cl || 0);
+  return { ...hi, xp: Math.max(a.xp, b.xp), lv: Math.max(a.lv, b.lv), w: Math.max(a.w, b.w), m: Math.max(a.m, b.m), eq: { ...nw.eq }, t: Math.max(a.t, b.t), v: Math.max(a.v, b.v), ...(a.ft || b.ft ? { ft: 1 } : {}), ...(Object.keys(gk).length ? { gk } : {}), ...(cl ? { cl } : {}) };
 }
 const SID = /^[a-z0-9]{6,12}$/;
 // 할머니 텃밭 저장 사본(2026-12-25, BK 12/24 '기록이 사라지면 다시는 안 찾아와'): {v, p 진행도(게임 안 날*1000+저장 횟수), t 마지막 저장 ms, s 게임 저장 JSON 문자열 6000자 이하}.

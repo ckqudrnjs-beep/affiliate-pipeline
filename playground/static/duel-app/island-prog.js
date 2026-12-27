@@ -16,7 +16,7 @@
     { id: "surv", kind: "add", label: "버틴 시간", cap: 90, since: "2026-12-15", calc: m => Math.floor(m.surv / 4), doc: "4초에 1 (6분 = 90)" },
     { id: "place", kind: "add", label: "순위", cap: 56, since: "2026-12-15", calc: m => (!m.duel && m.places > 1 ? Math.round(56 * (m.places - m.place) / (m.places - 1)) : 0), doc: "1위 56 → 꼴찌 0 (칸 수에 맞춰 고르게)" },
     { id: "duelRound", kind: "add", label: "라운드 승리", cap: 48, since: "2026-12-19", calc: m => (m.duel ? (m.duelWins | 0) * 12 : 0), doc: "결투장 라운드 승리당 12 (4승 = 48)" },
-    { id: "win", kind: "add", label: m => (m.duel ? "결투 승리" : "1위"), cap: 30, since: "2026-12-15", calc: m => (m.win ? 30 : 0), doc: "혼자 = 마지막 한 사람, 팀전 = 우리 팀 승리, 결투 = 4라운드 선승" },
+    { id: "win", kind: "add", label: m => (m.mode === "tide4" ? "밀물전 승리" : m.duel ? "결투 승리" : "1위"), cap: 30, since: "2026-12-15", calc: m => (m.win ? 30 : 0), doc: "혼자 = 마지막 한 사람, 팀전 = 우리 팀 승리, 결투 = 4라운드 선승" },
     { id: "kill", kind: "add", label: "처치", cap: 96, since: "2026-12-15", calc: m => m.kills * 12, doc: "1명에 12 (8명까지)" },
     { id: "assist", kind: "add", label: "도움", cap: 30, since: "2026-12-15", calc: m => m.assists * 5, doc: "내가 15초 안에 맞힌 적을 남이 처치하면 5" },
     { id: "revive", kind: "add", label: "동료 살리기", cap: 40, since: "2026-12-15", calc: m => m.revives * 10, doc: "팀전에서 쓰러진 동료를 살리면 10" },
@@ -36,7 +36,7 @@
 
   // ───────── 꾸미기(겉모습만) ─────────
   // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 모든 총 공통 스킨(uSkPat 무늬 셰이더), tag: 같이 하기 이름표 앞 칭호
-  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총"], ["tag", "칭호"]];
+  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 무늬"], ["tag", "칭호"]];
   const ITEMS = [
     { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck" },
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
@@ -57,6 +57,10 @@
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
     { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", pat: "wave", col: "#2fa39a", amt: 0.9 },   // 12/18 기존 보유자 유지(밀물 색)
     { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#98aec2", b: "#506072", c: "#cce0f5", d: "#303c4a", pat: "metal", col: "#a4b8cc", amt: 0.96, metal: 1, star: 1 },
+    { id: "boltgun", slot: "gun", lv: 13, name: "벼락", a: "#0d1424", b: "#2b3b66", c: "#58b8ff", pat: "bolt", col: "#2f6fd0", amt: 0.96, star: 1 },   // 12/26 BK '홀로그램이나 용이나 번개'
+    { id: "dragongun", slot: "gun", lv: 23, name: "여의주 용", a: "#0b2233", b: "#123f52", c: "#ffd36a", pat: "cloudragon", col: "#c99a2f", amt: 0.97, star: 1 },
+    { id: "hologun", slot: "gun", lv: 1, coin: 30, name: "홀로그램", a: "#3a3f58", b: "#6a6f92", c: "#ffffff", pat: "holo", col: "#b9a7ff", amt: 0.95, star: 1 },
+    { id: "flamegun", slot: "gun", lv: 1, coin: 25, name: "도깨비불", a: "#070b14", b: "#0c2a55", c: "#1f8cff", d: "#9ff0ff", pat: "flame", col: "#1f8cff", amt: 0.96, star: 1 },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
     { id: "snowhelm", slot: "helmet", lv: 19, name: "설원 헬멧", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", pat: "speck", col: "#aab4bf" },
     { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
@@ -78,10 +82,43 @@
   ];
   const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
 
+  // ───────── 코인(12/26 BK '코인으로 살 수 있게'): 5락실 출석·미션 코인과 같은 지갑(nr_bonus.coins, 상한 199). 돈으로는 못 삼 ─────────
+  // 새 총 = 팀전·결투를 '그 총으로 시작할 권리'. 섬과 사격장에서는 누구나 주워 씀. 세기는 똑같음
+  const GUN_COIN = { marksman: 25, lmg: 25, autopistol: 15, twin: 15, bow: 15 }, COIN_MAX = 199, OWN = "g:eightsome:";
+  const LV_COIN = n => (n > MAX_LV ? 5 : n === MAX_LV ? 10 : n % 5 ? 2 : 5), STAR_XP = 4000;   // 레벨마다 2, 5의 배수 5, 30레벨 10, 그 뒤 별 하나에 5
+  const starsOf = xp => (xp < CUM[MAX_LV] ? 0 : Math.min(999, Math.floor((xp - CUM[MAX_LV]) / STAR_XP)));
+  const GK = [[15, "손에 익음"], [60, "능숙"], [180, "명수"], [450, "달인"]];   // 총별 처치 수 → 숙련 단계(총에 매다는 매듭 장식 빛깔)
+  const gkRank = n => { let r = 0; while (r < GK.length && n >= GK[r][0]) r++; return r; };
+  const bag = () => { const o = rd(NR); return o && typeof o === "object" && !Array.isArray(o) ? o : localStorage.getItem(NR) ? null : {}; };   // 읽히지 않는 꾸러미는 null(건드리지 않음)
+  const putBag = o => { localStorage.setItem(NR, JSON.stringify(o)); try { if (parent !== window) { parent.dispatchEvent(new Event("bonus-save")); if (parent.Bonus && parent.Bonus.render) parent.Bonus.render(); } } catch (e) {} };
+  const coins = () => { const o = bag(); return o ? num(+o.coins, 0, COIN_MAX) : 0; };
+  const owns = k => { const o = bag(); return !!(o && o.own && o.own[OWN + k]); };
+  const ownsGun = w => !GUN_COIN[w] || owns("gun:" + w);
+  const isOpen = it => (it.coin ? owns("skin:" + it.id) : it.lv <= levelOf(get().xp));
+  function buy(kind, id) {   // 값 빼기와 산 표시를 한 번에 적음(하나만 남는 일이 없게). 돌려줌: "ok" · "have" · "poor" · "err"
+    const p = kind === "gun" ? GUN_COIN[id] : (BY_ID[id] || {}).coin; if (!p) return "err";
+    try {
+      const o = bag(); if (!o) return "err"; const k = OWN + kind + ":" + id, own = o.own && typeof o.own === "object" ? o.own : {}, c = num(+o.coins, 0, COIN_MAX);
+      if (own[k]) return "have"; if (c < p) return "poor";
+      o.own = { ...own, [k]: 1 }; o.coins = c - p; putBag(o); return "ok";
+    } catch (e) { return "err"; }
+  }
+  // 레벨 보상 코인: 어디까지 줬는지 P.cl 에 적음. 상한(199)에 안 들어가는 것은 다음에 줌. 코인과 cl 을 같은 저장으로 적어 두 번 주거나 빠지지 않음
+  function payLevels() {
+    const p = P, top = levelOf(p.xp) + starsOf(p.xp); let cl = Math.max(1, p.cl | 0), got = 0;
+    if (cl >= top) return 0;
+    try {
+      const o = bag(); if (!o) return 0; let c = num(+o.coins, 0, COIN_MAX);
+      while (cl < top && c + LV_COIN(cl + 1) <= COIN_MAX) { cl++; c += LV_COIN(cl); got += LV_COIN(cl); }
+      if (!got) return 0;
+      p.cl = cl; o.coins = c; o.isle = toIsle(p); putBag(o); return got;
+    } catch (e) { return 0; }
+  }
+
   // ───────── 저장(망가져도 버팀) ─────────
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
-  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0 }; }
+  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0, gk: {}, cl: 0 }; }
   // 첫 물때 배지(12/21 BK 랭킹 1단계): 공개 첫 2주(2026-12-24 18:00 ~ 2027-01-07 23:59 한국 시간, 12/22 BK '12/24 저녁에 오픈')에 어느 방식이든 한 판을 끝낸 사람 → 영구 표시 ft=1.
   //  겉표시뿐(능력·경험치와 무관). 한 번 붙으면 합치기(merge·서버 mergeIsle·사이트 MI)에서 절대 안 떨어짐.
   const FT_FROM = Date.UTC(2026, 11, 24, 9), FT_TO = Date.UTC(2027, 0, 7, 15);   // 한국 시간 = UTC+9
@@ -109,7 +146,7 @@
       const h = duelHist();
       const d = new Date(), pad = n => String(n).padStart(2, "0");
       h.push({
-        mode: m.mode === "duel2" ? "duel2" : "duel1",
+        mode: m.mode === "duel2" || m.mode === "tide4" ? m.mode : "duel1",
         win: !!m.win,
         score: `${m.duelWins | 0}:${m.duelOpp | 0}`,
         device: m.dev === "phone" ? "phone" : "pc",
@@ -121,17 +158,18 @@
   let P = null, Ppc = "";   // Ppc = P 를 읽을 때의 프로필 코드
   function sane(o) {   // 아무 값 → 깨끗한 P(모르는 것은 0)
     const p = fresh(); if (!o || typeof o !== "object") return p;
-    p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12); p.ft = o.ft ? 1 : 0;
+    p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12); p.ft = o.ft ? 1 : 0; p.cl = num(o.cl, 0, 9999);
+    if (o.gk && typeof o.gk === "object") for (const k of Object.keys(o.gk).slice(0, 40)) if (/^[a-z]{2,12}$/.test(k)) { const n = num(o.gk[k], 0, 1e6); if (n) p.gk[k] = n; }
     const lv = levelOf(p.xp);
     if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && it.lv <= lv) p.eq[s] = it.id; }
     return p;
   }
-  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t, ...(p.ft ? { ft: 1 } : {}) });
-  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t, ft: i.ft }) : null);
+  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t, ...(p.ft ? { ft: 1 } : {}), ...(Object.keys(p.gk).length ? { gk: { ...p.gk } } : {}), ...(p.cl ? { cl: p.cl } : {}) });
+  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t, ft: i.ft, gk: i.gk, cl: i.cl }) : null);
   function merge(a, b) {   // 둘 다 P 모양
     if (!a) return b; if (!b) return a;
     const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
-    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq, ft: a.ft || b.ft });
+    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq, ft: a.ft || b.ft, cl: Math.max(a.cl | 0, b.cl | 0), gk: Object.fromEntries([...new Set([...Object.keys(a.gk || {}), ...Object.keys(b.gk || {})])].map(k => [k, Math.max((a.gk || {})[k] | 0, (b.gk || {})[k] | 0)])) });
     return o;
   }
   const myPc = () => { try { return localStorage.getItem("nr_pcode") || ""; } catch (e) { return ""; } };
@@ -149,15 +187,15 @@
     P = p || fresh();
     // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
     const m0 = main && typeof main === "object" ? sane(main) : null;
-    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w || (P.ft && !m0.ft))) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w || (P.ft && !m0.ft))) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
     return P;
   }
   function save(snap) {
     P.t = Date.now();
     // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
-    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.ft) P.ft = 1; if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
+    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.ft) P.ft = 1; P.gk = m.gk; P.cl = m.cl; if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
     const lv = levelOf(P.xp);
-    try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && i.lv <= lv).map(i => i.id) })); } catch (e) {}
     // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
     try { const raw = localStorage.getItem(NR); let o = raw ? JSON.parse(raw) : {}; if (o && typeof o === "object" && !Array.isArray(o)) { o.isle = toIsle(P); localStorage.setItem(NR, JSON.stringify(o)); } } catch (e) {}
     // 사이트(같은 출처의 부모 창)에 바로 알림 → Profile.sync 가 서버에 올림(결과 화면에서 곧바로 닫아도 안 놓치게)
@@ -165,7 +203,7 @@
     if (snap) { try { let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
   }
   function get() { return P && (!Ppc || Ppc === myPc()) ? P : load(); }   // 다른 탭에서 프로필을 바꿨으면 앞사람 기록을 들고 있지 않고 다시 읽는다
-  function equip(slot, id) { const p = get(), it = id && BY_ID[id]; if (id && (!it || it.slot !== slot || it.lv > levelOf(p.xp))) return false; p.eq[slot] = id || null; save(); fire(); return true; }
+  function equip(slot, id) { const p = get(), it = id && BY_ID[id]; if (id && (!it || it.slot !== slot || !isOpen(it))) return false; p.eq[slot] = id || null; save(); fire(); return true; }
   // 같이 하기: 내 꾸미기를 'suit.helmet.gun.tag' 짧은 글로. 받은 글은 아는 id 만 남김(레벨은 남의 기기라 못 봄 · 겉모습뿐이라 괜찮음)
   function cosCode() { const e = get().eq; return SLOTS.map(([s]) => e[s] || "").join("."); }
   function parseCos(str) { const out = {}; if (typeof str !== "string" || str.length > 80) return out; const a = str.split("."); SLOTS.forEach(([s], i) => { const it = BY_ID[a[i]]; if (it && it.slot === s) out[s] = it; }); return out; }
@@ -195,12 +233,13 @@
     const before = p.xp, lv0 = levelOf(before);
     p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.win) p.w++; if (m.firstWinToday) p.dayWin = 1;
     const ftNew = !p.ft && inFirstTide(nowMs()); if (ftNew) p.ft = 1;   // 첫 물때: 기간 안에 끝낸 첫 판
-    const lv1 = levelOf(p.xp);
-    save(true);
+    const lv1 = levelOf(p.xp), st0 = starsOf(before), st1 = starsOf(p.xp), gkUp = [];
+    if (m.gk) for (const w of Object.keys(m.gk)) { const n = Math.max(0, Math.min(60, m.gk[w] | 0)); if (!n || !/^[a-z]{2,12}$/.test(w)) continue; const a = p.gk[w] | 0, r = gkRank(a + n); p.gk[w] = a + n; if (r > gkRank(a)) gkUp.push([w, r]); }
+    save(true); const coin = payLevels(); if (coin) save(true);
     if (m.duel) recordDuel(m);
-    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, unlocked: ITEMS.filter(i => i.lv > lv0 && i.lv <= lv1), ft: !!P.ft, ftNew };
+    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, st0, st1, gkUp, coin, unlocked: ITEMS.filter(i => !i.coin && i.lv > lv0 && i.lv <= lv1), ft: !!P.ft, ftNew };
   }
-  function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
+  function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); payLevels(); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
 
   // ───────── 화면: 시작 화면 배지 ─────────
   function badge() {
@@ -214,7 +253,7 @@
     }
     keepBtn(b);
     const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
-    b.innerHTML = `${rankImg(I.lv)}<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
+    b.innerHTML = `${rankImg(I.lv)}<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? (starsOf(p.xp) ? `★ ${starsOf(p.xp)}` : "최고 레벨") : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
   }
 
   // ───────── 화면: 병사 등록·기록 지키기(화면은 island-id.js. 저장하는 곳은 5락실 프로필 = 별명 + 복구 코드) ─────────
@@ -233,6 +272,17 @@
     if (it.slot === "suit" || (it.slot === "helmet" && it.a && it.b)) return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
     if (it.slot === "gun") return it.a && it.b ? `background:linear-gradient(135deg, ${it.a} 0%, ${it.c || it.a} 45%, ${it.b} 100%)` : `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
     return `background:${it.col}`;
+  }
+  // ── '무기' 칸(12/26): 팀전·결투를 시작할 총 고르기 + 코인으로 새 총 열기 ──
+  const COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="#e8b64a" stroke="#8a5f16" stroke-width="1.800"/><rect x="9" y="9" width="6" height="6" fill="none" stroke="#8a5f16" stroke-width="1.800"/></svg>';
+  const SIM = () => window.ISLE_SIM, core = () => window.__isleCore, wpns = () => { const S = SIM(); return S && S.LOAD_P ? [...S.LOAD_P, ...S.LOAD_S] : []; };
+  const loadNow = () => { const c = core(); return (c && c.loadCode ? c.loadCode() : "rifle.pistol").split("."); };
+  let eqWpn = null, eqMsg = "", eqScroll = false;
+  // 막대 네 개(0~1). 값은 판 계산 표(island-sim.js WEAPONS)에서 바로 읽어 늘 게임과 같음
+  function gunBars(w) {
+    const W = SIM().WEAPONS[w], pel = W.pellets || 1, rpm = W.mag <= 2 ? W.mag * 60 / ((W.mag - 1) * 60 / W.rpm + W.reload) : W.rpm, c1 = v => Math.max(0.05, Math.min(1, v));
+    if (W.melee) return [["한 방", c1(W.dmg / 110)], ["빠르기", c1(W.rpm / 900)], ["거리", 0.05], ["소리 작기", 0.8]];
+    return [["한 방", c1(W.dmg * pel / 110)], ["빠르기", c1(rpm / 900)], ["거리", c1(((W.fall && W.fall[0]) || W.range || 30) / 90)], ["탄창", c1(W.mag / 60)]];
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
   const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음" };
@@ -258,11 +308,11 @@
     g.save(); g.translate(cx + 18, 118); g.rotate(-0.25); g.fillStyle = gun; g.fillRect(-10, -6, 70, 12); g.fillStyle = "#1d2127"; g.fillRect(56, -3, 22, 6); g.fillRect(4, 4, 9, 16); g.restore();
   }
   // 미리보기에 보일 것 = 입은 것 + (잠긴 칸을 눌러 보는 중이면) 그 하나
-  function viewCos() { const c = { ...myCos() }, pk = eqPeek && BY_ID[eqPeek]; if (pk) c[pk.slot] = pk; return c; }
-  function thumbList() { const out = []; for (const [s] of SLOTS) { if (s === "tag") continue; out.push({ key: s + ":", slot: s, it: null }); for (const it of ITEMS) if (it.slot === s) out.push({ key: s + ":" + it.id, slot: s, it }); } return out; }
+  function viewCos() { const c = { ...myCos() }, pk = eqPeek && BY_ID[eqPeek]; if (pk) c[pk.slot] = pk; if (eqSlot === "wpn" && eqWpn) c.wpn = eqWpn; return c; }
+  function thumbList() { const out = []; for (const w of wpns()) out.push({ key: "wpn:" + w, slot: "wpn", it: { id: w } }); for (const [s] of SLOTS) { if (s === "tag") continue; out.push({ key: s + ":", slot: s, it: null }); for (const it of ITEMS) if (it.slot === s) out.push({ key: s + ":" + it.id, slot: s, it }); } return out; }
   // 칸 그림(12/25 BK '꾸미기에 들어가면 군복·헬멧·총·칭호가 한동안 안 뜬다'): 열 때마다 36장을 그 자리에서 그리느라 화면 전체가 멈췄음(칭호 칸도 못 눌림).
   // 미리 찍어 둔 한 장(tex/ui/eqthumbs.webp, tools/isle_eq_thumbs.js 로 다시 만듦)에서 잘라 씀. 여기 없는 새 물건이나 그림을 못 읽은 때만 예전처럼 그 자리에서 그림.
-  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20261225_2", keys: "suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:snow suit:silver suit:tiger suit:gold suit:sunset suit:dragon helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:whitehelm helmet:snowhelm helmet:tigerhelm helmet:goldrimhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun".split(" ") };
+  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20261227_1", keys: "wpn:smg wpn:rifle wpn:carbine wpn:shotgun wpn:battle wpn:sniper wpn:marksman wpn:lmg wpn:bow wpn:pistol wpn:revolver wpn:autopistol wpn:twin wpn:oar suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:snow suit:silver suit:tiger suit:gold suit:sunset suit:dragon helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:whitehelm helmet:snowhelm helmet:tigerhelm helmet:goldrimhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:boltgun gun:dragongun gun:hologun gun:flamegun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun".split(" ") };
   let eqtImg = null, eqtSt = 0;   // 0 아직 · 1 읽는 중 · 2 됨 · 3 못 읽음
   function loadEqt() {
     if (eqtSt) return; eqtSt = 1;
@@ -272,8 +322,9 @@
     im.src = EQT.src;
   }
   const eqtAt = k => eqtSt === 3 ? -1 : EQT.keys.indexOf(k);
-  function openEquip() {
-    loadEqt();
+  function openEquip(slot, w) {
+    loadEqt(); eqMsg = "";
+    if (slot === "wpn" || eqSlot === "wpn") { eqSlot = slot === "wpn" ? "wpn" : "suit"; eqWpn = w || loadNow()[0]; eqScroll = true; }
     let ov = $("equip");
     if (!ov) {
       ov = document.createElement("div"); ov.id = "equip"; document.body.appendChild(ov);
@@ -282,10 +333,19 @@
         e.stopPropagation();
         const b = e.target.closest("button"); if (!b) { if (e.target === ov) closeEquip(); return; }
         if (b.dataset.x) return closeEquip();
-        if (b.dataset.s) { eqSlot = b.dataset.s; eqPeek = null; return paintEquip(); }
+        eqMsg = "";
+        if (b.dataset.s) { eqSlot = b.dataset.s; eqPeek = null; if (eqSlot === "wpn" && !eqWpn) eqWpn = loadNow()[0]; return paintEquip(); }
+        if (b.dataset.w) { eqWpn = b.dataset.w; return paintEquip(); }
+        if (b.dataset.use) { const c = core(), k = SIM().LOAD_S.includes(b.dataset.use) ? "s" : "p"; if (c && c.setLoad) c.setLoad(k, b.dataset.use); return paintEquip(); }
+        if (b.dataset.buy) {
+          const [k, id] = b.dataset.buy.split(":"), r = buy(k, id);
+          if (r === "ok" || r === "have") { if (k === "gun") { const c = core(); if (c && c.setLoad) c.setLoad(SIM().LOAD_S.includes(id) ? "s" : "p", id); eqMsg = "샀어요. 이제 팀전과 결투를 이 무기로 시작해요"; } else { eqPeek = null; equip("gun", id); eqMsg = "샀어요. 모든 총에 입혔어요"; } }
+          else eqMsg = r === "poor" ? "코인이 모자라요" : "지금은 살 수 없어요. 잠시 뒤 다시 해 주세요";
+          badge(); return paintEquip();
+        }
         if (b.dataset.i != null) {
           const it = BY_ID[b.dataset.i];
-          if (it && it.lv > levelOf(get().xp)) { eqPeek = it.id; return paintEquip(); }   // 잠긴 것은 입어 보기만 · 12/19 BK: 다시 누르면 원래 옷으로 돌아가 헷갈림 → 계속 입어 봄(입는 중인 옷을 누르면 돌아감)
+          if (it && !isOpen(it)) { eqPeek = it.id; return paintEquip(); }   // 잠긴 것은 입어 보기만 · 12/19 BK: 다시 누르면 원래 옷으로 돌아가 헷갈림 → 계속 입어 봄(입는 중인 옷을 누르면 돌아감)
           eqPeek = null; equip(eqSlot, b.dataset.i || null); paintEquip(); badge();
         }
       });
@@ -336,38 +396,72 @@
   // 병사 모델이 아직일 때 무대: 미리 찍은 그림(그것도 없으면 예전 2D 그림)
   function drawFlat() {
     const cv = $("eq-prev"); if (!cv) return;
-    const vc = viewCos(), s = eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "suit", i = eqtAt(s + ":" + (vc[s] ? vc[s].id : "")), P = EQT.px;
-    $("equip").classList.toggle("pic", i >= 0); if (i < 0) { cv.width = 320; cv.height = 460; return drawPreview(cv); }
+    const vc = viewCos(), s = eqSlot === "helmet" || eqSlot === "gun" || eqSlot === "wpn" ? eqSlot : "suit", i = eqtAt(s + ":" + (s === "wpn" ? eqWpn : vc[s] ? vc[s].id : "")), P = EQT.px;
+    $("equip").classList.toggle("pic", i >= 0); $("equip").classList.toggle("wpnpic", s === "wpn"); if (i < 0 && s === "wpn") { cv.width = cv.height = 8; return; } if (i < 0) { cv.width = 320; cv.height = 460; return drawPreview(cv); }
     cv.width = cv.height = P;
     const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
     if (eqtSt === 2) g.drawImage(eqtImg, (i % EQT.cols) * P, Math.floor(i / EQT.cols) * P, P, P, 0, 0, P, P);
+    if (s === "wpn" || s === "gun") for (const v of [0, 1]) { const q = g.createLinearGradient(0, 0, v ? 0 : P, v ? P : 0); q.addColorStop(0, "transparent"); q.addColorStop(0.1, "#000"); q.addColorStop(0.9, "#000"); q.addColorStop(1, "transparent"); g.globalCompositeOperation = "destination-in"; g.fillStyle = q; g.fillRect(0, 0, P, P); g.globalCompositeOperation = "source-over"; }   // 네모난 그림 가장자리가 무대 바탕에 드러나지 않게
   }
   function plate(t) { return t ? `<span class="tp${t.star ? " star" : ""}" style="--tc:${t.col}"><i></i><em>${esc(t.name)}</em><i></i></span>` : `<span class="tp none"><em>칭호 없음</em></span>`; }
+  const buyBtn = (k, id, p, have) => (have >= p ? `<button data-buy="${k}:${id}" class="eqbuy">${COIN_SVG}코인 ${p}개로 사기</button>` : `<button class="eqbuy no" disabled>${COIN_SVG}코인 ${p - have}개 더 모으면 살 수 있어요</button>`);
   function paintEquip() {
     const ov = $("equip"), p = get(), I = lvInfo(p.xp), lv = I.lv, side = ov.querySelector(".eqside");
     const list = ITEMS.filter(i => i.slot === eqSlot), cur = p.eq[eqSlot], vc = viewCos(), pk = eqPeek && BY_ID[eqPeek];
     const thumb = (it, lock) => eqSlot === "tag" ? `<span class="th tagth">${plate(it)}</span>`
       : eq3d || eqtAt(eqSlot + ":" + (it ? it.id : "")) >= 0 ? `<canvas class="th" data-k="${eqSlot}:${it ? it.id : ""}" width="8" height="8"></canvas>` : `<i class="th sw" style="${swatch(it)}"></i>`;
     const card = (it) => {
-      const id = it ? it.id : "", lock = !!it && it.lv > lv, on = (cur || "") === id, peek = !!it && eqPeek === id;
-      const st = lock ? `${LOCK_SVG}Lv ${it.lv}에 열림` : on ? "입는 중" : it ? `Lv ${it.lv}` : "기본";
-      return `<button data-i="${id}" class="${on ? "on" : ""}${lock ? " lock" : ""}${peek ? " peek" : ""}${it && it.star ? " star" : ""}" aria-pressed="${on}">${thumb(it, lock)}${lock ? `<span class="lk">${LOCK_SVG}</span>` : ""}${on ? '<span class="ck">✓</span>' : ""}<span class="nm">${esc(it ? it.name : DEF_NAME[eqSlot])}</span><small>${st}</small></button>`;
+      const id = it ? it.id : "", lock = !!it && !isOpen(it), on = (cur || "") === id, peek = !!it && eqPeek === id;
+      const st = lock ? (it.coin ? `${COIN_SVG}코인 ${it.coin}` : `${LOCK_SVG}Lv ${it.lv}에 열림`) : on ? "입는 중" : it ? (it.coin ? "내 것" : `Lv ${it.lv}`) : "기본";
+      return `<button data-i="${id}" class="${on ? "on" : ""}${lock ? " lock" : ""}${peek ? " peek" : ""}${it && it.star ? " star" : ""}" aria-pressed="${on}">${thumb(it, lock)}${lock && !it.coin ? `<span class="lk">${LOCK_SVG}</span>` : ""}${on ? '<span class="ck">✓</span>' : ""}<span class="nm">${esc(it ? it.name : DEF_NAME[eqSlot])}</span><small>${st}</small></button>`;
     };
-    side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : "최고 레벨"}</small></span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
-      <div class="eqt" role="tablist">${SLOTS.map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
-      <div class="eqg">${card(null)}${list.map(card).join("")}</div>
-      <div class="eqn">겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요</div>`;
+    const have = coins(), stars = starsOf(p.xp), ld = loadNow(), WPN = eqSlot === "wpn", S = SIM();
+    const wcard = w => {
+      const W = S.WEAPONS[w], own = ownsGun(w), use = ld.includes(w), r = gkRank(p.gk[w] | 0);
+      return `<button data-w="${w}" class="wc${use ? " on" : ""}${own ? "" : " lock"}${eqWpn === w ? " peek" : ""}" aria-pressed="${use}"><canvas class="th" data-k="wpn:${w}" width="8" height="8"></canvas>${use ? '<span class="ck">✓</span>' : ""}${r ? `<span class="gkr r${r}" title="숙련 ${GK[r - 1][1]}">${GK[r - 1][1]}</span>` : ""}<span class="nm">${esc(W.name)}</span><small>${own ? esc(W.kind) : `${COIN_SVG}코인 ${GUN_COIN[w]}`}</small></button>`;
+    };
+    const grid = WPN ? `<h4>주무기</h4>${S.LOAD_P.map(wcard).join("")}<h4>보조무기</h4>${S.LOAD_S.map(wcard).join("")}` : card(null) + list.map(card).join("");
+    side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : stars ? `별 ${stars}개` : "최고 레벨"}</small></span><span class="eqcoin" title="코인: 5락실 출석·미션과 레벨 보상으로 모아요">${COIN_SVG}${have}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
+      <div class="eqt" role="tablist">${S && S.LOAD_P ? `<button data-s="wpn" role="tab" aria-selected="${WPN}" class="${WPN ? "on" : ""}"><b>무기</b><small>${esc(S.WEAPONS[ld[0]].name)}</small></button>` : ""}${SLOTS.map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
+      <div class="eqg${WPN ? " wg" : ""}">${grid}</div>
+      <div class="eqn">${WPN ? "고른 무기로 팀전과 결투를 시작해요 · 섬에서는 누구나 주워서 쓰고, 사격장에서 먼저 쏴 볼 수 있어요 · 코인은 출석·미션·레벨 보상으로만 모아요" : "겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요"}</div>`;
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
-    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${(show.tex && TEX_NAME[show.tex]) || PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
+    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${(show.tex && TEX_NAME[show.tex]) || PAT_NAME[show.pat] || (show.slot === "gun" ? "총 무늬" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
     ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
-    if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); }
+    if (pk && pk.coin) ov.querySelector(".eqcap").innerHTML = `<b>${desc}</b>${buyBtn("skin", pk.id, pk.coin, have)}`;
+    else if (eqMsg && !WPN) ov.querySelector(".eqcap").innerHTML = `<span class="pv">${esc(eqMsg)}</span><b>${desc}</b>`;
+    if (WPN) {
+      const w = eqWpn, W = S.WEAPONS[w], own = ownsGun(w), n = p.gk[w] | 0, r = gkRank(n), nx = GK[r], use = ld.includes(w);
+      ov.querySelector(".eqplate").innerHTML = "";
+      ov.querySelector(".eqcap").innerHTML = `<div class="wi"><b>${esc(W.name)}<small>${esc(W.kind)}</small></b><div class="wb">${gunBars(w).map(([t, k]) => `<span>${t}</span><i><u style="width:${(k * 100).toFixed(0)}%"></u></i>`).join("")}</div>
+        <div class="wk"><span>숙련 <em>${r ? GK[r - 1][1] : "처음"}</em></span><i><u style="width:${(nx ? Math.min(1, (n - (r ? GK[r - 1][0] : 0)) / (nx[0] - (r ? GK[r - 1][0] : 0))) * 100 : 100).toFixed(0)}%"></u></i><span>${nx ? `${n}/${nx[0]} 처치` : `${n} 처치`}</span></div></div>
+        ${eqMsg ? `<span class="pv">${esc(eqMsg)}</span>` : ""}${!own ? buyBtn("gun", w, GUN_COIN[w], have) : use ? eqMsg ? "" : '<span class="wuse">시작 무기로 골랐어요</span>' : `<button data-use="${w}" class="eqbuy">시작 무기로 고르기</button>`}`;
+    }
+    if (WPN && eqScroll) { eqScroll = false; const c = side.querySelector("[data-w].peek"); if (c) c.scrollIntoView({ block: "nearest" }); }
+    { const cv = $("eq-prev"), cap = ov.querySelector(".eqcap"); if (cv) cv.style.height = WPN ? `${Math.max(90, cap.offsetTop - 6)}px` : ""; ov.querySelector(".eqstage").classList.toggle("wm", !!WPN && eqLive); }   // 설명 칸이 총 그림을 덮지 않게 그림은 그 위까지만
+    if (eq3d) { window.__islePreview.set(vc, null, WPN ? "gun" : eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); }
     if (!eqLive) drawFlat();
     fillThumbs();
   }
 
   // ───────── 화면: 결과 카드 경험치 ─────────
+  // 12/26 다음 보상 미리 보기: 다음 레벨에 열리는 것(그림) + 코인, 이번 판에 오른 숙련
+  function nextOf(lv) { for (let l = lv + 1; l <= MAX_LV; l++) { const it = ITEMS.find(i => !i.coin && i.lv === l); if (it) return [l, it]; } return null; }
+  function nextHtml(res) {
+    const S = SIM(), L = [], I = lvInfo(res.after), gn = w => (S && S.WEAPONS[w] ? S.WEAPONS[w].name : w);
+    if (res.coin) L.push(`<span class="c">${COIN_SVG}레벨 보상 코인 <b>+${res.coin}</b></span>`);
+    for (const [w, r] of (res.gkUp || []).slice(0, 2)) L.push(`<span class="g r${r}">${esc(gn(w))} <b>${GK[r - 1][1]}</b> 매듭</span>`);
+    const N = nextOf(I.lv);
+    if (N) L.push(`<span class="n">${N[1].slot === "tag" ? "" : `<canvas width="48" height="48" data-k="${N[1].slot}:${N[1].id}"></canvas>`}<span>다음 보상 · Lv ${N[0]} <br><b>${esc(N[1].name)}</b></span></span>`);
+    else { const k = (res.after - CUM[MAX_LV]) % STAR_XP; L.push(`<span class="n"><span>다음 별까지 ${STAR_XP - k} XP <br><b>별 ${starsOf(res.after)}개 · 별마다 코인 ${LV_COIN(MAX_LV + 1)}</b></span></span>`); }
+    return `<div class="xpnx">${L.join("")}</div>`;
+  }
+  function drawNext(c) {
+    loadEqt(); const i = eqtAt(c.dataset.k), P = EQT.px; if (i < 0) { c.remove(); return; }
+    const go = n => { if (eqtSt === 2) { c.width = c.height = 96; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(eqtImg, (i % EQT.cols) * P, Math.floor(i / EQT.cols) * P, P, P, 0, 0, 96, 96); } else if (n < 40 && eqtSt < 3 && c.isConnected) setTimeout(() => go(n + 1), 150); }; go(0);
+  }
   function showResult(res, host) {
     let box = $("r-xp");
     if (!box) { box = document.createElement("div"); box.id = "r-xp"; host.insertAdjacentElement("afterend", box); }
@@ -375,7 +469,8 @@
     const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
     box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
       <div class="xpbar">${rankImg(i0.lv)}<span class="lv">Lv <b>${i0.lv}</b></span>${get().ft && !res.ftNew ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
-      ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br><i>공개 첫 2주에 함께한 사람에게만 남아요</i></span></div>' : ""}<div class="xpup hidden"></div>`;
+      ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br><i>공개 첫 2주에 함께한 사람에게만 남아요</i></span></div>' : ""}<div class="xpup hidden"></div>${nextHtml(res)}`;
+    const nt = box.querySelector(".xpnx canvas"); if (nt) drawNext(nt);
     const bar = box.querySelector(".pb i"), lvb = box.querySelector(".lv b"), upEl = box.querySelector(".xpup");
     // 막대가 차오름: 레벨이 오르면 끝까지 채우고 다음 레벨에서 다시
     let lvNow = i0.lv; const steps = [];
@@ -402,7 +497,7 @@
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
   addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
-  load();
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, GUN_COIN, GK, gkRank, LV_COIN, STAR_XP, starsOf, coins, ownsGun, isOpen, buy, payLevels, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  load(); if (P.xp > 0) payLevels();   // 이 기능이 생기기 전에 올린 레벨 몫은 처음 한 번 한꺼번에
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();

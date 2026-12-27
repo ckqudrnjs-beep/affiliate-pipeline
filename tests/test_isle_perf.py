@@ -39,6 +39,11 @@ await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=11&x=dead&b=now");             // 열�
 await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=2&x=rz&b=stall");
 await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=2&x=rz&b=<script>");
 await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=7&x=gl&b=1");
+await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=2&b=5");                // 머문 시간: 폰, 밀물전 판 중에 나감, 2~3판, 5~15분
+await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=2&b=5");
+await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=3&b=5");                // 구간이 아닌 판 수
+await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=2&b=7");                // 구간이 아닌 시간
+await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=BK&r=2&b=5");                  // 이름 같은 값은 버림
 out.rows = sq.prepare("SELECT dv, cl, gm, q, e, kind, b, n FROM isle_perf ORDER BY dv, cl, gm, q, e, kind, b").all();
 out.cols = sq.prepare("PRAGMA table_info(isle_perf)").all().map((c) => c.name);
 console.log(JSON.stringify(out));
@@ -68,6 +73,7 @@ class IslePerfCounter(unittest.TestCase):
             ("d", "norm", "t", "u0", "r", "low", "55"): 1,
             ("d", "norm", "i", "a0", "11", "dead", "now"): 1,
             ("d", "norm", "i", "a0", "2", "rz", "stall"): 1,
+            ("m", "mid", "w", "2", "play", "stay", "5"): 2,
             ("m", "hi", "t", "a2", "r", "avg", "55"): 2,
             ("m", "hi", "t", "a2", "r", "low", "45"): 2,
             ("m", "hi", "t", "a2", "r", "hit", "1"): 1,
@@ -104,6 +110,17 @@ class IslePerfClient(unittest.TestCase):
         used = set(re.findall(r'selfRestart\("([a-z]+)"', self.js)) - {"fresh"}
         self.assertEqual(used, set(srv))
         self.assertIn("navigator.webdriver", re.search(r"function pfEvent\(.*?\n  \}", self.js, re.S).group(0))
+
+    def test_visit_values_match_server(self):
+        srv = self.fn.split('k === "ivis"')[1].split("return none();")[0]
+        where = re.search(r"function visWhere\(\) \{(.*?)\n  \}", self.js, re.S).group(1)
+        used = set(re.findall(r'(?:return|\?|:) "([a-z]+)"', where))
+        self.assertEqual(used, set(re.search(r"\(load\|([a-z|]+)\)", srv).group(1).split("|")) | {"load"})
+        url = re.search(r"function visUrl\(\) \{(.*?)\n  \}", self.js, re.S).group(1)
+        rounds, mins = url.split('"&r="')[1].split('"&b="')
+        self.assertEqual(set(re.findall(r'"(\d+)"', rounds)), set("01248"))
+        self.assertEqual(set(re.findall(r'"(\d+)"', mins)), {"0", "05", "2", "5", "15", "40"})
+        self.assertIn("navigator.webdriver", re.search(r"function visSend\(u\) \{.*", self.js).group(0))
 
     def test_not_sent_from_tests_or_other_hosts(self):
         m = re.search(r"function pfSend\(end\) \{(.*?)\n  \}", self.js, re.S)

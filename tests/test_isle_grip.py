@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / "playground" / "static" / "duel-app"
-SHORT = {"fist", "pistol", "revolver"}
+SHORT = {"fist", "pistol", "revolver", "autopistol", "bow", "oar"}   # 두 손으로 감싸는 권총류와 활·노는 따로 잡음
 
 
 class LeftGrip(unittest.TestCase):
