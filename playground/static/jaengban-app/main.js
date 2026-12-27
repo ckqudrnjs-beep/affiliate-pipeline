@@ -88,7 +88,7 @@ function events() {
 // 부스터 넷을 귀와 눈으로 가른다: 슝(작게) · 아슬아슬(크게) · 딱!(가장 크게) · 톡/출발 대시(카트 옆 작은 글)
 function boosted(e, k) {
   if (e.by === 'tap') { Snd.tap(); vib(10); sk('톡!', 'tap'); return; } if (e.by === 'dash') { Snd.boost(true); vib(24); sk('출발 대시!', 'best'); shake = Math.max(shake, .14); return; }
-  if (e.by === 'pad') { Snd.boost(!!e.hi || e.n > 2); vib(e.hi ? 26 : 14); sk(e.n > 1 ? '이어 밟기 ' + e.n + '!' : e.hi ? '버티며 밟기!' : '부스터 발판!', e.n > 1 || e.hi ? 'best' : 'tap'); return; } if (e.by === 'land') { Snd.tap(); vib(18); sk('착지 톡!', 'best'); return; } if (e.by === 'coin') { Snd.boost(true); vib(26); sk('꾸러미 부스터!', 'best'); shake = Math.max(shake, .12); return; }
+  if (e.weak) { if ((k.wk = (k.wk || 0) + 1) < 4) sk('발판 위에서 톡!'); return; } if (e.by === 'pad') { Snd.boost(!!e.hi || e.n > 2); vib(e.hi ? 26 : 14); sk(e.n > 1 ? '이어 밟기 ' + e.n + '!' : e.tp ? '발판 톡!' : '버티며 밟기!', e.n > 1 || e.hi ? 'best' : 'tap'); return; } if (e.by === 'land') { Snd.tap(); vib(18); sk('착지 톡!', 'best'); return; } if (e.by === 'coin') { Snd.boost(true); vib(26); sk('꾸러미 부스터!', 'best'); shake = Math.max(shake, .12); return; }
   Snd.boost(e.sup, e.best); vib(e.best ? 40 : e.sup ? 24 : 12); if (!e.sup) return; const n = k.run, more = n > 2 ? n + '연속 ' + pick(['시장이 술렁술렁', '배달의 달인', '떡집 할매도 기립']) : ''; if (e.best) msg('딱! 슝~', 'best', more || '쓰러지기 직전에 놓았어요'); else msg(n > 1 ? n + '연속 슝~' : pick(time - knT < 1.2 ? SAY.sup.slice(0, 2) : SAY.sup), 'yel', more && ''); shake = Math.max(shake, e.best ? .2 : .1);
 }
 let evOn = null; function banner(v, on) { evOn = v; const e = $('evb'); e.innerHTML = '<b>' + (on ? '' : '곧! ') + v.name + '</b><span>' + v.tip + '</span>'; e.className = on ? 'on now' : 'on'; if (on) { Snd.load(1); setTimeout(() => { if (evOn === v) $('evb').className = 'now'; }, 3200); } else Snd.edge(); }
@@ -184,7 +184,7 @@ function pose1(k, v, dt) {
 function blend(v, al) { const a = v.p, b = v.c, q = v.q; for (let i = 0; i < NF; i++) q[i] = a[i] + (b[i] - a[i]) * al; q[YAW] = mixA(a[YAW], b[YAW], al); q[MH] = mixA(a[MH], b[MH], al); }
 let PH = null, PR = null, fdt = 0, BL = null; function blobs() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 8, 32, 32, 32); r.addColorStop(0, 'rgba(40,22,12,.5)'); r.addColorStop(1, 'rgba(40,22,12,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), q = new THREE.PlaneGeometry(2.7 * KS, 3.4 * KS); q.rotateX(-Math.PI / 2); BL = V.map(() => { const o = new THREE.Mesh(q, m); o.visible = false; scene.add(o); return o; }); }
 function drawKart(k, v, al, full) {
-  const q = v.q, near = full || k.me ? 1 : q[SHOW], th = q[TH], t0 = tNow; if (!k.me) { v.root.scale.setScalar(Math.max(.01, near) * KS); v.root.visible = near > .06; }
+  const q = v.q, near = full || k.me ? 1 : q[SHOW], th = q[TH], t0 = tNow; if (!k.me) { v.root.scale.setScalar((.8 + .2 * near) * KS); v.root.visible = near > .45; }
   v.root.position.set(q[X], q[Y], q[Z]); v.root.rotation.set(-Math.atan(q[GR2]), q[YAW], 0, 'YXZ');
   const kv = v.src === k ? v.kv : (v.src = k, v.kv = Object.create(k)); kv.th = th; kv.st = q[ST]; kv.pitch = q[PT]; if (!full && v.root.visible) pose(kv, v, fdt, t0, { title: state === 'title' });
   const a = clamp(Math.abs(th), 0, 1.15), sq = v.an ? clamp(-v.an.sq.x, -.16, .26) : 0;
@@ -260,7 +260,6 @@ let ringR = 0, sndN = 0, ringT = 9, rdOn = false, ring = null; function tick(dt)
   if (state === 'race' && R.tower && k.drift && k.n > 0 && !edge && k.peak >= CFG.superQ) { edge = 1; Snd.edge(); vib(10); ringT = 0; ringR = 0; }
   if (edge && !edge2 && k.drift && k.peak >= CFG.bestQ && state === 'race' && R.tower) { edge2 = 1; Snd.edge(1); vib([8, 14, 8]); ringT = 0; ringR = 1; }
   ringT += dt; const rd = state === 'race' && R.tower && k.drift && k.n > 0 && k.peak >= CFG.superQ; if (rd !== rdOn) { rdOn = rd; $('dr').classList.toggle('now', !!rd); } $('dr').classList.toggle('hot', rd && k.peak >= CFG.bestQ);
-  if (state === 'race' && Math.abs(k.th) > .3) $('sk').classList.toggle('lf', k.th < 0);
   if (state === 'race') { rattleT -= dt; if (rattleT <= 0) { rattleT = .045; const a = Math.abs(k.th); Snd.rattle(a > .3 ? (a - .3) * 1.1 : 0); } }
   // 짧은 사이에 셋 넘게 무너뜨리면 한마디(사건은 띄엄띄엄 오니 개수를 직접 본다)
   const kc = k.kc || 0; if (kc !== kcP) { if (time - knT > .7) knN = Math.min(kcP, kc); knT = time; kcP = kc; } if (state === 'race' && kc - knN >= 3 && time - knT < .5 && time - msgT > .45) { knN = 1e9; msg('우당탕!', 'yel', '시장 물건 ' + kc + '개째'); }

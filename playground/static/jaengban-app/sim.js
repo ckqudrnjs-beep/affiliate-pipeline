@@ -90,7 +90,7 @@ export function newRace(T, rnd = Math.random) {
     const slot = [1, 0, 2, 3][i]; // 나는 둘째 칸에서 출발
     const s = -4 - slot * 3.4, d = [-2, 2, -2, 2][slot], p = T.pt(s, d);
     return { id: i, me: i === 0, hum: i === 0, seat: i, name: r.name, r, x: p.x, z: p.z, h: p.h, mh: p.h, v: 0, a: 0, shed: 0, lat: 0, st: 0, w: 0, vs: 0, y: 0, vy: 0, slip: 0, drift: 0, dT: 0, peak: 0, boost: 0, vB: 0, n: RULE.tiers[0], tgt: RULE.tiers[0], th: 0, om: 0, c: 0, cool: 0, pitch: 0, pv: 0,
-      spilled: 0, keep: RULE.tiers[0], rel: 9, press: 9, was: false, tapped: true, dash: 0, dr: 0, drOn: 0, bests: 0, taps: 0, drafts: 0, walls: 0, run: 0, runMax: 0, spin: 0, pot: 0, safe: 0, idx: T.at(s), s, d, lap: 0, prog: s, rank: slot + 1, fin: 0, laps: [], offs: r.lane, rr: 0.8, wall: 0, wrong: 0, inS: 0, inD: 0, top: 0, drifts: 0, supers: 0, hits: 0, yg: T.yAt(s), vg: 0, air: 0, lt: -9, pad: -1, got: new Set(), coin: 0, coins: 0, airs: 0, hz: 0 };
+      spilled: 0, keep: RULE.tiers[0], rel: 9, press: 9, gap: 9, was: false, tapped: true, dash: 0, dr: 0, drOn: 0, bests: 0, taps: 0, drafts: 0, walls: 0, run: 0, runMax: 0, spin: 0, pot: 0, safe: 0, stum: 0, fell: 0, idx: T.at(s), s, d, lap: 0, prog: s, rank: slot + 1, fin: 0, laps: [], offs: r.lane, rr: 0.8, wall: 0, wrong: 0, inS: 0, inD: 0, top: 0, drifts: 0, supers: 0, hits: 0, yg: T.yAt(s), vg: 0, air: 0, lt: -9, pad: -1, got: new Set(), coin: 0, coins: 0, airs: 0, hz: 0 };
   });
   return { T, karts, deb: [], down: new Float32Array(T.obs.length), t: 0, on: T.ev.map(() => false), warn: T.ev.map(() => 0), mod: {}, go: false, ev: [], rnd, over: false, tower: true };
 }
@@ -136,10 +136,12 @@ function release(R, k) {
 }
 // 부스터 주기: 남은 것보다 길면 갈아 끼우고, 빠르기는 센 쪽을 쓴다
 function give(k, dur, v) { k.vB = k.boost > .05 ? Math.max(k.vB, v) : v; k.boost = Math.max(k.boost, dur); }
-// 발판: 그냥 밟으면 짧게, 드리프트로 버티며 밟으면 길고 세게. 이어 밟는 맵(chain)은 끊기지 않을수록 커진다(1단 → 2단 → 3단)
-function pad(R, k) {
-  const q = k.drift ? clamp((k.peak - .3) / .4, 0, 1) : 0, ch = R.T.co.chain, cd = R.T.co.chd || [0, .35, .75, 1.25], top = cd.length - 1; k.pn = ch ? (R.t - (k.pt ?? -99) < ch ? Math.min(top, (k.pn || 0) + 1) : 1) : 0; k.pt = R.t;
-  const dur = (ch ? cd[k.pn] : Math.max(R.T.patch[k.pad].b || 0, .35 + 1.15 * q)) * (R.mod.pad || 1), hi = ch ? k.pn === top : q > .7; give(k, dur, hi ? CFG.vBest : CFG.vSuper); k.v += (ch ? 2.5 : 1 + 1.5 * q) + (hi ? 2.5 : 0); k.pv -= 2.6; ev(R, 'boost', k, { q: 1, sup: false, by: 'pad', dur, n: k.pn, hi });
+// 발판: 그냥 밟으면 살짝만 민다. 밟는 순간 톡 누르거나 드리프트로 버티며 밟아야 제값을 준다. 이어 밟는 맵(chain)은 제대로 밟은 것만 이어진다(1단 → 2단 → 3단)
+function pad(R, k, tp) {
+  const q = k.drift ? clamp((k.peak - .3) / .4, 0, 1) : 0, ok = tp || q > 0 || (k.hum ? k.press < .2 && k.gap > .4 : 1), ch = R.T.co.chain, cd = R.T.co.chd || [0, .35, .75, 1.25], top = cd.length - 1, b = R.T.patch[k.pad].b || 0;
+  if (!ok) { k.pw = R.t; k.v += .6; ev(R, 'boost', k, { q: .2, sup: false, by: 'pad', dur: 0, n: 0, weak: true }); return; }
+  k.pw = -9; k.pn = ch ? (R.t - (k.pt ?? -99) < ch ? Math.min(top, (k.pn || 0) + 1) : 1) : 0; k.pt = R.t;
+  const dur = (ch ? cd[k.pn] : Math.max(b, k.hum ? .85 : .35, .35 + 1.15 * q)) * (R.mod.pad || 1), hi = ch ? k.pn === top : q > .7; give(k, dur, hi ? CFG.vBest : CFG.vSuper); k.v += (ch ? 2.5 : 1 + 1.5 * q) + (hi ? 2.5 : 0); k.pv -= 2.6; ev(R, 'boost', k, { q: 1, sup: false, by: 'pad', dur, n: k.pn, hi, tp: !q });
 }
 function tap(R, k) { k.tapped = true; k.auto = 0; k.taps++; k.grip = .5; const p = clamp((k.lq - CFG.tapQ) / (.9 - CFG.tapQ), 0, 1), dur = .16 + .34 * p; k.boost += dur; k.v += 1.2 + 1.8 * p; k.vB = Math.max(k.vB, CFG.vSuper); k.pv -= 2; ev(R, 'boost', k, { q: .5, sup: false, by: 'tap', dur }); }
 export function stepKart(R, k, inp, dt) {
@@ -148,10 +150,11 @@ export function stepKart(R, k, inp, dt) {
   if (k.safe > 0) k.safe -= dt; if (k.stum > 0) k.stum -= dt; if (!wantD) k.lock = false;
   k.st += (steer - k.st) * Math.min(1, dt * CFG.kSt); const dir = Math.sign(inp.dir || (Math.abs(steer) > .25 ? steer : 0));
   // 누른 순간을 재는 기술 둘: 출발 대시('출발!'에 맞춰 누르기), 톡 부스터(놓은 뒤 방향을 풀고 톡)
-  const edge = wantD && !k.was; k.was = wantD; k.press = edge ? 0 : k.press + dt; k.rel += dt; let used = false;
+  const edge = wantD && !k.was; k.was = wantD; if (edge) k.gap = k.press; k.press = edge ? 0 : k.press + dt; k.rel += dt; let used = false;
   if (R.go && !k.dash && !k.fin) { if (k.hum ? k.press < .16 : R.rnd() < .5) { k.dash = 1; if (k.hum || R.rnd() < RULE.ai.dash) { give(k, 1.0, CFG.vSuper); k.v += 5; k.pv -= 3; k.dash = 2; used = true; ev(R, 'boost', k, { q: 1, sup: false, by: 'dash', dur: 1 }); } } else if (R.t > .3) k.dash = 1; }
   if (k.hum ? edge && !k.tapped && k.rel > CFG.tapA && k.rel < CFG.tapB && Math.abs(steer) < .3 && !inp.dir : k.auto > 0 && (k.auto -= dt) <= 0 && !k.drift) { tap(R, k); used = true; }
   if (k.hum && edge && R.t - k.lt < .22) { landTap(R, k); used = !inp.dir; }
+  if (k.hum && edge && k.gap > .4 && k.pad >= 0 && R.t - (k.pw ?? -9) < .28) { pad(R, k, 1); used = !inp.dir; }
   if (used) k.lock = true;
   // 드리프트 시작·끝
   if (R.go && wantD && !k.lock && !k.drift && k.v > 11 && dir && k.spin <= 0 && k.y < .4) { k.drift = dir; k.lost = false; k.dT = 0; k.peak = 0; k.pv -= 1.6; k.om += k.drift * -1.1; k.vs += k.drift * 1.5; k.drifts++; ev(R, 'drift', k, { dir: k.drift }); }
@@ -206,7 +209,7 @@ export function stepKart(R, k, inp, dt) {
   const hit = (sd, ex, isl) => { k.x -= lx * sd * ex; k.z -= lz * sd * ex; k.d -= sd * ex;
     // 벽 쪽 속도만 지우고 벽을 따라 미끄러진다. 세게 박을 때만 느려진다.
     const rel = wrap(k.mh - H), vn = Math.sin(rel) * sd * k.v + k.lat * sd;
-    if (vn > 0) { if (k.wall <= 0 && vn > 2.6) { k.shed = Math.max(k.shed, k.v * clamp(.05 + (vn - 2.6) * .032, .05, .26) * RULE.wall); if (!k.fin) { k.walls++; k.run = 0; k.pt = -99; if (vn > 4 && k.coin) k.coin = 0; if (isl && k.hum) k.stum = Math.max(k.stum, .6); k.tapped = true; k.boost *= vn > 5 ? 0 : .4; } k.om += sd * Math.min(CFG.wallOm, vn * .1); k.lat = -sd * Math.min(1.6, vn * .16); ev(R, 'wall', k, { vn, sd }); } else k.lat = Math.abs(k.lat) * -sd * .3; k.v -= Math.min(k.v * .25, vn * .5) * dt; k.mh = wrap(k.mh - rel * Math.min(1, dt * 13)); if (k.wall < .4) k.wall = .4; }
+    if (vn > 0) { if (k.wall <= 0 && vn > 2.6) { k.shed = Math.max(k.shed, k.v * clamp(.05 + (vn - 2.6) * .032, .05, .26) * RULE.wall); if (!k.fin) { k.walls++; k.run = 0; k.pt = -99; if (vn > 4 && k.coin) k.coin = 0; if (isl && k.hum) k.stum = Math.max(k.stum, 1.1); k.tapped = true; k.boost *= vn > 5 ? 0 : .4; } k.om += sd * Math.min(CFG.wallOm, vn * .1); k.lat = -sd * Math.min(1.6, vn * .16); ev(R, 'wall', k, { vn, sd }); } else k.lat = Math.abs(k.lat) * -sd * .3; k.v -= Math.min(k.v * .25, vn * .5) * dt; k.mh = wrap(k.mh - rel * Math.min(1, dt * 13)); if (k.wall < .4) k.wall = .4; }
     if (k.wall < .12) k.wall = .12; };
   const rad = .8 * CFG.KS, lim = T.w[bi] - rad; s = ((s % T.L) + T.L) % T.L;
   for (const o of T.isl) if (s > o.s0 && s < o.s1 && k.y < (o.h || 9)) { const g = T.islAt(o, s), e = k.d - g.c, m = g.h + rad; if (g.h > .02 && Math.abs(e) < m) { const sd = e > 0 ? -1 : 1, ex = m - Math.abs(e); if (ex > .9 && k.wall <= 0) { k.shed = Math.max(k.shed, k.v * .3); k.om += (R.rnd() - .5) * 3; } hit(sd, Math.min(ex, .25 + 14 * dt), 1); } }
@@ -267,7 +270,7 @@ export function aiInput(R, k, dt, o = {}) {
 const gapTo = (k, o) => { const dx = o.x - k.x, dz = o.z - k.z, s = Math.sin(k.mh), c = Math.cos(k.mh); return { f: dx * s + dz * c, s: dx * c - dz * s }; };
 
 // 지붕 틈: 빨랫줄에 받혀 도로 튀어 오른다. 빠르기를 크게 잃고 탑이 출렁인다
-function drop(R, k) { k.vy = 6.4; k.y = .01; k.air = 0; k.vg = 0; k.drift = 0; k.boost = Math.min(k.boost, .1); k.hz++; k.run = 0; shed(k, .38); if (R.tower && Math.abs(k.th) > .5 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += (k.th >= 0 ? 1 : -1) * 2.6; ev(R, 'gap', k); }
+function drop(R, k) { k.vy = 6.4; k.y = .01; k.air = 0; k.vg = 0; k.drift = 0; k.boost = Math.min(k.boost, .1); k.hz++; k.fell = 1; k.run = 0; shed(k, .42); if (k.hum) k.stum = Math.max(k.stum, 1); if (R.tower && Math.abs(k.th) > .5 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += (k.th >= 0 ? 1 : -1) * 2.6; ev(R, 'gap', k); }
 // 위아래: 길 높이와 뜀틀을 따라가다, 땅이 더 빨리 꺼지면 떠오른다. 내려앉는 순간 드리프트를 톡 누르면 '착지 부스터'
 export function fly(R, k, dt) {
   const T = R.T, s = ((k.s % T.L) + T.L) % T.L, g1 = T.yAt(s) + T.rampAt(s, k.d); if (Math.abs(g1 - k.yg) > 4) { k.yg = g1; k.vg = 0; }
@@ -275,7 +278,7 @@ export function fly(R, k, dt) {
   if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
   k.vy -= 19 * dt; k.y = abs + k.vy * dt - g1; k.air += dt;
   if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a }); if (k.net || k.fin) return;
-    if (a > .4) { k.lt = R.t; k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (k.hum ? k.press < .16 : R.rnd() < RULE.ai.tap) landTap(R, k); else shed(k, .07); } }
+    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); if (!fell && (k.hum ? k.press < .16 : R.rnd() < RULE.ai.tap)) landTap(R, k); else shed(k, .07); } }
 }
 function landTap(R, k) { k.lt = -9; k.taps++; k.shed = 0; const dur = R.T.co.land || 1.1; give(k, dur, dur > 1.3 ? CFG.vBest : CFG.vSuper); k.v += 3; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur }); }
 const byRank = (a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog;
