@@ -36,48 +36,57 @@
 
   // ───────── 꾸미기(겉모습만) ─────────
   // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 모든 총 공통 스킨(uSkPat 무늬 셰이더), tag: 같이 하기 이름표 앞 칭호
-  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 무늬"], ["tag", "칭호"]];
+  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 무늬"], ["tag", "칭호"], ["nade", "투척물"]];   // 새 칸은 맨 뒤에만(cosCode 순서가 옛 판과 맞아야 함)
   const ITEMS = [
-    { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck" },
+    { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", tex: "sand", tile: 0.6 },
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
-    { id: "deserthelm", slot: "helmet", lv: 4, name: "사막 점박이 헬멧", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck", col: "#a08658" },
-    { id: "sandgun", slot: "gun", lv: 4, name: "사막 모래", a: "#b39a6c", b: "#6c5737", c: "#d1ba8a", pat: "speck", col: "#b39a6c", amt: 0.88 },
+    { id: "deserthelm", slot: "helmet", lv: 4, name: "사막 점박이 헬멧", a: "#a08658", b: "#5e4a30", c: "#bba071", col: "#a08658" },
+    { id: "sandgun", slot: "gun", lv: 4, name: "사막 모래", a: "#b39a6c", b: "#6c5737", c: "#d1ba8a", col: "#b39a6c", amt: 0.88, tex: "sand" },
     { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
     { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "photo", tex: "palm", tile: 0.62 },
-    { id: "frondhelm", slot: "helmet", lv: 7, name: "야자잎 헬멧", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond", col: "#5f7547", sprigs: 1 },
+    { id: "frondhelm", slot: "helmet", lv: 7, name: "야자잎 헬멧", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", col: "#5f7547" },
     { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
-    { id: "forestgun", slot: "gun", lv: 9, name: "숲 녹색", a: "#4f6d42", b: "#264638", c: "#88a35f", d: "#1c2e24", pat: "frond", col: "#4f6d42", amt: 0.88 },
+    { id: "forestgun", slot: "gun", lv: 9, name: "숲 녹색", a: "#4f6d42", b: "#264638", c: "#88a35f", d: "#1c2e24", col: "#4f6d42", amt: 0.88, tex: "palm" },
     { id: "reed", slot: "suit", lv: 8, name: "갈대밭 군복", a: "#8a8068", b: "#6d4f38", c: "#a39a80", d: "#6b6a45", pat: "photo", tex: "reed", tile: 0.42 },
     { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "photo", tex: "net", tile: 0.5 },
-    { id: "nightseahelm", slot: "helmet", lv: 11, name: "밤바다 헬멧", a: "#34507a", b: "#18243c", c: "#6d9cc9", pat: "wave", col: "#34507a" },
+    { id: "nightseahelm", slot: "helmet", lv: 11, name: "밤바다 헬멧", a: "#34507a", b: "#18243c", c: "#6d9cc9", col: "#34507a" },
     { id: "searock", slot: "suit", lv: 12, name: "갯바위 군복", a: "#4a4846", b: "#1c1b1b", c: "#a8a290", d: "#5d5b58", pat: "photo", tex: "rock", tile: 0.46 },
-    { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush" },
-    { id: "mudflathelm", slot: "helmet", lv: 15, name: "갯벌 헬멧", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush", col: "#75695a" },
+    { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", tex: "mud", tile: 0.75 },
+    { id: "mudflathelm", slot: "helmet", lv: 15, name: "갯벌 헬멧", a: "#75695a", b: "#3c342c", c: "#a09582", col: "#75695a" },
     { id: "citrus", slot: "suit", lv: 17, name: "귤밭 군복", a: "#4f5c33", b: "#26331f", c: "#a9672f", d: "#75803f", star: 1, pat: "photo", tex: "citrus", tile: 0.4 },
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
-    { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", pat: "wave", col: "#2fa39a", amt: 0.9 },   // 12/18 기존 보유자 유지(밀물 색)
-    { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#98aec2", b: "#506072", c: "#cce0f5", d: "#303c4a", pat: "metal", col: "#a4b8cc", amt: 0.96, metal: 1, star: 1 },
+    { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", col: "#2fa39a", amt: 0.9, tex: "wave" },   // 12/18 기존 보유자 유지(밀물 색)
+    { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#98aec2", b: "#506072", c: "#cce0f5", d: "#303c4a", col: "#a4b8cc", amt: 0.96, metal: 1, star: 1, tex: "engrave", tile: 0.95 },
     { id: "boltgun", slot: "gun", lv: 13, name: "벼락", a: "#0d1424", b: "#2b3b66", c: "#58b8ff", pat: "bolt", col: "#2f6fd0", amt: 0.96, star: 1 },   // 12/26 BK '홀로그램이나 용이나 번개'
     { id: "dragongun", slot: "gun", lv: 23, name: "여의주 용", a: "#0b2233", b: "#123f52", c: "#ffd36a", pat: "cloudragon", col: "#c99a2f", amt: 0.97, star: 1 },
     { id: "hologun", slot: "gun", lv: 1, coin: 30, name: "홀로그램", a: "#3a3f58", b: "#6a6f92", c: "#ffffff", pat: "holo", col: "#b9a7ff", amt: 0.95, star: 1 },
     { id: "flamegun", slot: "gun", lv: 1, coin: 25, name: "도깨비불", a: "#070b14", b: "#0c2a55", c: "#1f8cff", d: "#9ff0ff", pat: "flame", col: "#1f8cff", amt: 0.96, star: 1 },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
-    { id: "snowhelm", slot: "helmet", lv: 19, name: "설원 헬멧", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", pat: "speck", col: "#aab4bf" },
-    { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
-    { id: "dancheonggun", slot: "gun", lv: 21, name: "단청", a: "#2c7a64", b: "#c83b2b", c: "#e6b432", d: "#ece8dc", pat: "dancheong", col: "#2c7a64", amt: 0.95, star: 1 },
-    { id: "silver", slot: "suit", lv: 22, name: "은빛 군복", a: "#5c6570", b: "#2f363f", c: "#b4bfcb", d: "#1b2027", star: 1, pat: "metal" },
-    { id: "goldgun", slot: "gun", lv: 24, name: "금 도금", a: "#d8a836", b: "#785615", c: "#ffe384", d: "#473108", pat: "metal", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
-    { id: "tiger", slot: "suit", lv: 25, name: "호랑이 군복", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, pat: "tiger" },
-    { id: "tigerhelm", slot: "helmet", lv: 25, name: "호랑이 헬멧", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, pat: "tiger", col: "#d48430" },
-    { id: "jagaegun", slot: "gun", lv: 26, name: "자개 (나전)", a: "#121316", b: "#1d2228", c: "#6ae6d2", d: "#c986f2", pat: "jagae", col: "#182428", amt: 0.96, star: 1 },
+    { id: "snowhelm", slot: "helmet", lv: 19, name: "설원 헬멧", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", col: "#aab4bf" },
+    { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, tex: "snow", tile: 0.62 },
+    { id: "dancheonggun", slot: "gun", lv: 21, name: "단청", a: "#2c7a64", b: "#c83b2b", c: "#e6b432", d: "#ece8dc", col: "#2c7a64", amt: 0.95, star: 1, tex: "dan" },
+    { id: "silver", slot: "suit", lv: 22, name: "은빛 군복", a: "#5c6570", b: "#2f363f", c: "#b4bfcb", d: "#1b2027", star: 1, tex: "silver", tile: 0.5, glint: 0.9, th: [0.16, 0.42] },
+    { id: "goldgun", slot: "gun", lv: 24, name: "금 도금", a: "#d8a836", b: "#785615", c: "#ffe384", d: "#473108", col: "#d9a62e", amt: 1, metal: 1, star: 1, tex: "engrave", tile: 0.95 },
+    { id: "tiger", slot: "suit", lv: 25, name: "호랑이 군복", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, tex: "tiger", tile: 0.6 },
+    { id: "tigerhelm", slot: "helmet", lv: 25, name: "호랑이 헬멧", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, col: "#d48430" },
+    { id: "jagaegun", slot: "gun", lv: 26, name: "자개 (나전)", a: "#121316", b: "#1d2228", c: "#6ae6d2", d: "#c986f2", col: "#182428", amt: 0.96, star: 1, tex: "engrave", tile: 0.95, fin: "jagae" },
     { id: "ace", slot: "tag", lv: 27, name: "에잇섬 고수", col: "#ffc93c" },
-    { id: "goldrimhelm", slot: "helmet", lv: 27, name: "금테 헬멧", a: "#262a2e", b: "#16191c", c: "#e6be58", d: "#8a681c", star: 1, pat: "goldrim", col: "#262a2e" },
-    { id: "gold", slot: "suit", lv: 28, name: "황금 군복", a: "#94691a", b: "#45300a", c: "#e0b84e", d: "#241805", star: 1, pat: "metal" },
-    { id: "tigergun", slot: "gun", lv: 29, name: "호랑이 무늬", a: "#d6842c", b: "#241912", c: "#f4bc6c", d: "#5a3214", pat: "tiger", col: "#d6842c", amt: 0.94, star: 1 },
-    { id: "dragonhelm", slot: "helmet", lv: 29, name: "용비늘 헬멧", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, pat: "dragon", col: "#2b5e4e" },
-    { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b4552e", b: "#5a2418", c: "#eb9a58", d: "#2e1610", star: 1, pat: "frag" },
-    { id: "dragon", slot: "suit", lv: 30, name: "용비늘 군복", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, pat: "dragon" },
-    { id: "embergun", slot: "gun", lv: 30, name: "불씨 숯", a: "#1c1a19", b: "#0f0e0d", c: "#ff6a1a", d: "#ffb838", pat: "ember", col: "#261a14", amt: 0.95, star: 1 },
+    { id: "goldrimhelm", slot: "helmet", lv: 27, name: "금테 헬멧", a: "#262a2e", b: "#16191c", c: "#e6be58", d: "#8a681c", star: 1, col: "#262a2e" },
+    { id: "gold", slot: "suit", lv: 28, name: "황금 군복", a: "#94691a", b: "#45300a", c: "#e0b84e", d: "#241805", star: 1, tex: "gold", tile: 0.56, glint: 1, th: [0.09, 0.3] },
+    { id: "tigergun", slot: "gun", lv: 29, name: "호랑이 무늬", a: "#d6842c", b: "#241912", c: "#f4bc6c", d: "#5a3214", col: "#d6842c", amt: 0.94, star: 1, tex: "tiger" },
+    { id: "dragonhelm", slot: "helmet", lv: 29, name: "용비늘 헬멧", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, col: "#2b5e4e" },
+    { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b4552e", b: "#5a2418", c: "#eb9a58", d: "#2e1610", star: 1, tex: "sunset", tile: 0.95 },
+    { id: "dragon", slot: "suit", lv: 30, name: "용비늘 군복", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, tex: "scale", tile: 0.5, glint: 0.6, th: [0.14, 0.4] },
+    { id: "embergun", slot: "gun", lv: 30, name: "불씨 숯", a: "#1c1a19", b: "#0f0e0d", c: "#ff6a1a", d: "#ffb838", col: "#261a14", amt: 0.95, star: 1, tex: "ember", tile: 0.8, fin: "ember" },
+    // 던지는 무기 무늬(12/27 BK '섬광 수류탄 연막에도 스킨을'): 수류탄·연막탄·섬광탄 껍데기 셋에 같이 입힘. 연기 색·섬광 세기는 모두 같음(공정)
+    { id: "sandnade", slot: "nade", lv: 5, name: "모래결 투척물", a: "#b39a6c", b: "#6c5737", c: "#d1ba8a", col: "#a48c61", tex: "sand" },
+    { id: "palmnade", slot: "nade", lv: 10, name: "야자잎 투척물", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", col: "#5f7547", tex: "palm" },
+    { id: "wavenade", slot: "nade", lv: 15, name: "물결 투척물", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", col: "#2fa39a", tex: "wave" },
+    { id: "dannade", slot: "nade", lv: 20, name: "단청 투척물", a: "#2c7a64", b: "#c83b2b", c: "#e6b432", col: "#2c7a64", star: 1, tex: "dan" },
+    { id: "tigernade", slot: "nade", lv: 25, name: "호랑이 투척물", a: "#d6842c", b: "#241912", c: "#f4bc6c", col: "#d6842c", star: 1, tex: "tiger" },
+    { id: "goldnade", slot: "nade", lv: 28, name: "금넝쿨 투척물", a: "#593f1a", b: "#2a1c08", c: "#e0b84e", col: "#c99a2f", star: 1, tex: "gold", fin: "gold" },
+    { id: "pearlnade", slot: "nade", lv: 1, coin: 20, name: "자개 투척물", a: "#121316", b: "#1d2228", c: "#6ae6d2", col: "#6ae6d2", star: 1, tex: "engrave", fin: "jagae" },
+    { id: "embernade", slot: "nade", lv: 1, coin: 20, name: "불씨 투척물", a: "#1c1a19", b: "#0f0e0d", c: "#ff6a1a", col: "#ff6a1a", star: 1, tex: "ember", fin: "ember" },
     { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
   ];
   const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
@@ -94,7 +103,7 @@
   const coins = () => { const o = bag(); return o ? num(+o.coins, 0, COIN_MAX) : 0; };
   const owns = k => { const o = bag(); return !!(o && o.own && o.own[OWN + k]); };
   const ownsGun = w => !GUN_COIN[w] || owns("gun:" + w);
-  const isOpen = it => (it.coin ? owns("skin:" + it.id) : it.lv <= levelOf(get().xp));
+  const isOpen = (it, xp) => owns("skin:" + it.id) || (!it.coin && it.lv <= levelOf(xp == null ? get().xp : xp));   // 산 것·관리자가 준 것(12/27 BK '테스터에게 줄 수 있게') 또는 레벨로 열린 것
   function buy(kind, id) {   // 값 빼기와 산 표시를 한 번에 적음(하나만 남는 일이 없게). 돌려줌: "ok" · "have" · "poor" · "err"
     const p = kind === "gun" ? GUN_COIN[id] : (BY_ID[id] || {}).coin; if (!p) return "err";
     try {
@@ -115,10 +124,38 @@
     } catch (e) { return 0; }
   }
 
+  // ───────── 봇 단계(12/27 BK '1번 해줘'): 새내기 → 보통 → 고수 ─────────
+  // bl = { n 판 수, w 이긴 판, k 한 판 최다 처치 } 단계별 세 칸. 합칠 때 칸마다 큰 쪽(절대 줄지 않음). 열림은 따로 적지 않고 기록에서 셈(기록이 살면 열림도 삶)
+  //  보통 = 새내기에서 한 번 이김 · 고수 = 보통에서 한 번 이김. 가만히 서서 이긴 판(처치·도움·준 피해 없음)은 이긴 판으로 안 셈
+  const BOT = ["새내기", "보통", "고수"], BOT_DESC = ["봇이 늦게 쏘고 덜 아파요", "봇이 제대로 싸워요", "봇이 빨리, 정확히 쏴요"], BOT_GO = ["새내기로 하기", "보통으로 하기", "고수로 하기"], BOT_G = [1, 5, 20], BOT_GN = ["", "구리", "은", "금"], BL_KEY = "isleBotLv", BL_BAK = "isleBl";
+  const blank = () => ({ n: [0, 0, 0], w: [0, 0, 0], k: [0, 0, 0] });
+  const blSane = o => { const r = blank(); if (o && typeof o === "object") for (const c of ["n", "w", "k"]) if (Array.isArray(o[c])) for (let i = 0; i < 3; i++) r[c][i] = num(o[c][i], 0, c === "k" ? 99 : 1e6); return r; };
+  const blMax = (a, b) => { a = blSane(a); b = blSane(b); for (const c of ["n", "w", "k"]) for (let i = 0; i < 3; i++) a[c][i] = Math.max(a[c][i], b[c][i]); return a; };
+  const blAny = b => b.n[0] + b.n[1] + b.n[2] + b.w[0] + b.w[1] + b.w[2] > 0;
+  const botGrade = w => { let g = 0; while (g < 3 && w >= BOT_G[g]) g++; return g; };   // 이긴 판 1 구리 · 5 은 · 20 금
+  //  (단계 기록에 없는 판이 있으면 = 이 기능 전부터 했거나 오늘의 섬·같이 하기로 이미 보통 봇과 겨뤄 본 사람 → 한 번도 못 이겼어도 보통이 열려 있음)
+  const botOpen = (l, p) => { p = p || get(); const b = p.bl, won = b.w[1] > 0 || b.w[2] > 0; return l <= 0 || won || l === 1 && (b.w[0] > 0 || p.n > b.n[0] + b.n[1] + b.n[2]); };
+  function botPick(set) {   // 고른 단계(고른 적 없으면 열린 것 가운데 보통까지). 잠긴 것은 못 고름
+    if (set != null) { if (!botOpen(set)) return botPick(); try { localStorage.setItem(BL_KEY, String(set)); } catch (e) {} return set; }
+    let v = null; try { v = localStorage.getItem(BL_KEY); } catch (e) {}
+    v = /^[012]$/.test(v || "") ? +v : botOpen(1) ? 1 : 0; while (v > 0 && !botOpen(v)) v--; return v;
+  }
+  // 휘장 그림: 방패 안 물결 1·2·3줄(단계), 테와 물결 빛 = 구리·은·금. 아직 못 이겼으면 빈 테두리, 잠긴 단계는 자물쇠
+  const MD_C = [null, ["#f0c19a", "#a8683c", "#4a2712"], ["#f4f7f9", "#97a5b0", "#36424b"], ["#ffe9ae", "#cf9a2e", "#573a08"]];
+  let mdN = 0;
+  function botMedal(l, g, lock, cls) {
+    const S0 = "M12 1.6 21 4.4V13.2C21 19.6 17 24 12 26.4 7 24 3 19.6 3 13.2V4.4Z", y = [[14], [11, 16.4], [8.8, 13.6, 18.4]][l], w = l === 2 ? 1.7 : 2, C = MD_C[g], id = "md" + ++mdN;
+    const wave = c => y.map(v => { const h = v > 17 ? 4.2 : 5.6; return `<path d="M${12 - h} ${v}q${h / 4}-2.6 ${h / 2} 0t${h / 2} 0 ${h / 2} 0 ${h / 2} 0" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; }).join("");
+    const body = lock ? `<path d="${S0}" fill="rgba(8,15,18,.45)" stroke="currentColor" stroke-width="1.4"/><rect x="7.6" y="12" width="8.800" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9.300 12V9.700a2.700 2.700 0 0 1 5.400 0V12" fill="none" stroke="currentColor" stroke-width="1.5"/>`
+      : C ? `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${C[0]}"/><stop offset=".55" stop-color="${C[1]}"/><stop offset="1" stop-color="${C[2]}"/></linearGradient></defs><path d="${S0}" fill="url(#${id})" stroke="${C[2]}" stroke-width="1"/><path d="M12 3.700 19 5.900V13.200C19 18.400 16 22 12 24.100 8 22 5 18.400 5 13.200V5.900Z" fill="none" stroke="${C[0]}" stroke-opacity=".75" stroke-width=".8"/>${wave(C[2])}`
+      : `<path d="${S0}" fill="rgba(8,15,18,.45)" stroke="currentColor" stroke-width="1.4"/>${wave("currentColor")}`;
+    return `<svg class="md${cls ? " " + cls : ""}" viewBox="0 0 24 28" width="24" height="28" aria-hidden="true">${body}</svg>`;
+  }
+
   // ───────── 저장(망가져도 버팀) ─────────
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
-  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0, gk: {}, cl: 0 }; }
+  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0, gk: {}, cl: 0, bl: blank() }; }
   // 첫 물때 배지(12/21 BK 랭킹 1단계): 공개 첫 2주(2026-12-24 18:00 ~ 2027-01-07 23:59 한국 시간, 12/22 BK '12/24 저녁에 오픈')에 어느 방식이든 한 판을 끝낸 사람 → 영구 표시 ft=1.
   //  겉표시뿐(능력·경험치와 무관). 한 번 붙으면 합치기(merge·서버 mergeIsle·사이트 MI)에서 절대 안 떨어짐.
   const FT_FROM = Date.UTC(2026, 11, 24, 9), FT_TO = Date.UTC(2027, 0, 7, 15);   // 한국 시간 = UTC+9
@@ -160,16 +197,16 @@
     const p = fresh(); if (!o || typeof o !== "object") return p;
     p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12); p.ft = o.ft ? 1 : 0; p.cl = num(o.cl, 0, 9999);
     if (o.gk && typeof o.gk === "object") for (const k of Object.keys(o.gk).slice(0, 40)) if (/^[a-z]{2,12}$/.test(k)) { const n = num(o.gk[k], 0, 1e6); if (n) p.gk[k] = n; }
-    const lv = levelOf(p.xp);
-    if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && it.lv <= lv) p.eq[s] = it.id; }
+    p.bl = blSane(o.bl);
+    if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && isOpen(it, p.xp)) p.eq[s] = it.id; }
     return p;
   }
-  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t, ...(p.ft ? { ft: 1 } : {}), ...(Object.keys(p.gk).length ? { gk: { ...p.gk } } : {}), ...(p.cl ? { cl: p.cl } : {}) });
-  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t, ft: i.ft, gk: i.gk, cl: i.cl }) : null);
+  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t, ...(p.ft ? { ft: 1 } : {}), ...(Object.keys(p.gk).length ? { gk: { ...p.gk } } : {}), ...(p.cl ? { cl: p.cl } : {}), ...(blAny(p.bl) ? { bl: blSane(p.bl) } : {}) });
+  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t, ft: i.ft, gk: i.gk, cl: i.cl, bl: i.bl }) : null);
   function merge(a, b) {   // 둘 다 P 모양
     if (!a) return b; if (!b) return a;
     const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
-    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq, ft: a.ft || b.ft, cl: Math.max(a.cl | 0, b.cl | 0), gk: Object.fromEntries([...new Set([...Object.keys(a.gk || {}), ...Object.keys(b.gk || {})])].map(k => [k, Math.max((a.gk || {})[k] | 0, (b.gk || {})[k] | 0)])) });
+    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq, ft: a.ft || b.ft, cl: Math.max(a.cl | 0, b.cl | 0), bl: blMax(a.bl, b.bl), gk: Object.fromEntries([...new Set([...Object.keys(a.gk || {}), ...Object.keys(b.gk || {})])].map(k => [k, Math.max((a.gk || {})[k] | 0, (b.gk || {})[k] | 0)])) });
     return o;
   }
   const myPc = () => { try { return localStorage.getItem("nr_pcode") || ""; } catch (e) { return ""; } };
@@ -185,6 +222,7 @@
     const nr = rd(NR); if (nr && nr.isle) p = merge(p, fromIsle(nr.isle));
     const bak = rd(BAK); if (Array.isArray(bak)) for (const b of bak.slice(-3)) if (mine(b)) p = merge(p, sane(b));
     P = p || fresh();
+    { const o = rd(BL_BAK); if (o && typeof o === "object" && (!o.pc || o.pc === pc)) P.bl = blMax(P.bl, o.bl); }   // 단계 기록을 모르는 옛 탭이 위 세 곳을 덮어써도 남는 따로 둔 사본
     // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
     const m0 = main && typeof main === "object" ? sane(main) : null;
     if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w || (P.ft && !m0.ft))) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
@@ -193,9 +231,10 @@
   function save(snap) {
     P.t = Date.now();
     // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
-    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.ft) P.ft = 1; P.gk = m.gk; P.cl = m.cl; if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
+    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.ft) P.ft = 1; P.gk = m.gk; P.cl = m.cl; P.bl = m.bl; if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
     const lv = levelOf(P.xp);
     try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && i.lv <= lv).map(i => i.id) })); } catch (e) {}
+    if (blAny(P.bl)) try { const o = rd(BL_BAK), mine = o && typeof o === "object" && (!o.pc || o.pc === myPc()); if (mine) P.bl = blMax(P.bl, o.bl); localStorage.setItem(BL_BAK, JSON.stringify({ pc: myPc(), bl: P.bl })); } catch (e) {}
     // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
     try { const raw = localStorage.getItem(NR); let o = raw ? JSON.parse(raw) : {}; if (o && typeof o === "object" && !Array.isArray(o)) { o.isle = toIsle(P); localStorage.setItem(NR, JSON.stringify(o)); } } catch (e) {}
     // 사이트(같은 출처의 부모 창)에 바로 알림 → Profile.sync 가 서버에 올림(결과 화면에서 곧바로 닫아도 안 놓치게)
@@ -212,7 +251,7 @@
 
   // ───────── 판 끝 정산 ─────────
   function award(m0) {
-    const p = load(), d = today();   // 다른 창에서 바뀐 것까지 다시 읽고 시작
+    const p = load(), d = today(), pick0 = botPick();   // 다른 창에서 바뀐 것까지 다시 읽고 시작
     if (p.day !== d) { p.day = d; p.dayWin = 0; }
     const m = Object.assign({ surv: 0, place: 8, places: 8, win: false, kills: 0, assists: 0, revives: 0, dmg: 0 }, m0);
     m.surv = Math.max(0, Math.min(3600, +m.surv || 0)); m.place = Math.max(1, Math.min(m.places, m.place | 0 || m.places));
@@ -235,14 +274,25 @@
     const ftNew = !p.ft && inFirstTide(nowMs()); if (ftNew) p.ft = 1;   // 첫 물때: 기간 안에 끝낸 첫 판
     const lv1 = levelOf(p.xp), st0 = starsOf(before), st1 = starsOf(p.xp), gkUp = [];
     if (m.gk) for (const w of Object.keys(m.gk)) { const n = Math.max(0, Math.min(60, m.gk[w] | 0)); if (!n || !/^[a-z]{2,12}$/.test(w)) continue; const a = p.gk[w] | 0, r = gkRank(a + n); p.gk[w] = a + n; if (r > gkRank(a)) gkUp.push([w, r]); }
+    // 봇 단계 기록: 혼자 하는 보통 판만(m.lv 가 있을 때). 오늘의 섬·같이 하기·사격장은 안 들어감
+    let bl = null;
+    if (m.lv === 0 || m.lv === 1 || m.lv === 2) {
+      const l = m.lv, b = p.bl, before = { ...p, n: p.n - 1 }, o0 = [botOpen(1, before), botOpen(2, before)], w0 = b.w[l], k = Math.max(0, Math.min(99, m.kills | 0)), kBest = k > b.k[l] && b.n[l] > 0;
+      b.n[l]++; if (m.win && (k > 0 || m.assists > 0 || m.dmg > 0)) b.w[l]++; if (k > b.k[l]) b.k[l] = k;
+      const open = !o0[1] && botOpen(2, p) ? 2 : !o0[0] && botOpen(1, p) ? 1 : 0;   // 친구 도전장으로 한 단계를 건너뛰어 이겨도 알림
+      if (open) { let v = null; try { v = localStorage.getItem(BL_KEY); } catch (e) {} if (v == null) botPick(pick0); }   // 새로 열려도 말없이 어려워지지 않게: 고른 적 없으면 지금 단계에 머무름
+      bl = { l, n: b.n[l], w: b.w[l], k: b.k[l], kBest, g0: botGrade(w0), g1: botGrade(b.w[l]), open };
+    }
     save(true); const coin = payLevels(); if (coin) save(true);
     if (m.duel) recordDuel(m);
-    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, st0, st1, gkUp, coin, unlocked: ITEMS.filter(i => !i.coin && i.lv > lv0 && i.lv <= lv1), ft: !!P.ft, ftNew };
+    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, st0, st1, gkUp, coin, bl, unlocked: ITEMS.filter(i => !i.coin && i.lv > lv0 && i.lv <= lv1), ft: !!P.ft, ftNew };
   }
   function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); payLevels(); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
 
   // ───────── 화면: 시작 화면 배지 ─────────
+  const badgeCbs = [];
   function badge() {
+    for (const f of badgeCbs) try { f(); } catch (e) {}
     const st = $("start"); if (!st) return;
     let b = $("prog-badge");
     if (!b) {
@@ -270,7 +320,7 @@
   function swatch(it) {
     if (!it) return "background:#4f5a36";
     if (it.slot === "suit" || (it.slot === "helmet" && it.a && it.b)) return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
-    if (it.slot === "gun") return it.a && it.b ? `background:linear-gradient(135deg, ${it.a} 0%, ${it.c || it.a} 45%, ${it.b} 100%)` : `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
+    if (it.slot === "gun" || it.slot === "nade") return it.a && it.b ? `background:linear-gradient(135deg, ${it.a} 0%, ${it.c || it.a} 45%, ${it.b} 100%)` : `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
     return `background:${it.col}`;
   }
   // ── '무기' 칸(12/26): 팀전·결투를 시작할 총 고르기 + 코인으로 새 총 열기 ──
@@ -285,9 +335,10 @@
     return [["한 방", c1(W.dmg * pel / 110)], ["빠르기", c1(rpm / 900)], ["거리", c1(((W.fall && W.fall[0]) || W.range || 30) / 90)], ["탄창", c1(W.mag / 60)]];
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
-  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음" };
-  const TEX_NAME = { palm: "야자잎 그림자", reed: "마른 갈대", net: "그물 물결", rock: "젖은 바위", citrus: "귤나무 잎" };
-  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각", metal: "금속 결", tiger: "호랑이 줄무늬", dragon: "용 비늘", goldrim: "금테 장식", jagae: "자개 나전", dancheong: "단청 문양", ember: "불씨 숯" };
+  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음", nade: "기본" };
+  const TEX_NAME = { palm: "야자잎 그림자", reed: "마른 갈대", net: "그물 물결", rock: "젖은 바위", citrus: "귤나무 잎", sand: "바람이 그린 모래결", snow: "서리 앉은 가지", silver: "은실로 짠 학과 구름", gold: "금실로 짠 넝쿨과 모란", engrave: "손으로 새긴 넝쿨", tiger: "호랑이 털", sunset: "해 질 녘 구름", scale: "금빛 테 용비늘", wave: "겹겹 물결", dan: "단청 연꽃", ember: "숯 속 불씨", mud: "갯골 물길" };
+  const HELM_NAME = { sandhelm: "가죽끈 방풍 고글", deserthelm: "마른 풀을 꽂은 천", frondhelm: "야자잎을 꽂은 천", navyhelm: "뱃밧줄 두 줄", nightseahelm: "그물 물결과 물안경", mudflathelm: "갯골 천과 갈대", whitehelm: "남색 줄무늬", snowhelm: "서리 천과 방풍 고글", tigerhelm: "호랑이 털과 놋쇠 징", goldrimhelm: "옻칠에 금넝쿨 띠", dragonhelm: "용비늘과 등지느러미" };
+  const PAT_NAME = { bolt: "번쩍이는 벼락", cloudragon: "구름 속 용", holo: "빛 따라 바뀌는 박", flame: "푸른 불길" };
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
   function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
     const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = viewCos();
@@ -312,7 +363,7 @@
   function thumbList() { const out = []; for (const w of wpns()) out.push({ key: "wpn:" + w, slot: "wpn", it: { id: w } }); for (const [s] of SLOTS) { if (s === "tag") continue; out.push({ key: s + ":", slot: s, it: null }); for (const it of ITEMS) if (it.slot === s) out.push({ key: s + ":" + it.id, slot: s, it }); } return out; }
   // 칸 그림(12/25 BK '꾸미기에 들어가면 군복·헬멧·총·칭호가 한동안 안 뜬다'): 열 때마다 36장을 그 자리에서 그리느라 화면 전체가 멈췄음(칭호 칸도 못 눌림).
   // 미리 찍어 둔 한 장(tex/ui/eqthumbs.webp, tools/isle_eq_thumbs.js 로 다시 만듦)에서 잘라 씀. 여기 없는 새 물건이나 그림을 못 읽은 때만 예전처럼 그 자리에서 그림.
-  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20261227_1", keys: "wpn:smg wpn:rifle wpn:carbine wpn:shotgun wpn:battle wpn:sniper wpn:marksman wpn:lmg wpn:bow wpn:pistol wpn:revolver wpn:autopistol wpn:twin wpn:oar suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:snow suit:silver suit:tiger suit:gold suit:sunset suit:dragon helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:whitehelm helmet:snowhelm helmet:tigerhelm helmet:goldrimhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:boltgun gun:dragongun gun:hologun gun:flamegun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun".split(" ") };
+  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20261227_3", keys: "wpn:smg wpn:rifle wpn:carbine wpn:shotgun wpn:battle wpn:sniper wpn:marksman wpn:lmg wpn:bow wpn:pistol wpn:revolver wpn:autopistol wpn:twin wpn:oar suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:snow suit:silver suit:tiger suit:gold suit:sunset suit:dragon helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:whitehelm helmet:snowhelm helmet:tigerhelm helmet:goldrimhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:boltgun gun:dragongun gun:hologun gun:flamegun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun nade: nade:sandnade nade:palmnade nade:wavenade nade:dannade nade:tigernade nade:goldnade nade:pearlnade nade:embernade".split(" ") };
   let eqtImg = null, eqtSt = 0;   // 0 아직 · 1 읽는 중 · 2 됨 · 3 못 읽음
   function loadEqt() {
     if (eqtSt) return; eqtSt = 1;
@@ -396,12 +447,12 @@
   // 병사 모델이 아직일 때 무대: 미리 찍은 그림(그것도 없으면 예전 2D 그림)
   function drawFlat() {
     const cv = $("eq-prev"); if (!cv) return;
-    const vc = viewCos(), s = eqSlot === "helmet" || eqSlot === "gun" || eqSlot === "wpn" ? eqSlot : "suit", i = eqtAt(s + ":" + (s === "wpn" ? eqWpn : vc[s] ? vc[s].id : "")), P = EQT.px;
-    $("equip").classList.toggle("pic", i >= 0); $("equip").classList.toggle("wpnpic", s === "wpn"); if (i < 0 && s === "wpn") { cv.width = cv.height = 8; return; } if (i < 0) { cv.width = 320; cv.height = 460; return drawPreview(cv); }
+    const vc = viewCos(), s = eqSlot === "tag" ? "suit" : eqSlot, i = eqtAt(s + ":" + (s === "wpn" ? eqWpn : vc[s] ? vc[s].id : "")), P = EQT.px;
+    $("equip").classList.toggle("pic", i >= 0); $("equip").classList.toggle("wpnpic", s === "wpn" || s === "gun" || s === "nade"); if (i < 0 && s === "wpn") { cv.width = cv.height = 8; return; } if (i < 0) { cv.width = 320; cv.height = 460; return drawPreview(cv); }
     cv.width = cv.height = P;
     const g = cv.getContext("2d"); g.imageSmoothingQuality = "high";
     if (eqtSt === 2) g.drawImage(eqtImg, (i % EQT.cols) * P, Math.floor(i / EQT.cols) * P, P, P, 0, 0, P, P);
-    if (s === "wpn" || s === "gun") for (const v of [0, 1]) { const q = g.createLinearGradient(0, 0, v ? 0 : P, v ? P : 0); q.addColorStop(0, "transparent"); q.addColorStop(0.1, "#000"); q.addColorStop(0.9, "#000"); q.addColorStop(1, "transparent"); g.globalCompositeOperation = "destination-in"; g.fillStyle = q; g.fillRect(0, 0, P, P); g.globalCompositeOperation = "source-over"; }   // 네모난 그림 가장자리가 무대 바탕에 드러나지 않게
+    if (s === "wpn" || s === "gun" || s === "nade") for (const v of [0, 1]) { const q = g.createLinearGradient(0, 0, v ? 0 : P, v ? P : 0); q.addColorStop(0, "transparent"); q.addColorStop(0.1, "#000"); q.addColorStop(0.9, "#000"); q.addColorStop(1, "transparent"); g.globalCompositeOperation = "destination-in"; g.fillStyle = q; g.fillRect(0, 0, P, P); g.globalCompositeOperation = "source-over"; }   // 네모난 그림 가장자리가 무대 바탕에 드러나지 않게
   }
   function plate(t) { return t ? `<span class="tp${t.star ? " star" : ""}" style="--tc:${t.col}"><i></i><em>${esc(t.name)}</em><i></i></span>` : `<span class="tp none"><em>칭호 없음</em></span>`; }
   const buyBtn = (k, id, p, have) => (have >= p ? `<button data-buy="${k}:${id}" class="eqbuy">${COIN_SVG}코인 ${p}개로 사기</button>` : `<button class="eqbuy no" disabled>${COIN_SVG}코인 ${p - have}개 더 모으면 살 수 있어요</button>`);
@@ -412,7 +463,7 @@
       : eq3d || eqtAt(eqSlot + ":" + (it ? it.id : "")) >= 0 ? `<canvas class="th" data-k="${eqSlot}:${it ? it.id : ""}" width="8" height="8"></canvas>` : `<i class="th sw" style="${swatch(it)}"></i>`;
     const card = (it) => {
       const id = it ? it.id : "", lock = !!it && !isOpen(it), on = (cur || "") === id, peek = !!it && eqPeek === id;
-      const st = lock ? (it.coin ? `${COIN_SVG}코인 ${it.coin}` : `${LOCK_SVG}Lv ${it.lv}에 열림`) : on ? "입는 중" : it ? (it.coin ? "내 것" : `Lv ${it.lv}`) : "기본";
+      const st = lock ? (it.coin ? `${COIN_SVG}코인 ${it.coin}` : `${LOCK_SVG}Lv ${it.lv}에 열림`) : on ? "입는 중" : it ? (it.coin || it.lv > lv ? "내 것" : `Lv ${it.lv}`) : "기본";
       return `<button data-i="${id}" class="${on ? "on" : ""}${lock ? " lock" : ""}${peek ? " peek" : ""}${it && it.star ? " star" : ""}" aria-pressed="${on}">${thumb(it, lock)}${lock && !it.coin ? `<span class="lk">${LOCK_SVG}</span>` : ""}${on ? '<span class="ck">✓</span>' : ""}<span class="nm">${esc(it ? it.name : DEF_NAME[eqSlot])}</span><small>${st}</small></button>`;
     };
     const have = coins(), stars = starsOf(p.xp), ld = loadNow(), WPN = eqSlot === "wpn", S = SIM();
@@ -428,7 +479,7 @@
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
-    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${(show.tex && TEX_NAME[show.tex]) || PAT_NAME[show.pat] || (show.slot === "gun" ? "총 무늬" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
+    const desc = !show ? DEF_NAME[eqSlot] : `${show.name}<small>${HELM_NAME[show.id] || TEX_NAME[show.fin === "jagae" ? "" : show.tex] || PAT_NAME[show.pat] || (show.fin === "jagae" ? "옻칠에 박은 자개 넝쿨" : show.slot === "tag" ? "칭호" : "무늬")}</small>`;
     ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
     if (pk && pk.coin) ov.querySelector(".eqcap").innerHTML = `<b>${desc}</b>${buyBtn("skin", pk.id, pk.coin, have)}`;
     else if (eqMsg && !WPN) ov.querySelector(".eqcap").innerHTML = `<span class="pv">${esc(eqMsg)}</span><b>${desc}</b>`;
@@ -441,7 +492,7 @@
     }
     if (WPN && eqScroll) { eqScroll = false; const c = side.querySelector("[data-w].peek"); if (c) c.scrollIntoView({ block: "nearest" }); }
     { const cv = $("eq-prev"), cap = ov.querySelector(".eqcap"); if (cv) cv.style.height = WPN ? `${Math.max(90, cap.offsetTop - 6)}px` : ""; ov.querySelector(".eqstage").classList.toggle("wm", !!WPN && eqLive); }   // 설명 칸이 총 그림을 덮지 않게 그림은 그 위까지만
-    if (eq3d) { window.__islePreview.set(vc, null, WPN ? "gun" : eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); }
+    if (eq3d) { window.__islePreview.set(vc, null, WPN ? "gun" : eqSlot === "helmet" || eqSlot === "gun" || eqSlot === "nade" ? eqSlot : "full"); }
     if (!eqLive) drawFlat();
     fillThumbs();
   }
@@ -451,6 +502,7 @@
   function nextOf(lv) { for (let l = lv + 1; l <= MAX_LV; l++) { const it = ITEMS.find(i => !i.coin && i.lv === l); if (it) return [l, it]; } return null; }
   function nextHtml(res) {
     const S = SIM(), L = [], I = lvInfo(res.after), gn = w => (S && S.WEAPONS[w] ? S.WEAPONS[w].name : w);
+    if (res.bl) { const b = res.bl, nx = BOT_G[b.g1]; L.push(`<span class="n bl">${botMedal(b.l, b.g1)}<span>${BOT[b.l]} 봇 · ${b.w}승 / ${b.n}판 <br><b>${b.g1 > b.g0 ? `${BOT_GN[b.g1]} 휘장을 받았어요` : b.kBest ? `최다 처치 새 기록 ${b.k}명` : nx ? `${BOT_GN[b.g1 + 1]} 휘장까지 ${nx - b.w}승` : `최다 처치 ${b.k}명`}</b></span></span>`); }
     if (res.coin) L.push(`<span class="c">${COIN_SVG}레벨 보상 코인 <b>+${res.coin}</b></span>`);
     for (const [w, r] of (res.gkUp || []).slice(0, 2)) L.push(`<span class="g r${r}">${esc(gn(w))} <b>${GK[r - 1][1]}</b> 매듭</span>`);
     const N = nextOf(I.lv);
@@ -469,7 +521,8 @@
     const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
     box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
       <div class="xpbar">${rankImg(i0.lv)}<span class="lv">Lv <b>${i0.lv}</b></span>${get().ft && !res.ftNew ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
-      ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br><i>공개 첫 2주에 함께한 사람에게만 남아요</i></span></div>' : ""}<div class="xpup hidden"></div>${nextHtml(res)}`;
+      ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br><i>공개 첫 2주에 함께한 사람에게만 남아요</i></span></div>' : ""}${res.bl && res.bl.open ? `<div class="xplv">${botMedal(res.bl.open, 0)}<span><b>${BOT[res.bl.open]} 단계가 열렸어요</b><i> · ${BOT_DESC[res.bl.open]}</i></span><button type="button">${BOT_GO[res.bl.open]}</button></div>` : ""}<div class="xpup hidden"></div>${nextHtml(res)}`;
+    const lb = box.querySelector(".xplv button"); if (lb) lb.onclick = e => { e.stopPropagation(); botPick(res.bl.open); const ag = $("btn-again"); if (ag) ag.click(); };
     const nt = box.querySelector(".xpnx canvas"); if (nt) drawNext(nt);
     const bar = box.querySelector(".pb i"), lvb = box.querySelector(".lv b"), upEl = box.querySelector(".xpup");
     // 막대가 차오름: 레벨이 오르면 끝까지 채우고 다음 레벨에서 다시
@@ -497,7 +550,7 @@
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
   addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, GUN_COIN, GK, gkRank, LV_COIN, STAR_XP, starsOf, coins, ownsGun, isOpen, buy, payLevels, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, GUN_COIN, BOT, BOT_DESC, BOT_G, BOT_GN, botOpen, botPick, botGrade, botMedal, onBadge: f => badgeCbs.push(f), GK, gkRank, LV_COIN, STAR_XP, starsOf, coins, ownsGun, isOpen, buy, payLevels, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
   load(); if (P.xp > 0) payLevels();   // 이 기능이 생기기 전에 올린 레벨 몫은 처음 한 번 한꺼번에
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();

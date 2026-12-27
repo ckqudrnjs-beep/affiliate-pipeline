@@ -2377,7 +2377,7 @@ ${SEA_GLSL}
     ped.position.y = 0.05; ped.renderOrder = 1; g.add(ped);   // 땅 그물(삼각형)과 높이 함수의 몇 cm 차이에 묻히지 않게 살짝 띄움
     // 바닥에 옅게 번지는 등급 빛 원(무기는 조금 더 크게) — r3 '디버그 표시 같음' 이후 각진 테두리 없이
     const ringMat = new THREE.MeshBasicMaterial({ color: tierCol, map: glowDiscTex(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const ring = new THREE.Mesh(M("pedGlow", () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), ringMat); ring.position.y = 0.07; ring.renderOrder = 1;
+    const ring = new THREE.Mesh(M("pedGlow", () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), ringMat); ring.position.y = 0.055; ring.renderOrder = 1;
     ring.scale.setScalar(p.kind === "weapon" ? 1.3 : 0.95); g.add(ring);
     // 빛기둥: 가늘고 옅게(가까이 오면 사라짐, island.js updatePickups)
     const beamMat = new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: p.kind === "weapon" ? 0.32 : 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });

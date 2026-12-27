@@ -377,6 +377,8 @@ export async function onRequestPost({ request, env }) {
     // 게임별 장착: des/th = {게임: id|"base"}, gi = {"게임:종류": id|""}
     const put = (name, o, re) => { if (!o || typeof o !== "object") return; d[name] = Object.assign({}, d[name]); for (const [k, v] of Object.entries(o).slice(0, 60)) { if (!re.test(k)) continue; if (v === "" || v == null) delete d[name][k]; else if (ID.test(String(v))) d[name][k] = String(v); } ch[name] = o; };
     put("des", b.des, /^[a-z]{1,12}$/); put("th", b.th, /^[a-z]{1,12}$/); put("gi", b.gi, /^[a-z0-9]{1,12}:[a-z_]{1,6}$/);
+    // 에잇섬 입는 것(12/27 BK '이전처럼 관리자에서 관리'): 바꾼 칸만 온다. t 를 지금으로 올려 그 기기의 옛 저장보다 나중 것이 되게(mergeIsle·MI·게임 merge 는 나중 것의 eq 를 씀). 기록 칸(경험치 등)은 안 건드림
+    if (b.ie && typeof b.ie === "object" && Object.keys(b.ie).length) { const i = d.isle && typeof d.isle === "object" ? d.isle : { v: 1, xp: 0, lv: 1 }, eq = Object.assign({}, i.eq); for (const k of ["suit", "helmet", "gun", "tag", "nade"]) if (b.ie[k] !== undefined) { if (b.ie[k] && ID.test(String(b.ie[k]))) eq[k] = String(b.ie[k]); else delete eq[k]; } d.isle = { ...i, eq, t: Math.max(Date.now(), (+i.t || 0) + 1) }; ch.ie = b.ie; }
     for (const f of ["skin", "trail", "snd", "nc", "title"]) if (b[f] !== undefined) { d[f] = b[f] && ID.test(String(b[f])) ? String(b[f]) : undefined; ch[f] = b[f]; }
     const data = clean(d); if (!data) return json({ error: "bad" }, 400);
     const rev = row.rev + 1;

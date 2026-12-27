@@ -1238,11 +1238,13 @@ const HOSTL = [['chief1-deulme', '@첫 섬이구나. 몽이는 순해 보여도 
   ['chief5-ure', '@성채 대장은 떨어져도 두 차례 막을 둘러. 서두르지 마.', '@막이 걷힐 때를 잘 기다렸어!', '@막이 걷히는 차례를 세어 보자.'],
   ['chief6-dolsoe', '@탑의 바람은 일찍 분다. 점선이 다음 줄이야, 미리 읽어라.', '@바람을 읽었구나. 모든 섬이 너를 기억할 게다.', '@화살표와 점선, 둘 다 보거라.']];
 const ISKY = [2, 7, 3, 4, 6, 5];
-const FLAGS = [{ n: '민 깃발', lv: 1 }, { n: '별 깃발', lv: 2 }, { n: '물결 깃발', lv: 3 }, { n: '꽃 깃발', lv: 4 }];
+const FLAGS = [{ n: '민 깃발', lv: 1 }, { n: '별 깃발', lv: 2, id: 'star' }, { n: '물결 깃발', lv: 3, id: 'wave' }, { n: '꽃 깃발', lv: 4, id: 'flower' }];
+/* 깃발은 레벨로 열리거나 관리자가 준다(5락실 꾸러미 nr_bonus.own 의 g:baramhansu:fl:<id>, games/baramhansu/items.json) */
+const flagOpen = (i, lv) => { const f = FLAGS[i]; if (!f) return false; if (lv >= f.lv) return true; try { const b = JSON.parse(localStorage.getItem('nr_bonus') || 'null'); return !!(b && b.own && b.own['g:baramhansu:fl:' + f.id]); } catch (e) { return false; } };
 ISL.forEach((I, i) => { const [h, p, w, l] = HOSTL[i]; I.host = h; I.pre = [p].concat(I.pre); I.win = I.win.concat([w]); I.lose = I.lose.concat([l]); });
 let MODE = 'quick', CUR = -1, SCR = 'map', TALK = null, SELI = -1, PROG = { clr: 0, xp: 0, flag: 0 }, GAINED = null;
 try { const v = JSON.parse(localStorage.getItem('bt_isle1') || 'null'); if (v && typeof v === 'object' && !Array.isArray(v)) { const num = (q, a, b, d, out) => (typeof q === 'number' && Number.isFinite(q)) ? (q < a || q > b ? (out ? d : Math.max(a, Math.min(b, Math.floor(q)))) : Math.floor(q)) : d;
-    PROG = { clr: num(v.clr, 0, ISL.length, 0), xp: num(v.xp, 0, 1e6, 0, 1), flag: num(v.flag, 0, FLAGS.length - 1, 0, 1) }; PROG.flag = Math.min(PROG.flag, Math.max(0, FLAGS.filter(f => 1 + Math.floor(PROG.xp / 100) >= f.lv).length - 1)); } } catch (e) {}
+    PROG = { clr: num(v.clr, 0, ISL.length, 0), xp: num(v.xp, 0, 1e6, 0, 1), flag: num(v.flag, 0, FLAGS.length - 1, 0, 1) }; while (PROG.flag > 0 && !flagOpen(PROG.flag, 1 + Math.floor(PROG.xp / 100))) PROG.flag--; } } catch (e) {}
 SELI = Math.min(PROG.clr, ISL.length - 1);
 const saveProg = () => { try { localStorage.setItem('bt_isle1', JSON.stringify(PROG)); } catch (e) {} };
 const lvOf = xp => 1 + Math.floor(xp / 100);
@@ -1405,7 +1407,7 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
   for (let k = hits.length - 1; k >= 0; k--) BTN.push(hits[k]);
   mapFront(now); labs.forEach(f => f());
   /* 왼쪽 위: 게임 이름 + 작은 레벨 보석 + 깃발 칸 */
-  const lw0 = logo(lgX, lgY, fT); const fl = FLAGS[PROG.flag] || FLAGS[0], lvOk = FLAGS.filter(f => lv >= f.lv).length, flagFn = () => { PROG.flag = (PROG.flag + 1) % lvOk; saveProg(); ICACHE = {}; };
+  const lw0 = logo(lgX, lgY, fT); const fl = FLAGS[PROG.flag] || FLAGS[0], lvOk = FLAGS.filter((f, i) => flagOpen(i, lv)).length, flagFn = () => { do PROG.flag = (PROG.flag + 1) % FLAGS.length; while (!flagOpen(PROG.flag, lv)); saveProg(); ICACHE = {}; };
   { const gs = port ? 30 : side ? 26 : 36, gx = lgX + lw0 + (side ? 10 : 16), gy = lgY - gs / 2; if (IMG.uiGem && IMG.uiGem.naturalWidth) x.drawImage(IMG.uiGem, gx, gy, gs, gs); inkText('' + lv, gx + gs / 2, gy + gs / 2 + 1, `${Math.round(gs * .5)}px ${JUA}`, '#fff', 'center', 3);
     const T = 44, mid = gx + gs + 4; /* 보석·깃발: 그림은 그대로, 누르는 칸은 44px(둘 사이 틈 가운데서 나눔) */
     BTN.push({ x: Math.min(gx, mid - T), y: gy + gs / 2 - T / 2, w: Math.max(T, mid - gx), h: T, fn: () => {}, label: 'level' }); flagSlot(gx + gs + 8, gy - 2, gs + 4, flagFn, T, mid); }

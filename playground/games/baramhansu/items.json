@@ -1,0 +1,29 @@
+{
+ "note": "관리자(/admin) 지급용. 레벨로 열리는 깃발. own 키 g:baramhansu:fl:<id>",
+ "src": [
+  "static/baram-app/index.html"
+ ],
+ "items": [
+  {
+   "k": "fl",
+   "kn": "깃발",
+   "id": "star",
+   "name": "별 깃발 (Lv 2)",
+   "icon": ""
+  },
+  {
+   "k": "fl",
+   "kn": "깃발",
+   "id": "wave",
+   "name": "물결 깃발 (Lv 3)",
+   "icon": ""
+  },
+  {
+   "k": "fl",
+   "kn": "깃발",
+   "id": "flower",
+   "name": "꽃 깃발 (Lv 4)",
+   "icon": ""
+  }
+ ]
+}
