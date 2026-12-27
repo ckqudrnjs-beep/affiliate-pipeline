@@ -134,7 +134,10 @@ export async function onRequestPost({ request, env, waitUntil }) {
   // 차단된 사람은 score.js 처럼 조용히 안 올림
   try { if (await banUntil(env, [me.ph, await ipKey(env, me.ip)])) return json({ saved: true, ...(await view(db, B, me)) }); } catch { /* 차단 표 없음 */ }
   const anon = me.anon ? { anon: true } : {};
-  if (me.anon && B.kind !== "day") return json({ saved: false, ...anon, need: "profile", ...(await view(db, B, me)) });
+  if (me.anon && B.kind !== "day") {   // would = 이 점수면 몇 위인가(보낸 사람 화면에만 쓰고 저장하지 않음. 확인 전 점수라 순위표에는 안 들어감)
+    const would = (await db.prepare("SELECT COUNT(*) AS n" + FROM + " AND r.score > ?").bind(B.list, run.score).first()).n + 1;
+    return json({ saved: false, ...anon, need: "profile", would, ...(await view(db, B, me)) });
+  }
   const cur = await db.prepare("SELECT score FROM bgruns WHERE board = ? AND h = ?").bind(B.board, me.h).first();
   if (cur && run.score <= cur.score) return json({ saved: true, ...anon, ...(await view(db, B, me)) });   // 이미 더 좋은 내 기록이 있음 → 다시 돌리지 않음
   if (!(await spend(db, me))) return json({ error: "limit" }, 429);

@@ -56,7 +56,7 @@ export function run(mode, seed, maxT = 2400, opts = {}) {
       const s = mob.s + (mob.stunT > 0 ? 0 : (mob.carry ? -T.thief : 1) * mob.spd * (mob.slowT > 0 ? 1 - mob.slow : 1) * tau); if (s >= S.PATH_LEN || s <= 0) continue;
       pathAt(s, P); if (P.out || Math.abs(angDiff(P.a, A)) > w) continue;
       if (!real) { v += D.boss ? 4 : mob.carry ? 2 : 1; continue; }
-      const wk = S.weakOf(G, mob), f = wk ? (wk === c.color ? T.same : T.other) : 1;
+      const wk = S.weakOf(G, mob), f = wk ? (wk === c.color ? T.same : GL >= 3 ? T.any3 : T.other) : 1;
       v += Math.min(mob.hp, base * f) / (26 * mob.hpMul) * (mob.carry ? 3 : 1 + 1.5 * s / S.PATH_LEN) * (D.boss ? 1.5 : 1);
     }
     return v;

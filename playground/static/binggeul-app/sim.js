@@ -30,7 +30,7 @@ export const GAUGE_START = 0.28;       // 처음 게이지. 시작하고 3.6초�
 
 // 밸런스 숫자는 여기 한 곳에서만 바꾼다(tools/binggeul_bot.mjs 로 여러 씨앗을 돌려 맞춤).
 export const TUNE = {
-  hpGrow: 1.135,       // 단계마다 젤리 체력
+  hpGrow: 1.145,       // 단계마다 젤리 체력
   comboBase: 52,       // 1단계 두 마리 줄 합동 한 방(흰 말랑이 체력 26)
   comboGrow: 1.08,     // 단계마다 합동 세기(체력보다 덜 자람 → 동물을 키워야 따라감)
   big: 2,              // 세 마리 줄 배수
@@ -50,7 +50,8 @@ export const TUNE = {
   thiefHit1: 1.5,       // 한 칸 합동은 꿀 도둑에게 이만큼 더 세다(급할 때 작게)
   tough: 1.4,          // 두 칸 이상 합동은 왕·뚱·사탕껍질에게 이만큼 더 세다(튼튼한 것에 크게)
   stealGauge: 0.8, stealEvery: 3,   // 꿀을 뺏긴 순간 게이지를 여기까지 채워 줌(3초에 한 번) → 바로 쫓을 수 있게
-  wait: 0.6,           // 게이지보다 먼저 맞춰 둔 줄은, 통하는 말랑이가 빛에 들어올 때까지 이만큼(초) 기다렸다 터짐
+  any3: 0.8,           // 세 칸 합동은 다른 색 말랑이에게도 이만큼 들어감(색 상관없음 → 다 모은 보람, 외우기 쉬운 규칙)
+  wait: 0.5, wait0: 0.2,   // 통하는 말랑이가 빛에 들어올 때까지 기다렸다 터짐(초): 게이지보다 먼저 맞춰 둔 줄 / 방금 손으로 맞춘 줄
   bump: 5, bumpR: 16,  // 꿀을 뺏긴 순간 꼭대기 근처(bumpR 안) 다른 말랑이를 이만큼 밀어냄(한꺼번에 다 털리지 않게)
   streak: 0.04, streakMax: 6, streakHits: 3,   // 연속 1마다 다음 게이지 +4%(6연속까지), 이어지는 조건 = 제대로 맞은 말랑이 수
   ease: [0.7, 0.05, 7], // 처음 단계들은 체력이 낮음: 1단계 70%에서 단계마다 +5%, 7단계부터 100%
@@ -89,11 +90,11 @@ const FRESH = { 4: 'fast', 6: 'shield', 7: 'fat', 8: 'fickle', 9: 'split', 12: '
 // 주간 리그 조건(월요일 씨앗으로 하나). 숫자만 바꾸는 가벼운 조건들.
 export const MODS = {
   none:   { name: '', desc: '' },
-  noblue: { name: '눈뭉치 없는 주', desc: '이번 주에는 펭귄도 파란 말랑이도 오지 않아요' },
-  rush:   { name: '날쌘 말랑이 주', desc: '말랑이가 20% 빠르고 조금 약해요', spd: 1.2, hp: 0.85 },
-  honey5: { name: '꿀 다섯 주', desc: '꿀이 5개뿐이에요', honey: 5 },
-  crowd:  { name: '우르르 주', desc: '말랑이 떼가 1.5배 많고 작아요', count: 1.5, hp: 0.85 },
-  slowg:  { name: '묵직한 합동 주', desc: '게이지가 천천히 차고 합동이 2배 세요', gauge: 1.4, combo: 2 },
+  noblue: { name: '펭귄 없이 막기', desc: '이번 주에는 펭귄도 파란 말랑이도 오지 않아요' },
+  rush:   { name: '빠른 말랑이', desc: '말랑이가 20% 빠르고 조금 약해요', spd: 1.2, hp: 0.85 },
+  honey5: { name: '꿀 5개로 버티기', desc: '꿀이 5개뿐이에요', honey: 5 },
+  crowd:  { name: '떼로 몰려오기', desc: '말랑이 떼가 1.5배 많고 작아요', count: 1.5, hp: 0.85 },
+  slowg:  { name: '느리고 센 합동', desc: '게이지가 천천히 차고 합동이 2배 세요', gauge: 1.4, combo: 2 },
 };
 export const WEEK_MODS = ['rush', 'noblue', 'crowd', 'honey5', 'slowg'];
 
@@ -290,7 +291,7 @@ function hurt(G, m, dmg, color, fromA, combo) {   // combo = 합동의 칸 수(�
   }
   if (m.shell && !combo) f *= D.shell;
   if (m.carry && !combo) f *= TUNE.thiefAuto;
-  if (combo) { const mc = weakOf(G, m); if (mc) f *= color === mc ? TUNE.same : TUNE.other; }   // 색은 합동에만 걸림(보통 공격은 그대로)
+  if (combo) { const mc = weakOf(G, m); if (mc) f *= color === mc ? TUNE.same : combo >= 3 ? TUNE.any3 : TUNE.other; }   // 색은 합동에만 걸림(보통 공격은 그대로)
   let b = 1; if (combo) { if (m.carry && combo === 1) b = TUNE.thiefHit1; else if (combo >= 2 && (D.boss || D.tough)) b = TUNE.tough; } dmg *= b;
   const d = Math.min(m.hp, dmg * f); if (combo) G.dmgC += d; else G.dmgA += d;   // 통계(밸런스 봇용): 합동이 낸 피해·보통 공격이 낸 피해
   m.hp -= dmg * f; m.hit = 1;
@@ -428,11 +429,12 @@ export function step(G) {
   if (!rotating && !G.hold) {            // 다 돌았고 손을 뗐을 때만 판정
     const m = pickLine(G);
     if (m < 0) { G.armed = false; G.waitT = 0; }
-    else if (G.gauge >= 1 && G.armed && G.waitT < TUNE.wait && !inBeam(G, m)) G.waitT += DT;   // 저절로 터질 차례인데 맞을 말랑이가 없음 → 조금 기다림
+    else if (G.gauge >= 1 && G.waitT < (G.armed ? TUNE.wait : TUNE.wait0) && !inBeam(G, m)) G.waitT += DT;   // 저절로 터질 차례인데 맞을 말랑이가 없음 → 조금 기다림
     else if (G.gauge >= 1) {
-      G.waitT = 0; const lv = levelOf(G); G.gauge = 0; fireCombo(G, m, comboOf(G, m), lv);
+      G.waitT = 0; const lv = levelOf(G), had = G.gauge; G.gauge = 0; fireCombo(G, m, comboOf(G, m), lv);
       for (let i = 0; i < SLOTS; i++) { const c = comboOf(G, i); G.lines[i] = c ? { color: c.color, n: c.n } : null; }   // 지금 맞춰진 줄은 모두 '터뜨린 줄'이 됨
-      if (G.whiff) G.gauge = -TUNE.whiff; else G.gauge = Math.min(TUNE.gaugeCap, G.gauge + G.refund + Math.min(TUNE.streakMax, G.streak) * TUNE.streak); G.refund = 0; G.armed = false;
+      if (G.whiff) G.gauge = lv >= 2 ? had - 1 : -TUNE.whiff;   // 모아 둔 것이 헛방이면 한 칸만 잃음
+      else G.gauge = Math.min(TUNE.gaugeCap, G.gauge + G.refund + Math.min(TUNE.streakMax, G.streak) * TUNE.streak); G.refund = 0; G.armed = false;
     } else if (!G.armed) { G.armed = true; G.ev.push({ e: 'weak', m }); }   // 맞췄지만 게이지가 덜 참 → 차는 순간 터짐
   }
   // 정리
@@ -440,9 +442,9 @@ export function step(G) {
 }
 
 // 지금 그 줄을 터뜨리면 제대로 맞을 말랑이가 있나
-function inBeam(G, m) {
-  const A = lineA(m), c = comboOf(G, m), w = beamHalf(c.n, levelOf(G)) * 0.8;
-  for (const o of G.mobs) { if (o.dead || o.out || Math.abs(angDiff(o.a, A)) > w) continue; const k = weakOf(G, o); if (!k || k === c.color) return true; }
+export function inBeam(G, m) {
+  const A = lineA(m), c = comboOf(G, m), lv = levelOf(G), w = beamHalf(c.n, lv) * 0.8;
+  for (const o of G.mobs) { if (o.dead || o.out || Math.abs(angDiff(o.a, A)) > w) continue; const k = weakOf(G, o); if (!k || k === c.color || lv >= 3) return true; }
   return false;
 }
 function fireCombo(G, m, c, lv) {

@@ -18,7 +18,7 @@ const CW = { red: '빨강', blue: '파랑', yellow: '노랑', green: '초록' };
 // 합동 게이지 글자: 0 차는 중 · 1 줄을 맞춰 둠(차면 저절로 터짐) · 2 터짐 · 3·4 층을 잡고 있음 · 5 아직 시작 전 · 6 다 찼는데 새 줄이 없음
 const BADGE = [[0.05, '꿀 탑', '#f6b21b'], [0.15, '금 탑', '#e8c35a'], [0.35, '은 탑', '#c9ced6'], [0.65, '나무 탑', '#c08a54'], [1.01, '돌 탑', '#a79c8e']];   // 주간 리그: 몇 % 안인가(열 명이 넘을 때만)
 const PROFILE = t => `<a class="plink" href="/profile" target="_top">${t}</a>`;
-const GAUGE_TXT = ['합동 게이지', '한 칸 차면 터져요', ['발사!', '크게 발사!', '가장 크게 발사!'], '잡고 있는 동안은 안 터져요', ['손을 떼면 발사!', '손을 떼면 큰 합동!', '손을 떼면 가장 큰 합동!'], '층을 쓸면 시작해요', ['합동 준비! 더 모으면 커져요', '큰 합동 준비! 한 칸 더?', '꽉 찼어요! 가장 큰 합동']];
+const GAUGE_TXT = ['합동 게이지', '한 칸 차면 터져요', ['발사!', '크게 발사!', '가장 크게 발사!'], '잡고 있는 동안은 안 터져요', ['손을 떼면 발사!', '손을 떼면 큰 합동!', '손을 떼면 어느 색이든!'], '층을 쓸면 시작해요', ['합동 준비! 더 모으면 커져요', '큰 합동 준비! 한 칸 더?', '꽉 찼어요! 어느 색이든 통해요'], '아직! 빛에 말랑이가 없어요'];
 
 export function makeUI() {
   const root = document.getElementById('ui'), cbs = {}, $ = id => document.getElementById(id);
@@ -142,8 +142,8 @@ export function makeUI() {
     if (last.thief !== thief) { last.thief = thief; const el = $('h-thief'); el.hidden = !thief; el.textContent = `뺏긴 꿀 ${thief}`; }
     const g = Math.max(0, Math.min(3, G.gauge)), pct = Math.round(g * 50) / 1.5, full = g >= 1, lv = full ? s.lv || 1 : 0;
     if (last.pct !== pct) { last.pct = pct; $('h-gauge').firstElementChild.style.width = pct.toFixed(1) + '%'; }
-    const gs = s.wait ? 5 : s.fire ? (s.hold ? (full ? 4 : 3) : full ? 2 : 1) : full ? 6 : 0, gk = gs * 10 + lv;
-    if (last.gs !== gk) { last.gs = gk; const el = $('h-gauge'), T = GAUGE_TXT[gs]; el.classList.toggle('full', full && gs !== 5); el.classList.toggle('arm', gs === 1 || gs === 3); el.classList.toggle('hold', gs === 4); for (const q of [1, 2, 3]) el.classList.toggle('l' + q, lv === q); el.lastElementChild.textContent = Array.isArray(T) ? T[lv - 1] : T; }
+    const gs = s.wait ? 5 : s.fire && s.cold && full ? 7 : s.fire ? (s.hold ? (full ? 4 : 3) : full ? 2 : 1) : full ? 6 : 0, gk = gs * 10 + lv;
+    if (last.gs !== gk) { last.gs = gk; const el = $('h-gauge'), T = GAUGE_TXT[gs]; el.classList.toggle('full', full && gs !== 5); el.classList.toggle('arm', gs === 1 || gs === 3); el.classList.toggle('hold', gs === 4); el.classList.toggle('cold', gs === 7); for (const q of [1, 2, 3]) el.classList.toggle('l' + q, lv === q); el.lastElementChild.textContent = Array.isArray(T) ? T[lv - 1] : T; }
     const more = G.arriveI < G.arrive.length, wait = more && G.hand.length < G.handMax ? Math.max(0, Math.ceil(G.nextGiftAt - G.t)) : -1;
     const key = G.hand.join(',') + '|' + (G.hand.length ? '' : wait);
     if (last.tray !== key) {
@@ -208,9 +208,9 @@ export function makeUI() {
   UI.combo = e => {
     if (performance.now() - kingT < 1200) return; comboT = performance.now();
     const el = $('combo'), hits = e.hits || 0, good = e.good || 0, bad = e.bad || 0, kills = e.kills || 0;
-    el.firstElementChild.textContent = ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
-    el.lastElementChild.textContent = !hits ? '빗나갔어요' : bad * 2 > hits ? '색이 달라 튕겼어요' : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : `${hits}마리 맞음`;
-    el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2); el.classList.toggle('miss', !hits || bad * 2 > hits); flash(el, 1100); if (e.lv >= 2) hush(1100);
+    const miss = !hits || bad * 2 > hits; el.firstElementChild.textContent = !hits ? '빗나갔다!' : miss ? '튕겼다!' : ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
+    el.lastElementChild.textContent = miss ? (e.lv >= 2 ? '모은 게이지는 한 칸만 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : `${hits}마리 맞음`;
+    el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2 && !miss); el.classList.toggle('miss', miss); flash(el, 1100); if (e.lv >= 2) hush(1100);
   };
   const tcount = {};
   UI.toast = (text, cls = '', max = 0) => {
@@ -237,7 +237,7 @@ export function makeUI() {
   // 시작 화면
   UI.title = d => {
     $('t-day').textContent = `${KST()} · 모두 같은 판 · 몇 번이든`;
-    $('t-week').textContent = d.weekMod ? d.weekMod.name : '';
+    $('t-week').textContent = d.weekMod ? '이번 주: ' + d.weekMod.name : '';
     $('t-night').hidden = !(d.ever > 30); last.tbest = d.best || null; last.tever = d.ever || 0; UI.titleRank(undefined);
   };
   const rankList = (r, n) => r.list.slice(0, n).map((x, i) => `<li class="${x.me ? 'me' : ''}"><i>${i + 1}</i><span>${esc(x.nick)}</span><b>${stg(stOf(x), kind === 'endless')}</b></li>`).join('');
@@ -281,10 +281,10 @@ export function makeUI() {
     const el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (res.kind === 'free') { el.innerHTML = ''; return; }
     if (!r) { el.innerHTML = w('지금은 순위에 못 올렸어요. 기록은 이 기기에 남겨 뒀다가 다음에 열 때 다시 보내요.'); return; }
     if (!r.list) { el.innerHTML = w(r.reject ? '이 판은 순위에 올릴 수 없었어요. 기록은 이 기기에 남아 있어요.' : r.limit ? '오늘 순위 확인 횟수를 다 썼어요. 기록은 이 기기에 남아 있어요.' : '이 기기에 기록을 남겼어요.'); return; }
-    const en = res.kind === 'endless', n = r.total || r.list.length; let head = r.rank ? `<h3>${n}명 중 <b>${r.rank}위</b></h3>` : n ? `<h3>${n}명 도전</h3>` : '', low = '';
+    const en = res.kind === 'endless', n = r.total || r.list.length; let head = r.rank ? `<h3>${n}명 중 <b>${r.rank}위</b></h3>` : r.need === 'profile' && r.would ? `<h3>${n ? `이 기록이면 ${n + 1}명 중 <b>${r.would}위</b>` : `아직 아무도 없어요. <b>첫 기록</b> 자리예요`}</h3>` : n ? `<h3>${n}명 도전</h3>` : '', low = '';
     if (r.rank && res.kind === 'week' && n >= 10) { const b = BADGE.find(x => r.rank / n <= x[0]); head = `<h3>${n}명 중 <b>${r.rank}위</b><i class="bdg" style="--b:${b[2]}">${b[1]}</i></h3>`; }
     if (r.rank > 5 && mine && mine.best) low = `<li class="me"><i>${r.rank}</i><span>나</span><b>${stg(stOf(mine.best), en)}</b></li>`;
-    el.innerHTML = head + (r.list.length ? `<ol>${rankList(r, 5)}${low}</ol>` : '') + (r.need === 'profile' ? w(`${en ? '끝없는 탑' : '주간 리그'} 순위는 프로필이 있어야 남아요. ${PROFILE('프로필 만들기')}`) : r.anon ? w(`${PROFILE('프로필')}을 만들면 이 기록이 내 것으로 남아요.`) : '');
+    el.innerHTML = head + (r.list.length ? `<ol>${rankList(r, 5)}${low}</ol>` : '') + (r.need === 'profile' ? w(`${en ? '끝없는 탑' : '주간 리그'} 순위에 이 기록을 올리려면 ${PROFILE('프로필 만들기')}`) : r.anon ? w(`${PROFILE('프로필')}을 만들면 이 기록이 내 것으로 남아요.`) : '');
   };
   return UI;
 }

@@ -252,6 +252,7 @@ class BinggeulTest(unittest.TestCase):
         t = self.server()
         for k in ("weekAnon", "endAnon"):
             self.assertEqual((t[k]["j"]["saved"], t[k]["j"]["need"], t[k]["j"]["total"]), (False, "profile", 0))
+            self.assertEqual(t[k]["j"]["would"], 1)              # 아무도 없으면 1위 자리
         self.assertEqual([r["score"] for r in t["week"]["j"]["list"]], [t["weekWant"]])
         self.assertEqual(sorted(r["score"] for r in t["end2"]["j"]["list"]), sorted(t["endWant"]))
         # 다음 날에도 전체 기간 최고는 남고, 따라 보기는 오늘 씨앗이 없으니 비어 있음

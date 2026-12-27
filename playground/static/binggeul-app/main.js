@@ -45,7 +45,7 @@ const mini = makeMini(document.getElementById('g-cv'), FIG.KINDS, FIG.MILK);
 
 // ── 게임 상태 ↔ 그림
 let G = null, mode = 'title', kind = 'day', paused = false, acc = 0, rec = null, watch = null, pace = null, tut = null, endT = 0, idleFull = 0;
-let go = false;                                   // 첫 손길이 닿기 전에는 판이 흐르지 않는다(첫 합동이 첫 떼에 맞게)
+let emptied = false, go = false;                                   // 첫 손길이 닿기 전에는 판이 흐르지 않는다(첫 합동이 첫 떼에 맞게)
 const visRot = TIERS.map(() => 0);               // 그려지는 층 회전(칸 단위, 소수)
 const animals = TIERS.map(() => Array(SLOTS).fill(null));
 const jellies = new Map();
@@ -242,9 +242,8 @@ function handleEvents() {
         break;
       }
       case 'combo': {
-        FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n, e.lv), e.lv); if (e.lv >= 2 && e.hits > e.bad) FX.punch = e.lv >= 3 ? 1 : 0.55; Snd.combo(e); if (!king) UI.combo(e); UI.streak(e.streak, e.was);
+        FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n, e.lv), e.lv); if (e.lv >= 2 && e.hits > e.bad) FX.punch = e.lv >= 3 ? 1 : 0.55; Snd.combo(e); if (!king) UI.combo(e); if (!tut) UI.streak(e.streak, e.was);
         if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3 && !king) FX.stop = [0, 0.05, 0.1, 0.17][e.lv];
-        if (!tut && !e.hits) UI.toast('말랑이가 빛나는 길 위에 있을 때 터뜨려요', 'dim', 3);
         else if (!tut && e.bad * 2 > e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
         idleFull = 0; if (!tut && e.hits > e.bad) clacks++;
         break;
@@ -254,7 +253,7 @@ function handleEvents() {
       case 'place': { slotWorld(e.k, e.j, V); Snd.place(panOf(V)); FX.puff(slotWorld(e.k, e.j, V), FIG.KINDS[e.c].light); if (tut && tut.step === 2) tutNext(3); break; }
       case 'lvup': { Snd.merge(); FX.lvup(slotWorld(e.k, e.j, V), 0xffe08a); UI.toast(e.lv === 2 ? '3단! 다 자랐어요' : '2단으로 자랐어요', 'gold'); break; }
       case 'honey': Snd.honey(); FX.lvup(V.copy(W.pot.position).setY(W.pot.position.y + 0.6), 0xffc93c); UI.honey(); if (!king) UI.toast(`꿀을 ${e.n}개 얻었어요!`, 'gold'); break;
-      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0) UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요'); else if (!store.get('thf') && mode === 'play') { store.set('thf', '1'); thiefTip = { id: e.id, t: 0 }; FX.stop = 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
+      case 'steal': FX.steal(W.pot.position); Snd.steal(); W.pot.userData.shake = 1; UI.hurt(); buzz(40); if (G.honey <= 0 && !emptied) { emptied = true; UI.banner('꿀단지가 비었어요!', '도둑을 잡으면 되찾아요'); } else if (G.honey <= 0) UI.toast('단지가 비었어요! 도둑을 잡아요', 'warn'); else if (!store.get('thf') && mode === 'play') { store.set('thf', '1'); thiefTip = { id: e.id, t: 0 }; FX.stop = 1.1; } else UI.toast('꿀 도둑이다! 달아나기 전에 잡아요', 'warn', 4); break;
       case 'save': Snd.honey(); FX.save(e, W.pot.position, e.n); UI.honey(); if (!king) UI.toast(`꿀 ${e.n}개를 되찾았어요!`, 'gold'); break;
       case 'gone': Snd.lose(); UI.toast(`꿀 ${e.n}개를 들고 달아났어요`, 'bad'); buzz(60); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
@@ -411,7 +410,7 @@ function startGame(k = 'day') {
   const first = !store.get('tut') && !QS.has('notut');
   const B = SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
   const { seed, opts } = B; rec = { v: 1, kind: k, key: B.board, seed, opts };
-  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; go = false; drag = null; kHold = false; kAim = -1; thiefTip = null; UI.ring(null);
+  G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; emptied = go = false; drag = null; kHold = false; kAim = -1; thiefTip = null; UI.ring(null);
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
   setPace(B.board && RANK.rivalFor(B.board, seed));
@@ -581,12 +580,13 @@ function frame(fix) {
       const want = !c ? 0 : m === fire ? (ready ? 0.62 + Math.sin(t * 9) * 0.2 : 0.5) : SIM.isFresh(c, G.lines[m]) ? 0.3 : 0.1;
       L.mat.opacity += (want - L.mat.opacity) * Math.min(1, dt * 10); L.g.visible = L.mat.opacity > 0.01; if (c) L.mat.color.set(FIG.KINDS[c.color].light);
     }
+    const hot = fc && SIM.inBeam(G, fire), cold = 0xcfc4ae;   // 통하는 말랑이가 빛 안에 없으면 길 빛이 잿빛(지금 터뜨리면 헛방)
     for (const S of aimGlow) {
       const on = fc && (fc.n >= 3 ? 3 : 2) === S.n;
       if (on && S.m !== fire) { S.m = fire; const A = lineA(fire); S.g.rotation.y = -A; for (let k = 0; k < TIERS.length; k++) S.parts[k].position.y = beamY(k, A); S.mat.color.set(FIG.KINDS[fc.color].light); S.mat.opacity = Math.min(S.mat.opacity, 0.08); }
-      else if (on) S.mat.color.set(FIG.KINDS[fc.color].light);
+      if (on) S.mat.color.set(hot ? glv >= 3 ? 0xfff3d0 : FIG.KINDS[fc.color].light : cold);
       if (on && S.lv !== glv) { S.lv = glv; const half = SIM.beamHalf(S.n, glv); for (let k = 0; k < TIERS.length; k++) S.parts[k].geometry = beamGeo(k, half); }   // 게이지를 더 모을수록 닿는 자리가 넓어져 보임
-      const want = !on ? 0 : ready ? 0.62 + Math.sin(t * 9) * 0.2 : 0.34 + Math.sin(t * 4) * 0.06;
+      const want = !on ? 0 : !hot ? 0.24 : ready ? 0.62 + Math.sin(t * 9) * 0.2 : 0.34 + Math.sin(t * 4) * 0.06;
       S.mat.opacity += (want - S.mat.opacity) * Math.min(1, dt * 12); S.g.visible = S.mat.opacity > 0.01; if (!on && !S.g.visible) S.m = -1;
     }
     const joins = (k, j) => { const L = SIM.lineAt(G, lineOf(k, j)); return SIM.WILD[handC] ? L.length > 0 : L.some(x => x.u.c === handC || SIM.WILD[x.u.c]); };
@@ -598,7 +598,7 @@ function frame(fix) {
       else W.setSlot(k, j, null, 0.28 + Math.sin(t * 5 + k + j) * 0.12);
     }
     if (W.pot) { const s = W.pot.userData.shake || 0; W.pot.userData.shake = Math.max(0, s - dt * 2.2); W.pot.rotation.z = Math.sin(t * 42) * 0.07 * s; if (W.honey) W.honey.scale.y = 0.12 + 0.88 * (G.honey / G.honeyMax); }
-    if (mode === 'play' || mode === 'watch') UI.hud(G, { fire: fire >= 0, hold: mode === 'play' && (!!drag && drag.held || kHold), wait: mode === 'play' && !go, lv: glv });
+    if (mode === 'play' || mode === 'watch') UI.hud(G, { fire: fire >= 0, cold: fc && !hot, hold: mode === 'play' && (!!drag && drag.held || kHold), wait: mode === 'play' && !go, lv: glv });
     if (mode === 'play' || mode === 'watch') UI.next(tut || G.over ? null : SIM.upcoming(G, 2));
   }
   // 때가 바뀜: 노을·밤으로는 몇 초에 걸쳐 천천히, 새 판이 시작되면 낮으로 얼른
