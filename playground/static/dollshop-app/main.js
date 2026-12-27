@@ -21,7 +21,9 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#05070f'); scene.fog = new THREE.Fog('#05070f', 34, 70);
 const cam = new THREE.PerspectiveCamera(40, 1, .1, 120);
 let W = 1, H = 1, portrait = false;
-function fit() { W = innerWidth; H = innerHeight; portrait = H > W; const cap = Math.sqrt(3.6e6 / (W * H)); renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1, cap)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.fov = portrait ? 52 : 40; cam.updateProjectionMatrix(); }
+let PRS = 1, pfT = 0, pfN = 0, pfBad = 0; // 느린 기기: 그림 해상도 배율(1 → .8 → .64 → .5)과 재는 값
+const ADAPT = !navigator.webdriver || /[#&]adapt/.test(location.hash); // 자동 시험(화면 찍기)에서는 해상도를 낮추지 않음
+function fit() { W = innerWidth; H = innerHeight; portrait = H > W; const cap = Math.sqrt(3.6e6 / (W * H)); renderer.setPixelRatio(Math.max(.6, Math.min(2, devicePixelRatio || 1, cap) * PRS)); renderer.setSize(W, H, false); cam.aspect = W / H; cam.fov = portrait ? 52 : 40; cam.updateProjectionMatrix(); }
 addEventListener('resize', fit); fit();
 // 밤: 푸른 달빛이 뒤 창문에서 들어오고(그림자가 앞으로 길게), 따뜻한 빛은 꼬마전구·나가는 문·손전등뿐
 const hemi = new THREE.HemisphereLight('#8e9fe0', '#3b3346', .85); scene.add(hemi);
@@ -541,7 +543,9 @@ const BOT = { on: false, cmd() { const p = G.p; let t = null, bd = 1e9; for (con
 let FREE = null; // 시험용 자유 카메라(#dsdebug 에서만)
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
+  const raw = now - last, dt = Math.min(.1, raw / 1000 || 0); last = now;
+  // 느린 기기: 놀이 중 1.5초씩 두 번 잇달아 초당 27장을 못 그리면 그림 해상도를 한 단계 낮춤(다시 올리지는 않음. 탭을 떠났다 온 긴 틈은 세지 않음)
+  if (ADAPT && PRS > .5 && mode === 'play' && !paused && raw > 0 && raw < 1000) { pfT += raw; pfN++; if (pfT >= 1500) { if (pfN / pfT * 1000 < 27) { if (++pfBad >= 2) { pfBad = 0; PRS = Math.max(.5, PRS * .8); fit(); } } else pfBad = 0; pfT = pfN = 0; } }
   // 첫 화면의 작은 무대: 곰은 사탕 다섯 개를 이고 제자리, 주인만 오간다
   if (mode === 'title' && G) { tacc += dt; let n = 0; while (tacc >= DT && n++ < 6) { G.p.carry = portrait ? 2 : 5; G.p.face = portrait ? .45 : .3; step(G, STILL, DT); tacc -= DT; } G.ev.length = 0; }
   if (mode === 'play' && !paused) {
@@ -560,4 +564,4 @@ function frame(now) {
 [OWNA, SHOPA] = await Promise.all([loadOwnerAssets(), loadShopAssets(), preloadRoom('shop')]); TOY_MATS.forEach(peep); if (SHOPA) peep(SHOPA.atlas); if (SHOPA) { new THREE.ImageLoader().load('/dollshop-app/assets/env.jpg', img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#566088'; x.fillRect(0, 0, c.width, c.height); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.environment = t; }); /* 밤이라 둘레 비침은 어둡고 푸르게 */ } menu(); $('load').remove();
 requestAnimationFrame(frame);
 if (DEBUG) window.__cam = cam;
-window.__ds = { V: () => V, look: DEBUG ? (...a) => { FREE = a.length ? a : null; } : null, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures }), T: THREE, S: () => G && { over: mode === 'res', n: G.n, score: G.score, t: G.t, mode, play: mode === 'play' }, G: () => G, start, menu, bot: DEBUG ? on => { BOT.on = on; } : null, god: DEBUG ? on => { for (const k of ['susMove', 'susRun', 'susWob']) CFG[k] = on ? 0 : CFG0[k]; } : null, skip: DEBUG ? () => { if (V) V.intro = null; } : null, step: DEBUG ? () => { step(G, STILL, DT); G.ev.length = 0; } : null };
+window.__ds = { V: () => V, look: DEBUG ? (...a) => { FREE = a.length ? a : null; } : null, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio() }), T: THREE, S: () => G && { over: mode === 'res', n: G.n, score: G.score, t: G.t, mode, play: mode === 'play' }, G: () => G, start, menu, bot: DEBUG ? on => { BOT.on = on; } : null, god: DEBUG ? on => { for (const k of ['susMove', 'susRun', 'susWob']) CFG[k] = on ? 0 : CFG0[k]; } : null, skip: DEBUG ? () => { if (V) V.intro = null; } : null, step: DEBUG ? () => { step(G, STILL, DT); G.ev.length = 0; } : null };

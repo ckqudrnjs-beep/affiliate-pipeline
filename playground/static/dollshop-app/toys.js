@@ -7,6 +7,8 @@ import { mergeGeometries } from '/duel-app/vendor/jsm/utils/BufferGeometryUtils.
 const PAL = ['#ff5d5d', '#ffc93c', '#3fb8f0', '#2fcf8f', '#a77bff', '#ff8f4f', '#f77fb0', '#8fd94a'];
 const SOFT = ['#e9b98a', '#f3d7b0', '#c98f66', '#f2b8c6', '#a9c8ee', '#bfe3c0', '#d9c3f0', '#8a6a52', '#f6e6c8', '#ffd08a'];
 const C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const LITE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // 휴대폰: 둥근 장난감의 마디 수를 줄임(작게 보여서 티가 안 남)
+const sg = (n, min = 5) => LITE ? Math.max(min, Math.round(n * .65)) : n;
 const TOYM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: 0 });
 const PLUSHM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97, metalness: 0 });
 export const TOY_MATS = [TOYM, PLUSHM];
@@ -31,10 +33,10 @@ function unit(kind, v) {
   const c = i => PAL[(v * 3 + i) % PAL.length]; let g, size;
   if (kind === 'ball') { // 줄무늬 공
     const a = c(0), b = v % 2 ? '#fff6e6' : c(2);
-    g = join([piece(new THREE.SphereGeometry(.5, 16, 10), (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 3)) % 2 ? a : b), at(0, .5, 0, 1, 1, 1, v, .35))]); size = [1, 1, 1];
+    g = join([piece(new THREE.SphereGeometry(.5, sg(16, 12), sg(10, 7)), (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 3)) % 2 ? a : b), at(0, .5, 0, 1, 1, 1, v, .35))]); size = [1, 1, 1];
   } else if (kind === 'rings') { // 고리 쌓기
-    const L = [piece(new THREE.CylinderGeometry(.46, .5, .08, 18), '#f1dcb4', at(0, .04, 0)), piece(new THREE.CylinderGeometry(.05, .05, .95, 8), '#f1dcb4', at(0, .5, 0))];
-    [.38, .33, .28, .23].forEach((R, i) => L.push(piece(new THREE.TorusGeometry(R, .1, 8, 16), c(i), at(0, .18 + i * .19, 0, 1, 1, 1, 0, Math.PI / 2)))); L.push(piece(new THREE.SphereGeometry(.1, 10, 8), c(5), at(0, .97, 0)));
+    const L = [piece(new THREE.CylinderGeometry(.46, .5, .08, sg(18, 12)), '#f1dcb4', at(0, .04, 0)), piece(new THREE.CylinderGeometry(.05, .05, .95, 8), '#f1dcb4', at(0, .5, 0))];
+    [.38, .33, .28, .23].forEach((R, i) => L.push(piece(new THREE.TorusGeometry(R, .1, sg(8), sg(16, 10)), c(i), at(0, .18 + i * .19, 0, 1, 1, 1, 0, Math.PI / 2)))); L.push(piece(new THREE.SphereGeometry(.1, sg(10, 6), sg(8, 5)), c(5), at(0, .97, 0)));
     g = join(L); size = [1, 1.07, 1];
   } else if (kind === 'blocks') { // 나무 블록 탑
     const L = [], B = new THREE.BoxGeometry(.3, .3, .3); let k = 0;
@@ -43,28 +45,28 @@ function unit(kind, v) {
   } else if (kind === 'roly') { // 오뚝이 인형
     const pts = [[0, 0], [.22, .01], [.34, .1], [.38, .26], [.33, .44], [.22, .56], [.2, .6], [.25, .7], [.26, .8], [.2, .92], [.1, .99], [0, 1]].map(p => new THREE.Vector2(p[0], p[1]));
     const body = c(0), hat = c(3);
-    g = join([piece(new THREE.LatheGeometry(pts, 16), (x, y, z) => y < .57 ? (y > .2 && y < .34 ? '#fff6e6' : body) : y > .86 ? hat : (z > .12 && y < .82 ? '#ffe2c4' : body)),
+    g = join([piece(new THREE.LatheGeometry(pts, sg(16, 10)), (x, y, z) => y < .57 ? (y > .2 && y < .34 ? '#fff6e6' : body) : y > .86 ? hat : (z > .12 && y < .82 ? '#ffe2c4' : body)),
       piece(new THREE.SphereGeometry(.028, 6, 5), '#2a1c18', at(-.08, .76, .24)), piece(new THREE.SphereGeometry(.028, 6, 5), '#2a1c18', at(.08, .76, .24))]); size = [.76, 1, .76];
   } else if (kind === 'drum') { // 장난감 북
     const L = [piece(new THREE.CylinderGeometry(.5, .5, .56, 20, 1, true), (x, y, z) => (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 5)) % 2 ? c(0) : '#fff3dc'), at(0, .34, 0)),
       piece(new THREE.CylinderGeometry(.47, .47, .02, 20), '#fff3dc', at(0, .63, 0))];
-    for (const y of [.06, .62]) L.push(piece(new THREE.TorusGeometry(.5, .055, 6, 20), '#f0b93a', at(0, y, 0, 1, 1, 1, 0, Math.PI / 2)));
+    for (const y of [.06, .62]) L.push(piece(new THREE.TorusGeometry(.5, .055, sg(6), 20), '#f0b93a', at(0, y, 0, 1, 1, 1, 0, Math.PI / 2)));
     for (const s of [-1, 1]) { L.push(piece(new THREE.CylinderGeometry(.022, .022, .62, 6), '#c98a52', at(.14 * s, .7, .05, 1, 1, 1, .5 * s, 1.35))); L.push(piece(new THREE.SphereGeometry(.05, 8, 6), '#c98a52', at(.14 * s - .15 * s, .72, .05 + .26))); }
     g = join(L); size = [1.1, .76, 1.1];
   } else if (kind === 'rocket') { // 로켓
     const pts = [[0, .12], [.16, .12], [.22, .3], [.23, .55], [.18, .78], [.09, .93], [0, 1]].map(p => new THREE.Vector2(p[0], p[1]));
-    const L = [piece(new THREE.LatheGeometry(pts, 14), (x, y) => y > .76 ? c(0) : (y > .5 && y < .58 ? c(2) : '#f4f1ea')), piece(new THREE.CylinderGeometry(.12, .17, .12, 12), '#5b6170', at(0, .06, 0)),
-      piece(new THREE.SphereGeometry(.07, 10, 8), '#7fd4ff', at(0, .64, .2, 1, 1, .5))];
+    const L = [piece(new THREE.LatheGeometry(pts, sg(14, 9)), (x, y) => y > .76 ? c(0) : (y > .5 && y < .58 ? c(2) : '#f4f1ea')), piece(new THREE.CylinderGeometry(.12, .17, .12, 12), '#5b6170', at(0, .06, 0)),
+      piece(new THREE.SphereGeometry(.07, sg(10, 6), sg(8, 5)), '#7fd4ff', at(0, .64, .2, 1, 1, .5))];
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; L.push(piece(new THREE.BoxGeometry(.035, .3, .2), c(0), at(Math.sin(a) * .26, .2, Math.cos(a) * .26, 1, 1, 1, a))); }
     g = join(L); size = [.72, 1, .72];
   } else if (kind === 'gift') { // 선물 상자
     const b = c(0), rb = v % 2 ? '#fff6e6' : '#ffd24a';
     const L = [piece(new THREE.BoxGeometry(.8, .62, .8), b, at(0, .31, 0)), piece(new THREE.BoxGeometry(.84, .14, .84), b, at(0, .68, 0)), piece(new THREE.BoxGeometry(.86, .76, .16), rb, at(0, .38, 0)), piece(new THREE.BoxGeometry(.16, .76, .86), rb, at(0, .38, 0))];
-    for (const s of [-1, 1]) L.push(piece(new THREE.TorusGeometry(.13, .045, 6, 12), rb, at(.13 * s, .86, 0, 1, 1, 1, 0, .2)));
+    for (const s of [-1, 1]) L.push(piece(new THREE.TorusGeometry(.13, .045, sg(6), sg(12, 8)), rb, at(.13 * s, .86, 0, 1, 1, 1, 0, .2)));
     g = join(L); size = [.86, 1, .86];
   } else if (kind === 'top') { // 팽이
     const pts = [[0, 0], [.06, .1], [.42, .46], [.46, .56], [.38, .66], [.1, .74], [.06, .98], [0, 1]].map(p => new THREE.Vector2(p[0], p[1]));
-    g = join([piece(new THREE.LatheGeometry(pts, 18), (x, y) => y > .72 ? '#f1dcb4' : y > .58 ? c(1) : y > .44 ? c(0) : y > .3 ? c(2) : c(4))]); size = [.92, 1, .92];
+    g = join([piece(new THREE.LatheGeometry(pts, sg(18, 12)), (x, y) => y > .72 ? '#f1dcb4' : y > .58 ? c(1) : y > .44 ? c(0) : y > .3 ? c(2) : c(4))]); size = [.92, 1, .92];
   } else if (kind === 'trunk') { // 다락방 여행 가방(둥근 뚜껑, 가죽 끈 두 줄, 놋쇠 띠와 모서리)
     const body = ['#2f5d62', '#7a2e2a', '#5b4028', '#3b4a6b', '#4f6b3a', '#6b3a55'][v % 6], strap = '#3a2618', brass = '#c9a24a';
     const sh = new THREE.Shape(); sh.moveTo(-.42, 0); sh.lineTo(.42, 0); sh.lineTo(.46, .04); sh.lineTo(.46, .56); sh.lineTo(.46, .64); for (let i = 1; i <= 8; i++) { const t = i / 8 * Math.PI; sh.lineTo(.46 * Math.cos(t), .64 + .36 * Math.sin(t)); } sh.lineTo(-.46, .56); sh.lineTo(-.46, .04); sh.closePath();
@@ -102,16 +104,17 @@ function bearUnit(A, v) {
   for (const n of ['head', 'ear_L', 'ear_R']) put(n, body, hp); put('muzzle', belly, hp); for (const n of ['nose', 'eye_L', 'eye_R']) put(n, '#241512', hp);
   for (const n of ['arm_L', 'arm_R', 'leg_L', 'leg_R']) put(n, body, B[n].pos);
   // 목 리본
-  L.push(piece(new THREE.TorusGeometry(.14, .035, 6, 14), PAL[(v * 5 + 1) % PAL.length], at(bp.x + hp.x, bp.y + hp.y + .01, bp.z + hp.z + .01, 1, 1, .85, 0, Math.PI / 2)));
+  L.push(piece(new THREE.TorusGeometry(.14, .035, sg(6), sg(14, 9)), PAL[(v * 5 + 1) % PAL.length], at(bp.x + hp.x, bp.y + hp.y + .01, bp.z + hp.z + .01, 1, 1, .85, 0, Math.PI / 2)));
   const g = join(L); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); const h = bb.max.y - bb.min.y; g.scale(1 / h, 1 / h, 1 / h);
   g.userData.size = [(bb.max.x - bb.min.x) / h, 1, (bb.max.z - bb.min.z) / h]; g.userData.plush = true; return (BEARS[v] = g);
 }
 
 // ---------- 묶음: 장난감을 세계 좌표로 모아 두었다가 한 번에 메쉬로 ----------
+const CELL = 6; // 한 덩어리로 묶는 바닥 칸 크기(m)
 export class ToyBatch {
   constructor() { this.hard = []; this.soft = []; }
   // 본 g 를 (x,y,z) 에 높이 h(본 키 1 기준 배율), 돌림 yaw 로 놓음
-  put(g, x, y, z, s, yaw = 0) { const o = g.clone(); o.userData = {}; Q.setFromAxisAngle(UP, yaw); M4.compose(V1.set(x, y, z), Q, V2.set(s, s, s)); o.applyMatrix4(M4); (g.userData.plush ? this.soft : this.hard).push(o); }
+  put(g, x, y, z, s, yaw = 0) { const o = g.clone(); o.userData = { cell: Math.floor(x / CELL) + '_' + Math.floor(z / CELL) }; Q.setFromAxisAngle(UP, yaw); M4.compose(V1.set(x, y, z), Q, V2.set(s, s, s)); o.applyMatrix4(M4); (g.userData.plush ? this.soft : this.hard).push(o); }
   // 칸 크기(가로 w, 높이 h, 깊이 d)에 맞는 장난감 하나를 골라 놓음
   toy(A, r, x, y, z, w, h, d, yaw, only) {
     const kinds = only || ['bear', 'bear', 'bear', 'ball', 'ball', 'rings', 'blocks', 'roly', 'roly', 'drum', 'rocket', 'gift', 'top'];
@@ -121,10 +124,13 @@ export class ToyBatch {
   // 정해진 종류의 본을 칸(w, h, d)에 맞춰 놓음. 놓은 높이를 돌려줌
   prop(kind, v, x, y, z, w, h, d, yaw = 0, fill = 1) { const g = unit(kind, v), sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * fill; this.put(g, x, y, z, s, yaw); return s * sz[1]; }
   get count() { return this.hard.length + this.soft.length; }
-  // 묶어서 메쉬 둘(딱딱한 장난감, 솜 인형)로. shadow: 그림자를 드리울지
+  // 묶어서 메쉬로(딱딱한 장난감, 솜 인형 따로). 바닥을 CELL 미터 칸으로 나눠 칸마다 한 덩어리: 화면 밖 칸은 그리지 않음. shadow: 그림자를 드리울지
   build(shadow) {
     const out = new THREE.Group();
-    for (const [list, m] of [[this.hard, TOYM], [this.soft, PLUSHM]]) { if (!list.length) continue; const g = mergeGeometries(list, false); list.forEach(x => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = !!shadow; me.receiveShadow = true; out.add(me); }
+    for (const [list, m] of [[this.hard, TOYM], [this.soft, PLUSHM]]) {
+      const cells = new Map(); for (const o of list) { const k = o.userData.cell; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(o); }
+      for (const part of cells.values()) { const g = mergeGeometries(part, false); part.forEach(x => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = !!shadow; me.receiveShadow = true; out.add(me); }
+    }
     this.hard = []; this.soft = []; return out;
   }
 }
