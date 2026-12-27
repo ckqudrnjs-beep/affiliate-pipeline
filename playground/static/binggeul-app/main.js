@@ -240,7 +240,7 @@ function handleEvents() {
           FX.shake = Math.max(FX.shake, 1); buzz(80); FX.boom(V.set(e.x, e.y, e.z), col, e.mini ? 4.6 : 7); for (let i = 0; i < 3; i++) FX.splat(V.set(e.x + (i - 1) * 0.9, e.y + 0.5, e.z), i === 1 ? 0xffd34a : col, 0.9);
           if (e.type === 'boss3') [0xff5a4a, 0xffb02e, 0x4fc25a, 0x3f8dff, 0xa35be0].forEach((c, i) => FX.splat(V.set(e.x + Math.cos(i * 1.26) * 1.3, e.y + 0.7, e.z + Math.sin(i * 1.26) * 1.3), c, 0.8));   // 무지개 왕은 여러 색으로 터짐
           if (e.type === 'boss2') UI.toast('둘로 갈라졌어요!', 'gold');
-          else if (e.type !== 'boss2b' || !G.mobs.some(m => !m.dead && m.type === 'boss2b')) { king = e; if (mode === 'play') FX.stop = 0.4; UI.king(e.mini ? '꼬마 왕을 막았다!' : { boss2b: '쌍둥이 왕을 막았다!', boss3: '무지개 왕을 막았다!' }[e.type] || '왕을 막았다!', G.wave >= 10 ? '' : '이대로 왕을 또 막아 봐요'); Snd.clear(); FX.lvup(V.set(e.x, e.y + 0.4, e.z), 0xffc93c); }
+          else if (e.type !== 'boss2b' || !G.mobs.some(m => !m.dead && m.type === 'boss2b')) { king = e; if (mode === 'play') FX.stop = 0.4; const nm = e.mini ? '꼬마 왕' : { boss2b: '쌍둥이 왕', boss3: '무지개 왕' }[e.type] || '왕', top = !e.carry && e.s > SIM.PATH_LEN * 0.85; UI.king(top ? '꼭대기 앞에서 막았다!' : e.carry ? '꿀 훔친 왕을 잡았다!' : `${nm}을 막았다!`, top ? `${nm}이 꿀단지 코앞까지 왔었어요` : G.wave >= 10 ? '' : '이대로 왕을 또 막아 봐요'); Snd.clear(); FX.lvup(V.set(e.x, e.y + 0.4, e.z), 0xffc93c); }
         }
         break;
       }
@@ -261,7 +261,9 @@ function handleEvents() {
       case 'gone': Snd.lose(); UI.toast(`꿀 ${e.n}개를 들고 달아났어요`, 'bad'); buzz(60); break;
       case 'block': if ((G.tick & 3) === 0) Snd.block(); break;
       case 'crack': Snd.crack(e.x === undefined ? 0 : panOf(e)); break;
-      case 'wave': song(); if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { mini: '꼬마 왕이 와요', boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); if (NEW_AT[e.n] || e.n < 3) UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
+      case 'wave': song(); if (G.mobs.some(m => !m.dead && !m.carry && SIM.MOB[m.type].boss && m.s > SIM.PATH_LEN * 0.7)) {   // 왕이 꼭대기에 다 왔으면 큰 글자로 그 자리를 덮지 않음
+          if (e.boss) Snd.boss(); else Snd.wave(); UI.toast(e.boss ? `${e.n}단계, 왕이 또 와요!` : NEW_AT[e.n] ? `${e.n}단계, ${NEW_AT[e.n]}` : `${e.n}단계`, e.boss ? 'warn' : 'dim');
+        } else if (e.boss) { Snd.boss(); UI.banner(`${e.n}단계`, { mini: '꼬마 왕이 와요', boss: '왕 말랑이가 와요', boss2: '쌍둥이 왕이 와요', boss3: '무지개 왕이 와요' }[e.boss]); } else { Snd.wave(); if (NEW_AT[e.n] || e.n < 3) UI.banner(`${e.n}단계`, NEW_AT[e.n] || ''); } break;
       case 'gift': Snd.gift(); if (e.bonus) UI.toast(e.c === 'purple' ? '보라 부엉이가 왔어요! 어느 색 줄에도 껴요' : '분홍 토끼가 왔어요! 어느 색 줄에도 껴요', 'gold'); break;
       case 'clear': if (e.n % 5 === 0) Snd.clear(); break;
       case 'over': Snd.over(e.win); break;

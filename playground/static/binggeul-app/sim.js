@@ -305,7 +305,7 @@ function hurt(G, m, dmg, color, fromA, combo) {   // combo = 합동의 칸 수(�
 function kill(G, m) {
   const D = MOB[m.type];
   m.dead = true; G.kills++; G.score += D.boss ? 500 : 10; G.gauge = Math.min(GAUGE_MAX, G.gauge + TUNE.killGauge);
-  G.ev.push({ e: 'die', id: m.id, type: m.type, mini: m.mini, carry: m.carry, by: G.by, x: m.x, y: m.y, z: m.z });
+  G.ev.push({ e: 'die', id: m.id, type: m.type, mini: m.mini, carry: m.carry, by: G.by, s: m.s, x: m.x, y: m.y, z: m.z });
   if (m.carry) { G.honey = Math.min(G.honeyMax, G.honey + m.carry); G.saved += m.carry; G.score += 40 * m.carry; G.ev.push({ e: 'save', n: m.carry, x: m.x, y: m.y, z: m.z }); m.carry = 0; }
   if (D.gain && !m.mini && G.honey > 0) { const n = Math.min(D.gain, G.honeyMax - G.honey); if (n > 0) { G.honey += n; G.ev.push({ e: 'honey', n }); } }
   if (D.splits) for (let i = 0; i < 2; i++) spawn(G, { type: D.splits, hpMul: m.hpMul * (D.boss ? 1 : 0.5), wv: m.wv, bossN: m.bossN, color: D.boss && m.twin ? m.twin[i] : m.color }, Math.max(0, m.s - 0.4 - i * (D.boss ? 1.6 : 0.6)));
