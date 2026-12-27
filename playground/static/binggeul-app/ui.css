@@ -200,3 +200,5 @@ ol li.me{background:#ffe9a8}
 /* 왕 막대가 떠 있으면 합동 글자를 그 아래로, 알림은 '다음' 칸 위로 */
 @media (orientation:portrait){body:has(#h-boss:not([hidden])) #combo{top:18.5%}#combo span{margin-top:2px}body #toasts{bottom:calc(186px + var(--sb))}}
 @media (orientation:landscape) and (max-height:520px){#banner b,#banner.king b{font-size:44px}#banner,#banner.king{top:18%}}
+/* 옆 작은 탑이 도둑 표시를 가리지 않게: 단계 칸 아래로 옮기고 그동안 모드 이름을 감춤 */
+@media (orientation:portrait){#s-hud.gh .thf{left:128px;z-index:3}#s-hud.gh:has(.thf:not([hidden])) #h-mode{visibility:hidden}}
