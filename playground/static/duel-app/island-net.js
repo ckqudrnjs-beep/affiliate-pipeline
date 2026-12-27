@@ -28,7 +28,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 26;   // 26 = 12/27 총 무게(걷기·달리기·꺼내 들기)·점프하며 던지기·쏜 사람 화면 기준 판정(입력에 본 시각 v) · 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 27;   // 27 = 12/28 여닫고 부수는 문. 26 = 12/27 총 무게(걷기·달리기·꺼내 들기)·점프하며 던지기·쏜 사람 화면 기준 판정(입력에 본 시각 v) · 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -366,7 +366,7 @@
     bkQ = []; bkT = bkGap = 0; bkIn = null; bkLast = null; openSent = false; noStart.clear();
     NET.role = simHost === myId ? "host" : "guest"; NET.active = true;
     guests.clear(); H.forEach((h, i) => { if (h[0] !== simHost) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
-    evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null; snapB = []; viewT = 0;
+    evQ = []; hist = []; doorQ = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null; snapB = []; viewT = 0;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = isDuelM(mode) ? (hostId === myId ? "재대결" : "방장 재대결 대기") : (hostId === myId ? "한 판 더" : "다시 하기"); }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, dmap: useDm, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
@@ -554,7 +554,7 @@
     // 사건: 상태 통(s)에 E 로 실어 보냄. 내 쏨(shot)은 손님이 탄창을 직접 1 줄이므로 m 을 다시 보낼 까닭이 아님
     const ev = [];
     for (const e of evQ) {
-      if (e.type === "noise") continue;
+      if (e.type === "noise" || e.type === "doorShut") continue;   // 문 닫히는 소리는 받는 쪽 문이 스스로 냄
       const s = J(e); if (s.length > 5600) continue;
       ev.push(s);
       if (e.type === "shot") for (const g of guests.values()) if (g.idx === e.f) g.shots++;
@@ -574,6 +574,8 @@
     // 탈것(12/13): [x·10, z·10, y·10, 방향·100, 속도·10, 체력, 꺾음·10, 자리(9진수: 사람 번호+1)] — 14대 ≈ 0.5천 자
     if (st.vehicles && st.vehicles.length) snap.V = st.vehicles.map(v => [Math.round(v.x * 10), Math.round(v.z * 10), Math.round(v.y * 10), Math.round(v.yaw * 100), Math.round(v.v * 10), Math.max(0, Math.round(v.hp)), Math.round(v.steer * 10), v.seats.reduce((a, id, k) => a + (id + 1) * Math.pow(9, k), 0)]);
     // 손님별 '방장이 마지막으로 쓴 입력 번호'(자리 번호 순, 방장 자리는 -1) → 손님이 미리 움직인 자리를 맞춤(예전 m.q)
+    // 문(12/28): 1초에 한 번 열리거나 부서진 문만 [번호, 각·100 | 9] → 사건을 놓쳤거나 손님이 먼저 연 문이 방장과 다르면 맞춤
+    if (st.world.doors && (doorSn = (doorSn + 1) % 13) === 0) snap.O = st.world.doors.filter(d => !d.off && (d.br || d.t)).map(d => [d.i, d.br ? 9 : Math.round(d.t * 100)]);
     snap.A = H.map(() => -1); for (const g of guests.values()) snap.A[g.idx] = g.q;
     let ss = J(snap); if (ss.length > MSG_FIT) { snap.G = []; ss = J(snap); }   // 8명 꽉 차도 ≈0.9천 자. 혹시 넘치면 수류탄 자리만 뺌
     if (ev.length) {
@@ -603,6 +605,12 @@
     const c = core(), st = c.st(), me = c.me();
     for (const e of E) {
       if ((e.type === "jump" || e.type === "land" || e.type === "landed" || e.type === "hop") && e.f === me) continue;   // 내 몸은 여기서 직접 움직임
+      if (e.type === "door") {   // 문: 내가 밀거나 연 문은 내 쪽에서 이미 움직였음. 남이 연 문은 그 사람이 보이는 때(약 0.17초 뒤)에 맞춰 엶
+        const D = st.world.doors && st.world.doors[e.i]; if (!D || D.br) continue;
+        if (e.f === me) { if (Math.abs(D.t - e.t) < 0.05) continue; D.t = e.t; D.k = e.k; D.lt = st.time; } else { doorQ.push({ e, ht: st.time }); continue; }
+      }
+      if (e.type === "doorBrk") { const D = st.world.doors && st.world.doors[e.i]; if (!D || D.br) continue; D.br = 1; SIM().doorPose(D); }
+      if (e.type === "duelPrep") { SIM().resetDoors(st.world); doorQ = []; }
       if (e.type === "pickupSpawn" && e.p) { if (!st.pickups.find(p => p.id === e.p.id)) st.pickups.push(e.p); else continue; }
       if (e.type === "pickup" && e.p) { const p = st.pickups.find(q => q.id === e.p.id); if (p) { p.taken = true; e.p = p; } }
       if (e.type === "teamOut") { st.teamPlace[e.team] = e.place; st.fighters.forEach(f => { if (f.team === e.team) f.placement = e.place; }); }
@@ -619,6 +627,16 @@
       st.events.push(e);
     }
   }
+  let doorQ = [], doorSn = 0;
+  function doorSync(st, O) {
+    const L = st.world.doors, m = new Map(O); if (!L) return;
+    for (const D of L) {
+      if (D.off || st.time - (D.lt || 0) < 0.8 && st.time > (D.lt || 0) || doorQ.some(q => q.e.i === D.i)) continue;   // 방금 움직인 문은 다음 번에
+      const v = m.get(D.i); if (v === 9) { if (!D.br) { D.br = 1; SIM().doorPose(D); st.events.push({ type: "doorSync", i: D.i }); } continue; }
+      if (D.br) { D.br = 0; D.a = 0; SIM().doorPose(D); st.events.push({ type: "doorSync", i: D.i }); }
+      const t = (v || 0) / 100; if (Math.abs(D.t - t) > 0.05) { D.t = t; D.k = 8.5; D.lt = st.time; }
+    }
+  }
   function onSnap(o) {
     if (o.E) onEvents(o.E);   // 사건이 먼저(예전 e 통이 s 보다 먼저 왔던 순서 그대로)
     const c = core(), st = c.st(), me = c.me(), arr = performance.now();
@@ -633,6 +651,7 @@
     st.grenades = (o.G || []).map(g => g[4] ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: g[4] === 2 ? "flash" : "smoke", by: g[5] } : { id: g[0], x: g[1], y: g[2], z: g[3], by: g[5] });
     { const old = st.smokes || [], S = SIM();   // 연기 구름(손님 쪽 봇은 없지만 이름표 가림·그림에 씀)
       st.smokes = (o.SM || []).map(a => { const p = old.find(c => c.id === a[0] && Math.abs(c.x - a[1]) < 0.5 && Math.abs(c.z - a[2]) < 0.5); return { id: a[0], x: a[1], z: a[2], y: p ? p.y : S.groundAt(st.world, a[1], a[2], 99), t0: o.t - a[3] }; }); }
+    if (Array.isArray(o.O)) doorSync(st, o.O);
     if (o.V && st.vehicles) onVeh(st, o.V, me, now);
     (o.F || []).forEach((a, i) => {
       const f = st.fighters[i]; if (!f) return;
@@ -717,6 +736,10 @@
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } else if (fireWas) sendT = 1; fireWas = !!i.fire; if (i.undraw) { pend.b = (pend.b & ~1) | 65536; sendT = 1; }   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
     if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) { pend.b |= 256; pend.ck = i.cook || 0; } if (i.smoke) pend.b |= 1024; if (i.flash) pend.b |= 32768; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
+    if (st.world.doors) {
+      if (i.use && me.alive && me.veh < 0 && !(st.teamMode && S.downedMateNear(st, me)) && S.doorFirst(st, me)) S.doorUse(st, me);   // 내가 여닫는 문은 바로(방장 답을 기다리지 않게)
+      while (doorQ.length && (!viewT || viewT >= doorQ[0].ht || st.time - doorQ[0].ht > 0.6)) { const e = doorQ.shift().e, D = st.world.doors[e.i]; if (!D.br && Math.abs(D.t - e.t) > 0.05) { D.t = e.t; D.k = e.k; D.lt = st.time; st.events.push(e); } }
+    }
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;
     const myV = me.veh >= 0 && st.vehicles ? st.vehicles[me.veh] : null;
@@ -748,6 +771,7 @@
       v.yaw = p ? b.yaw : lerpA(a.yaw, b.yaw, t); v.v = b.v; v.steer = b.steer; v.spin += ov * dt / 0.45;
       if (v === myV) S.placeOccupants(st, v);
     }
+    if (st.world.doors) S.stepDoors(st, Math.min(dt, 0.1));
     if (n >= 8) acc = 0;
     if (corr.x || corr.z) {
       const k = Math.min(1, dt * 6), dx = corr.x * k, dz = corr.z * k;

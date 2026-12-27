@@ -977,6 +977,20 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     for (let a = 0; a < N - 1; a += CC) edges.push(a); edges.push(N - 1);
     if (edges.length > 2 && edges[edges.length - 1] - edges[edges.length - 2] < CC / 3) edges.splice(edges.length - 2, 1);   // 끝 칸이 너무 좁으면 앞 칸에 붙임
     const SK = 4;   // 치마 깊이(m)
+    // 성긴 격자(xs·zs)로 그리면 방 바닥 위로 흙이 올라오는 네모 찾기: 방 안을 40cm 안팎으로 짚어 봄
+    function hotQuads(xs, zs, hot) {
+      const nx = xs.length, HT = world.H, hf = (N - 1) / 2, R = world.RES, cell = (L, g) => { for (let k = 0; k < L.length - 1; k++) if (g >= L[k] && g <= L[k + 1]) return k; return -1; };
+      for (const r of world.rooms || []) { const own = new Set(); let up = false, n = Math.ceil(Math.max(r.hw, r.hd) / 0.4);
+        for (let p = -n; p <= n; p++) for (let t = -n; t <= n; t++) { const lx = p / n * r.hw, lz = t / n * r.hd, gx = (r.x + lx * r.cos + lz * r.sin) / R + hf, gz = (r.z - lx * r.sin + lz * r.cos) / R + hf, a = cell(xs, gx), b = cell(zs, gz); if (a < 0 || b < 0) continue;
+          const u = (gx - xs[a]) / (xs[a + 1] - xs[a]), v = (gz - zs[b]) / (zs[b + 1] - zs[b]), A = HT[zs[b] * N + xs[a]], B = HT[zs[b + 1] * N + xs[a]], C2 = HT[zs[b + 1] * N + xs[a + 1]], D = HT[zs[b] * N + xs[a + 1]];
+          own.add(b * nx + a); if ((u + v <= 1 ? A + u * (D - A) + v * (B - A) : C2 + (1 - u) * (B - C2) + (1 - v) * (D - C2)) > r.fy - 0.02) up = true; }
+        if (up) for (const k of own) hot.add(k); }
+      // 가장 약한 화질은 코앞도 이 성긴 격자라, 성긴 면이 진짜 땅보다 0.5m 넘게 높은 비탈에서는 눈이 땅 밑에 들어가 땅이 하얗게 비었음 → 그런 네모도 촘촘히
+      if (QL0) for (let b = 0; b < zs.length - 1; b++) for (let a = 0; a < nx - 1; a++) { if (hot.has(b * nx + a)) continue;
+        const x0 = xs[a], x1 = xs[a + 1], z0 = zs[b], z1 = zs[b + 1], A = HT[z0 * N + x0], B = HT[z1 * N + x0], C2 = HT[z1 * N + x1], D = HT[z0 * N + x1]; let up = false;
+        for (let j = z0; j <= z1 && !up; j++) for (let i = x0; i <= x1; i++) { const y = HT[j * N + i]; if (y < -1) continue; const u = (i - x0) / (x1 - x0), v = (j - z0) / (z1 - z0); if ((u + v <= 1 ? A + u * (D - A) + v * (B - A) : C2 + (1 - u) * (B - C2) + (1 - v) * (D - C2)) - y > 0.5) { up = true; break; } }
+        if (up) hot.add(b * nx + a); }
+    }
     function build(i0, i1, j0, j1, s) {
       const xs = [], zs = [];
       for (let i = i0; i < i1; i += s) xs.push(i); xs.push(i1);
@@ -984,13 +998,24 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       const nx = xs.length, nz = zs.length, ring = [];
       for (let a = 0; a < nx; a++) ring.push([a, 0]); for (let b = 1; b < nz; b++) ring.push([nx - 1, b]);
       for (let a = nx - 2; a >= 0; a--) ring.push([a, nz - 1]); for (let b = nz - 2; b > 0; b--) ring.push([0, b]);
-      const nv = nx * nz + ring.length, pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), gw = GW ? new Uint8Array(nv * 4) : null;
+      // 12/28 성긴 칸이 집 바닥 위로 솟는 곳(비탈에 깎은 집터를 건너뛴 탓: 집 안에 흙더미가 보임): 그 네모만 원래 촘촘한 격자로 그림.
+      //  촘촘한 네모와 성긴 네모가 맞닿는 줄의 높이는 성긴 줄에 맞춰 틈이 없음
+      const hot = new Set(), extra = []; if (s > 1) hotQuads(xs, zs, hot);
+      const vm = new Map(); let nb = nx * nz + ring.length; const hotAt = (a, b) => a >= 0 && b >= 0 && a < nx - 1 && b < nz - 1 && hot.has(b * nx + a), fidx = [];
+      for (const h of hot) { const a = h % nx, b = (h - a) / nx, x0 = xs[a], x1 = xs[a + 1], z0 = zs[b], z1 = zs[b + 1], Y = (i, j) => P[(j * N + i) * 3 + 1], mixY = (p, q, t) => p + (q - p) * t;
+        const V = (i, j) => { const k = j * N + i; if (vm.has(k)) return vm.get(k); let y = null; const ex = i === x0 || i === x1, ez = j === z0 || j === z1;
+          if (ex && ez) y = null; else if (ex && !hotAt(i === x0 ? a - 1 : a + 1, b)) y = mixY(Y(i, z0), Y(i, z1), (j - z0) / (z1 - z0)); else if (ez && !hotAt(a, j === z0 ? b - 1 : b + 1)) y = mixY(Y(x0, j), Y(x1, j), (i - x0) / (x1 - x0));
+          vm.set(k, nb); extra.push([k, y]); return nb++; };
+        for (let j = z0; j < z1; j++) for (let i = x0; i < x1; i++) { const A = V(i, j), B = V(i, j + 1), Cc = V(i + 1, j + 1), D = V(i + 1, j); fidx.push(A, B, D, B, Cc, D); } }
+      const nv = nb, pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), gw = GW ? new Uint8Array(nv * 4) : null;
       const put = (k, src, dy) => { pos[k * 3] = P[src * 3]; pos[k * 3 + 1] = P[src * 3 + 1] - dy; pos[k * 3 + 2] = P[src * 3 + 2];
         for (let c = 0; c < 3; c++) { col[k * 3 + c] = C[src * 3 + c]; nrm[k * 3 + c] = NR[src * 3 + c]; } uv[k * 2] = UV[src * 2]; uv[k * 2 + 1] = UV[src * 2 + 1]; if (gw) for (let c = 0; c < 4; c++) gw[k * 4 + c] = GW[src * 4 + c]; };
       for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) put(b * nx + a, zs[b] * N + xs[a], 0);
       ring.forEach(([a, b], r) => put(nx * nz + r, zs[b] * N + xs[a], SK));
-      const idx = [];
+      extra.forEach(([k, y], q) => { const v = nx * nz + ring.length + q; put(v, k, 0); if (y != null) pos[v * 3 + 1] = y; });
+      const idx = fidx;
       for (let b = 0; b < nz - 1; b++) for (let a = 0; a < nx - 1; a++) {   // PlaneGeometry 와 같은 감김
+        if (hot.has(b * nx + a)) continue;
         const A = b * nx + a, B = (b + 1) * nx + a, Cc = (b + 1) * nx + a + 1, D = b * nx + a + 1;
         idx.push(A, B, D, B, Cc, D);
       }
@@ -2024,7 +2049,7 @@ ${SEA_GLSL}
     if (!LOW) for (const yy of [-yl / 2, yl / 2]) { const bx = lw - 0.16, by = yl - 0.12; lp(trimBox(Math.hypot(bx, by), 0.09, 0.02, ledC), 0, yy, -0.04, -Math.atan2(by, bx)); }
     for (const yy of [-lh * 0.33, lh * 0.33]) lp(trimBox(0.34, 0.055, 0.012, iron), -lw / 2 + 0.17, yy, 0.036);
     lp(trimBox(0.03, 0.15, 0.03, iron), lw / 2 - 0.09, -0.02, 0.045); if (!LOW) { lp(trimBox(0.055, 0.22, 0.008, "#3a3c3e"), lw / 2 - 0.09, -0.02, 0.034); lp(trimBox(0.03, 0.13, 0.03, iron), lw / 2 - 0.09, -0.02, -0.045); }
-    leaf.position.set(dw / 2 + 0.02 + lw / 2 * Math.cos(la), dBot + 0.03 + lh / 2, d / 2 + lw / 2 * Math.sin(la)); leaf.rotation.y = -la; g.add(leaf);
+    if (!rm) { leaf.position.set(dw / 2 + 0.02 + lw / 2 * Math.cos(la), dBot + 0.03 + lh / 2, d / 2 + lw / 2 * Math.sin(la)); leaf.rotation.y = -la; g.add(leaf); }   // 들어가는 집의 문짝은 여닫힘(island-door.js)
     const step = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.6), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })))); step.position.set(0, 0.09, d / 2 + 0.35); g.add(step);
     // 창: 틀 + 십자 살 + 덧문
     const win = (x, z, ry) => {
@@ -3256,5 +3281,5 @@ ${SEA_GLSL}
     return m;
   }
 
-  return { build, buildSteps, pickupMesh, paintGun, addRifleParts, mergeByMat, VARIANTS, VARIANT_IDS };
+  return { build, buildSteps, pickupMesh, paintGun, addRifleParts, mergeByMat, trimM, trimBox, VARIANTS, VARIANT_IDS };
 })();

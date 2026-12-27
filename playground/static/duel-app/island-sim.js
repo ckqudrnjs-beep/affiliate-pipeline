@@ -651,8 +651,7 @@ window.ISLE_SIM = (() => {
     wall("x", d / 2 - T / 2, DW / 2, w / 2, on("f").filter(x => x.u > 0));
     const lin = mk(0, d / 2 - T / 2, DW / 2, T / 2, fy + DH, top, wTag); lin.nm = 1; lin.nb = 1; if (isPlank) lin.pen = 0.55;   // 문 위 벽(머리는 안 밀어냄)
     if (!p.store) {   // 12/18 열린 나무 문짝(총알만 얇은 나무 관통, 움직임·길찾기는 안 막음)
-      const lw = DW - 0.04, la = 1.35, dlx = DW / 2 + 0.02 + lw / 2 * Math.cos(la), dlz = d / 2 + lw / 2 * Math.sin(la), dq = L(dlx, dlz);
-      const wd = addBox(world, dq[0], dq[1], lw / 2, 0.04, p.rot - la, fy, fy + DH, "wooddoor"); wd.room = idx; wd.nm = 1; wd.nb = 1; wd.pen = 0.65;
+      const h = L(DW / 2 - 0.015, d / 2 - T / 2); addDoor(world, h[0], h[1], p.rot, DW - 0.03, fy + 0.02, fy + DH - 0.02, "hut").room = idx;   // 12/28 BK '맵에서 문이 있으면 열거나 총으로 부술 수 있나' → 진짜 여닫는 문
     }
     const vd = mk(0, d / 2 + 0.25, DW / 2 + 0.15, 0.45, p.y - 1, p.y + 1.6, "door"); vd.vo = 1; vd.nb = 1; vd.sh = [];   // 차만 막는 문 앞 막대
     const fl = mk(0, 0, w / 2 - T, d / 2 - T, p.y - 1, fy, "floor"); fl.nb = 1;
@@ -895,6 +894,88 @@ window.ISLE_SIM = (() => {
       for (let j = Math.max(0, j0); j <= Math.min(GN - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(GN - 1, i1); i++) cells[j * GN + i].push(idx);
     });
     world.grid = { CS, GN, cells };
+    fitDoors(world);
+  }
+  // ───────── 여닫는 문(12/28 BK '맵에서 문이 있으면 열거나 총으로 부술 수 있나') ─────────
+  // 문짝 = 벽 두께 가운데 돌쩌귀(hx, hz)에서 뻗은 얇은 상자 하나. 각 a: 0 = 닫힘, + = 바깥으로, - = 안으로(가구·벽에 닿지 않는 데까지 aMin~aMax).
+  // 닫힌 문은 몸과 눈을 막고, 총알은 약해져 지나감(pen). 밀고 들어가면 미는 쪽으로 열림(빠를수록 벌컥·크게 들림), E·'문' 단추로도 여닫음. 체력이 다하면 부서져 없어짐.
+  // 상태(a·t·k·hp·br)는 판마다 world.doors 안에 있음. 봇 길 찾기는 문을 없는 것으로 봄(가다 닿으면 밀고 감).
+  const DOOR = { HP: 160, TH: 0.024, SHUT: 0.6, REACH: 2.3, BREAK_R: 3.5, FLING_R: 6.5, VEH: 4, NOISE: { q: 4, n: 12, s: 22 } };
+  function addDoor(world, hx, hz, r0, w, y0, y1, kind) {
+    const L = world.doors || (world.doors = []), D = { i: L.length, kind, hx, hz, r0, w, y0, y1, aMin: 0, aMax: 0, a: 0, t: 0, k: 8.5, hp: DOOR.HP, br: 0 };
+    const c = D.c = addBox(world, hx, hz, w / 2, DOOR.TH, r0, y0, y1, "wooddoor"); c.dr = D.i; c.nb = 1; c.pen = 0.65; c.gr = w * 1.5 + 0.1; L.push(D); doorPose(D); return D;
+  }
+  function doorPose(D) {   // 각 a 의 자리로 상자를 옮김
+    const c = D.c, r = D.r0 + D.a; c.rot = r; c.cos = Math.cos(r); c.sin = Math.sin(r);
+    c.x = D.hx - c.cos * D.w / 2; c.z = D.hz + c.sin * D.w / 2; c.y0 = D.br ? -99 : D.y0; c.y1 = D.br ? -98 : D.y1;
+    c.nm = D.br || Math.abs(D.a) >= DOOR.SHUT ? 1 : 0;
+  }
+  function fitDoors(world) {   // 문짝이 벽·가구·바위에 닿지 않고 도는 데까지. 한쪽도 70도를 못 열면 그 문은 떼어 둠(off)
+    for (const D of world.doors || []) {
+      const lim = dir => { let a = 0; for (let k = 1; k <= (D.kind === "town" && dir > 0 ? 26 : 30); k++) { const q = dir * k * 0.05, cs = Math.cos(D.r0 + q), sn = Math.sin(D.r0 + q);
+        for (const f of [0.25, 0.42, 0.6, 0.78, 0.95]) { const x = D.hx - cs * D.w * f, z = D.hz + sn * D.w * f;
+          for (const i of collidersNear(world, x, z)) { const c = world.colliders[i]; if (c.dr != null || c.vo || c.hid || c.rf || c.y1 < D.y0 + 0.2 || c.y0 > D.y1 - 0.06) continue; if ((!c.rp || topAt(c, x, z) > D.y0 + 0.2) && insideXZ(c, x, z, 0.03)) return a; }
+          if (heightAt(world, x, z) > D.y0 + 0.12) return a; }
+        a = q; } return a; };
+      D.aMax = lim(1); D.aMin = lim(-1); if (D.aMax < 1.2) D.aMax = 0; if (D.aMin > -1.2) D.aMin = 0;
+      if (!D.aMax && !D.aMin) { D.off = 1; D.br = 1; }
+      D.cx = D.hx - Math.cos(D.r0) * D.w / 2; D.cz = D.hz + Math.sin(D.r0) * D.w / 2; D.nx = Math.sin(D.r0); D.nz = Math.cos(D.r0);
+      doorPose(D);
+    }
+  }
+  function resetDoors(world) { for (const D of world.doors || []) { D.a = D.t = 0; D.k = 8.5; D.hp = DOOR.HP; D.br = D.off ? 1 : 0; D.lt = 0; doorPose(D); } }
+  function doorNoise(st, D, by, r) {   // 문소리를 듣는 봇(같은 편 빼고)
+    for (const o of st.fighters) if (o.ai && o !== by && o.alive && !(by && st.teamMode && o.team === by.team) && Math.hypot(o.x - D.cx, o.z - D.cz) < r && Math.abs(o.y - D.y0) < 5) o.ai.heard = { x: D.cx, z: D.cz, t: st.time, id: by ? by.id : -1, step: 1 };
+  }
+  function doorSet(st, D, t, k, f, how) {   // how: q 조용히 · n 보통 · s 벌컥
+    D.t = t; D.k = k; D.lt = st.time; st.events.push({ type: "door", i: D.i, t: Math.round(t * 100) / 100, k, h: how, f: f ? f.id : -1 });
+    if (!st.guest) doorNoise(st, D, f, DOOR.NOISE[how]);
+  }
+  const doorAway = (D, x, z) => { const s = (x - D.hx) * D.nx + (z - D.hz) * D.nz; return s > 0 ? D.aMin || D.aMax : D.aMax || D.aMin; };   // 이 사람 반대쪽으로 열린 각
+  function doorPush(st, D, f) {   // 몸으로 밀기: 문 쪽으로 가고 있을 때만
+    const s = (f.x - D.hx) * D.nx + (f.z - D.hz) * D.nz, v = (f.vx * D.nx + f.vz * D.nz) * (s > 0 ? -1 : 1);
+    if (v < 0.35 || f.downed && v < 0.2) return;
+    const t = doorAway(D, f.x, f.z), how = f.sprint && f.moveSpd > 5 ? "s" : f.quiet || f.crouch ? "q" : "n", k = how === "s" ? 16 : how === "q" ? 3.6 : 8.5;
+    if (Math.abs(D.t) > 0.1) { if (k > D.k) D.k = k; return; }   // 이미 열리는 중
+    doorSet(st, D, t, k, f, how);
+  }
+  function doorHold(st, D) {   // 닫히는 길에 선 사람
+    for (const f of st.fighters) if (f.alive && f.veh < 0 && f.y < D.y1 && f.y + 1.7 > D.y0 && Math.hypot(f.x - D.cx, f.z - D.cz) < D.w && pushOut(shapeBox(D.cx, D.cz, D.w / 2, DOOR.TH, D.r0, 0, 1), f.x, f.z, 0.42)) return f;
+    return null;
+  }
+  function doorAim(st, f) {   // 지금 보고 있는(손이 닿는) 문
+    const L = st.world.doors; if (!L || !f.alive || f.downed || f.veh >= 0 || f.fallT > 0 || (st.duel && st.duel.stage === "prep")) return null;
+    let near = false; for (const D of L) if (!D.br && Math.abs(D.cx - f.x) < 4 && Math.abs(D.cz - f.z) < 4) { near = true; break; } if (!near) return null;
+    const cp = Math.cos(f.pitch), r = castRay(st, f.x, eyeOf(f), f.z, -Math.sin(f.yaw) * cp, Math.sin(f.pitch), -Math.cos(f.yaw) * cp, DOOR.REACH, f.id, false);
+    if (r.hit && r.hit.c && r.hit.c.dr != null) return L[r.hit.c.dr];
+    // 활짝 열린 문짝은 옆에서 보면 두께 5cm 라 시선이 비껴감 → 문짝 가운데나 끝을 대강 보고 있으면 그 문
+    let best = null, bd = 0.24; if (Math.abs(f.pitch) > 0.8) return null;
+    for (const D of L) { if (D.br || Math.abs(D.t) < 0.1 || f.y > D.y1 || f.y + 1.7 < D.y0) continue; const cs = Math.cos(D.r0 + D.a), sn = Math.sin(D.r0 + D.a);
+      for (const k of [0.5, 0.95]) { const dx = D.hx - cs * D.w * k - f.x, dz = D.hz + sn * D.w * k - f.z, d = Math.hypot(dx, dz); if (d > DOOR.REACH + 0.2) continue; const q = d < 0.5 ? 0.2 : Math.abs(angDiff(f.yaw, Math.atan2(-dx, -dz))); if (q >= bd) continue;
+        const w = castRay(st, f.x, eyeOf(f), f.z, dx / d, 0, dz / d, d - 0.08, f.id, false); if (!w.hit || w.hit.c && w.hit.c.dr === D.i) { best = D; bd = q; } } }
+    return best;
+  }
+  function doorUse(st, f) {   // E·'문' 단추: 열려 있으면 닫고 닫혀 있으면 나에게서 먼 쪽으로 엶. 문을 썼으면 true
+    const D = doorAim(st, f); if (!D) return false;
+    if (Math.abs(D.t) > 0.1) { if (!doorHold(st, D)) doorSet(st, D, 0, 7, f, "n"); } else doorSet(st, D, doorAway(D, f.x, f.z), f.quiet || f.crouch ? 5 : 8.5, f, f.crouch ? "q" : "n");
+    return true;
+  }
+  function doorBreak(st, D, f, dx, dz) {
+    if (D.br) return; D.br = 1; D.hp = 0; D.lt = st.time; const a = D.a; doorPose(D);
+    st.events.push({ type: "doorBrk", i: D.i, a: Math.round(a * 100) / 100, dx: Math.round((dx || 0) * 100) / 100, dz: Math.round((dz || 0) * 100) / 100, f: f ? f.id : -1 }); doorNoise(st, D, f, DOOR.NOISE.s);
+  }
+  function doorHurt(st, D, dmg, f, dx, dz) { if (D.br || st.guest) return; D.hp -= dmg; if (D.hp <= 0) doorBreak(st, D, f, dx, dz); }
+  function doorBoom(st, g, f) {   // 수류탄: 가까우면 부서지고 조금 멀면 벌컥 열림
+    for (const D of st.world.doors || []) { if (D.br) continue; const d = Math.hypot(D.cx - g.x, D.cz - g.z, (D.y0 + D.y1) / 2 - g.y);
+      if (d < DOOR.BREAK_R) doorBreak(st, D, f, D.cx - g.x, D.cz - g.z); else if (d < DOOR.FLING_R && Math.abs(D.t) < 0.1) doorSet(st, D, doorAway(D, g.x, g.z), 16, f, "s"); }
+  }
+  function stepDoors(st, dt) {
+    for (const D of st.world.doors || []) {
+      if (D.br || D.a === D.t) continue;
+      if (!D.t && Math.abs(D.a) < 1.3 && Math.abs(D.a) > 0.25 && !st.guest) { const f = doorHold(st, D); if (f) { doorSet(st, D, D.a > 0 ? D.aMax : D.aMin, 8.5, f, "q"); continue; } }   // 사람이 끼면 다시 열림
+      D.a += (D.t - D.a) * (1 - Math.exp(-D.k * dt)); if (Math.abs(D.a - D.t) < 0.012) { D.a = D.t; if (!D.t) st.events.push({ type: "doorShut", i: D.i }); }
+      doorPose(D);
+    }
   }
   function collidersNear(world, x, z) {
     if (!world.grid) return world.colliders.map((_, i) => i);   // 섬 만드는 중(칸 나누기 전)
@@ -937,7 +1018,7 @@ window.ISLE_SIM = (() => {
     const L = collidersNear(world, x, z);
     for (let i = 0; i < L.length; i++) {
       const c = world.colliders[L[i]];
-      if (c.vo || (c.nm && !(c.rf && feetY >= c.y0 && feetY < c.y1 + 20))) continue;   // 문 앞 차 막대·문틀 위는 발판 아님, 지붕은 그 위에 있을 때만(수류탄)
+      if (c.vo || c.dr != null || (c.nm && !(c.rf && feetY >= c.y0 && feetY < c.y1 + 20))) continue;   // 문 앞 차 막대·문틀 위는 발판 아님, 지붕은 그 위에 있을 때만(수류탄)
       const top = c.rp ? topAt(c, x, z) : c.y1;
       if (top > g && top <= feetY + 0.6 && insideXZ(c, x, z, 0.05)) g = top;
     }
@@ -1419,8 +1500,7 @@ window.ISLE_SIM = (() => {
     wall("x", d / 2 - T / 2, -w / 2, -DW / 2, on("f").filter(x => x.u < 0));
     wall("x", d / 2 - T / 2, DW / 2, w / 2, on("f").filter(x => x.u > 0));
     const lin = mk(0, d / 2 - T / 2, DW / 2, T / 2, fy + DH, two ? fy2 : yB, "wall"); lin.nm = 1; lin.nb = 1;   // 문 위 벽(머리는 안 밀어냄)
-    { const lw = DW / 2 - 0.02, la = Math.PI / 6, dlx = DW / 2 + 0.03 + lw / 2 * Math.cos(la), dlz = d / 2 + 0.05 + lw / 2 * Math.sin(la), dq = L(dlx, dlz);   // 그림(island-town.js 문짝)과 같은 자리: 돌쩌귀 바깥 오른쪽 벽에 비스듬히. 12/28 전엔 문 앞 허공을 막아 문으로 쏜 총알이 약해지고 봇·자동 사격이 문 너머를 못 봤음
-      const wd = addBox(world, dq[0], dq[1], lw / 2, 0.03, b.rot - la, fy, fy + DH - 0.06, "wooddoor"); wd.room = idx; wd.nm = 1; wd.nb = 1; wd.pen = 0.65; }
+    { const h = L(DW / 2 - 0.015, d / 2 - T / 2); addDoor(world, h[0], h[1], b.rot, DW - 0.03, fy + 0.02, fy + DH - 0.02, "town").room = idx; }
     if (two) mk(0, d / 2 - T / 2, DW / 2, T / 2, fy2, yB, "wall");   // 2층 문 위 벽(2층에선 막음)
     const fl = mk(0, 0, hx, hz, yA, fy, "floor"); fl.nb = 1;
     // 지붕: 1층 = 맞배(움직임은 안 막음), 2층 = 평지붕 판
@@ -2372,6 +2452,9 @@ window.ISLE_SIM = (() => {
       colliders: [], props: [], grid: null, roads: [], rooms: [], floats: [], sea: null, tide: id, places: (def.places || []).map(p => ({ name: p[0], x: p[1], z: p[2] })),
       arena: { kind: id, name: def.name, G: def.g, hw: def.hw, hd: def.hd, items: [], pools: [] } };
     def.build(tideKit(world, def), def);
+    for (const it of world.arena.items) if (it.k === "door" && !it.open && it.w <= 1.95 && it.y1 - it.y0 > 1.8) {   // 문짝을 달 만한 나무 문(폭 1.95m 까지)
+      const hf = it.w / 2 - 0.015, D = addDoor(world, it.x + (it.ax ? 0 : hf), it.z - (it.ax ? hf : 0), it.ax ? Math.PI / 2 : 0, it.w - 0.03, it.y0 + 0.02, it.y1 - 0.02, "tide"); D.it = it; it.dr = D.i;
+    }
     buildGrid(world); setSea(world, def.tide[0][1]);
     tideNav(world, def);
     return world;
@@ -2389,7 +2472,7 @@ window.ISLE_SIM = (() => {
   }
   function bodyHit(w, x, z, y, r) {
     const L = collidersNear(w, x, z);
-    for (let i = 0; i < L.length; i++) { const c = w.colliders[L[i]]; if (c.nm || c.vo || y + 1.8 <= c.y0 || y >= topAt(c, x, z) - 0.55) continue; if (c.t === "cyl" ? Math.hypot(x - c.x, z - c.z) < c.r + r : pushOut(c, x, z, r)) return true; }
+    for (let i = 0; i < L.length; i++) { const c = w.colliders[L[i]]; if (c.nm || c.vo || c.dr != null || y + 1.8 <= c.y0 || y >= topAt(c, x, z) - 0.55) continue; if (c.t === "cyl" ? Math.hypot(x - c.x, z - c.z) < c.r + r : pushOut(c, x, z, r)) return true; }
     return false;
   }
   function tideNav(world, def) {
@@ -2397,7 +2480,7 @@ window.ISLE_SIM = (() => {
     const nx = Math.floor(def.hw / SP), nz = Math.floor(def.hd / SP), ys = [];
     for (let i = -nx; i <= nx; i++) for (let j = -nz; j <= nz; j++) {
       const x = i * SP, z = j * SP; ys.length = 0; ys.push(heightAt(world, x, z));
-      for (const k of collidersNear(world, x, z)) { const c = world.colliders[k]; if (c.nm || c.vo || c.hid || c.fl || !insideXZ(c, x, z, 0.02)) continue; ys.push(topAt(c, x, z)); }
+      for (const k of collidersNear(world, x, z)) { const c = world.colliders[k]; if (c.nm || c.vo || c.dr != null || c.hid || c.fl || !insideXZ(c, x, z, 0.02)) continue; ys.push(topAt(c, x, z)); }
       const g0 = ys[0], L = [];
       for (const y of ys) { if (y < g0 - 0.01 || L.some(q => Math.abs(Y[q] - y) < 0.3) || bodyHit(world, x, z, y + 0.02, 0.4) || Math.abs(groundAt(world, x, z, y + 0.05) - y) > 0.1) continue; L.push(X.length); X.push(x); Y.push(y); Z.push(z); T.push(bodyHit(world, x, z, y + 0.02, 0.8) ? 1 : 0); }
       if (L.length) { at.set(key(i + 200, j + 200), L); const k = key(Math.floor(x / CS), Math.floor(z / CS)); (cells.get(k) || cells.set(k, []).get(k)).push(...L); }
@@ -2836,6 +2919,7 @@ window.ISLE_SIM = (() => {
     z.r = z.fr = dm.r0; z.tr = dm.r1; z.dps = DUEL.DPS;
     const sp = st.teamSize === 4 ? dm.sp4 : st.teamSize === 2 ? dm.sp2 : dm.sp1, RU = duelRule(w);
     if (w.tide) { setSea(w, tideLevel(dm, 0)); z.stage = "tide"; }
+    resetDoors(w);
     st.fighters.forEach((f, i) => {
       const sIdx = f.team ^ d.side, pt = sp[sIdx][i % st.teamSize];
       f.x = pt[0]; f.z = pt[1]; f.y = groundAt(w, f.x, f.z, dm.g + 1.5);
@@ -2927,7 +3011,7 @@ window.ISLE_SIM = (() => {
     }
   }
   function blockedAt(world, x, z, r, mv) {   // mv: 봇 길 살피기(집 바닥·문틀 위·문 앞 차 막대는 지나갈 수 있음)
-    for (const idx of collidersNear(world, x, z)) { const c = world.colliders[idx]; if (mv && c.nb && BY == null) continue; if (insideXZ(c, x, z, r) && !byFree(c, x, z)) return true; }
+    for (const idx of collidersNear(world, x, z)) { const c = world.colliders[idx]; if (mv && (c.dr != null || c.nb && BY == null)) continue; if (insideXZ(c, x, z, r) && !byFree(c, x, z)) return true; }
     return false;
   }
   function townBad(w, x, z, fy, rad = 0.4) {   // 소금장터: 발 높이 fy 에서 못 줍는 자리(벽·상자 속, 다른 층, 바다). 총은 rad 0.6(그림이 길어 살림에 박혀 보이지 않게)
@@ -3238,14 +3322,20 @@ window.ISLE_SIM = (() => {
 
   // ───────── 한 사람 움직이기(입력 → 상태) ─────────
   function curWeapon(f) { const s = f.slots[f.cur]; return s ? WEAPONS[s.w] : WEAPONS.fist; }
+  function doorFirst(st, f) {   // 같은 E: 발치의 총을 보고 있으면 줍기가 먼저, 아니면 보고 있는 문
+    const p = nearestPickup(st, f, 2.6, q => q.kind === "weapon"); if (!p) return true;
+    const d = Math.hypot(p.x - f.x, p.z - f.z) || 0.01, a = Math.abs(angDiff(f.yaw, Math.atan2(-(p.x - f.x), -(p.z - f.z)))), dn = Math.atan2(eyeOf(f) - p.y, d);
+    return a > 0.5 || Math.abs(f.pitch + dn) > 0.35;
+  }
   function stepFighter(st, f, dt) {
-    const inp = f.input;
+    const inp = f.input, w0 = st.world;
     // 무기 칸
     if (inp.slot >= 0 && inp.slot !== f.cur && (inp.slot === 2 ? f.frags > 0 : f.slots[inp.slot])) {
       if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.rcK = 0; f.fireCd = Math.max(f.fireCd, drawT(curWeapon(f))); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
     }
     if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
     // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
+    if (inp.use && !f.prevUse && !f.isBot && w0.doors && !(st.teamMode && downedMateNear(st, f)) && doorFirst(st, f) && doorUse(st, f)) { inp.use = false; inp.enter = false; f.prevUse = true; }
     if (inp.enter && !f.prevEnter && !f.downed && f.fallT <= 0) {
       if (f.veh >= 0) { exitVehicle(st, f); inp.use = false; }
       else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon") && !(st.teamMode && downedMateNear(st, f))) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
@@ -3309,6 +3399,7 @@ window.ISLE_SIM = (() => {
       const c = w.colliders[L[i]];
       if (c.nm || c.vo || ny >= (c.rp ? topAt(c, nx, nz) : c.y1) - (c.nc ? 0.02 : 0.55) || ny + hgt <= c.y0) continue;
       const p = pushOut(c, nx, nz, 0.38);
+      if (p && c.dr != null) doorPush(st, w.doors[c.dr], f);
       if (p) { nx += p[0]; nz += p[1]; }
     } }
     if (st.vehicles) for (const v of st.vehicles) {   // 차·오토바이 몸통에 막힘(올라서지는 못함)
@@ -3658,7 +3749,7 @@ window.ISLE_SIM = (() => {
     }
     const pel = def.pellets || 1;
     const dmgBy = new Map();
-    let vh = null;
+    let vh = null, dh = null;
     const lagOn = lagBack(st, f, f._vt);   // 손님이 쏨: 그 손님이 보던 자리로(맞았는지 보는 동안만)
     try {
     const mv = lagOn ? st._lag.me : null, sx = mv ? mv[0] + ox - f.x : ox, sy = mv ? mv[1] + oy - f.y : oy, sz = mv ? mv[2] + oz - f.z : oz;
@@ -3671,6 +3762,7 @@ window.ISLE_SIM = (() => {
         // 12/18 얇은 판자벽·나무 문 관통(최대 2회, 관통할 때마다 피해 감소, 돌·콘크리트는 막힘)
         if (r.hit && r.hit.kind === "collider" && r.hit.c.pen > 0 && penN < 2 && remT - r.t > 0.2) {
           shots.push({ x: r.x, y: r.y, z: r.z, kind: "collider", tgt: -1, head: false, tag: r.hit.c.tag, pen: 1 });
+          if (r.hit.c.dr != null) (dh || (dh = [])).push([r.hit.c.dr, def.dmg * tierMul * fallMul(def, totT) * penMul, dx, dz]);
           penMul *= r.hit.c.pen;
           if (penN === 0) skipA = r.hit.c; else skipB = r.hit.c;
           penN++;
@@ -3680,6 +3772,7 @@ window.ISLE_SIM = (() => {
         }
         shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head), tag: r.hit && r.hit.c ? r.hit.c.tag : undefined, pen: penN > 0 ? 1 : 0, v: r.hit && r.hit.v ? r.hit.v.id : undefined, on: onOf(r) });
         if (r.hit && r.hit.c && r.hit.c.rg) rangeShot(st, f, r.hit.c, r, def, totT);
+        if (r.hit && r.hit.c && r.hit.c.dr != null) (dh || (dh = [])).push([r.hit.c.dr, def.dmg * tierMul * fallMul(def, totT) * penMul, dx, dz]);
         if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, totT); (vh || (vh = [])).push([r.hit.v, def.dmg * tierMul * m * penMul, r.x, r.y, r.z, onOf(r)]); }   // 차 피해는 아래에서(자리를 돌려놓은 뒤)
         if (r.hit && r.hit.kind === "fighter") {
           const m = fallMul(def, totT);
@@ -3691,6 +3784,7 @@ window.ISLE_SIM = (() => {
       }
     }
     } finally { if (lagOn) lagFwd(st); }
+    if (dh) for (const h of dh) doorHurt(st, st.world.doors[h[0]], h[1], f, h[2], h[3]);
     if (vh) for (const h of vh) vehDamage(st, h[0], h[1], f, { x: h[2], y: h[3], z: h[4], on: h[5], w: def.id });
     st.events.push({ type: "shot", f: f.id, w: def.id, ox, oy, oz, shots });
     // 12/15 검수: 사람이 쏜 총알이 봇 곁 3m 안으로 스치거나 옆에 박혀도(봇끼리는 판 흐름 때문에 예전대로) '맞은 것'처럼 쏜 사람을 알아챔(예전엔 12m 뒤에서 25발을 쏴도 2초 동안 줍기만 함). 돌아보고 겨누는 데는 여전히 반응 시간이 걸림
@@ -3724,6 +3818,7 @@ window.ISLE_SIM = (() => {
       st.events.push(e);
       if (r.hit.c && r.hit.c.rg) rangeShot(st, f, r.hit.c, r, W, a.d);
       const dmg = W.dmg * a.mul * fallMul(W, a.d);
+      if (r.hit.c && r.hit.c.dr != null) doorHurt(st, st.world.doors[r.hit.c.dr], dmg, f, dx, dz);
       if (k === "veh") vehDamage(st, r.hit.v, dmg, f, { x: r.x, y: r.y, z: r.z, on, w: a.w });
       else if (k === "fighter") { f.shotsHit = (f.shotsHit || 0) + 1; if (st.range) rangeCount(st, f); applyDamage(st, f, r.hit.target, dmg * (r.hit.head ? W.head : r.hit.leg ? LEG_MUL : 1), { head: r.hit.head, leg: r.hit.leg, w: a.w, x: r.x, y: r.y, z: r.z, on }); }
       for (const o of st.fighters) if (o.ai && o.alive && !sameTeam(st, o, f) && o !== f && Math.hypot(o.x - r.x, o.z - r.z) < 3) { o.ai.threat = f.id; o.ai.threatT = st.time; }   // 옆에 꽂히면 알아챔
@@ -3745,6 +3840,7 @@ window.ISLE_SIM = (() => {
     if (best) applyDamage(st, f, best.hit.target, W.dmg * tm, { how: "melee", w: W.id, x: best.x, y: best.y, z: best.z, on: best.on });
     else if (wall && wall.hit.kind === "veh") vehDamage(st, wall.hit.v, W.dmg * 0.4, f, { x: r.x, y: r.y, z: r.z, on: r.on, w: W.id });
     else if (wall && wall.hit.c && wall.hit.c.rg) rangeShot(st, f, wall.hit.c, wall, W, wall.t);
+    else if (wall && wall.hit.c && wall.hit.c.dr != null) doorHurt(st, st.world.doors[wall.hit.c.dr], W.dmg * tm, f, -Math.sin(f.yaw), -Math.cos(f.yaw));
     hearShot(st, f, best || wall ? 12 : 5);
   }
   function melee(st, f, W) {
@@ -3754,6 +3850,7 @@ window.ISLE_SIM = (() => {
     const lagOn = lagBack(st, f, f._vt); let r, on;
     try { r = castRay(st, f.x, eyeOf(f), f.z, dx, dy, dz, WEAPONS.fist.range, f.id); on = onOf(r); } finally { if (lagOn) lagFwd(st); }
     st.events.push({ type: "punch", f: f.id, hit: !!(r.hit && r.hit.kind === "fighter") });
+    if (r.hit && r.hit.c && r.hit.c.dr != null) doorHurt(st, st.world.doors[r.hit.c.dr], WEAPONS.fist.dmg, f, dx, dz);
     if (r.hit && r.hit.kind === "fighter") applyDamage(st, f, r.hit.target, WEAPONS.fist.dmg, { how: "fist", w: "fist", x: r.x, y: r.y, z: r.z, on });
   }
   // 콩알탄 던지기(12/13 BK '누르고 거리를 정하고 던지는 방식'): 누르는 동안 손에 들고 놓으면 던짐(12/27 BK: 날아갈 길 미리보기는 없앰).
@@ -3880,6 +3977,7 @@ window.ISLE_SIM = (() => {
         st.events.push({ type: "boom", x: g.x, y: g.y, z: g.z });
         if (st.range) rangeBoom(st, g);
         const by = st.fighters.find(f => f.id === g.by);
+        doorBoom(st, g, by);
         for (const f of st.fighters) {
           if (!f.alive) continue;
           const d = Math.hypot(f.x - g.x, f.y + 0.9 - g.y, f.z - g.z);
@@ -4089,6 +4187,7 @@ window.ISLE_SIM = (() => {
         // 낮은 것(제 땅 위 0.5m 아래·널빤지)만 넘어감. 비탈 위에서 내려오며 바위·돌덩이를 '낮다'고 보고 파고들던 것(12/14)
         // 12/15: 집(벽·지붕·바닥)은 낮다고 넘거나 위로 올라타지 않음(비탈·벼랑에서 떨어지며 지붕 위에 얹히던 것). 지붕은 차 높이에 걸칠 때만 막음.
         // 작은 바위(0.5m 아래)도 막음(지나가며 바위 속을 뚫던 것). 넓은 판(부두)만 넘어감
+        if (c.dr != null) { const D = w.doors[c.dr]; if (!D.br && !st.guest && Math.hypot(wx, wz) > DOOR.VEH && pushOut(c, cx, cz, VEH[v.kind].cr)) doorBreak(st, D, null, wx, wz); continue; }
         if (c.y0 > v.y + 2.2 || (c.rf && c.y0 > v.y + 1.2)) continue;
         if (VEH_PASS[c.tag]) continue;   // 12/15 검수: 상자·드럼통·짚단·선반 같은 작은 살림은 차를 세우지 않음(밀고 지나감). 벽·바위·나무 줄기는 그대로 막음
         if (c.room == null && ((c.y1 < v.y + 0.5 && ((c.vh < 0.5 && c.tag !== "rock") || c.tag === "pier")) || c.y1 < v.y + 0.1)) continue;
@@ -4996,6 +5095,7 @@ window.ISLE_SIM = (() => {
     stepVehicles(st, dt);
     stepGrenades(st, dt);
     if (st.arrows.length) stepArrows(st, dt);
+    if (st.world.doors) stepDoors(st, dt);
     for (let i = st.smokes.length - 1; i >= 0; i--) if (st.time - st.smokes[i].t0 > SMOKE.life) st.smokes.splice(i, 1);
     if (st.over && st.endT == null) st.endT = st.time;
     if (st.events.length > 800) st.events.splice(0, st.events.length - 800);
@@ -5073,7 +5173,7 @@ window.ISLE_SIM = (() => {
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
     VEH, leanOf, turnRate, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     RANGE, rgAt, rgDS, inRange, rangeRun, shotsToDrop,
-    snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt, LAG_MAX, lagBack, lagFwd,
+    snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt, DOOR, stepDoors, resetDoors, doorAim, doorUse, doorFirst, doorBreak, doorSet, doorPose, LAG_MAX, lagBack, lagFwd,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
 })();

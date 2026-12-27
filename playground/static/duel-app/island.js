@@ -512,10 +512,11 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261227_look30"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261227_look30"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261227_look30"), ensureScript("island-tide2.js?v=20261227_look30"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261227_look30"));   // 사격장 그림(판을 열 때만 받음)
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261228_look31"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261228_look31"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261228_look31"), ensureScript("island-tide2.js?v=20261228_look31"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261228_look31"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261228_look31"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -669,7 +670,7 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   if (BOOT.crashed) { Q.mode = "auto"; if (MOBILE) { Q.lv = 4; Q.cap = 30; Q.ultra = false; } else { Q.lv = 4; Q.cap = 30; Q.oldGpu = 1; Q.ultra = false; } Q.qStart = Q.lv; try { localStorage.setItem("isleLean", "1"); } catch (e) {} }
   // 12/24 약한 기기: 시작을 누른 뒤에야 받던 맵·총·차 그림 2.3~4MB 를 첫 화면을 보는 동안 조용히 받아 둠(3개씩, 낮은 순위, 데이터 절약이면 안 함). 3D 는 만들지 않음
   //   목록은 tests/test_isle_prefetch.py 가 파일·꼬리표를 확인(꼬리표를 바꾸면 여기도 같이)
-  const PRE_ALL = ["models/island/props.glb?v=20261224_look9", "sfx/breath-b.mp3", "sfx/foley.mp3?v=1", "tex/cloth_fold_512.jpg?v=20261222", "tex/cloth_weave_512.jpg?v=20261222", "tex/gnd_rock_c_512.jpg?v=20261222", "tex/gun_metal_512.jpg?v=20261221", "tex/gun_poly_512.jpg?v=20261221", "tex/gun_wood_512.jpg?v=20261221", "tex/town/corrugated_d_512.jpg?v=20261216", "tex/town/paintwood_d_512.jpg?v=20261216", "tex/town/planks_d_512.jpg?v=20261216", "tex/town/plaster_d_512.jpg?v=20261216", "tex/town/rooftile_d_512.jpg?v=20261216", "tex/town/signplate_512.jpg?v=1", "tex/town/slate_d_512.jpg?v=20261216", "tex/town/tingate_d_512.jpg?v=20261216"];
+  const PRE_ALL = ["models/island/props.glb?v=20261224_look9", "sfx/breath-b.mp3", "sfx/foley.mp3?v=2", "tex/cloth_fold_512.jpg?v=20261222", "tex/cloth_weave_512.jpg?v=20261222", "tex/gnd_rock_c_512.jpg?v=20261222", "tex/gun_metal_512.jpg?v=20261221", "tex/gun_poly_512.jpg?v=20261221", "tex/gun_wood_512.jpg?v=20261221", "tex/town/corrugated_d_512.jpg?v=20261216", "tex/town/paintwood_d_512.jpg?v=20261216", "tex/town/planks_d_512.jpg?v=20261216", "tex/town/plaster_d_512.jpg?v=20261216", "tex/town/rooftile_d_512.jpg?v=20261216", "tex/town/signplate_512.jpg?v=1", "tex/town/slate_d_512.jpg?v=20261216", "tex/town/tingate_d_512.jpg?v=20261216"];
   const PRE_M = ["tex/leaf_512.webp?v=20261223b", "models/island/jeep_lite.glb?v=20261223v", "models/island/moto_lite.glb?v=20261223v", "models/island/props_c_1024.webp?v=20261224_look9", "tex/gnd_lite_512.jpg?v=20261222", "tex/palm_512.webp?v=20261223b", "tex/veh/jeep_l_1024.webp?v=20261223v", "tex/veh/jeep_n_512.jpg?v=20261223v", "tex/veh/moto_l_1024.webp?v=20261223v", "tex/veh/moto_n_512.jpg?v=20261223v"];
   const PRE_P = ["tex/leaf_1024.webp?v=20261223b", "models/island/jeep.glb?v=20261223v", "models/island/moto.glb?v=20261223v", "models/island/props_c_2048.webp?v=20261224_look9", "models/island/props_n_1024.webp?v=20261224_look9", "tex/gnd_dirt_c_512.jpg?v=20261222", "tex/gnd_dirt_n_512.jpg?v=20261222", "tex/gnd_grass_c_512.jpg?v=20261222", "tex/gnd_grass_n_512.jpg?v=20261222", "tex/gnd_rock_n_512.jpg?v=20261222", "tex/gnd_sand_c_512.jpg?v=20261222", "tex/gnd_sand_n_512.jpg?v=20261222", "tex/palm_1024.webp?v=20261223b", "tex/veh/jeep_c_1024.webp?v=20261223v", "tex/veh/jeep_n_1024.jpg?v=20261223v", "tex/veh/moto_c_1024.webp?v=20261223v", "tex/veh/moto_n_1024.jpg?v=20261223v"];
   // 12/25 첫 화면 빨리: 사이트 서버는 .glb 를 눌러 보내지 않음 → 미리 눌러 둔 짝(.glb.gz, tools/isle_gz_models.py)을 받아 브라우저가 품(모델 9개 합 2.3MB → 1.3MB).
@@ -970,7 +971,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   };
   // 12/19 BK '개인마다 키를 설정': 동작마다 누를 키를 바꿈(이 기기 localStorage isleKeys). 게임 안 코드는 그대로 '기본 키 이름'으로 읽고, 들어오는 키만 바꿔 넘김
   const KEY_ACT = [["KeyW", "앞으로"], ["KeyS", "뒤로"], ["KeyA", "왼쪽"], ["KeyD", "오른쪽"], ["ShiftLeft", "달리기"], ["KeyX", "조용히 걷기"], ["Space", "점프"], ["KeyC", "앉기"],
-    ["KeyQ", "왼쪽 기울이기"], ["KeyE", "줍기·타기·살리기 (길게: 오른쪽 기울이기)"], ["KeyR", "장전"], ["Digit1", "주무기"], ["Digit2", "보조무기"], ["Digit3", "수류탄"], ["Digit4", "연막탄"],
+    ["KeyQ", "왼쪽 기울이기"], ["KeyE", "줍기·문·타기·살리기 (길게: 오른쪽 기울이기)"], ["KeyR", "장전"], ["Digit1", "주무기"], ["Digit2", "보조무기"], ["Digit3", "수류탄"], ["Digit4", "연막탄"],
     ["KeyH", "붕대"], ["KeyM", "큰 지도"], ["KeyF", "FPS 표시"], ["KeyV", "운전 시점"]];
   let keyBind = {}; try { keyBind = JSON.parse(localStorage.getItem("isleKeys") || "{}") || {}; } catch (e) { keyBind = {}; }
   let keyMap = null, keyWait = null;
@@ -1722,6 +1723,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (sun) sun.userData.shLock = sun.userData.ppLock = undefined;
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     if (st.range && window.ISLE_RANGE) { yield "사격장 짓는 중…"; vis.range = window.ISLE_RANGE.build(st, { mobile: LIGHT, tex: wOpt.tex, qual: wOpt.qual, renderer, world3d: W3 }); vis.root.add(vis.range.root); }
+    vis.door = window.ISLE_DOOR ? window.ISLE_DOOR.build(st.world, { qual: wOpt.qual, world3d: W3 }) : null; if (vis.door) vis.root.add(vis.door.root);
     scene.add(vis.root);
     scene.fog = vis.fog; vis.fogBase = vis.fog.density;   // 12/25: 예전엔 첫 화면을 그릴 때만 적어 두어, 3D 첫 화면이 없는 약한 기기와 '다시 하기' 판은 화질 단계별 안개(먼 물체 가림)가 안 걸렸음
     sun.position.copy(vis.sunDir).multiplyScalar(120); sun.shadow.bias = vis.tide ? -0.0001 : -0.0004;   // 밀물전 맵은 얇은 천장 밑으로 햇빛 띠가 새던 것(12/27 감독)
@@ -7088,7 +7090,8 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     flashSpritesInit();   // 12/21 손맛 2차: 총구 별 불꽃도 판 시작 때
     wispInit(); smokeInit(); blastInit();   // 12/17: 연기·폭발 재질을 판 시작 때 장면에 넣어 둠 → warmShaders 가 미리 번역(첫 폭발 때 멈춤 없음)
   }
-  function bulletHole(x, y, z, ox, oy, oz, ground) {
+  function bulletHole(x, y, z, ox, oy, oz, ground, tag) {
+    if (tag === "wooddoor") { if (vis && vis.door) vis.door.hit(x, y, z, ox, oz); return; }   // 문짝 구멍은 문과 함께 돎
     const H = fx && fx.holes; if (!H) return; const u = H.userData, o = u.o, L = Math.hypot(ox - x, oy - y, oz - z) || 1, dx = (x - ox) / L, dy = (y - oy) / L, dz = (z - oz) / L;
     // 맞은 면의 방향: 땅 = 높이 차, 물건 = 바로 옆으로 광선 두 개를 더 쏴 세 점으로 면을 잡음(내 총알만이라 가벼움). 못 구하면 쏜 쪽을 봄
     let nx = -dx, ny = -dy, nz = -dz; const w = st.world;
@@ -7794,7 +7797,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       m.position.set(g.x, g.y + 0.02, g.z); m.rotation.x += dt * 8; m.rotation.z += dt * 3;
     }
     for (const [id, m] of fx.grenades) if (!live.has(id)) { scene.remove(m); fx.grenades.delete(id); }
-    updateSmoke(dt); arrowsStep(dt); blindTick(dt);
+    updateSmoke(dt); if (vis && vis.door) vis.door.tick(dt); arrowsStep(dt); blindTick(dt);
   }
 
   // ───────── 입력 ─────────
@@ -8239,7 +8242,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   }
   let duelTickN = 0, duelGoT = 0;
   function duelResetRoundVis() {
-    inMatch = true; deathT = 0; spectating(false); clearKeys(); grabFocus();
+    inMatch = true; deathT = 0; spectating(false); clearKeys(); grabFocus(); if (vis && vis.door) vis.door.clear();
     if (selfRig) { scene.remove(selfRig.group); disposeFighterMats(selfRig.group); selfRig = null; }
     if ($("death-recap")) $("death-recap").classList.add("hidden");
     deathCam = null; hurtFlash = 0; pitchKick = 0; yawKick = 0;
@@ -8339,11 +8342,22 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const wet = e.kind === "terrain" && e.y < 0.12 && S.heightAt(st.world, e.x, e.z) < 0.05;
     if (A && A.rec) { const q = dirTo(e.x, e.y, e.z); A.rec.arrow(e.kind === "fighter" ? "body" : wet ? "water" : e.kind === "terrain" ? "ground" : e.kind === "veh" ? "metal" : "wood", d, q.pan, q.back); }
     if (e.kind !== "fighter") { if (wet) spark(e.x, 0.1, e.z, "#dff2f8", MOBILE ? 6 : 12, 2.4, 0.05, 0.6, -8); else { spark(e.x, e.y, e.z, e.kind === "veh" ? "#ffd9a0" : "#c9b48a", MOBILE ? 4 : 8, 1.8, 0.024, 0.5, -7); if (e.kind === "terrain") puff(e.x, e.y, e.z, "#b9a88a", 2, 0.3, 0.5); } }
-    const moving = e.kind === "fighter" || e.kind === "veh" || wet || (e.tag && /jar|plate|gong|buoy/.test(e.tag));
+    const moving = e.kind === "fighter" || e.kind === "veh" || wet || (e.tag && /jar|plate|gong|buoy|wooddoor/.test(e.tag));
     if (moving || d > 120) { if (a) scene.remove(a.m); return; }
     const m = a ? a.m : arrowMesh(); if (!a) scene.add(m);
     arrowPut(m, e.dx, e.dy, e.dz); m.position.set(e.x - e.dx * 0.52, e.y - e.dy * 0.52, e.z - e.dz * 0.52);   // 촉과 앞쪽 11cm 가 박힘
     arrowsStuck.push({ m, t: 0, q: m.quaternion.clone() }); if (arrowsStuck.length > (MOBILE ? 12 : 24)) scene.remove(arrowsStuck.shift().m);
+  }
+  // 문(12/28): 소리와 부서지는 조각. 문짝 자체는 island-door.js 가 판의 각을 따라 그림
+  function doorEvent(e, A) {
+    const D = st.world.doors && st.world.doors[e.i]; if (!D) return; if (e.type === "doorSync") return;
+    const dA = D.r0 + (e.type === "doorBrk" ? e.a || 0 : 0), cx = D.hx - Math.cos(dA) * D.w / 2, cz = D.hz + Math.sin(dA) * D.w / 2, cy = (D.y0 + D.y1) / 2, d = Math.hypot(cx - camera.position.x, cy - camera.position.y, cz - camera.position.z);
+    if (e.type === "doorBrk") {
+      if (vis && vis.door && d < 90) vis.door.smash(e.i, e.dx, e.dz);
+      if (d < 90) { spark(cx, cy, cz, "#a8835a", MOBILE ? 8 : 18, 3.4, 0.06, 0.7, -10); puff(cx, cy, cz, "#a8906c", MOBILE ? 2 : 4, 0.6, 0.7); }
+      if (e.f === ME && d < 4) camShake = Math.min(0.5, camShake + 0.12);
+    }
+    if (A && A.rec && A.rec.gate && d < 60) { const q = dirTo(cx, cy, cz); A.rec.gate(e.type === "doorBrk" ? "brk" : e.type === "doorShut" ? "shut" : e.t ? e.h : "close", d, q.pan, q.back); }
   }
   // 섬광탄: 펑 + 흰 빛. 눈이 부신 정도(초)는 판 계산(flashOn: 거리·보는 쪽·벽)에서 옴
   let blindMax = 0, blindOp = 0;
@@ -8454,7 +8468,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
             if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = MOBILE ? 0 : FL.li * 0.55; fx.flashLight.distance = 10;   /* 12/22 재채점: 불빛이 벽 전체를 주황으로 덮음 → 세기 0.55배, 닿는 거리 14→10m */ GN_FLASH.value = MOBILE ? 0 : 1;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
             pendOwn = { shots: e.shots, pel: !!W.pellets }; smkFL = FL;   // 총알 줄·불빛은 반동으로 들린 총구 자리에서(updateFighters), 연기는 불꽃이 꺼진 뒤(updateCamera)
-            for (const s of e.shots) if (s.kind === "collider" || (s.kind === "terrain" && !(s.y < 0.12 && S.heightAt(st.world, s.x, s.z) < 0.05))) bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz, s.kind === "terrain");   // 물에는 자국 없음
+            for (const s of e.shots) if (s.kind === "collider" || (s.kind === "terrain" && !(s.y < 0.12 && S.heightAt(st.world, s.x, s.z) < 0.05))) bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz, s.kind === "terrain", s.tag);   // 물에는 자국 없음
             if (W.cycle === "pump") setTimeout(() => A && A.rec && player && A.rec.hull(stepSound(player, 0).surf), 420);   // 12/26 BK '저격은 총알 튀는 소리가 아니라 찰칵': 저격총의 탄피 '팅' 소리 뺌
           } else {
             const dist = Math.hypot(f.x - ex, f.z - ez);
@@ -8497,6 +8511,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
         }
         case "arrow": arrowFly(e); if (e.f === ME) { A && A.shoot(S.WEAPONS[e.w].audio); recoil(S.WEAPONS[e.w]); BOWA.shotT = 0; shotsFired++; } else { const f = st.fighters[e.f], fv = fighterVis[e.f], dist = Math.hypot(f.x - ex, f.z - ez); if (fv) fv.kick = 1; if (A && A.shootDir && player.alive) { const d3 = dirTo(f.x, f.y, f.z); A.shootDir("bow", dist, d3.pan, d3.back, d3.thru); } } break;
         case "arrowHit": arrowLand(e, A); break;
+        case "door": case "doorShut": case "doorBrk": case "doorSync": doorEvent(e, A); break;
         case "swing": if (e.f === ME) { OARA.t = 0; OARA.hit = 0; reloadAnim = 0; } if (A && A.oarSwing) A.oarSwing(e.f === ME ? 0 : Math.hypot(st.fighters[e.f].x - ex, st.fighters[e.f].z - ez)); break;
         case "swingHit": {
           if (e.f === ME && e.hit) { OARA.hit = 1; camShake = Math.min(0.5, camShake + 0.16 * CALM); pitchKick = Math.min(0.35, pitchKick + 0.01); yawKick += 0.014; }
@@ -9335,7 +9350,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     if (near && !MOBILE && f.reloadT > 0 && VH <= 600) near = null;   // 낮은 창: 줍기 안내가 장전 막대와 겹치지 않게
     if (near && near.bench && ((!MOBILE && f.reloadT > 0) || (st.range.run && f.pitch > -0.25))) near = null;   // 사격장: 장전 막대와 겹치지 않게, 도전 중에는 탁자를 내려다볼 때만
     const vNear = f.alive && !f.downed && !inV && !(near && Math.hypot(near.x - f.x, near.z - f.z) < 2.0) ? S.vehicleNear(st, f) : null;
-    const pe = $("prompt");
+    const pe = $("prompt"); let door = null;
     if ($("tb-revive")) $("tb-revive").classList.toggle("hidden", !(MOBILE && mateDown));
     if (mateDown && !f.input.revive) {
       setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}${MOBILE ? "'살리기'" : ""} 누르고 있기 · <b style="color:#7ff5e0">${mateDown.name}</b> 살리기`);
@@ -9343,6 +9358,11 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       if (MOBILE) $("tb-use").classList.add("hidden");
     } else if (mateDown) { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
     else if (drv && performance.now() - drvAt > (MOBILE ? 4500 : 7000)) { pe.classList.add("hidden"); if (MOBILE) { const b = $("tb-use"); b.classList.remove("hidden"); if (b.textContent !== "내리기") b.textContent = "내리기"; } }   // 조작 안내는 타고 7초만
+    else if (st.world.doors && f.fallT <= 0 && (door = S.doorAim(st, f)) && S.doorFirst(st, f)) {
+      pe.classList.remove("drv"); const w = Math.abs(door.t) > 0.1 ? "닫기" : "열기";
+      setHTML("prompt", MOBILE ? `문 ${w}` : `<kbd>E</kbd>문 ${w}`); pe.classList.remove("hidden");
+      if (MOBILE) { const b = $("tb-use"); if (b.textContent !== w) b.textContent = w; b.classList.remove("hidden"); }
+    }
     else if (inV || (vNear && f.fallT <= 0)) {
       // 탈것: 타기·내리기(E / 폰 '타기'·'내리기')
       const v = inV || vNear, nm = v.kind === "jeep" ? "지프" : "오토바이", D = S.VEH[v.kind];
