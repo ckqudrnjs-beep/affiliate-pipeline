@@ -14,7 +14,7 @@ const CSS = `#gos{display:flex;gap:12px;align-items:stretch;pointer-events:auto}
 #mp .x{margin-top:14px;min-height:44px;border:0;background:none;font:18px Jua5,sans-serif;color:#6b5238;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:6px 18px}
 #mp .code{font-size:46px;line-height:1.1;color:var(--red);letter-spacing:.08em;margin:0 0 4px;user-select:text;-webkit-user-select:text}#mp .n{font-size:22px;margin:4px 0 10px;color:var(--ink)}
 #mp ul{list-style:none;margin:14px 0 4px;padding:0;text-align:left}#mp li{padding:8px 12px 6px;margin:5px 0;border-radius:10px;background:#fff;font-size:19px;display:flex;justify-content:space-between}#mp li.me{background:#ffe27a}#mp li.no{background:#f3e6c6;color:#8a7350}#mp li i{flex:none;white-space:nowrap;margin-left:8px;font-style:normal;font-size:15px;color:#6b5238}
-div.crs{display:flex;gap:8px;margin-top:12px}.crs button{flex:1;min-height:44px;border:2px solid #cdb98f;border-radius:12px;background:#fff;font:19px Jua5,sans-serif;color:var(--ink);cursor:pointer;padding:4px 0 2px}.crs button.on{background:var(--yel);border-color:#b77f06}#mp p.crs{color:var(--ink);font-size:19px;margin:12px 0 0}#bill .crs{text-align:center;margin:8px 0 0;font-size:17px}
+div.crs{display:flex;gap:8px;margin-top:12px}.crs{align-items:center}.crs b{flex:1;text-align:center;font:400 20px Jua5,sans-serif;color:var(--ink)}.crs button{flex:0 0 52px;min-height:44px;border:2px solid #cdb98f;border-radius:12px;background:#fff;font-size:17px;color:var(--ink);cursor:pointer}#mp p.crs{color:var(--ink);font-size:19px;margin:12px 0 0}#bill .crs{text-align:center;margin:8px 0 0;font-size:17px}
 @media (orientation:portrait){#title #gos{margin:14px 0 calc(26px + var(--sb));width:min(360px,92vw)}#title #gos .go{flex:1;width:auto;padding-left:6px;padding-right:6px;font-size:clamp(23px,7vw,29px);white-space:nowrap}}
 @media (max-height:620px){#mp .c{padding:12px 16px 12px}#mp h2{font-size:22px;margin-bottom:6px}#mp .go{margin-top:9px;font-size:20px;padding:8px 10px 6px}#mp .row{margin-top:12px;padding-top:10px}#mp .x{margin-top:6px}}
 @media (orientation:landscape) and (max-height:480px){#title #gos{margin-top:10px}#mp{padding:6px calc(8px + var(--sr)) 6px calc(8px + var(--sl))}#mp .c{width:min(660px,100%);padding:10px 16px 8px}#mp h2{font-size:20px;margin:0 0 4px}#mp .two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}#mp .two .go{margin-top:8px}#mp .code{font-size:36px}#mp p{margin:4px 0;font-size:15px}#mp ul{margin:0;display:block}#mp li{padding:5px 10px 3px;margin:4px 0;font-size:16px}#mp .row{margin-top:8px;padding-top:8px}#mp .x{margin-top:0;font-size:16px;min-height:40px}#mp .n{font-size:18px;margin:2px 0 4px}}
@@ -26,7 +26,7 @@ const OFF = '지금은 같이 하기가 안 돼요. 혼자 하기는 됩니다.'
 
 export function makeRoom(A) {
   const { $ } = A, el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, now = () => performance.now() / 1000;
-  const N = makeNet({ cb: { room, course: () => N.on ? shownBill && (bk = '', bill()) : lobby(), start, final, gone: s => A.state() !== 'title' && say(s.name + ' 님이 나갔어요'), lost, late: () => fail2('이미 출발한 방이에요. 친구에게 새 방을 만들어 달라고 해 주세요.'), msg, fin: () => bill() } }), cname = c => COURSES[c].lv + ' ' + COURSES[c].name;
+  const N = makeNet({ cb: { room, course: () => N.on ? shownBill && (bk = '', bill()) : lobby(), start, final, gone: s => A.state() !== 'title' && say(s.name + ' 님이 나갔어요'), lost, late: () => fail2('이미 출발한 방이에요. 친구에게 새 방을 만들어 달라고 해 주세요.'), msg, fin: () => bill() } }), cname = c => COURSES[c].name;
   document.head.appendChild(el('style', '', CSS)); const box = el('div', 'off'); box.id = 'mp'; document.body.appendChild(box); box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (view === 'menu') close(); } }); box.addEventListener('keyup', e => e.stopPropagation());
   const go = $('go'), gos = el('div'); gos.id = 'gos'; go.replaceWith(gos); const mb = el('button', 'go sub', '같이 하기'); mb.type = 'button'; mb.id = 'go2'; gos.append(go, mb); mb.onclick = () => { mb.blur(); if (A.state() === 'title') menu(); };
   const nx = el('button', 'ib off'); nx.id = 'nx'; nx.type = 'button'; nx.setAttribute('aria-label', '방에서 나가기'); nx.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4H6v16h7M10.5 12H21M17 8l4 4-4 4"/></svg><span>한 번 더!</span>'; $('re').after(nx);
@@ -57,7 +57,7 @@ export function makeRoom(A) {
     r.append(courses(), ul); two.append(l, r); A.pick(N.course); const c = card('lobby', el('h2', '', N.pub ? '빠른 입장' : '같이 하는 방'), note ? el('p', 'bad', note) : null, two, xb('나가기', quit)); void c; tickQ();
   }
   // 코스 고르기(방장만). 달리고 난 뒤에는 다음 판 코스를 고른다
-  function courses() { const c = N.next ?? N.course; if (N.pub || !N.isHost()) return el('p', 'crs', (N.on ? '다음 코스: ' : '코스: ') + cname(c)); const d = el('div', 'crs'); COURSES.forEach((co, i) => { const b = el('button', i === c ? 'on' : '', co.lv); b.type = 'button'; b.setAttribute('aria-label', cname(i)); b.onclick = () => { if (N.pick(i)) { if (N.on) { bk = ''; bill(); } else lobby(); } }; d.appendChild(b); }); return d; }
+  function courses() { const c = N.next ?? N.course; if (N.pub || !N.isHost()) return el('p', 'crs', (N.on ? '다음 맵: ' : '맵: ') + cname(c)); const d = el('div', 'crs'); const go = v => { if (N.pick((c + v + COURSES.length) % COURSES.length)) { if (N.on) { bk = ''; bill(); } else lobby(); } }, ar = (t, v, l) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-label', l); b.onclick = () => go(v); return b; }; d.append(ar('◀', -1, '앞 맵'), el('b', '', cname(c)), ar('▶', 1, '다음 맵')); return d; }
   async function share(b) {
     const u = link(); if (A.phone && navigator.share) { try { await navigator.share({ title: '쟁반 드리프트', text: '쟁반 드리프트 같이 하자! 방 코드 ' + N.code, url: u }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(u); b.textContent = '링크를 복사했어요'; } catch (e) { const i = el('input'); i.readOnly = true; i.value = u; i.style.marginTop = '12px'; b.replaceWith(i); i.focus(); i.select(); }
@@ -66,12 +66,12 @@ export function makeRoom(A) {
   // ---------- 들어가기 ----------
   const probe = async () => { try { const c = new AbortController(), t = setTimeout(() => c.abort(), 5000), r = await fetch('/api/coop?r=JBTEST', { cache: 'no-store', signal: c.signal }); clearTimeout(t); return !!(await r.json()).on; } catch (e) { return false; } };
   const why = async w => w === 'off' ? OFF : w === 'other' ? '이 방에는 들어갈 수 없어요. 새로고침하고 다시 해 보세요.' : w === 'slow' ? '연결이 늦어요. 다시 눌러 주세요.' : await probe() ? '방이 꽉 찼거나 이미 출발했어요. 친구에게 새 방을 만들어 달라고 해 주세요.' : OFF;
-  async function join(code, fresh) { const my = ++trying; wait('방에 들어가는 중…'); N.pub = PUBLIC.includes(code); qSeen = now(); qAt = -1; note = ''; N.leave(); N.pick(N.pub ? 1 : A.course()); const r = await N.connect(URLB, code, nick); if (my !== trying) return; if (!r.ok) { const t = await why(r.why); if (my === trying) menu(t); return; } if (fresh && !N.isHost()) { make(); } else if (!fresh && !N.pub && N.isHost() && !N.peers.size && !N.on) { note = '이 방에는 아직 아무도 없어요. 코드가 맞는지 봐 주세요.'; lobby(); } }
+  async function join(code, fresh) { const my = ++trying; wait('방에 들어가는 중…'); N.pub = PUBLIC.includes(code); qSeen = now(); qAt = -1; note = ''; N.leave(); N.pick(N.pub ? any() : A.course()); const r = await N.connect(URLB, code, nick); if (my !== trying) return; if (!r.ok) { const t = await why(r.why); if (my === trying) menu(t); return; } if (fresh && !N.isHost()) { make(); } else if (!fresh && !N.pub && N.isHost() && !N.peers.size && !N.on) { note = '이 방에는 아직 아무도 없어요. 코드가 맞는지 봐 주세요.'; lobby(); } }
   const make = () => join(newCode(), true);
   // 빠른 입장: 정해 둔 공개 방을 앞에서부터 두드린다. 꽉 찼거나 달리는 중이면 다음 방
   async function quick(from) {
     const my = ++trying; wait('같이 달릴 사람을 찾는 중…'); note = ''; let slow = 0;
-    for (let i = from; i < PUBLIC.length; i++) { N.pub = true; qSeen = now(); qAt = i; N.leave(); N.pick(1); const r = await N.connect(URLB, PUBLIC[i], nick); if (my !== trying) return; if (r.ok) return; if (r.why === 'slow' && ++slow > 1) break; if (r.why === 'off' || (i === from && !(await probe()))) { if (my === trying) menu(OFF); return; } if (my !== trying) return; }
+    for (let i = from; i < PUBLIC.length; i++) { N.pub = true; qSeen = now(); qAt = i; N.leave(); N.pick(any()); const r = await N.connect(URLB, PUBLIC[i], nick); if (my !== trying) return; if (r.ok) return; if (r.why === 'slow' && ++slow > 1) break; if (r.why === 'off' || (i === from && !(await probe()))) { if (my === trying) menu(OFF); return; } if (my !== trying) return; }
     menu(slow ? '연결이 늦어요. 다시 눌러 주세요.' : '지금은 방이 다 찼어요. 잠시 뒤에 다시 눌러 주세요.');
   }
   function room(what) {
@@ -103,8 +103,9 @@ export function makeRoom(A) {
     else if (alone()) { b.append(el('div', 'wt', '다른 사람은 모두 나갔어요.')); bs.append(btn(N.pub ? '새 사람 찾기' : '한 판 더', again)); } else if (N.isHost()) { if (!N.pub) b.append(courses()); b.append(el('div', 'wt', '한 판 더 누르면 모두 다시 달려요.')); bs.append(btn('한 판 더', again)); } else { if (N.next !== null && N.next !== N.course) b.append(courses()); b.append(el('div', 'wt', '방장이 한 판 더 누르면 바로 시작해요.')); }
     const q = btn('나가기', quit, 1); bs.append(q); b.append(bs); p.replaceChildren(a, b); $('hud').classList.add('off'); nx.classList.add('off'); $('bill').classList.remove('off');
   }
+  const any = x => { let c; do c = Math.floor(Math.random() * COURSES.length); while (c === x); return c; }; // 모르는 사람과는 판마다 다른 맵
   const alone = () => !N.peers.size;
-  function again() { if (!N.final || !shownBill || N.lost) return; if (N.pub && alone()) { quit(); quick(0); return; } if (N.isHost()) N.start(); }
+  function again() { if (!N.final || !shownBill || N.lost) return; if (N.pub && alone()) { quit(); quick(0); return; } if (N.isHost()) { if (N.pub) N.pick(any(N.course)); N.start(); } }
 
   // ---------- 머리 위 별명(사람만) ----------
   const tag = [0, 1, 2, 3].map(() => { const e = el('div', 'nm'); e.style.display = 'none'; document.body.insertBefore(e, $('hud')); return e; });

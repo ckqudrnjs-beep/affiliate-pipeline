@@ -17,7 +17,7 @@ class JaengbanNetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with tempfile.TemporaryDirectory() as d:
-            for f in ("sim.js", "net.js"):
+            for f in ("sim.js", "net.js", "maps.js"):
                 shutil.copy(APP / f, d)
             (Path(d) / "package.json").write_text('{"type":"module"}', encoding="utf-8")
             r = subprocess.run([NODE, str(ROOT / "tests" / "jaengban_net_sim.mjs"), d], capture_output=True, text=True, encoding="utf-8", timeout=180)
