@@ -3,6 +3,8 @@
 // 테스터 전용 체험판(12/28 첫 판): /js/tester.js 로 테스터 프로필이나 관리자 로그인 기기만 연다. 오늘의 가게 점수는 본체가 parent.submitScore 로 올린다.
 const $=id=>document.getElementById(id);const SRC='/dollshop-app/index.html';
 const COARSE=matchMedia('(pointer: coarse)').matches;
+// 게임 창을 열기 전(꾸미기 상점이 보이는 화면)에는 사이트 알림을 머리띠 아래 오른쪽에: 방금 고른 꾸미기 칸을 가리지 않게(build.py 공통 알림 규칙)
+Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>!document.getElementById('ds-ov')});
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
 function close(){const ov=$('ds-ov');if(!ov)return;try{if(ov._chk)ov._chk()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();try{delete window.__dsClose}catch(e){}document.documentElement.style.overflow='';$('ds-go').textContent='▶ 다시 가게로 들어가기'}
 // 판 도중인지(본체 __ds.S().play). 사이트 머리띠·나가기 단추의 두 번 탭에 씀(AGENTS 0장 21)

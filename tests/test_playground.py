@@ -141,9 +141,14 @@ class PlaygroundTest(unittest.TestCase):
         sm = (d / "sitemap.xml").read_text(encoding="utf-8")
         gdir = ROOT / "playground" / "guides"
         down = set() if pg.show_down() else {g["slug"] for g in pg.load_games() if g.get("down")}
+        hidden = {g["slug"] for g in pg.load_games() if g.get("hidden")}
         for f in gdir.glob("*.md"):
-            page = (d / "guide" / f"{f.stem}.html").read_text(encoding="utf-8")
             game = (re.search(r"^game:\s*(\S+)", f.read_text(encoding="utf-8"), re.M) or [None, None])[1]
+            if game in hidden:  # 테스터 전용(meta.json "hidden") 게임의 공략은 공개 전까지 짓지 않는다(얼음! 인형가게 12/28)
+                self.assertFalse((d / "guide" / f"{f.stem}.html").exists(), f.stem)
+                self.assertNotIn(f"/guide/{f.stem}</loc>", sm)
+                continue
+            page = (d / "guide" / f"{f.stem}.html").read_text(encoding="utf-8")
             if game in down:  # 잠시 내린 게임(meta.json "down", BK 12/13)의 공략은 '고치는 중' 공지만(noindex, 사이트맵 제외)
                 self.assertIn(pg.DOWN_TEXT, page)
                 self.assertIn("noindex", page)

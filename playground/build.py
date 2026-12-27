@@ -1002,15 +1002,24 @@ GSHOP_SHARED = ["starlight", "tongtong", "survivor"]  # 디자인·배경 테마
 ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy"}
 
 
+SHOP_PICS = HERE / "static" / "img" / "shop"  # 상점 그림(288×216 webp, 이름 <게임>-<종류>-<id>.webp, 스킨 종류는 d). 파일이 있으면 그림, 없으면 이모지
+
+
+def shop_pic(g: str, k: str, i: str) -> Path:
+    return SHOP_PICS / f"{g}-{k}-{i}.webp"
+
+
 def bonus_data(skip=frozenset()) -> str:
     """상점·출석 자료(JS 상수). skip = 잠시 내린 게임 slug: 그 게임 스킨·테마·아이템·업적을 목록에서만 뺀다.
     브라우저에 저장된 보유 키(nr_bonus.own)·고른 스킨은 건드리지 않으므로 게임을 다시 올리면 그대로 돌아온다."""
     def keep(rows):
         return [d for d in rows if d["g"] not in skip]
     dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
+    designs = [dict(d, pic=1) if shop_pic(d["g"], "d", d["id"]).exists() else d for d in keep(DESIGNS)]
+    picb = [g for g in dgames if shop_pic(g, "d", "base").exists()]  # 기본 모습 그림이 있는 게임
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
-        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
+        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(designs, ensure_ascii=False)},PICB={json.dumps(picb)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
         f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
         f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])},DBACK={json.dumps(DUEL_BACK)};")
@@ -1080,8 +1089,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   document.body.appendChild(box);setTimeout(()=>box.remove(),3200)},
  // 게임 화면 안 미니 상점(<details class="gshop" data-g>): 그 게임 아이템만 보여 주고 판다
  gshop(el){const g=el.dataset.g,tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;let h='';
-  const grp=(t,items,cur,key)=>{h+=`<h4>${t}</h4><div class="gsi">`+items.map(([id,ic,nm,p,ok])=>`<button type="button" data-gs="${key}|${id}" class="${cur===id?'sel':''}${ok?'':' lock'}"><span>${ic}</span><b>${nm}</b><small>${tag(ok,cur===id,p)}</small></button>`).join('')+'</div>'};
-  if(DGAMES[g]){grp('캐릭터 스킨',[['base',DGAMES[g][2],DGAMES[g][1],0,1]].concat(DESIGNS.filter(d=>d.g===g).map(d=>[d.id,d.icon,(d.leg?'전설 ':'')+d.name,d.p,own('d:'+g+':'+d.id,d.p)])),B.design(g),'d');}
+  const pic=id=>`<img src="/img/shop/${g}-d-${id}.webp" alt="" width="288" height="216" loading="lazy">`;
+  const grp=(t,items,cur,key,big)=>{h+=`<h4>${t}</h4><div class="gsi${big?' pics':''}">`+items.map(([id,ic,nm,p,ok])=>`<button type="button" data-gs="${key}|${id}" class="${cur===id?'sel':''}${ok?'':' lock'}"><span>${ic}</span><b>${nm}</b><small>${tag(ok,cur===id,p)}</small></button>`).join('')+'</div>'};
+  if(DGAMES[g]){const L=DESIGNS.filter(d=>d.g===g),pb=PICB.includes(g);grp('캐릭터 스킨',[['base',pb?pic('base'):DGAMES[g][2],DGAMES[g][1],0,1]].concat(L.map(d=>[d.id,d.pic?pic(d.id):d.icon,(d.leg?'전설 ':'')+d.name,d.p,own('d:'+g+':'+d.id,d.p)])),B.design(g),'d',pb&&L.every(d=>d.pic));}
   if(THEMES.some(d=>d.g===g))grp('배경 테마',[['base','🌃','기본 배경',0,1]].concat(THEMES.filter(d=>d.g===g).map(d=>[d.id,d.icon,d.name,d.p,own('h:'+g+':'+d.id,d.p)])),B.theme(g),'h');
   const ks=[...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))];
   for(const k of ks){const L=GITEMS.filter(d=>d.g===g&&d.k===k);grp(L[0].kn,[['','⚪','기본',0,1]].concat(L.map(d=>[d.id,d.icon,d.name,d.p,own('g:'+g+':'+k+':'+d.id,d.p)])),B.gitem(g,k),'g:'+k)}
@@ -1090,9 +1100,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    const sk=B.skin();grp('네온 색 (모든 게임 같이)',SKINS.map(k=>[k.id,`<i class="sw" style="--c:${k.c[1]}"></i>`,k.name,k.p,own('c:'+k.id,k.p)]),sk.id,'c')}
   if(!h)return;const body=el.querySelector('.gsb');body.innerHTML=h+'<p class="muted">모두 겉모습·소리만 바뀌는 꾸미기예요. 점수·판정은 그대로예요. 다음 판부터 적용돼요. <a href="/bonus">전체 상점(아바타·칭호) →</a></p>';
   el.querySelector('summary b').textContent=s.coins;
-  body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');let ok;
+  body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|'),c0=s.coins;let ok;
    if(key==='d')ok=B.setDesign(g,id);else if(key==='h')ok=B.setTheme(g,id);else if(key==='r')ok=B.pick(TRAILS,'r:','trail',id);else if(key==='s')ok=B.pick(SOUNDS,'s:','snd',id);else if(key==='c')ok=B.setSkin(id);else ok=B.setGitem(g,key.slice(2),id);
-   if(ok)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},
+   if(ok&&s.coins===c0)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},/* 막 산 것은 '획득' 알림 하나만(알림 둘이 겹쳐 산 칸을 가리던 것) */
  // 코인 표시 하나로(디자인 A안 12/25): 글 속 🪙 이모지를 머리말과 같은 원 아이콘으로. 캔버스 안 글자는 못 바꿈
  coinify(root){if(!root||!root.ownerDocument&&root!==document)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf('🪙')<0||/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?2:1}),L=[];while(w.nextNode())L.push(w.currentNode);
   for(const n of L){const f=document.createDocumentFragment();n.nodeValue.split('🪙').forEach((t,i)=>{if(i){const sp=document.createElement('span');sp.className='coin-i';sp.innerHTML=COINI_B;f.appendChild(sp)}if(t)f.appendChild(document.createTextNode(t))});n.parentNode.replaceChild(f,n)}},
@@ -1136,8 +1146,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const cur=B.skin();pg.querySelector('.colors').innerHTML=SKINS.map(k=>{const ok=own('c:'+k.id,k.p);return `<button type="button" data-s="${k.id}" class="${k.id===cur.id?'sel':''}${ok?'':' lock'}"><span class="sw" style="--c:${k.c[1]}"></span><b>${k.name}</b><small>${tag(ok,k.id===cur.id,k.p)}</small></button>`}).join('');
   pg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(B.setSkin(b.dataset.s))B.toast('색을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.designs').innerHTML=Object.keys(DGAMES).map(g=>{const cur=B.design(g),[gn,bn,bi]=DGAMES[g];
-   return `<h3>${gn.replace(/^[^\p{L}\p{N}]+/u,'')}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">${bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
-   +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di">${d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
+   return `<h3>${gn.replace(/^[^\p{L}\p{N}]+/u,'')}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di${PICB.includes(g)?' pic':''}">${PICB.includes(g)?`<img src="/img/shop/${g}-d-base.webp" alt="" width="288" height="216" loading="lazy">`:bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
+   +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di${d.pic?' pic':''}">${d.pic?`<img src="/img/shop/${g}-d-${d.id}.webp" alt="" width="288" height="216" loading="lazy">`:d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
   const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/archive#vs':it[2]==='r'?'/rank':'/games';
@@ -1199,7 +1209,7 @@ body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 #bonuspage .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 #bonuspage .skins button .sw{grid-row:span 2;width:26px;height:26px}#bonuspage .skins button small{color:var(--muted);font-size:12px}
-#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
+#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage .di.pic{width:64px}#bonuspage .di.pic img{display:block;width:64px;height:48px;object-fit:cover;border-radius:7px}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
 #bonuspage .skins button.lock{opacity:.72}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
 #bonuspage .skins button.sel{border-color:var(--y)}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
 #bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #4a5168;background:transparent;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
@@ -1213,6 +1223,7 @@ body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 .gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
 .gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
 .gshop .gsi button.lock{opacity:.72}.gshop .gsi button.sel{border-color:var(--y)}.gshop>.gsb>p{font-size:12.5px}
+.gshop .gsi.pics{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.gshop .gsi.pics button{padding:6px 6px 8px;gap:3px}.gshop .gsi.pics button>span{display:block;width:100%;line-height:0;font-size:0}.gshop .gsi button>span img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:9px}.gshop .gsi:not(.pics) button>span img{width:64px;margin:0 auto}.gshop .gsi.pics button.lock{opacity:1}.gshop .gsi.pics button.lock img{filter:saturate(.85) brightness(.92)}.gshop .gsi.pics button b{font-size:13.5px}
 .cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden}.cheer i{position:absolute;top:-30px;font-style:normal;animation:cheerfall 2.2s ease-in forwards}@keyframes cheerfall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
 #bonuspage .coll{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;background:var(--bg2);border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
 #bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
