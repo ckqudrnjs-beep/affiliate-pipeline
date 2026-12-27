@@ -159,6 +159,7 @@ if (DatabaseSync) {
     { const kv0 = { ...kv }, W = globalThis.parent.bgRank, keep = { ...W }, got = []; let me = "a", on = true; W.who = () => me; W.submit = async r => { if (!on) return null; got.push(me + (r.score - res.score)); return { saved: true }; };
       const play = async d => { const x = { ...res, score: res.score + d }; const l = R.saveLocal(x); await R.submit(x); return l.kept; };
       await play(100); me = "b"; await play(-5); on = false; const k = await play(-3); on = true; await R.resend(); me = "a"; on = false; await play(200); me = "b"; on = true; await play(-2); await R.resend(); me = "a"; await R.resend();
+      on = false; await play(-9); const set = globalThis.localStorage.setItem; globalThis.localStorage.setItem = () => { throw 1; }; on = true; got.push("/"); await play(300); globalThis.localStorage.setItem = set; await R.resend();   // 저장이 막혀도 더 좋은 이번 판을 보냄
       T.sibling = [got.join(" "), k, Object.keys(kv).some(x => x.startsWith("bg_up_"))]; delete W.who; W.submit = keep.submit; for (const x in kv) delete kv[x]; Object.assign(kv, kv0); }
     now += 5 * 864e5; R.saveLocal({ ...res, key: S.boardOf("endless").board, score: 1 }); T.later.tidy = [kv["bg_best_" + en.key] === undefined, JSON.parse(kv["bg_ever_endless"]).score === res.score];
     { const sv = { ...kv }, k = S.boardOf("day").board; Object.assign(kv, { bg_days: "5", bg_rib: "7", ["bg_best_" + k]: "{}", bg_ever_day: "[]", bg_top: '"x"' }); const w = R.dayLog(k, 3), r = R.saveLocal({ kind: "day", key: k, seed: 1, opts: {}, stage: 3, score: 300001, combos: 1, secs: 1, win: false, inputs: [] });
@@ -270,7 +271,7 @@ class BinggeulTest(unittest.TestCase):
     def test_broken_storage_does_not_stop_the_end_screen(self):
         t = self.server()["broken"]
         self.assertEqual(t, [[1, 0], True, True, 0, 0, None])
-        self.assertEqual(self.server()["sibling"], ["a100 b-5 b-3 b-2 a200", True, False])
+        self.assertEqual(self.server()["sibling"], ["a100 b-5 b-3 b-2 a200 / a300", True, False])
 
     def test_run_finished_after_midnight_counts_for_its_own_day(self):
         self.assertEqual(self.server()["midnight"], [200, True, 1, ["2026-12-30"], 0])

@@ -74,10 +74,11 @@ async function sendUp(S, key, res) {
   const w = who(), all = () => [...new Set([w, ''])].map(x => upKey(key, x)).map(k => [k, okRec(LS.get(k))]).filter(x => x[1] && x[1].inputs).sort((a, b) => b[1].score - a[1].score);
   let r = null, sentRes = false;
   for (let n = 0; n < 3; n++) {
-    const L = all(), rec = L.length ? L[0][1] : res && !sentRes ? slim(res) : null; if (!rec) break;   // 저장을 못 했으면 이번 판을 바로 보냄
+    const L = all(); if (res && !sentRes && !L.some(x => x[1].score >= res.score)) L.unshift(['', slim(res)]);   // 저장을 못 했으면 이번 판을 바로 보냄
+    const rec = L.length ? L[0][1] : res && !sentRes ? slim(res) : null; if (!rec) break;
     r = await S.submit(rec, key, dev()); if (res && rec.score === res.score) sentRes = true;
     if (!r || !(r.saved || r.reject)) break;
-    for (const [k, x] of L) if (r.saved ? x.score <= rec.score : k === L[0][0]) LS.del(k);
+    for (const [k, x] of L) if (k && (r.saved ? x.score <= rec.score : k === L[0][0])) LS.del(k);
     if (r.saved) break;
   }
   return keep(key, r);
