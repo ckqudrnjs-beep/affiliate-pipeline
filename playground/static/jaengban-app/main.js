@@ -74,6 +74,7 @@ function events() {
     else if (e.e === 'crash') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .32); msg('쿵! 핑그르르~', 'red'); GR.secs.hit('지나가던 것에 부딪혔어요'); } FX.wall(k, 0, 5); }
     else if (e.e === 'gap') { if (me) { Snd.bonk(); vib(40); shake = Math.max(shake, .3); msg('빨랫줄에 튕!', 'red'); GR.secs.hit('지붕 틈에 빠졌어요'); } FX.land(k); }
     else if (e.e === 'bump') { if (me) { Snd.bump(); shake = Math.max(shake, .22); } }
+    else if (e.e === 'scrape') { if (me) { if (e.hard) Snd.wall(3); else Snd.scrape(); vib(e.hard ? 16 : 8); shake = Math.max(shake, e.hard ? .16 : .06); } FX.wall(k, e.sd, e.hard ? 3 : -1.5); }
     else if (e.e === 'wall') { if (me) { if (e.jar) GR.secs.hit('장독에 스쳤어요'); else if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); if (e.jar || e.lost) sk(e.lost ? (e.jar ? '휘청! ' : '') + '덤 ' + e.lost + '개 와르르' : '휘청!'); Snd.wall(e.vn); vib(18); coinHud(k); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
     else if (e.e === 'touch') { if (me || e.o.me) { Snd.touch(e.j || 1); if (e.j > 1.5) vib(12); shake = Math.max(shake, .08); } }
     else if (e.e === 'slip') { if (me) { GR.secs.hit('그릇을 밟았어요'); Snd.slip(); vib([20, 20, 20]); msg('미끌!', 'red', e.by.me ? '' : e.by.name + ' 그릇을 밟았어요'); shake = Math.max(shake, .25); } else if (e.by.me) mirror(k, k.name + ', 미끌!'); FX.slip(k); }
@@ -255,7 +256,7 @@ let sfD = 0, sfN = 0, sfB = 0, sfT = 0, sfO = 0, sfL = 0; let ringR = 0, sndN = 
   if (state === 'race' || state === 'count' || state === 'end') { for (const d of R.deb) { d.px = d.x; d.py = d.y; d.pz = d.z; d.pa = d.a; d.pb = d.b; } read(); step(R, inp, dt, bot); if (R.go && !NP.on) { if (!R.karts[0].fin) GR.ghost.log(R.karts[0], gN); gN++; } if (PH) PH.step(R); events(); if (ltQ && R.t >= ltQ) { if (R.karts[0].y > 0) ltQ = R.t + .1; else { ltQ = 0; if (state === 'race' && !R.karts[0].fin) { ltN++; sk('닿는 순간 드리프트 톡!'); } } } /* 바로 다음 뜀틀로 다시 떠 있으면 내려앉을 때까지 미룬다(그 착지가 톡이나 쿵이면 그쪽이 지운다) */ if (evQ && !over && R.t >= evQ.t) { const q = evQ; evQ = null; q.f(); } if (R.go && !over) GR.secs.tick(R); }
   R.karts.forEach((q, i) => pose1(q, V[i], dt)); camTick(dt);
   const k = R.karts[0];
-  for (const q of R.karts) FX.kart(q, dt, { tower: R.tower && state !== 'title', far: !q.me && dist(q) > 24, spin: q.spin > 0 ? (1 - q.spin / .62) * TAU * (q.id % 2 ? 1 : -1) : 0 });
+  R.karts.forEach((q, i) => FX.kart(q, dt, { tower: R.tower && state !== 'title', far: !q.me && dist(q) > 24, hid: !q.me && V[i] && V[i].sh < .5, spin: q.spin > 0 ? (1 - q.spin / .62) * TAU * (q.id % 2 ? 1 : -1) : 0 }));
   if (Math.random() < .5 && world.steam.length) { const s = pick(world.steam); if (Math.hypot(s.x - k.x, s.z - k.z) < 60) FX.add({ x: s.x + rr(-.2, .2), y: s.y, z: s.z + rr(-.2, .2), vx: rr(-.2, .2), vy: rr(.7, 1.2), vz: rr(-.2, .2), l: rr(1, 1.7), s: .3, gr: 1.1, a: .34, c: COL.steam }); }
   // 푹신한 지름길: 밟는 소리, 부스터 없이 들어가면 한 번 알려 주고, 부스터로 끝까지 뚫으면 칭찬
   { const on = k.sf === 'soft' && state === 'race' && !(k.y > .12); if (on) { sfD += k.v * dt; sfN += k.v * dt; if (k.boost > 0) sfB += k.v * dt; else sfT += dt; if (sfD > 1.1) { sfD = 0; Snd.soft(T.co.id); } if (sfT > .35 && sfL !== k.lap && sfB < 6) { sfL = k.lap; msg('푹신푹신~', '', '부스터를 켜면 쑥 뚫려요'); } sfO = 0; } else if (sfN > 0 && (sfO += dt) > .25) { if (sfN > 16 && sfB / sfN > .8 && state === 'race') sk('지름길 뚫었다!', 'best'); sfN = sfB = sfT = sfO = 0; } }
