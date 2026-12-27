@@ -43,6 +43,7 @@ export function makeUI() {
     <button class="btn line" data-act="watch" hidden><span>1위 따라 보기</span></button>
   </div>
 </section>
+<div id="ring" hidden></div>
 <section id="s-hud" class="scr" hidden>
   <div class="top">
     <div class="chip honey" id="h-honey">${IC.pot}<b>10</b><i class="thf" id="h-thief" hidden></i></div>
@@ -89,7 +90,6 @@ export function makeUI() {
 <div id="combo" hidden><b></b><span></span></div>
 <div id="toasts"></div>
 <div id="hint" hidden><div class="hbub"></div><div class="hhand">${IC.hand}</div></div>
-<div id="ring" hidden></div>
 <div id="hurt"></div>`;
 
   // 단추: 판을 버리는 단추는 2초 안에 한 번 더 눌러야 함
@@ -205,16 +205,16 @@ export function makeUI() {
   // 큰 글자가 뜨는 동안 옆 작은 탑을 잠깐 비켜 준다(글자와 겹치지 않게)
   let comboT = 0, hushT = 0; const hush = ms => { $('s-hud').classList.add('hush'); clearTimeout(hushT); hushT = setTimeout(() => $('s-hud').classList.remove('hush'), ms); };
   UI.ring = p => { const el = $('ring'); el.hidden = !p; if (p) { $('banner').hidden = true; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } };
-  UI.king = (t, s) => { const el = $('banner'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; el.classList.add('king'); $('combo').hidden = true; $('toasts').innerHTML = ''; flash(el, 1900); hush(1900); kingT = performance.now(); };
+  UI.king = (t, s) => { const el = $('banner'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; el.classList.remove('low'); el.classList.add('king'); $('combo').hidden = true; $('toasts').innerHTML = ''; flash(el, 1900); hush(1900); kingT = performance.now(); };
   let banT = 0;
-  UI.banner = (t, s, late, cls = '') => { clearTimeout(banT); if (performance.now() - kingT < 1500) return; if (!late && !$('combo').hidden && performance.now() - comboT < 800) { banT = setTimeout(() => UI.banner(t, s, 1, cls), 700); return; } const el = $('banner'); el.classList.remove('king'); el.classList.toggle('low', cls === 'low'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); hush(1700); };
+  UI.banner = (t, s, late, cls = '') => { clearTimeout(banT); if (performance.now() - kingT < 1500) return; if (!late && !$('combo').hidden && performance.now() - comboT < 800) { banT = setTimeout(() => { if (cls !== 'low' || !last.honey) UI.banner(t, s, 1, cls); }, 700); return; } /* 늦춰 둔 '꿀단지가 비었어요'는 그사이 되찾았으면 안 띄움 */ const el = $('banner'); el.classList.remove('king'); el.classList.toggle('low', cls === 'low'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); hush(1700); };
   // 합동 한 방의 결과: 몇 마리 맞았나, 색이 맞았나(딱 맞는 색 / 튕김)
   UI.combo = e => {
-    if (performance.now() - kingT < 1200) return; comboT = performance.now();
+    if (performance.now() - kingT < 1200) return; comboT = performance.now(); $('banner').hidden = true;
     const el = $('combo'), hits = e.hits || 0, good = e.good || 0, bad = e.bad || 0, kills = e.kills || 0;
     const miss = hits <= bad;   // 규칙(sim.js 의 G.whiff)과 같은 기준: 제대로 맞은 말랑이가 하나도 없을 때만 헛방
     el.firstElementChild.textContent = !hits ? '빗나갔다!' : miss ? '튕겼다!' : ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
-    el.lastElementChild.textContent = miss ? (e.lv >= 2 ? '모은 게이지는 한 칸만 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : bad ? `${hits - bad}마리 맞고 ${bad}마리는 색이 달라 튕김` : `${hits}마리 맞음`;
+    el.lastElementChild.textContent = miss ? (e.lv >= 2 ? '모은 게이지는 한 칸만 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : bad ? `${hits - bad}마리 맞고 ${bad}마리 튕김` : `${hits}마리 맞음`;
     el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2 && !miss); el.classList.toggle('miss', miss); flash(el, 1100); if (e.lv >= 2) hush(1100);
   };
   const tcount = {};
