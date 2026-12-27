@@ -248,7 +248,7 @@ function handleEvents() {
       case 'combo': {
         FX.combo(e.A, e.color, e.n, FIG.KINDS[e.color].light, SIM.beamHalf(e.n, e.lv), e.lv); if (e.lv >= 2 && e.hits > e.bad) FX.punch = e.lv >= 3 ? 1 : 0.55; Snd.combo(e); if (!king) UI.combo(e); if (!tut) UI.streak(e.streak, e.was);
         if (e.was >= 3 && !e.streak) Snd.lose(); buzz(e.n >= 3 ? 35 : 18); if (mode === 'play' && e.hits >= 3 && !king) FX.stop = [0, 0.05, 0.1, 0.17][e.lv];
-        else if (!tut && e.hits && e.bad >= e.hits) UI.toast('색 말랑이는 같은 색 줄만 통해요', 'dim', 3);
+        else if (!tut && e.hits && e.bad >= e.hits) UI.toast('색 말랑이는 같은 색 줄에 약해요', 'dim', 3);
         idleFull = 0; if (!tut && e.hits > e.bad) clacks++;
         break;
       }
@@ -272,7 +272,7 @@ function handleEvents() {
   }
   G.ev.length = 0;
 }
-const NEW_AT = { 3: '빨간 말랑이: 빨간 줄만 통해요', 4: '날쌘 말랑이: 빨라요', 6: '방패 말랑이: 합동은 방패를 뚫어요', 7: '뚱 말랑이: 튼튼해요', 8: '변덕 말랑이: 색이 자꾸 바뀌어요', 9: '쌍둥이 말랑이: 터지면 둘', 12: '사탕껍질 말랑이: 합동으로 깨요', 14: '꿀방울 말랑이: 둘레를 되살려요' };
+const NEW_AT = { 3: '빨간 말랑이: 빨간 줄에 약해요', 4: '날쌘 말랑이: 빨라요', 6: '방패 말랑이: 합동은 방패를 뚫어요', 7: '뚱 말랑이: 튼튼해요', 8: '변덕 말랑이: 색이 자꾸 바뀌어요', 9: '쌍둥이 말랑이: 터지면 둘', 12: '사탕껍질 말랑이: 합동으로 깨요', 14: '꿀방울 말랑이: 둘레를 되살려요' };
 const buzz = ms => { try { if (LOW && navigator.vibrate && !isMuted()) navigator.vibrate(ms); } catch (e) {} };
 
 // ── 입력: 층을 잡고 끌면 돌아감(손가락을 그대로 따라오고 놓으면 가까운 칸에 딸깍) / 빈 자리를 톡 누르면 앉힘 / 휠·키보드

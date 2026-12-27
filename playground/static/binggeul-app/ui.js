@@ -33,7 +33,7 @@ export function makeUI() {
   <div class="tbtns"><button class="ib" data-act="mute" aria-label="소리 끄기">${IC.son}</button><button class="ib" data-act="night" id="t-night" hidden>${IC.moon}</button></div>
   <header class="logo"><h1>빙글 탑</h1><p>꿀단지 수비전</p></header>
   <div class="card tcard">
-    <p class="pitch">층을 <b>쓸어 돌려</b> 같은 색을 <b>한 줄</b>로!<br><small>색 말랑이는 <b>같은 색 줄</b>만 통해요</small></p>
+    <p class="pitch">층을 <b>쓸어 돌려</b> 같은 색을 <b>한 줄</b>로!<br><small>색 말랑이는 <b>같은 색 줄</b>에 약해요</small></p>
     <button class="btn big" data-act="start" data-kind="day"><span>오늘의 탑 시작</span><small id="t-day"></small></button>
     <div class="row2">
       <button class="btn sub" data-act="start" data-kind="week"><span>주간 리그</span><small id="t-week"></small></button>
@@ -175,7 +175,7 @@ export function makeUI() {
     el.hidden = false; const key = b.name + '|' + (b.weak || '') + '|' + (b.twin || '');
     if (last.boss !== key) {
       last.boss = key; el.firstElementChild.textContent = b.name; const em = el.lastElementChild;
-      em.textContent = b.weak && CW[b.weak] ? `${CW[b.weak]} 줄만 통해요` : b.twin ? `갈라지면 ${CW[b.twin[0]]}·${CW[b.twin[1]]}` : '모든 줄이 통해요';
+      em.textContent = b.weak && CW[b.weak] ? `${CW[b.weak]} 줄에 약해요` : b.twin ? `갈라지면 ${CW[b.twin[0]]}·${CW[b.twin[1]]}` : '모든 줄이 통해요';
       em.style.color = b.weak && KINDS[b.weak] ? '#' + KINDS[b.weak].light.toString(16).padStart(6, '0') : '';
     }
     const p = Math.round(b.f * 100); if (last.bossP !== p) { last.bossP = p; el.children[1].firstElementChild.style.width = p + '%'; }
