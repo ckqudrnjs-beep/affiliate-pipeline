@@ -22,6 +22,6 @@ const PORT = process.env.PORT || 8991, OUT = path.join(__dirname, "../playground
   }, [PX, COLS]);
   await b.close();
   const tmp = OUT + ".png"; fs.writeFileSync(tmp, Buffer.from(r.png, "base64"));
-  execFileSync("python3", ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],quality=84,method=6)", tmp, OUT]);
+  execFileSync("python3", ["-c", "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],quality=80,method=6)", tmp, OUT]);
   fs.unlinkSync(tmp); console.log(r.keys); console.log(fs.statSync(OUT).size, "B");
 })().catch(e => { console.error(e); process.exit(1); });

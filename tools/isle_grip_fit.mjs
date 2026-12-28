@@ -7,7 +7,7 @@
 // CFG(총별): phi 손바닥 기울기, psi 손가락을 앞으로 눕힌 각, s 옆 자리, zo 앞뒤 자리, tw 엄지가 볼 쪽, zmin 엄지가 넘지 말 앞쪽 끝, ymax 엄지 끝이 넘지 말 높이(m, 총 배율 곱한 값: 조준선을 가리지 않게). fa = 아래팔 방향(손목이 꺾이지 않게)
 // 12/22 저녁(사수 눈에 '쥔 손'으로 읽히게 손바닥을 왼옆으로 돌리고 엄지를 총 옆면에 세움) CFG: fa [.45,.1,-.88], 총마다 phi .65~.95 · psi .8~1 · s -.02~.01, 엄지 tw [.3,.5,-.8](산탄·저격·물총새) / [.55,.75,-.35](파도·벌떼·너울).
 //   점수 1등이 아니라 화면에서 엄지가 옆면 위로 보이는 것을 고름(너울 엄지는 손으로 다듬음). 쥐는 자리를 옮기려면 dump 한 guns.json 의 rest 를 바꿔 잼
-// 손 치수는 island.js HAND_SPEC 과 같아야 한다(GF·GT = 장갑 두께 배율).
+// 손 치수는 island.js HAND_SPEC, 손 배율 K 는 HAND_K 와 같아야 한다(GF·GT = 장갑 두께 배율, GA·GP = island.js GRIP_AL·GRIP_PA).
 import * as T from '../playground/static/duel-app/vendor/three.module.js';
 import fs from 'fs';
 import { createRequire } from 'module';
@@ -29,7 +29,7 @@ const [, , cmd, a1, a2, a3] = process.argv;
 if (cmd === 'dump') { await dumpGuns(a1, a2); process.exit(0); }
 if (cmd !== 'fit') { console.log('dump PORT guns.json | fit guns.json out.json [총,총]'); process.exit(1); }
 const G=JSON.parse(fs.readFileSync(a1)),CFG=JSON.parse(process.env.CFG||'{}'),only=(a3||'').split(',').filter(Boolean),out={};
-const H=.0015,K=.92,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const H=.0015,K=+(process.env.K||1.08),GA=.062*K/.92,GP=.03+.017*(K-.92),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 function sdf(g){const S=g.S,zc=g.rest[2]*S,yc=(g.rest[1]+.029)*S;const lo=[-.11,yc-.13,zc-.14],n=[147,154,187].map((x,i)=>i===1?160:x);const N=n[0]*n[1]*n[2],d=new Float32Array(N).fill(.05);const id=(i,j,k)=>i+n[0]*(j+n[1]*k),B=.009;const tr=new T.Triangle(),q=V(),cp=V();
  for(const t of g.tris){tr.a.set(t[0],t[1],t[2]);tr.b.set(t[3],t[4],t[5]);tr.c.set(t[6],t[7],t[8]);if(tr.getArea()<1e-10)continue;const a=[0,1,2].map(c=>Math.max(0,Math.ceil((Math.min(t[c],t[c+3],t[c+6])-B-lo[c])/H))),b=[0,1,2].map(c=>Math.min(n[c]-1,Math.floor((Math.max(t[c],t[c+3],t[c+6])+B-lo[c])/H)));const nn=V();tr.getNormal(nn);const pd=nn.dot(tr.a);
   for(let k=a[2];k<=b[2];k++)for(let j=a[1];j<=b[1];j++)for(let i=a[0];i<=b[0];i++){q.set(lo[0]+i*H,lo[1]+j*H,lo[2]+k*H);if(Math.abs(nn.dot(q)-pd)>B)continue;const I=id(i,j,k);tr.closestPointToPoint(q,cp);const e=cp.distanceTo(q);if(e<d[I])d[I]=e;}}
@@ -61,11 +61,11 @@ function thumb(e,c0){let best=null;const W=V(...(c0.tw||CFG.tw||[0,.42,-.9])).no
  for(let rx=-1;rx<=1.21;rx+=.1)for(let ry=-1.6;ry<=1.61;ry+=.1){th[0].rotation.set(rx,ry,0);th[1].rotation.set(0,0,0);th[2].rotation.set(0,0,0);th[0].updateMatrixWorld(true);const q0=sg(th[0],TR[0],TL[0],1);if(q0<-.0045)continue;const an=Math.acos(Math.min(1,d.set(0,0,1).transformDirection(th[0].matrixWorld).dot(al)));if(an>1.3)continue;
   for(let a1=-.4;a1<=.71;a1+=.1)for(let b1=-.6;b1<=.61;b1+=.1){th[1].rotation.set(a1,b1,0);th[1].updateMatrixWorld(true);const q1=sg(th[1],TR[1],TL[1],1);if(q1<-.003||q1>.006)continue;const w1=d.set(0,0,1).transformDirection(th[1].matrixWorld).dot(W);
    for(let a2=-.2;a2<=.71;a2+=.1){const b2=b1*.5;th[2].rotation.set(a2,b2,0);th[2].updateMatrixWorld(true);const q2=sg(th[2],TR[2],TL[2],1);if(q2<-.0025||q2>.004)continue;const w2=d.set(0,0,1).transformDirection(th[2].matrixWorld).dot(W);if(c0.ymax!=null&&q.set(0,0,TL[2]).applyMatrix4(th[2].matrixWorld).y>c0.ymax)continue;if(c0.zmin!=null&&q.set(0,0,TL[2]).applyMatrix4(th[2].matrixWorld).z<e.zc+c0.zmin)continue;
-    const c=Math.abs(q2+.001)*350+Math.abs(q1+.001)*250+Math.max(0,q0)*50+(1-w2)*1.6+(1-w1)*1.1+(Math.abs(a1)+Math.abs(b1)+Math.abs(a2))*.25+Math.max(0,an-.9)*.8;if(!best||c<best.c)best={c:+c.toFixed(3),tr:[[rx,ry,0],[a1,b1,0],[a2,b2,0]].map(x=>x.map(y=>+y.toFixed(2)+0)),d:[q0,q1,q2].map(x=>+(x*1000).toFixed(1)),an:+an.toFixed(2)};}}}
+    const c=Math.abs(q2+.001)*350+Math.abs(q1+.001)*250+Math.max(0,q0)*50+(1-w2)*1.6+(1-w1)*1.1+(Math.abs(a1)+Math.abs(b1)+Math.abs(a2))*.25+Math.max(0,an-.9)*.8;if(!best||c<best.c)best={c:+c.toFixed(3),tr:[[rx,ry,0],[a1,b1,0],[a2,b2,0]].map(x=>x.map(y=>+y.toFixed(2)+0)),d:[q0,q1,q2].map(x=>+(x*1000).toFixed(1)),an:+an.toFixed(2),tip:q.set(0,0,TL[2]).applyMatrix4(th[2].matrixWorld).toArray().map(x=>+x.toFixed(4))};}}}
  return best;}
 const rg=(a,b,s)=>{const r=[];for(let x=a;x<=b+1e-9;x+=s)r.push(+x.toFixed(4));return r;};
 for(const w of (only.length?only:Object.keys(G))){const t0=Date.now(),sd=sdf(G[w]),c=(CFG[w]||{}),res=[];
  for(const phi of c.phi||rg(.2,1.1,.15))for(const psi of c.psi||rg(.2,.8,.15))for(const s of c.s||rg(-.05,.02,.01))for(const zo of c.zo||[0]){const e=fit(sd,phi,psi,s,zo);if(!e)continue;const fl=e.fd.flat();e.touch=fl.filter(x=>x<1.2).length;e.tip=e.fd.filter(x=>x[2]<1.5).length;const FA=V(...(CFG.fa||[.55,.32,-.77])).normalize(),wr=Math.acos(e.al.dot(FA));e.wr=wr;e.sc=e.area*16-Math.max(0,wr-.75)*9+e.touch*.4+e.tip*.6-Math.max(0,e.deep-.004)*400-e.f.filter(x=>x[0]<-.3).length*1.2;res.push(e);}
- res.sort((a,b)=>b.sc-a.sc);const L=[];for(const r of res.slice(0,c.top||24)){const e=fit(sd,r.phi,r.psi,r.s,r.zo),t=thumb(e,c);L.push({phi:r.phi,psi:r.psi,s:r.s,zo:r.zo,sc:+r.sc.toFixed(2),tot:+(r.sc-(t?t.c*1.3:8)).toFixed(2),area:+r.area.toFixed(2),wr:+r.wr.toFixed(2),deep:+(r.deep*1000).toFixed(1),f:r.f,fd:r.fd,th:t,al:r.al.toArray().map(x=>+x.toFixed(3)),pa:r.pa.toArray().map(x=>+x.toFixed(3)),rest:r.W.clone().addScaledVector(r.al,.062).addScaledVector(r.pa,.03).divideScalar(G[w].S).toArray().map(x=>+x.toFixed(4))});}
+ res.sort((a,b)=>b.sc-a.sc);const L=[];for(const r of res.slice(0,c.top||24)){const e=fit(sd,r.phi,r.psi,r.s,r.zo),t=thumb(e,c);L.push({phi:r.phi,psi:r.psi,s:r.s,zo:r.zo,sc:+r.sc.toFixed(2),tot:+(r.sc-(t?t.c*1.3:8)).toFixed(2),area:+r.area.toFixed(2),wr:+r.wr.toFixed(2),deep:+(r.deep*1000).toFixed(1),f:r.f,fd:r.fd,th:t,al:r.al.toArray().map(x=>+x.toFixed(3)),pa:r.pa.toArray().map(x=>+x.toFixed(3)),rest:r.W.clone().addScaledVector(r.al,GA).addScaledVector(r.pa,GP).divideScalar(G[w].S).toArray().map(x=>+x.toFixed(4))});}
  L.sort((a,b)=>b.tot-a.tot);out[w]=L;console.log(w,'ins',sd.ins,'cand',res.length,((Date.now()-t0)/1000).toFixed(1)+'s');for(const l of L.slice(0,4))console.log('  ',l.phi,l.psi,l.s,l.zo,'tot',l.tot,'area',l.area,'wr',l.wr,'fd',l.fd.join('|'),'th',JSON.stringify(l.th));}
 fs.writeFileSync(a2,JSON.stringify(out));

@@ -394,7 +394,7 @@ window.ISLE_TIDE2 = (() => {
       if (!it.w || it.w > 3.9) return 0; const n = sideOf(it); if (!n) return 0; const a = it.ax, W = (u, y, o) => a ? [it.x + n * (it.th / 2 + o), y, it.z + u] : [it.x + u, y, it.z + n * (it.th / 2 + o)], bx = (u, y, hu, hy) => { const p = W(u, y, d * 0.5 - 0.008); T.box(gb(mat), p[0], p[1], p[2], a ? d / 2 + 0.008 : hu, hy, a ? hu : d / 2 + 0.008, 0, 1.6, col, {}); };
       const h = it.y1 - it.y0, low = it.y0 - gh(it.x, it.z) > 0.3; for (const e of [-1, 1]) bx(e * (it.w / 2 + w / 2), it.y0 + h / 2 - (low ? 0 : 0.02), w / 2, h / 2); return n;
     }
-    function doorLeaf(it, col) { const e = hash(it.x, it.z) < 0.5 ? -1 : 1; leaf(it, col, e) || leaf(it, col, -e); }
+    function doorLeaf(it, col) { if (it.dr != null) return;   /* 여닫는 문은 island-door.js */ const e = hash(it.x, it.z) < 0.5 ? -1 : 1; leaf(it, col, e) || leaf(it, col, -e); }
     function leaf(it, col, e) {   // 벽에 접어 연 널문
       if (it.w > 1.95) return; const n = sideOf(it); if (!n) return; const a = it.ax, hw = it.w / 2 - 0.02, u0 = e * (it.w / 2 + 0.14 + hw), tst = a ? [it.x + n * (it.th / 2 + 0.03), it.z + u0 + e * hw] : [it.x + u0 + e * hw, it.z + n * (it.th / 2 + 0.03)];
       const back = [a ? it.x : tst[0], a ? tst[1] : it.z], solid = S.collidersNear(world, back[0], back[1]).some(i => { const c = world.colliders[i]; return c.m && !c.hid && c.y0 < it.y0 + 0.5 && c.y1 > it.y1 && Math.abs(back[0] - c.x) <= c.hw + 0.01 && Math.abs(back[1] - c.z) <= c.hd + 0.01; }); if (!solid || items.some(t => t !== it && (t.k === "door" || t.k === "window") && t.ax === it.ax && Math.hypot(t.x - (a ? it.x : it.x + u0), t.z - (a ? it.z + u0 : it.z)) < hw + (t.w || 1) / 2 + 0.1)) return;

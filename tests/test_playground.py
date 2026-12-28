@@ -77,16 +77,17 @@ class PlaygroundTest(unittest.TestCase):
         # 2026-12-26 BK '초급중급고급 선택? 안나와': 새 index.html 에 브라우저가 4시간 들고 있던 옛 js 가 섞였다 → 본체 폴더의 js·css 주소에는 모두 내용 해시가 있어야 한다
         import re
         d = self._build()
-        for app in ("jaengban-app", "equity-app", "duel-app", "dollshop-app"):
+        for app in ("jaengban-app", "equity-app", "duel-app", "binggeul-app", "dollshop-app"):
             bad = [(f.name, m) for f in (d / app).glob("*.html")
                    for m in re.findall(r'<(?:script|link)[^>]*?(?:src|href)="([^"?]+\.(?:js|css))"', f.read_text(encoding="utf-8")) if "vendor/" not in m]
             self.assertEqual(bad, [], app)
-        app = d / "jaengban-app"
-        js = [f for f in app.rglob("*.js") if "vendor" not in f.parts]
-        refs = [m for f in js for m in re.findall(r"""(?:from|^import)\s*['"](\.{1,2}/[^'"]+)['"]""", f.read_text(encoding="utf-8"), re.M) if "vendor/" not in m]
-        self.assertGreater(len(refs), 20)
-        vers = {r.partition("?v=")[2] for r in refs} | set(re.findall(r'main\.js\?v=(\w+)', (app / "index.html").read_text(encoding="utf-8")))
-        self.assertEqual(len(vers), 1); self.assertNotIn("", vers)
+        for name, least in (("jaengban-app", 20), ("binggeul-app", 10)):
+            app = d / name
+            js = [f for f in app.rglob("*.js") if "vendor" not in f.parts]
+            refs = [m for f in js for m in re.findall(r"""(?:from|^import)\s*['"](\.{1,2}/[^'"]+)['"]""", f.read_text(encoding="utf-8"), re.M) if "vendor/" not in m]
+            self.assertGreater(len(refs), least, name)
+            vers = {r.partition("?v=")[2] for r in refs} | set(re.findall(r'main\.js\?v=(\w+)', (app / "index.html").read_text(encoding="utf-8")))
+            self.assertEqual(len(vers), 1, name); self.assertNotIn("", vers)
         # 파일 하나만 바뀌어도 묶음 전체 주소가 바뀐다
         with tempfile.TemporaryDirectory() as t:
             (Path(t) / "a.js").write_text("import { b } from './b.js';", encoding="utf-8"); (Path(t) / "b.js").write_text("export const b = 1;", encoding="utf-8")
@@ -96,8 +97,8 @@ class PlaygroundTest(unittest.TestCase):
     def test_every_page_sends_visit_beacon(self):
         # 2026-11-16: /en/sky(레딧 유입)가 page()를 안 거쳐 방문자 신호가 빠져 있었다 → 모든 공개 HTML에 있어야 한다
         d = self._build()
-        # equity-app/ = 바닥부터 60일 본체(12/11, /games/bottom60 안 창). duel-app/ = 에잇섬 본체(/games/eightsome 안 창)와 내린 네온 듀얼 안내 한 줄(12/26). 방문 신호는 바깥 게임 페이지가 보낸다(12/5). dollshop-app/ = 얼음! 인형가게 본체(12/28, /games/dollshop 안 창). baram-app/ = 바람한수 본체(12/15, /games/baramhansu 안 창). jaengban-app/ = 쟁반 드리프트 본체(12/25, /games/jaengban 안 창).
-        miss = [str(f.relative_to(d)) for f in d.rglob("*.html") if "nr_vday" not in f.read_text(encoding="utf-8") and not str(f.relative_to(d)).startswith(("duel-app/", "equity-app/", "baram-app/", "jaengban-app/", "dollshop-app/"))]
+        # equity-app/ = 바닥부터 60일 본체(12/11, /games/bottom60 안 창). duel-app/ = 에잇섬 본체(/games/eightsome 안 창)와 내린 네온 듀얼 안내 한 줄(12/26). 방문 신호는 바깥 게임 페이지가 보낸다(12/5). dollshop-app/ = 얼음! 인형가게 본체(12/28, /games/dollshop 안 창). baram-app/ = 바람한수 본체(12/15, /games/baramhansu 안 창). jaengban-app/ = 쟁반 드리프트 본체(12/25, /games/jaengban 안 창). binggeul-app/ = 빙글 탑 본체(12/27, /games/binggeul 안 창).
+        miss = [str(f.relative_to(d)) for f in d.rglob("*.html") if "nr_vday" not in f.read_text(encoding="utf-8") and not str(f.relative_to(d)).startswith(("duel-app/", "equity-app/", "baram-app/", "jaengban-app/", "binggeul-app/", "dollshop-app/"))]
         self.assertEqual(miss, [])
         self.assertIn('var VH="5raksil.com"', (d / "en" / "sky.html").read_text(encoding="utf-8"))
 
@@ -141,12 +142,14 @@ class PlaygroundTest(unittest.TestCase):
         sm = (d / "sitemap.xml").read_text(encoding="utf-8")
         gdir = ROOT / "playground" / "guides"
         down = set() if pg.show_down() else {g["slug"] for g in pg.load_games() if g.get("down")}
-        hidden = {g["slug"] for g in pg.load_games() if g.get("hidden")}
+        hidden = {g["slug"] for g in pg.load_games() if g.get("hidden") and g["slug"] not in down}
+        hub = (d / "guide.html").read_text(encoding="utf-8")
         for f in gdir.glob("*.md"):
             game = (re.search(r"^game:\s*(\S+)", f.read_text(encoding="utf-8"), re.M) or [None, None])[1]
-            if game in hidden:  # 테스터 전용(meta.json "hidden") 게임의 공략은 공개 전까지 짓지 않는다(얼음! 인형가게 12/28)
+            if game in hidden:  # 테스터 전용 게임의 공략은 정식 공개 전까지 어디에도 안 나온다(2026-12-27)
                 self.assertFalse((d / "guide" / f"{f.stem}.html").exists(), f.stem)
-                self.assertNotIn(f"/guide/{f.stem}</loc>", sm)
+                for where in (sm, hub, (d / "feed.xml").read_text(encoding="utf-8"), (d / "games" / f"{game}.html").read_text(encoding="utf-8")):
+                    self.assertNotIn(f"/guide/{f.stem}", where)
                 continue
             page = (d / "guide" / f"{f.stem}.html").read_text(encoding="utf-8")
             if game in down:  # 잠시 내린 게임(meta.json "down", BK 12/13)의 공략은 '고치는 중' 공지만(noindex, 사이트맵 제외)
