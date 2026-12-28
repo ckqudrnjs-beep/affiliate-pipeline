@@ -9,7 +9,7 @@ export const THEMES = {
   shop: { name: '장난감 가게', floor: 0x8a5a3c, wall: 0x3d4f7a, light: 0xfff0c8, lag: .3, lookT: 1.1 },
   ware: { name: '장난감 창고', floor: 0x6f6458, wall: 0x4a4038, light: 0xffe2a8, lag: .26 },
   mall: { name: '한밤의 백화점', floor: 0xb7b2c4, wall: 0x2c3358, light: 0xe6f0ff, lag: .22 },
-  attic: { name: '다락방 장난감 방', floor: 0x6a5240, wall: 0x6b5644, light: 0xffe6b8, lag: .18 },
+  attic: { name: '다락방', floor: 0x6a5240, wall: 0x6b5644, light: 0xffe6b8, lag: .18 },
 };
 // 첫 화면에 보이는 가게 한 구석: 곰인형이 사탕을 이고 살금살금 걷다가, 주인 손전등이 오면 인형인 척 굳는다(규칙을 그림으로 보여 줌)
 export const TITLE_LV = { n: -1, th: 'shop', name: '', size: [18, 14], start: [1.2, 1.0],
