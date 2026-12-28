@@ -14,7 +14,7 @@ export function canvasTex(w, h, f) { const c = document.createElement('canvas');
 export const PEEP = { value: new THREE.Vector4(0, 0, 0, 0) }; // x, y = 인형의 화면 자리(픽셀), z = 반지름(픽셀, 0 이면 끔), w = 카메라에서 인형까지 깊이
 export function peep(m) {
   if (!m || m.userData.peep) return m; m.userData.peep = 1; const old = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uPeep = PEEP; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float pd = distance(gl_FragCoord.xy, uPeep.xy) / max(uPeep.z, 1.); if (uPeep.z > 0. && pd < 1. && vViewPosition.z < uPeep.w - .3) { float ig = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(.6, 1., pd) < ig * .998 + .002) discard; } }'); };
+  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uPeep = PEEP; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float pd = distance(gl_FragCoord.xy, uPeep.xy) / max(uPeep.z, 1.); if (uPeep.z > 0. && pd < 1. && vViewPosition.z < uPeep.w - .3) { float ig = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(.84, 1., pd) < ig * .998 + .002) discard; } }'); };
   m.customProgramCacheKey = () => key.call(m) + 'peep'; m.needsUpdate = true; return m;
 }
 
@@ -408,6 +408,7 @@ export function poseOwnerRig(m, dt, walking, speed, rel = 0, peer = 0, hold = 0)
   u.hold += (hold - u.hold) * Math.min(1, dt * 9);
   for (let i = 0; i < u.armL.length; i++) { const a = u.armL[i]; _q2.setFromUnitVectors(a.d, BACK_DIR[i]).multiply(a.q).premultiply(m.quaternion); a.b.parent.getWorldQuaternion(_q1); a.b.quaternion.copy(_q2.premultiply(_q1.invert())); } // 빈손은 뒷짐
   if (u.hold > .01) for (let i = 0; i < u.armL.length; i++) { const a = u.armL[i]; _q2.setFromUnitVectors(a.d, HOLD_DIR[i]).multiply(a.q).premultiply(m.quaternion); a.b.parent.getWorldQuaternion(_q1); _q2.premultiply(_q1.invert()); a.b.quaternion.slerp(_q2, u.hold); }
+  if (u.armL[2]) u.armL[2].b.scale.setScalar(u.hold > .5 ? .02 : 1); /* 들어 올린 동안에는 편 손 대신 인형 발목의 쥔 손(main.js u.grip)이 보임 */
 }
 const LEAN = .36;
 
@@ -439,6 +440,44 @@ function place(A, name, H, big) { const src = A.m[name]; if (!src) return null; 
 export const placeModel = place;
 const SHELVES = ['wooden_display_shelves_01', 'drawer_cabinet', 'wooden_display_shelves_01', 'painted_wooden_shelves'];
 const PROPS = ['rubber_duck_toy', 'carved_wooden_elephant', 'baseball_01', 'Ukulele_01', 'wicker_basket_01', 'sungka_board'];
+// ---------- 장소마다 다른 진열대: 백화점 = 유리 진열장, 창고 = 쇠 선반에 쌓은 상자, 다락방 = 천을 덮어 둔 가구 ----------
+// 조각을 재질마다 모아 한 덩어리로(그리기 횟수 줄이기). 길이는 x, 폭은 z
+class Parts { constructor() { this.m = new Map(); } box(m, w, h, d, x, y, z, ry = 0) { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); this.add(m, g); } add(m, g) { if (!this.m.has(m)) this.m.set(m, []); this.m.get(m).push(g); }
+  build(root) { for (const [m, l] of this.m) { const g = mergeGeometries(l, false); l.forEach(q => q.dispose()); const o = new THREE.Mesh(g, m); if (m.transparent) { o.renderOrder = 3; o.userData.noShadow = 1; } root.add(o); } } }
+let GLASS = null;
+function glassMat() { if (GLASS) return GLASS; const t = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#ffffff24'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffffff5a'; for (const [a, b] of [[34, 26], [74, 8], [176, 40]]) { x.beginPath(); x.moveTo(a, h); x.lineTo(a + 62, 0); x.lineTo(a + 62 + b, 0); x.lineTo(a + b, h); x.fill(); } }); /* 유리에 비스듬히 비친 빛 */
+  GLASS = new THREE.MeshStandardMaterial({ color: '#cfe4f7', map: t, transparent: true, opacity: .62, roughness: .08, metalness: 0, depthWrite: false }); return peep(GLASS); }
+function glassCase(g, b, L, S, r, A, toys, at) {
+  const P = new Parts(), H = b.h, by = Math.min(.62, H * .3), wood = peep(mat('#4a2b22', { r: .5 })), brass = peep(mat('#c79a45', { r: .34, m: .75 })), felt = peep(mat(['#7d2435', '#1f4a52', '#3b3569'][Math.floor(r() * 3)], { r: .95 })), lamp = mat('#fff0c4', { e: '#ffdf9a', ei: .9 });
+  P.box(wood, L, by - .08, S, 0, (by - .08) / 2 + .08, 0); P.box(wood, L - .12, .08, S - .12, 0, .04, 0); P.box(brass, L + .03, .035, S + .03, 0, by, 0); P.box(felt, L - .06, .02, S - .06, 0, by + .02, 0); P.box(brass, L + .01, .02, S + .01, 0, .2, 0);
+  const top = H - .03, mid = by + (top - by) * .52, np = Math.max(1, Math.round(L / 1.5)); P.box(felt, L - .05, top - by, .035, 0, (top + by) / 2, 0); // 가운데 칸막이: 건너편이 안 비쳐서 숨을 수 있는 곳으로 읽힘
+  for (const z of [-1, 1]) { P.box(brass, L + .03, .05, .05, 0, top, z * (S / 2 - .01)); P.box(lamp, L - .1, .02, .03, 0, top - .035, z * (S / 2 - .05)); for (let i = 0; i <= np; i++) P.box(brass, .035, top - by, .035, -L / 2 + .012 + i * (L - .024) / np, (top + by) / 2, z * (S / 2 - .012)); }
+  for (const x of [-1, 1]) P.box(brass, .05, .05, S, x * (L / 2 - .01), top, 0);
+  const gl = glassMat(), pane = (w, h, x, y, z, ry, rx) => { const q = new THREE.PlaneGeometry(w, h); const uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * Math.max(1, Math.round(w / 1.5))); if (rx) q.rotateX(rx); if (ry) q.rotateY(ry); q.translate(x, y, z); P.add(gl, q); };
+  for (const z of [-1, 1]) { pane(L, top - by, 0, (top + by) / 2, z * S / 2, z > 0 ? 0 : Math.PI); pane(L, S / 2 - .06, 0, mid, z * (S / 4), 0, -Math.PI / 2); } for (const x of [-1, 1]) pane(S, top - by, x * L / 2, (top + by) / 2, 0, x * Math.PI / 2); pane(L, S, 0, top + .012, 0, 0, -Math.PI / 2);
+  P.build(g); if (!toys) return;
+  // 한 칸에 한 종류만, 칸마다 다른 것. 비워 둔 칸도 있음
+  const KD = ['bear', 'roly', 'rocket', 'top', 'drum', 'rings', 'bear', 'ball'], d = S / 2 - .1; let k = Math.floor(r() * 8);
+  for (const z of [-1, 1]) for (let i = 0; i < np; i++) for (const [y, hh] of [[by + .035, mid - by - .08], [mid + .01, top - mid - .1]]) { k += 1 + Math.floor(r() * 3); if (r() < .12) continue; const kd = KD[k % 8], n = kd === 'bear' || kd === 'roly' ? 2 + Math.floor(r() * 2) : 1 + Math.floor(r() * 2), cw = (L / np - .14) / n, v = Math.floor(r() * 9), hs = Math.min(hh, .62);
+    for (let q = 0; q < n; q++) { const x = -L / 2 + (i + .5) * L / np + (q - (n - 1) / 2) * cw, f = .8 + r() * .16, [X, Z, yw] = at(x, z * (S / 4 + .01 + (r() - .5) * .08), z > 0 ? 0 : Math.PI); toys.one(A, kd, v + q * 2, X, y, Z, cw * f, hs * f, d * .92, yw + (r() - .5) * .7, .96, kd === 'bear' && r() < .5 ? 'sit' : ''); } }
+}
+function steelRack(g, b, L, S, r, A, toys, at) {
+  const P = new Parts(), H = b.h, post = peep(mat('#2f5678', { r: .55, m: .3 })), beam = peep(mat('#d4762a', { r: .6, m: .15 })), deck = peep(mat('#9a7650', { r: .9 })), nb = Math.max(1, Math.round(L / 1.7)), w = L / nb, lv = H > 1.75 ? [.14, H * .38, H * .69] : [.14, H * .54], TINT = ['#ffffff', '#ffffff', '#e4d8ca', '#f4dcc2', '#d6cfc4', '#ecd2b4'];
+  for (let i = 0; i <= nb; i++) { const x = -L / 2 + .035 + i * (L - .07) / nb; for (const z of [-1, 1]) P.box(post, .07, H + .02, .07, x, H / 2, z * (S / 2 - .035)); for (const y of [H * .2, H * .8]) P.box(post, .04, .04, S - .1, x, y, 0); }
+  for (const y of [...lv, H - .01]) { P.box(deck, L - .06, .03, S - .08, 0, y, 0); for (const z of [-1, 1]) P.box(beam, L - .08, .09, .035, 0, y - .025, z * (S / 2 - .03)); }
+  { const seam = peep(mat('#4d3a27', { r: 1 })), ns = Math.round(L / .32); for (let i = 1; i < ns; i++) P.box(seam, .014, .004, S - .1, -L / 2 + i * L / ns, H + .007, 0); } /* 윗판은 널빤지 */
+  P.build(g);
+  const put = (nm, x, y, z, hh, fw, fd, yaw) => { const p = place(A, nm, hh); if (!p) return; const s = p.userData; p.scale.x = fw / s.w; p.scale.z = fd / s.d; p.position.set(x, y, z); p.rotation.y = yaw; s.tint = TINT[Math.floor(r() * TINT.length)]; g.add(p); };
+  [...lv, H - .01].forEach((y, li, all) => { const roof = li === all.length - 1, hh = roof ? .5 : all[li + 1] - y - .12; for (const z of [-1, 1]) for (let i = 0; i < nb; i++) { const x0 = -L / 2 + i * w + .09, W = w - .18; if (roof && r() < .32) continue; let x = 0; const crate = r() < .22; while (x < W - .2) { const bw = Math.min(W - x, .38 + r() * .42), h = hh * (roof ? .5 + r() * .5 : .62 + r() * .36), cx = x0 + x + bw / 2, zz = z * (S / 4 - .01); if (!roof && r() < .1) { x += bw * .6; continue; }
+      if (!crate && toys && r() < .1) { const [X, Z, yw] = at(cx, zz, z > 0 ? 0 : Math.PI); toys.prop('sack', Math.floor(r() * 6), X, y + .012, Z, bw, h, S / 2 - .06, yw + r()); } else put(crate ? 'wooden_crate_01' : 'cardboard_box_01', cx, y + .014, zz, h, bw * .95, (S / 2 - .07) * (.86 + r() * .12), (r() - .5) * .1); x += bw; } } });
+}
+// 쓰지 않는 가구에 덮어 둔 천: 윗면은 살짝 울고, 옆으로 내려오면서 주름이 깊어지고, 끝단은 들쭉날쭉
+function dustSheet(g, H, S, x0, x1, r) {
+  const NU = 30, NV = 34, pos = [], idx = [], len = x1 - x0, drop = H * (.42 + r() * .2), hw = S / 2 + .03, tot = hw * 2 + drop * 2, p1 = r() * 6, p2 = r() * 6;
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const u = i / NU, s = (j / NV - .5) * tot, a = Math.abs(s), sg = Math.sign(s) || 1, dn = Math.max(0, a - hw), k = Math.min(1, dn / drop), rip = Math.sin(u * 21 + p1 + sg) * .5 + Math.sin(u * 37 + p2 * sg) * .3, hem = 1 + .12 * Math.sin(u * 7 + p2 + sg * 2);
+    pos.push(x0 + len * u + Math.sin(s * 3 + p1) * .03 * (u < .5 ? -1 : 1), H + .035 + (dn ? -dn * hem : .035 * Math.sin(u * 9 + s * 4 + p1) + .02 * Math.cos(s / hw * 1.5)), sg * (Math.min(a, hw) + (dn ? .02 + k * (.045 + .05 * rip) : 0))); if (i < NU && j < NV) { const q = j * (NU + 1) + i; idx.push(q, q + NU + 1, q + 1, q + 1, q + NU + 1, q + NU + 2); } }
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); const m = peep(mat(['#cfc8b8', '#b9bcc4', '#c9b9a6'][Math.floor(r() * 3)], { r: .97 })); m.side = THREE.DoubleSide; g.add(new THREE.Mesh(q, m));
+}
 export function makeBlockAsset(b, theme, r, A, toys) {
   if (!A) return makeBlock(b, theme, r);
   const g = new THREE.Group(), stock = []; g.position.set(b.x, 0, b.z);
@@ -455,13 +494,18 @@ export function makeBlockAsset(b, theme, r, A, toys) {
     let c = 0, left = run - (r() < .5 ? 1 : 0), used = !prop;
     for (let i = 0; i < nl; i++) {
       if (left <= 0) { c++; left = run - (r() < .35 ? 1 : 0); if (!used) { used = true; const p = place(A, prop, .42, 1), t = (i + .5) * cl - L / 2; if (p) { p.position.set(alongX ? t : 0, b.h, alongX ? 0 : t); p.rotation.y = (alongX ? 0 : Math.PI / 2) + (r() - .5) * .5; g.add(p); } continue; } if (r() < .5) continue; }
+      { const t = (i + .5) * cl - L / 2; if (cover && t > cover[0] - .3 && t < cover[1] + .3) continue; }
       left--; const kind = th[c % th.length], big = kind === 'bear' ? .52 : .42;
       for (let j = 0; j < ns; j++) { if (r() < .2) continue; const f = .82 + r() * .3, t = (i + .5) * cl - L / 2 + (r() - .5) * cl * .34, q = ((j + .5) * cs - S / 2) * (.72 + r() * .22), out = alongX ? (q < 0 ? Math.PI : 0) : (q < 0 ? -Math.PI / 2 : Math.PI / 2), yaw = out + (r() - .5) * 1.1, act = r();
         const X = b.x + (alongX ? t : q), Z = b.z + (alongX ? q : t), v = kind === 'rocket' || kind === 'drum' ? Math.floor(r() * 6) : v0 + c * 2 + i * 3 + j;
         const h = toys.one(A, kind, v, X, b.h + .005, Z, cl * .9 * f, big * f, cs * .84 * f, yaw, .92, kind === 'bear' ? (act < .4 ? 'sit' : act < .5 ? 'lay' : '') : act < .2 && /rocket|top|rings/.test(kind) ? 'lay' : '');
         if (kind === 'gift' && r() < .4) toys.one(A, 'gift', v + 2, X, b.h + h * .9, Z, cl * .5, big * .55, cs * .5, yaw + .5); } }
   };
-  if (b.k === 'shelf' || b.k === 'rack') { // 양면 진열대: 등을 맞댄 두 줄
+  const at = (t, s, yaw) => alongX ? [b.x + t, b.z + s, yaw] : [b.x + s, b.z - t, yaw + Math.PI / 2], lie = f => { const q = new THREE.Group(); if (!alongX) q.rotation.y = Math.PI / 2; g.add(q); f(q); };
+  let cover = null; if (theme === 'attic' && (b.k === 'shelf' || b.k === 'wall') && r() < .62) { const c = Math.min(L, 1.5 + r() * 1.4), x = r() < .5 ? -L / 2 - .03 : L / 2 + .03 - c; cover = [x, x + c]; }
+  if (b.k === 'rack' && theme === 'mall') lie(q => glassCase(q, b, L, S, r, A, toys, at));
+  else if (b.k === 'shelf' && theme === 'ware') lie(q => steelRack(q, b, L, S, r, A, toys, at));
+  else if (b.k === 'shelf' || b.k === 'rack') { // 양면 진열대: 등을 맞댄 두 줄
     if (S >= .7) { row(SHELVES, b.h, -S / 4, -1); row(SHELVES, b.h, S / 4, 1); } else row(SHELVES, b.h, 0, 1);
     if (toys) tops(); else for (let i = 0; i < Math.max(1, Math.round(L / 1.4)); i++) { const p = place(A, PROPS[Math.floor(r() * PROPS.length)], .3 + r() * .12, 1); if (!p) continue; const t = (i + .5) / Math.max(1, Math.round(L / 1.4)) * L - L / 2; p.position.set(alongX ? t : (r() - .5) * S * .5, b.h, alongX ? (r() - .5) * S * .5 : t); p.rotation.y = r() * 6.28; g.add(p); }
   } else if (b.k === 'wall') { if (S >= .7) { row(['Shelf_01', 'drawer_cabinet'], b.h, -S / 4, -1); row(['Shelf_01', 'drawer_cabinet'], b.h, S / 4, 1); } else row(['Shelf_01', 'drawer_cabinet'], b.h, 0, 1); if (toys) tops();
@@ -496,7 +540,8 @@ export function makeBlockAsset(b, theme, r, A, toys) {
     if (b.k === 'train') { const tr = old.userData.train; old.remove(tr); g.add(tr); g.userData.train = tr; g.userData.tr = old.userData.tr; g.userData.sx = old.userData.sx; const track = old.children.find(c => c.geometry && c.geometry.type === 'TorusGeometry'); if (track) g.add(track); }
     else { const jar = old.children.filter(c => c.position.y > b.h); jar.forEach(c => g.add(c)); }
   } else return makeBlock(b, theme, r);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  if (cover) lie(q => dustSheet(q, b.h, S, ...(alongX ? cover : [-cover[1], -cover[0]]), r));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; o.receiveShadow = true; } });
   if (toys && stock.length) { g.updateMatrixWorld(true); for (const p of stock) stockShelf(toys, p, A, r); }
   mergeStatic(g, A.atlas); // 가구 조각을 한 덩어리로(그리기 횟수 줄이기)
   return g;
@@ -582,6 +627,7 @@ function stitchLine(target, pts, m, maxLen = .08, wd = .011) {
 const BODY_AX = [.07, .143, .18, .196, .201, .196, .185, .168, .138, .074], BODY_FZ = [.158, .188, .206, .219, .223, .215, .201, .167, .104, .045], BODY_BZ = [.05, .126, .183, .21, .219, .215, .218, .21, .195, .135];
 const bodyLa = (a, y) => { const t = Math.min(8.999, Math.max(0, y / .05)), i = Math.floor(t); return a[i] + (a[i + 1] - a[i]) * (t - i); };
 let BODYM = null; // 지금 만드는 인형의 몸통: 있으면 겉면을 실제로 쏘아 찾음(종류마다 몸통 모양이 달라서)
+function ring(y, t, c) { const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const ph = i / 40 * Math.PI * 2; return bodySurf(y(ph), ph, .0005); }), true), 80, t, 6, true), mat(c, { r: .95 })); o.castShadow = true; o.renderOrder = 5; return o; }
 function bodySurf(y, ph, off = .008) { if (BODYM) { const mw = BODYM.matrixWorld.clone(), sn = Math.sin(ph), cs = Math.cos(ph); BODYM.matrixWorld.identity(); RC.set(new THREE.Vector3(sn, y, cs), new THREE.Vector3(-sn, 0, -cs)); const h = RC.intersectObject(BODYM, false)[0]; BODYM.matrixWorld.copy(mw); if (h) { const q = 1 - h.distance + off; return new THREE.Vector3(sn * q, y, cs * q); } }
   const r = 1 / Math.hypot(Math.sin(ph) / bodyLa(BODY_AX, y), Math.cos(ph) / bodyLa(Math.cos(ph) >= 0 ? BODY_FZ : BODY_BZ, y)) + off; return new THREE.Vector3(Math.sin(ph) * r, y, Math.cos(ph) * r); }
 const X4 = (x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
@@ -625,7 +671,7 @@ function shapeBear(K, { head, bodyG, fur, skin, u }) {
     const a1 = ant(1), a2 = ant(-1);
     const band = (y0, y1) => { const NU = 40, NV = 6, pos = [], uv = [], idx = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const p = bodySurf(y0 + (y1 - y0) * j / NV, i / NU * Math.PI * 2, j % NV ? .0045 : -.004); pos.push(p.x, p.y, p.z); uv.push(i / NU, j / NV); if (i < NU && j < NV) { const a = j * (NU + 1) + i, b = a + 1, c = a + NU + 1, d = c + 1; idx.push(a, b, c, b, d, c); } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return bit(g, DK); };
-    bs.push(band(.055, .125), band(.2, .275));
+    bs.push(band(.055, .125), band(.2, .275)); for (const y of [.055, .125, .2, .275]) bodyG.add(ring(() => y, .0045, '#2a180e')); /* 띠 가장자리를 끈으로 눌러 박음 */
     const wmat = shiny({ color: '#f4fbff', transparent: true, opacity: .62, roughness: .22, side: THREE.DoubleSide }), wing = s => { const pv = pivot(bodyG, s * .05, .35, -.2, .15, s * .55, s * .3); const m = new THREE.Mesh(SPH(1, 12, 8).applyMatrix4(X4(s * .075, .06, 0, .082, .125, .01)), wmat); m.renderOrder = 6; pv.add(m); return pv; };
     const w1 = wing(1), w2 = wing(-1);
     tick = (dt, mv, fz) => { ease(dt, mv, fz); const f = Math.sin(T * 26) * .35 * fl + Math.sin(T * 2.2) * .06; w1.rotation.y = .55 + f; w2.rotation.y = -.55 - f; a1.rotation.z = Math.sin(T * 7) * .12 * fl; a2.rotation.z = -a1.rotation.z; };
@@ -753,7 +799,7 @@ export function makeBearDoll(skin, A, wear) {
   };
   const grp = (name, parent) => { const g = new THREE.Group(); g.position.copy(B[name].pos); parent.add(g); return g; };
   const BD = BUILD[K] || null, bodyG = grp('body', hip), body = part('body', cBody, !/cat|beret|crown|panda/.test(K)); bodyG.add(body); BODYM = K ? body : null;
-  if (K === 'panda') { const P = body.geometry.attributes.position, C2 = body.geometry.attributes.color; for (let i = 0; i < P.count; i++) { const k = sm(.255, .3, P.getY(i) - Math.abs(P.getX(i)) * .1); tmp.copy(cBody).lerp(cLimb, k); C2.setXYZ(i, tmp.r, tmp.g, tmp.b); } } /* 판다는 어깨가 검은 띠 */
+  if (K === 'panda') { const P = body.geometry.attributes.position, C2 = body.geometry.attributes.color; for (let i = 0; i < P.count; i++) { const k = sm(.255, .3, P.getY(i) - Math.abs(P.getX(i)) * .1); tmp.copy(cBody).lerp(cLimb, k); C2.setXYZ(i, tmp.r, tmp.g, tmp.b); } } /* 판다는 어깨가 검은 띠 */ if (K === 'panda') { const y0 = ph => .262 + .012 * Math.cos(ph * 2), NU = 44, NV = 8, pos = [], uv = [], idx = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const ph = i / NU * Math.PI * 2, a = y0(ph), p = bodySurf(a + (.395 - a) * j / NV, ph, j ? .006 : .001); pos.push(p.x, p.y, p.z); uv.push(i / NU * 2, j / NV * .5); if (i < NU && j < NV) { const q = j * (NU + 1) + i; idx.push(q, q + 1, q + NU + 1, q + 1, q + NU + 2, q + NU + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); const o = new THREE.Mesh(g, mat('#2b2b30', { plush: 1 })); o.castShadow = true; o.renderOrder = 5; bodyG.add(o, ring(ph => y0(ph) + .002, .0045, '#17171a')); } /* 검은 어깨는 천을 덧댄 것처럼: 경계가 또렷함 */
   const head = grp('head', bodyG); const headM = part('head', cBody), muz = part('muzzle', K === 'elephant' ? cBody : cBelly); head.add(headM, muz); if (!/rabbit|sheep|cat|elephant|dog|unicorn/.test(K)) head.add(part('ear_L', cEar), part('ear_R', cEar)); let nose = null; if (K !== 'elephant' && !(F && !F.n)) head.add(nose = part('nose', cBody));
   const mzF = F ? .13 + .103 * F.mz[2] - .233 : 0; if (nose && F) { const [nx, ny, nc] = F.n, y1 = .165 + .043 * F.mz[1]; nose.scale.set(nx, ny, .8); nose.position.set(.005 * nx, y1 - .208 * ny, .2 + mzF - .205 * .8); if (nc) nose.material = mark(new THREE.MeshStandardMaterial({ color: nc, roughness: .55 })); }
   if (K === 'unicorn') for (const sx of [1, -1]) { const o = new THREE.Mesh(SPH(1, 8, 6), mark(new THREE.MeshStandardMaterial({ color: '#a8646c', roughness: .9 }))); o.scale.set(.011, .016, .007); o.position.set(sx * .04, .192, .283); o.rotation.z = -sx * .4; o.renderOrder = 6; head.add(o); }

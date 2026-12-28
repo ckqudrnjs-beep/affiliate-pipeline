@@ -213,7 +213,7 @@ function arrows(dt = 1 / 60) {
     const tx = vx > 0 ? (W - pad - c.x) / vx : vx < 0 ? (pad - c.x) / vx : 1e9, ty = vy > 0 ? (H - pad - 8 - c.y) / vy : vy < 0 ? (top - c.y) / vy : 1e9, t = Math.max(0, Math.min(tx, ty));
     let el = arws[n]; if (!el) { el = arws[n] = document.createElement('div'); el.className = 'arw'; el.innerHTML = OWNER_FACE + '<i></i><b>!</b>'; $('bubs').appendChild(el); }
     // 화면 밖 주인: 얼굴 그림 + 있는 쪽을 가리키는 뾰족이. 이쪽을 보거나 비추면 노랗게 뛰고 느낌표
-    const toMe = g.mode === 'look' || (p.litBy >> gi & 1) || Math.sin(g.dir) * -ux + Math.cos(g.dir) * -(dz / d) > .75; el.style.display = 'grid'; el._x = c.x + vx * t; el._y = c.y + vy * t; el._v = tx < ty; el._o = toMe ? 1 : Math.max(.62, 1 - d / 18); el.classList.toggle('hot', !!toMe); el.children[1].style.transform = `rotate(${Math.atan2(vx, -vy)}rad) translateY(-27px)`; n++;
+    const toMe = g.mode === 'look' || (p.litBy >> gi & 1) || Math.sin(g.dir) * -ux + Math.cos(g.dir) * -(dz / d) > .75; el.style.display = 'grid'; el._x = c.x + vx * t; el._y = c.y + vy * t; for (const r of hudR()) if (el._x + 26 > r[0] && el._x - 26 < r[2] && el._y - 30 < r[3]) el._y = r[3] + 34; /* 판 이름표·목숨 칸을 가리지 않게 그 아래로 */ el._v = tx < ty; el._o = toMe ? 1 : Math.max(.62, 1 - d / 18); el.classList.toggle('hot', !!toMe); el.children[1].style.transform = `rotate(${Math.atan2(vx, -vy)}rad) translateY(-27px)`; n++;
   }
   for (let i = n; i < arws.length; i++) arws[i].style.display = 'none';
   // 문 표시(문 그림 + 별 3칸): 문이 화면 밖이거나, 문은 보여도 문 위 별 간판이 화면 밖으로 잘리면 띄움. 닫혀 있으면 남은 사탕 수, 열리면 노란 테두리. 별 칸은 문 위 간판과 똑같이 켜지고 꺼짐(12/28 기획자 목표 확인)
@@ -249,7 +249,7 @@ function arrows(dt = 1 / 60) {
       const th = [G.need, G.star2, G.total], ss = da.children[1].children; for (let i = 0; i < 3; i++) { const dead = leftNow() < th[i], k = dead ? 'dead' : G.open && p.carry >= th[i] ? 'on' : ''; if (ss[i].className !== k) ss[i].className = k; }
     }
   }
-  da.style.display = show ? 'grid' : 'none'; da._on = show;
+  da.style.display = show ? 'grid' : 'none'; da._on = show; if (V.door && show) V.door.userData.mk2.visible = false; /* 문 표시가 떠 있으면 바닥 글은 끔: 같은 말이 가구에 잘려 두 번 보임 */
   // 바닥 사탕이 화면에 하나도 안 보이면 가장 가까운 사탕 쪽 가장자리에 사탕 표시(판을 시작했을 때·마지막 사탕을 찾을 때 헤매지 않게). 문이 열린 뒤에는 금빛
   const ca = $('carw'); let cs = false;
   if (play && !V.intro && G.items.length) {
@@ -320,7 +320,7 @@ function ownerSay(i, txt, cls, t = 1.6) { const b = bubble(i); b.txt = txt; b.t 
 
 // ---------- 파티클(반짝이) ----------
 const parts = [];
-function burst(x, y, z, c, n = 12, sp = 2.4, s = .35) { for (let i = 0; i < n; i++) { const m = sprite(c, s); m.position.set(x, y, z); const a = Math.random() * TAU, u = Math.random(); m.userData = { v: new THREE.Vector3(Math.cos(a) * sp * (1 - u * .5), 1.5 + Math.random() * sp, Math.sin(a) * sp * (1 - u * .5)), t: 0, life: .55 + Math.random() * .35 }; world.add(m); parts.push(m); } }
+function burst(x, y, z, c, n = 12, sp = 2.4, s = .35) { for (let i = 0; i < n; i++) { const m = sprite(c, s); m.position.set(x, y, z); const a = Math.random() * TAU, u = Math.random(); m.position.x += Math.cos(a) * s * 1.3; m.position.z += Math.sin(a) * s * 1.3; m.position.y += (u - .5) * s * 2; /* 한 점에 겹치면 인형 얼굴이 하얗게 날아감 */ m.userData = { v: new THREE.Vector3(Math.cos(a) * sp * (1 - u * .5), 1.5 + Math.random() * sp, Math.sin(a) * sp * (1 - u * .5)), t: 0, life: .55 + Math.random() * .35 }; world.add(m); parts.push(m); } }
 const RINGG = new THREE.RingGeometry(.9, 1, 40); RINGG.userData.keep = true; const rings = [], drops = [];
 const killCandy = m => m.traverse(o => { if (o.geometry) o.geometry.dispose(); });
 function eatCandy(x, y, z, tx, ty, tz) { const m = makeCandy(0, true); m.scale.setScalar(1.05); m.position.set(x, y, z); m.userData = { t: 0, eat: { x, y, z, tx, ty, tz, T: .42, H: .3, tr: 0 } }; world.add(m); drops.push(m); } // 주인 입으로 날아가는 금빛 사탕: T초 날아가 입에 물리고 H초 보였다가 꿀꺽
@@ -344,10 +344,11 @@ function holdSpot(g) {
 function pose(dt) {
   const p = G.p, d = V.doll, u = d.userData, S0 = V.ds;
   if (p.held > 0) { // 주인이 발을 잡아 거꾸로 들고 흔들어 본다: 이고 있던 사탕이 우수수 떨어지고 머리 둘레로 별이 빙글
+    if (!u.grip) { /* 발목을 감싸 쥔 손가락 넷과 엄지 */ let lm = null; u.legR.traverse(o => { if (o.isMesh && !lm) lm = o; }); lm.geometry.computeBoundingBox(); const bb = lm.geometry.boundingBox, R = (bb.max.x - bb.min.x) / 2, hh = bb.max.y - bb.min.y, gm = mat('#f0bf98', { r: .8 }); u.grip = new THREE.Group(); u.grip.position.set((bb.max.x + bb.min.x) / 2, bb.min.y + hh * .36, (bb.max.z + bb.min.z) / 2); for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.TorusGeometry(R * (1.02 - Math.abs(i - 1.3) * .02), .021, 8, 18, 3.5 - i * .16), gm); f.rotation.set(Math.PI / 2, 0, -.35 + i * .07); f.position.y = i * .036 - .05; f.castShadow = true; u.grip.add(f); } lm.add(u.grip); } u.grip.visible = true;
     const g = G.guards[V.holdI] || G.guards[0], T = (V.heldT = (V.heldT || 0) + dt), ct = (V.clock = (V.clock || 0) + dt); V.shadowBlob.visible = false; /* 집혀 올라간 자리에 고리·그림자가 남지 않게(이 갈래는 아래에서 return 하므로 여기서 끔) */ V.held = Math.min(1, V.held + dt * 3); d.scale.setScalar(S0);
     if (g) {
       const o = V.hold || (V.hold = holdSpot(g)), e = V.held * V.held * (3 - 2 * V.held), hx = o.x + .5, hz = o.z + .24, sw = Math.sin(ct * 10) * .32 * e; V.heldPos = { x: hx, z: hz }; ghostOn(false); // 주인이 카메라 쪽으로 돌아서서 왼손으로 들어 올림
-      d.position.set(d.position.x + (hx - d.position.x) * e, .05 + 2.17 * e + Math.sin(V.held * Math.PI) * .45, d.position.z + (hz - d.position.z) * e);
+      d.position.set(d.position.x + (hx - d.position.x) * e, .05 + 2.3 * e + Math.sin(V.held * Math.PI) * .45, d.position.z + (hz - d.position.z) * e);
       d.rotation.z = Math.PI * e + sw; d.rotation.y += Math.atan2(Math.sin(-d.rotation.y), Math.cos(-d.rotation.y)) * Math.min(1, dt * 8);
       u.armL.rotation.z = -(u.armZ + 2.2 * e) - sw * .6; u.armR.rotation.z = u.armZ + 2.2 * e - sw * .6; u.armL.rotation.x = u.armR.rotation.x = 0; u.legL.rotation.x = Math.sin(ct * 13) * .55; u.legR.rotation.x = 0; if (u.head) u.head.rotation.z = sw * .8; u.hip.rotation.set(0, 0, 0); u.hip.position.y = 0;
       // 사탕이 하나씩 떨어짐
@@ -358,7 +359,7 @@ function pose(dt) {
     }
     const fade = p.held < .3; d.visible = !fade || Math.floor(ct * 20) % 2; return;
   }
-  if (V.held) { const g = G.guards[V.holdI]; if (V.hold && g) V.holdBack = { i: V.holdI, x: V.hold.x - g.x, z: V.hold.z - g.z, t: 1 }; V.hold = null; ghostOn(true); V.held = 0; V.heldT = 0; V.eatPend = 0; V.stars.forEach(s => { s.visible = false; }); if (u.head) u.head.rotation.z = 0; while (u.pile.children.length) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } V.pileN = 0; }
+  if (V.held) { const g = G.guards[V.holdI]; if (V.hold && g) V.holdBack = { i: V.holdI, x: V.hold.x - g.x, z: V.hold.z - g.z, t: 1 }; V.hold = null; ghostOn(true); if (u.grip) u.grip.visible = false; V.held = 0; V.heldT = 0; V.eatPend = 0; V.stars.forEach(s => { s.visible = false; }); if (u.head) u.head.rotation.z = 0; while (u.pile.children.length) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } V.pileN = 0; }
   if (V.exit) { // 통과: 만세 하고 폴짝폴짝 문으로 뛰어가 쏙 나감
     const E = V.exit, T = (E.t += dt), a = Math.min(1, T / .55), e2 = a * a * (3 - 2 * a), x = E.fx + (E.x - E.fx) * e2, z = E.fz + (E.z - E.fz) * e2, out = Math.max(0, (T - .85) / .3); if (V.exitRes && T >= 1.3) { V.exitRes = false; clearTimeout(resT); resT = setTimeout(showResult, 0); }
     d.visible = out < 1; d.rotation.z = 0; d.position.set(x, Math.abs(Math.sin(T * 9.5)) * .34 * (1 - out), z - out * .5); d.rotation.y += (T < .55 ? Math.atan2(Math.sin(Math.PI - d.rotation.y), Math.cos(Math.PI - d.rotation.y)) * Math.min(1, dt * 12) : dt * 13);
