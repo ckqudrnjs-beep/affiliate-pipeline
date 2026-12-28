@@ -294,7 +294,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     /* 글씨 뒤 옅은 무늬 */
     ctx.save(); ctx.globalAlpha = 0.8; bgCache('twig', w, h, g => nacreBranch(w - 20, h * (w > h ? 0.377 : 0.405), w > h ? 1.16 : Math.min(1.35, w / 560), 1, g)); ctx.restore();
-    [[0.44, 0.2, 1.2], [0.2, 0.93, 1.1], [0.68, 0.93, 1.3], [0.08, 0.42, 1]].forEach(([x, y, k]) => nacreCloud(w * x, h * y, k, 0.16));
+    [[0.44, 0.2, 1.2], [0.68, 0.93, 1.3], [0.08, 0.42, 1]].forEach(([x, y, k]) => nacreCloud(w * x, h * y, k, 0.16));
     /* 거북등 무늬 띠 */
     const o = 3.5, t = 15.5;
     ctx.save(); ctx.beginPath(); ctx.rect(o, o, w - o * 2, h - o * 2); ctx.rect(o + t, o + t, w - (o + t) * 2, h - (o + t) * 2); ctx.clip('evenodd');

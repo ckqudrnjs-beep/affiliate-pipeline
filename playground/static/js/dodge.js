@@ -672,7 +672,7 @@ function drawRocks() {
 }
 // 구간 색조(살짝) + 패턴 예고(거대 운석 빨간 줄, 운석 벽 틈 초록 표시, 휩쓸기 방향)
 function drawWarn() {
-  const S = lay.S, T = performance.now() / 1000, X0 = lay.ox, top = WY(0), H = FH * S, ry = WY(G.py + 14), rh = 12 * S, LY = WY(120);
+  const S = lay.S, T = performance.now() / 1000, X0 = lay.ox, top = WY(0), H = FH * S, ry = WY(G.py + 14), rh = 12 * S, LY = Math.max(WY(120), HB + 19 * S); // 좁은 휴대폰은 시간 판(HB = 판 아래 끝)이 단추 밑으로 내려오므로 그 아래에
   if (G.tint) { const g = x.createLinearGradient(0, top, 0, top + H); g.addColorStop(0, G.tint); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = .13 * G.tintA; x.fillStyle = g; x.fillRect(X0, top, FW * S, H); x.globalAlpha = 1; }
   const band = (x0, x1, col) => { x.fillStyle = col; x.fillRect(WX(x0), ry, (x1 - x0) * S, rh); };
   // 초록 괄호: 배 높이에서 안전한 칸 양쪽 끝을 세로로 표시
@@ -943,6 +943,7 @@ function drawHero() {
   x.restore();
 }
 function rrect(X, Y, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); }
+let HB = 0; // 시간 판이 단추 아래로 내려왔을 때 그 아래 끝(아니면 0)
 function hud() {
   if (G.nohud) return;
   const W = cv.width, d = lay.dpr * Math.max(1, lay.s * .8), sp = speed() / FH, lvp = (G.t % 10) / 10;
@@ -959,7 +960,7 @@ function hud() {
   if (G.best > 0) { x.font = `${13 * d}px ${FONT_N}`; x.fillStyle = '#b9b0e6'; x.fillText('BEST ' + Math.max(G.best, Math.floor(G.score)).toLocaleString(), L, top + (up ? 50 : 26) * d); }
   { const h = 9 * d; x.drawImage(SP.star.cv, L - 3 * d, top + (up ? 24.5 : 44.5) * d, h * 2.2, h * 2.2); } x.font = `${14 * d}px ${FONT_N}`; x.fillStyle = '#ffd23f'; x.fillText(String(G.stars), L + 20 * d, top + (up ? 26 : 46) * d);
   if (G.combo > 1 && G.t - G.lastNear < 2 && G.mode === 'play') { x.font = `${15 * d}px ${FONT_N}`; x.fillStyle = G.combo > 2 ? '#ff5fb0' : C.ye; x.shadowColor = x.fillStyle; x.shadowBlur = 8 * d; x.fillText('COMBO x' + G.combo, L, top + (up ? (G.best > 0 ? 68 : 50) : 64) * d); x.shadowBlur = 0; }
-  const mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60), bL = hudBtns.offsetLeft ? hudBtns.offsetLeft * lay.dpr : W, nar = up && bL < 190 * d, cx = nar ? W - 62 * d : Math.min(W / 2, bL - 50 * d - 8 * lay.dpr); x.save(); if (nar) x.translate(0, 58 * d); // 폭 320 휴대폰: 시간 판은 오른쪽 단추 아래로
+  const mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60), bL = hudBtns.offsetLeft ? hudBtns.offsetLeft * lay.dpr : W, nar = up && bL < 190 * d, cx = nar ? W - 62 * d : Math.min(W / 2, bL - 50 * d - 8 * lay.dpr); x.save(); HB = nar ? top + 110 * d : 0; if (nar) x.translate(0, 58 * d); // 폭 320 휴대폰: 시간 판은 오른쪽 단추 아래로
   x.fillStyle = 'rgba(10,4,30,.55)'; rrect(cx - 52 * d, top - 6 * d, 104 * d, 58 * d, 9 * d); x.fill();
   x.textAlign = 'center'; x.font = `${16 * d}px ${FONT_N}`; x.fillStyle = '#fff'; x.fillText(mm + ':' + String(ss).padStart(2, '0'), cx, top);
   const bw = 80 * d; x.fillStyle = '#ffffff1f'; x.fillRect(cx - bw / 2, top + 24 * d, bw, 5 * d);

@@ -237,7 +237,7 @@ R['lasso:fx'] = { hash: '#nldebug', vp: [900, 800], dpr: 2, run: async (p, j) =>
 
 /* ---------- 게이머 면허증: 카드 한 장 ---------- */
 R['pixelcard:fr'] = {
-  vp: [800, 600], dpr: 1,
+  vp: [800, 600], dpr: 1, day: (j) => (j.id === 'nacre' ? '2027-01-11' : '2026-12-28'), // 카드에 발급일이 찍히므로 파는 날에 가깝게
   run: async (p) => {
     await sleep(1200);
     await p.evaluate(() => {
@@ -282,12 +282,12 @@ async function shoot(browser, job) {
   const page = await ctx.newPage();
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
-  await page.addInitScript((d) => {
+  await page.addInitScript(([d, day]) => {
     try { localStorage.setItem('nr_bonus', d); for (const k of ['sl_mute', 'tt_mute', 'dg_mute', 'sv_mute', 'tw_mute']) localStorage.setItem(k, '1'); localStorage.setItem('sl_big', '0'); } catch (e) {}
     let sd = 20261227; Math.random = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296; // 찍을 때마다 같은 장면
-    const D = Date, off = Date.parse('2027-03-01T12:00:00+09:00') - D.now(); // 오늘의 판이 날마다 달라서 날짜를 고정
+    const D = Date, off = Date.parse(day + 'T12:00:00+09:00') - D.now(); // 오늘의 판이 날마다 달라서 날짜를 고정(모든 꾸미기가 열린 날)
     window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
-  }, JSON.stringify(bonusState(job)));
+  }, [JSON.stringify(bonusState(job)), r.day ? r.day(job) : '2027-03-01']);
   await page.goto(`${BASE}/games/${r.game || job.g}.html${r.hash || ''}`, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts && document.fonts.ready);
   await page.addStyleTag({ content: '.btoast{display:none!important}' });

@@ -916,14 +916,14 @@ function sDeco() {
   const EX = extras(), nc = EX.length > 6 ? 4 : 3, cw = nc === 4 ? 75 : 100, cx = cw / 2, gp = nc === 4 ? 81 : 108, tags = []; seen('deco');
   EX.forEach((e, i) => { const x = 36 + (i % nc) * gp + shk('x:' + e[0]), yy = y + 346 + ((i / nc) | 0) * 86, own = SV.decoOwn['x:' + e[0]] || gOwn('x', e[0]), on = SV.extra[e[0]];
     A.rr(c, x, yy, cw, 78, 14); c.fillStyle = on ? '#ffe9d6' : '#fff'; c.fill(); c.strokeStyle = on ? '#f29a6b' : '#efd3ba'; c.lineWidth = on ? 3 : 2; c.stroke();
-    xIcon(e[0], x + cx, yy + (lo ? 17 : 22)); if (isNew('x:' + e[0]) && !own) tags.push([x + cw - 6, yy + 3]);
+    xIcon(e[0], x + cx, yy + (lo ? 17 : 22)); if (isNew('x:' + e[0]) && !own) tags.push(lo ? [x + cw - 6, yy + 6, 1] : [x + cw - 6, yy + 3]);
     txt(e[1], x + cx, yy + 47, nc === 4 ? 12.5 : 14, '#4a3530', 'center', '', cw - 8);
     if (own) txt(on ? '켜짐' : '꺼짐', x + cx, yy + 66, 12.5, on ? '#c75b3f' : '#a58a7a', 'center'); else if (!price(e[2])) txt('무료!', x + cx, yy + 66, 14, '#d0603f', 'center'); else { const q = tw(String(e[2]), 13) / 2; A.coinAcorn(c, x + cx - q - 3, yy + 68, 0.6); txt(String(e[2]), x + cx - q + 8, yy + 66, 13, '#6b4423'); }
     hit(x, yy, cw, 78, () => tapExtra(e, x + cx, yy)); });
-  for (const q of tags) newTag(q[0], q[1]); // 옆 칸에 가리지 않게 맨 나중에
+  for (const q of tags) newTag(q[0], q[1], q[2]); // 옆 칸에 가리지 않게 맨 나중에
   btn(W / 2 - 70, y + 530, 140, 42, '다 꾸몄어요', '#9b8ae0', () => modal.cl());
 }
-function newTag(x, y) { const z = Math.max(1, fz(10.5) / 13.2); c.save(); c.translate(x, y); c.scale(z, z); c.fillStyle = '#e0503f'; A.rr(c, -14, -8, 28, 16, 8); c.fill(); txt('새것', 0, 0.5, 10.5, '#fff', 'center'); c.restore(); }
+function newTag(x, y, dot) { if (dot) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 8, 0, TAU); c.fill(); c.fillStyle = '#e0503f'; c.beginPath(); c.arc(x, y, 6, 0, TAU); c.fill(); return; } /* 가로 휴대폰: 글이 커져 딱지가 옆 그림을 덮으므로 점만 */ const z = Math.max(1, fz(10.5) / 13.2); c.save(); c.translate(x, y); c.scale(z, z); c.fillStyle = '#e0503f'; A.rr(c, -14, -8, 28, 16, 8); c.fill(); txt('새것', 0, 0.5, 10.5, '#fff', 'center'); c.restore(); }
 function xIcon(k, x, y) { // 소품 칸 그림(코드)
   c.save(); c.translate(x, y);
   if (k === 'garland') { c.strokeStyle = '#8a6a5a'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-22, -6); c.quadraticCurveTo(0, 8, 22, -6); c.stroke(); ['#ffd36b', '#ff9eae', '#9be0ff', '#a8ecc8', '#ffd36b'].forEach((q, j) => { const xx = -18 + j * 9, yy = -3 + Math.sin(j / 4 * Math.PI) * 5; c.fillStyle = q; c.beginPath(); c.ellipse(xx, yy + 3, 3, 4, 0, 0, TAU); c.fill(); }); }

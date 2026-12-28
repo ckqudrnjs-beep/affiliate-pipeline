@@ -104,8 +104,12 @@
         // 벨벳 주름과 조명
         g.save(); g.globalCompositeOperation = 'soft-light'; for (let i = 0; i < 7; i++) { const X = w * (i + .5) / 7; g.fillStyle = lin(g, X - w * .09, 0, X + w * .09, 0, ['rgba(0,0,0,0)', 'rgba(0,0,0,.55)', 'rgba(255,190,200,.4)', 'rgba(0,0,0,0)']); g.fillRect(X - w * .09, 0, w * .18, h); } g.restore();
         g.save(); g.globalCompositeOperation = 'lighter'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w * .5 + s * w * .34, -10); g.lineTo(w * .5 - s * w * .12, h); g.lineTo(w * .5 - s * w * .5, h); g.closePath(); g.fillStyle = lin(g, 0, 0, 0, h, ['rgba(255,214,140,.16)', 'rgba(255,200,120,.03)', 'rgba(255,200,120,0)']); g.fill(); } g.restore();
-        // 아래: 금화 더미
-        for (let row = 0; row < 3; row++) for (let i = 0, n = Math.ceil(w / 17) + 1; i < n; i++) { const e = Math.abs(i / n - .5) * 2, X = i * 17 + (row % 2) * 8 + sr(i + row * 9) * 6 - 6, Y = h - 3 - (2 - row) * 6.5 * (.35 + e) + 5 - e * 6; oval(g, X, Y + 2.4, 11, 5.6, (sr(i * 3 + row) - .5) * .5); g.fillStyle = '#7a4404'; g.fill(); oval(g, X, Y, 11, 5.6, (sr(i * 3 + row) - .5) * .5); g.fillStyle = lin(g, X - 10, Y - 5, X + 10, Y + 5, ['#fff3b0', '#ffd44a', '#c98412']); g.fill(); g.lineWidth = .9; g.strokeStyle = '#8a5206'; g.stroke(); oval(g, X, Y, 7.2, 3.5, 0); g.strokeStyle = 'rgba(140,84,8,.75)'; g.stroke(); }
+        // 아래: 커튼 밑단의 금빛 땋은 끈과 술(일곱 주름을 따라 물결침)
+        const hem = X => h - 17 + Math.cos((X / w * 7 - .5) * 6.2832) * 2.2, run = d => { g.beginPath(); for (let X = -4; X <= w + 6; X += 4) g.lineTo(X, hem(X) + d); }, gold = ['#fff0b0', '#f2c450', '#d39a26', '#a86c10'];
+        g.fillStyle = lin(g, 0, h - 38, 0, h, ['rgba(18,0,8,0)', 'rgba(18,0,8,.62)']); g.fillRect(0, h - 38, w, 38); g.lineCap = 'round';
+        for (let X = -1, k = 0; X < w + 3; X += 2.2, k++) { const y = hem(X) + 3, z = y + 11 + sr(k * 3) * 2.6; g.lineWidth = 2; g.strokeStyle = lin(g, 0, y, 0, z, ['#7a4705', gold[Math.floor(sr(k) * 4)], '#8a5206']); g.beginPath(); g.moveTo(X, y); g.lineTo(X + (sr(k * 7) - .5) * 1.4, z); g.stroke(); }
+        run(1.8); g.lineWidth = 8; g.strokeStyle = 'rgba(18,0,6,.55)'; g.stroke(); run(0); g.lineWidth = 7.4; g.strokeStyle = '#5c3202'; g.stroke(); g.lineWidth = 5.6; g.strokeStyle = '#e0a326'; g.stroke(); run(-1.5); g.lineWidth = 1.7; g.strokeStyle = '#fff3b8'; g.stroke();
+        g.lineWidth = 1.1; g.strokeStyle = 'rgba(108,58,4,.85)'; g.beginPath(); for (let X = -4; X < w + 6; X += 4.4) { const y = hem(X); g.moveTo(X - 1.5, y + 2.5); g.quadraticCurveTo(X - .2, y + .2, X + 1.7, y - 2.6); } g.stroke(); g.lineCap = 'butt';
       },
       tile(g, i) {
         rr(g, 2.5, 8, 95, 91, 10); g.fillStyle = lin(g, 0, 60, 0, 100, ['#a86a10', '#6b3d04']); g.fill(); const O = () => rr(g, 2.5, 1.5, 95, 92, 10); O(); g.fillStyle = '#e8b534'; g.fill();

@@ -187,10 +187,12 @@ class ShopOpen(unittest.TestCase):
             self.assertNotRegex(t, r"[<>—→]", k)
 
     def test_no_foreign_icons(self):
-        """우리 옛것으로 만든 꾸미기에 일본 도깨비·성·등 이모지를 붙이지 않는다(그림이 안 뜰 때 보이는 자리)."""
-        bad = {"\U0001F479", "\U0001F47A", "\U0001F3EF", "\U0001F3EE"}
+        """우리 옛것으로 만든 꾸미기와 한정 아바타에 일본 도깨비·성·등·설 소나무 장식 같은 이모지를 붙이지 않는다."""
+        bad = set("\U0001F479\U0001F47A\U0001F3EF\U0001F3EE\U0001F38D\U0001F38E\U0001F38F\U0001F38B\U0001F38C\u26E9")
         for n, d in self.items():
             self.assertFalse(bad & set(d["icon"]), n)
+        for a in pg.AV_SHOP + pg.AV_LIMITED:
+            self.assertFalse(bad & set(a[0]), a[1])
 
     def test_shared_items_only_where_they_work(self):
         """게임 안 상점에 보이는 같이 쓰는 것(꼬리 r, 소리 s, 네온 색 c)은 그 게임 코드가 실제로 쓰는 것이어야 한다."""
