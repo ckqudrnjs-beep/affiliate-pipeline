@@ -165,7 +165,7 @@ window.ISLE_TOWN = (() => {
     M.awning = H.lit(new THREE.MeshStandardMaterial({ map: awningTex(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 0.1, 0.2);
     M.sign = H.lit(new THREE.MeshStandardMaterial({ map: null, roughness: 0.6, vertexColors: true }), 0.12, 0.1);
     M.plaque = H.lit(new THREE.MeshStandardMaterial({ map: null, roughness: 0.8, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.12, 0.1);   // 4차: 표지석 새긴 글자(바탕 투명)
-    M.puddle = new THREE.MeshStandardMaterial({ color: "#3a4046", roughness: 0.04, metalness: 0.6, alphaMap: puddleTex(), transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });   // r2: 물웅덩이(하늘 비침)
+    M.puddle = new THREE.MeshStandardMaterial({ color: "#2b2d2e", roughness: 0.10, metalness: 0.25, alphaMap: puddleTex(), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });   // r2: 물웅덩이(하늘 비침)
     return M;
   }
   // r2(12/16 비평 '같은 무늬가 끝없이 되풀이'): 무늬 자리(월드 좌표)를 크게 늘린 두 겹 값 잡음으로 얼룩·때를 곱함 → 같은 무늬 칸이 같아 보이지 않음(그리기 호출·그림 파일 없음)
@@ -246,7 +246,8 @@ window.ISLE_TOWN = (() => {
     for (const s of T.streets) put(s, G - 0.04, [0, 0, 1, 3, 3, 4], Math.min(16, Math.round(area(s) / 45)));
     return g;
   }
-  function puddleTex() { const c = cvs(128, 128, (g) => { const R = ISLE_SIM.rng(808); g.clearRect(0, 0, 128, 128); for (let k = 0; k < 7; k++) { const x = 34 + R() * 60, y = 40 + R() * 48, rx = 16 + R() * 22, ry = 10 + R() * 14; const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry)); gr.addColorStop(0, "rgba(255,255,255,0.95)"); gr.addColorStop(0.7, "rgba(255,255,255,0.8)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2); g.fill(); } }); return new THREE.CanvasTexture(c); }
+  function puddleTex() { const c = cvs(128, 128, (g) => { const R = ISLE_SIM.rng(808), im = g.createImageData(128, 128), nz = ISLE_SIM.makeNoise(51); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const u = x / 64 - 1, v = y / 64 - 1, n = nz.n2(u * 1.7 + 4, v * 1.7) * 0.55 + nz.n2(u * 4.6, v * 4.6 + 9) * 0.28 + nz.n2(u * 13, v * 13) * 0.09, f = 0.42 - Math.hypot(u, v) * 0.8 + n, a = Math.max(0, Math.min(1, f / 0.13)) * Math.max(0, Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 8)), q = (y * 128 + x) * 4; im.data[q] = im.data[q + 1] = im.data[q + 2] = 255 * a * a * (3 - 2 * a); im.data[q + 3] = 255; } g.putImageData(im, 0, 0); });   // 12/28 매끈한 타원 → 낮은 데로 번진 들쭉날쭉한 물 자리(alphaMap 은 초록 칸을 씀)
+    return new THREE.CanvasTexture(c); }
   // r1 그림판(캔버스로 그림, 바깥 파일 없음)
   function cvs(w, h, f) { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); return c; }
   function winAtlas() {   // 2×2: 커튼 · 블라인드 · 비치는 커튼 · 반쯤 내린 롤 블라인드

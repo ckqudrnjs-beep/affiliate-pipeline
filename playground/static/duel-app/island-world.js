@@ -1330,7 +1330,7 @@ ${SEA_GLSL}
       jitter(g, 0.1, seed * 10 + i);
       g.scale(1, 0.75, 1);
       const bx = (R() - 0.5) * 1.5, by = 0.3 + R() * 0.45, bz = (R() - 0.5) * 1.5; g.translate(bx, by, bz); hull.push([bx, by, bz, i, r]);
-      parts.push(coreUV(cg(g, (c, x, y) => c.copy(cols[i % 5]).multiplyScalar(0.54 + 0.26 * smooth(0, 1.0, y))).toNonIndexed(), R));   // 밑은 어둡게(접지 그늘)
+      parts.push(coreUV(cg(g, (c, x, y) => c.copy(cols[i % 5]).multiplyScalar(0.76 + 0.24 * smooth(0, 0.9, y))).toNonIndexed(), R));   // 밑은 어둡게(접지 그늘)
     }
     parts.forEach(p => p.deleteAttribute("normal"));
     // 다른 덩어리 속·땅속에 완전히 묻힌 속심 면은 뺌(겉모습·가림은 그대로) → 그만큼 겉 카드를 더 씀
@@ -1343,7 +1343,7 @@ ${SEA_GLSL}
     core.setAttribute("normal", new THREE.BufferAttribute(cn, 3));
     // 잎 무리 카드: 반은 덩어리 겉에 눕고(잎 면이 보임) 반은 밖으로 솟음(둥근 윤곽을 깸)
     const LC = cardSet(), t = new V(), c0 = new V(), fa = new V(), cc = new THREE.Color();
-    const per = far ? (LOW ? 8 : 10) : LOW ? 14 : 36, big = far ? 1.7 : LOW ? 1.15 : 1, tw = R() * 6;
+    const per = far ? (LOW ? 8 : 10) : LOW ? 20 : 44, big = far ? 1.7 : LOW ? 1.15 : 1, tw = R() * 6;
     // 높이와 방향은 서로 다른 비율(0.7549, 0.5698바퀴)로 돌림: 둘 다 황금비로 돌리면 카드가 한 줄 나선에만 놓여 속심이 드러남
     for (const [bx, by, bz, i, r] of hull) for (let j = 0, tries = 0; j < per && tries < per * 6; tries++) {   // 덩어리마다 고르게 돌며 덮되 다른 덩어리 속에 묻히는 자리는 건너뜀(다 겉에서 보이게)
       const f = (tries * 0.754878 + i * 0.37) % 1, yy = 1 - 1.55 * f, az = tries * 3.58041 + tw + R() * 0.5, rr = Math.sqrt(Math.max(0, 1 - yy * yy)); d.set(Math.cos(az) * rr, yy, Math.sin(az) * rr);
