@@ -1,5 +1,5 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
-// 판 40개(장소 4곳 × 10) + 오늘의 가게(랭킹). 장소마다 앞 4판은 손으로, 나머지는 gen.mjs 로 짓고 봇으로 잰 판(12/27). 좌표: x 오른쪽, z 앞(화면 아래).
+// 판 40개(장소 4곳 × 10) + 오늘의 가게(랭킹). 장소마다 앞 4판은 손으로, 나머지는 gen.mjs 로 짓고 봇으로 잰 판. 좌표: x 오른쪽, z 앞(화면 아래).
 // b: [x, z, w, d, h, 종류]  g: 주인(경비) { p: 길 점들 [x,z,머무는 초](첫 점에서 시작. 출발 자리에서 5 m 넘게 떨어져야 함: valid.mjs 가 검사), sp 빠르기, back 뒤돌아보기 확률, loop, wait0 처음에 서 있는 초 }  need: 문이 열리는 사탕 수(없으면 절반)
 // lag·lookT: 이 판만 멈칫·비추는 초를 다르게 할 때(없으면 THEMES → sim.js CFG)
 // cam: 감시 카메라 [x, z, 가운데 방향(도), 흔드는 폭(도), 빠르기]  sq: 밟으면 삑 소리 나는 장난감 [x,z]  c: 별사탕 [x,z]

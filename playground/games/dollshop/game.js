@@ -1,6 +1,6 @@
 (function(){
 // 얼음! 인형가게: 본체는 /dollshop-app/index.html(three.js 3D). 같은 사이트 안 창(iframe)으로 연다.
-// 테스터 전용 체험판(12/28 첫 판): /js/tester.js 로 테스터 프로필이나 관리자 로그인 기기만 연다. 오늘의 가게 점수는 본체가 parent.submitScore 로 올린다.
+// 테스터 전용 체험판: /js/tester.js 로 테스터 프로필이나 관리자 로그인 기기만 연다. 오늘의 가게 점수는 본체가 parent.submitScore 로 올린다.
 const $=id=>document.getElementById(id);const SRC='/dollshop-app/index.html';
 const COARSE=matchMedia('(pointer: coarse)').matches;
 // 사이트 알림은 언제나 위 오른쪽에(build.py 공통 알림 규칙): 게임 창을 열기 전에는 방금 고른 꾸미기 칸을, 게임 창 안에서는 결과 창의 단추를 가리지 않게(비평 3라운드 5번).

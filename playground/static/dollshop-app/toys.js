@@ -4,7 +4,7 @@
 import * as THREE from '/duel-app/vendor/three.module.js';
 import { mergeGeometries } from '/duel-app/vendor/jsm/utils/BufferGeometryUtils.js';
 
-const PAL = ['#cf3a30', '#e3ac38', '#2f78ad', '#3d8f5f', '#efe3c8', '#d86f38', '#d98a9c', '#33467a']; /* 양철·나무 장난감에 칠하는 페인트 색(형광 무지개색은 공장에서 찍은 그림처럼 보여서 뺌, 12/28 BK) */
+const PAL = ['#cf3a30', '#e3ac38', '#2f78ad', '#3d8f5f', '#efe3c8', '#d86f38', '#d98a9c', '#33467a']; /* 양철·나무 장난감에 칠하는 페인트 색(형광 무지개색은 공장에서 찍은 그림처럼 보여서 뺌) */
 const SOFT = ['#e9b98a', '#f3d7b0', '#c98f66', '#f2b8c6', '#a9c8ee', '#bfe3c0', '#d9c3f0', '#8a6a52', '#f6e6c8', '#ffd08a'];
 const C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const LITE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // 휴대폰: 둥근 장난감의 마디 수를 줄임(작게 보여서 티가 안 남)
@@ -96,18 +96,18 @@ function unit(kind, v) {
 }
 // 꼬마 곰(곰인형 모델의 낮은 본을 한 덩어리로). A.bear[name] = { lo, pos }
 const BEARS = {};
-function bearUnit(A, v) {
-  if (BEARS[v]) return BEARS[v]; const B = A.bear; if (!B || !B.body.lo) return null;
+function bearUnit(A, v, sit) { // sit = 다리를 앞으로 뻗고 앉은 곰
+  const key = v + (sit ? 's' : ''); if (BEARS[key]) return BEARS[key]; const B = A.bear; if (!B || !B.body.lo) return null;
   const body = SOFT[v % SOFT.length], belly = new THREE.Color(body).lerp(new THREE.Color('#fff4e2'), .55).getStyle(), L = [], bp = B.body.pos, hp = B.head.pos;
   const put = (name, col, off) => { if (B[name]) L.push(piece(B[name].lo, col, new THREE.Matrix4().makeTranslation(bp.x + off.x, bp.y + off.y, bp.z + off.z))); };
   const zero = new THREE.Vector3();
   put('body', (x, y, z) => (z > bp.z + .1 && Math.hypot(x / .15, (y - bp.y - .2) / .18) < 1 ? belly : body), zero);
   for (const n of ['head', 'ear_L', 'ear_R']) put(n, body, hp); put('muzzle', belly, hp); for (const n of ['nose', 'eye_L', 'eye_R']) put(n, '#241512', hp);
-  for (const n of ['arm_L', 'arm_R', 'leg_L', 'leg_R']) put(n, body, B[n].pos);
+  for (const n of ['arm_L', 'arm_R', 'leg_L', 'leg_R']) { const q = B[n].pos; if (sit && /leg/.test(n)) L.push(piece(B[n].lo, body, new THREE.Matrix4().makeTranslation(bp.x + q.x * 1.15, bp.y + q.y - .05, bp.z + q.z + .02).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-1.45, q.x > 0 ? .28 : -.28, 0, 'YXZ'))))); else put(n, body, q); }
   // 목 리본
   L.push(piece(new THREE.TorusGeometry(.14, .035, sg(6), sg(14, 9)), PAL[(v * 5 + 1) % PAL.length], at(bp.x + hp.x, bp.y + hp.y + .01, bp.z + hp.z + .01, 1, 1, .85, 0, Math.PI / 2)));
   const g = join(L); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); const h = bb.max.y - bb.min.y; g.scale(1 / h, 1 / h, 1 / h);
-  g.userData.size = [(bb.max.x - bb.min.x) / h, 1, (bb.max.z - bb.min.z) / h]; g.userData.plush = true; return (BEARS[v] = g);
+  g.userData.size = [(bb.max.x - bb.min.x) / h, 1, (bb.max.z - bb.min.z) / h]; g.userData.plush = true; return (BEARS[key] = g);
 }
 
 // ---------- 묶음: 장난감을 세계 좌표로 모아 두었다가 한 번에 메쉬로 ----------
@@ -124,7 +124,7 @@ export class ToyBatch {
   }
   // 종류와 색을 정해 칸(w, h, d)에 맞춰 놓음(곰은 앞을 봄). lay = 옆으로 넘어진 곰
   one(A, kind, v, x, y, z, w, h, d, yaw, k = .92, lay) {
-    let g = kind === 'bear' ? bearUnit(A, v % SOFT.length) : null; if (!g) g = unit(kind === 'bear' ? 'ball' : kind, v % 6); const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * k;
+    let g = kind === 'bear' ? bearUnit(A, v % SOFT.length, lay === 'sit') : null; if (lay === 'sit') { lay = ''; if (g) k *= .82; } if (!g) g = unit(kind === 'bear' ? 'ball' : kind, v % 6); const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * k;
     if (!lay) { this.put(g, x, y, z, s, yaw); return s * sz[1]; }
     const o = g.clone(); o.userData = { cell: Math.floor(x / CELL) + '_' + Math.floor(z / CELL) }; Q.setFromEuler(new THREE.Euler(0, yaw, Math.PI / 2 - .12, 'YXZ')); M4.compose(V1.set(x + Math.cos(yaw) * s * .5, y + s * sz[0] * .36, z - Math.sin(yaw) * s * .5), Q, V2.set(s, s, s)); o.applyMatrix4(M4); (g.userData.plush ? this.soft : this.hard).push(o); return s * sz[0];
   }
@@ -150,16 +150,16 @@ const SLOTS = {
   drawer_cabinet: { rows: [1.13, 1.45], cols: [-.32, 0, .32], w: .27, h: .27, d: .34, fill: .85 },
 };
 // 놓인 진열대 p(models.js place 가 만든 묶음, userData.name·k)의 칸마다 장난감을 채움. p.matrixWorld 가 맞아 있어야 함.
-// 주인이 정리한 것처럼: 한 줄에 한 종류를 나란히, 팔려서 빈 칸이 줄마다 하나쯤, 곰은 통로를 봄. 가끔 하나만 넘어져 있음
+// 한 줄에 한 종류지만 크기·방향·간격이 조금씩 다르고, 다섯 칸에 하나쯤은 팔려서 빔. 앉은 곰과 넘어진 곰이 섞임
 const LINE = [['bear', 'roly', 'bear'], ['bear', 'bear', 'ball'], ['gift', 'gift', 'bear'], ['rocket', 'drum', 'top'], ['roly', 'top', 'rings'], ['blocks', 'rings', 'ball']], PAIR = { roly: 1, top: 1, ball: 1 };
 export function stockShelf(batch, p, A, r, dens = 1) {
   const S = SLOTS[p.userData.name]; if (!S) return; const k = p.userData.k, e = p.matrixWorld.elements;
   const sx = Math.hypot(e[0], e[1], e[2]), sz = Math.hypot(e[8], e[9], e[10]), yaw = Math.atan2(e[8], e[10]), line = LINE[Math.floor(r() * LINE.length)], nc = S.cols.length; let fell = r() < .3;
   S.rows.forEach((ry, ri) => {
-    const kind = line[ri % line.length], v = Math.floor(r() * 30), gap = r() < .8 ? Math.floor(r() * (nc + 1)) : -1; if (S.rows.length > 4 && r() < .16) return; // 높은 책장은 한 줄이 통째로 빈 곳도 있음
-    S.cols.forEach((cx, ci) => {
-      if (ci === gap || r() > dens) return; const n = PAIR[kind] && S.w * k * sx > .3 ? 2 : 1, vv = kind === 'bear' ? v + ci * 3 : kind === 'gift' ? v + (ci % 2) * 3 : v, lay = kind === 'bear' && fell && ci !== 1; if (lay) fell = false;
-      for (let q = 0; q < n; q++) { V1.set((cx + (n > 1 ? (q - .5) * S.w * .5 : 0) + (r() - .5) * .02) * k, ry * k, (r() - .5) * .03 * k).applyMatrix4(p.matrixWorld); const x = V1.x, y = V1.y + .012, z = V1.z; batch.one(A, kind, vv, x, y, z, S.w * k * sx / n, S.h * k * (kind === 'bear' ? .94 : .84), S.d * k * sz, yaw + (r() - .5) * .16, lay ? .72 : .94, lay); }
+    const kind = line[ri % line.length], v = Math.floor(r() * 30); if (S.rows.length > 4 && r() < .16) return; // 높은 책장은 한 줄이 통째로 빈 곳도 있음
+    let nudge = 0; S.cols.forEach((cx, ci) => {
+      if (r() < .22 || r() > dens) { nudge = (r() - .5) * .3; return; } const n = PAIR[kind] && S.w * k * sx > .3 ? (r() < .6 ? 2 : 1) : 1, vv = kind === 'bear' ? v + ci * 3 : v + ci * 2; let lay = kind === 'bear' ? (fell && ci !== 1 ? 'lay' : r() < .3 ? 'sit' : '') : ''; if (lay === 'lay') fell = false;
+      for (let q = 0; q < n; q++) { const f = .84 + r() * .2; V1.set((cx + S.w * nudge + (n > 1 ? (q - .5) * S.w * .5 : 0) + (r() - .5) * S.w * .22) * k, ry * k, (r() - .5) * .07 * k).applyMatrix4(p.matrixWorld); const x = V1.x, y = V1.y + .012, z = V1.z; batch.one(A, kind, vv + q, x, y, z, S.w * k * sx / n * f, S.h * k * (kind === 'bear' ? .94 : .84) * f, S.d * k * sz * f, yaw + (r() - .5) * 1.05, lay === 'lay' ? .72 : .94, lay); }
     }); });
 }
 // 한 묶음(root) 안에서 같은 재질(material)을 쓰는 가만히 있는 메쉬를 하나로 합침(그리기 횟수 줄이기). skip(o) 가 참이면 그대로 둠.

@@ -146,9 +146,12 @@ class DollshopTest(unittest.TestCase):
         o = (APP / "models.js").read_text(encoding="utf-8")
         kinds = set(re.findall(r"kind: '(\w+)'", o))
         self.assertEqual(len(kinds), 11)
-        build = dict(re.findall(r"(\w+): (\[[\d., ]+\])", o[o.index("const BUILD = {"):o.index("function chestCloth(")]))
+        build = dict(re.findall(r"(\w+): (\[[\d., ]+\])", o[o.index("const BUILD = {"):o.index("const FORM = {")]))
         self.assertEqual(set(build), kinds, "종류마다 몸매 숫자")
         self.assertEqual(len(set(build.values())), len(kinds), "같은 몸매가 둘 이상이면 안 돼요")
+        form = o[o.index("const FORM = {"):o.index("function chestCloth(")]
+        self.assertEqual(set(re.findall(r"^  (\w+): \{ b:", form, re.M)), kinds, "종류마다 몸통·머리·주둥이·눈 모양")
+        self.assertGreaterEqual(len(set(re.findall(r"eye: '(\w*)'", form))), 6, "눈이 다 같은 단추 눈이면 한 얼굴로 보여요")
         neck = o[o.index("function neckwear("):o.index("export function makeBearDoll(")]
         self.assertGreaterEqual(len(set(re.findall(r"K === '(\w+)'", neck))), 9, "목에 두른 것도 저마다 달라야 해요")
 

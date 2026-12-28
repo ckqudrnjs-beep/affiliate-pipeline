@@ -7,7 +7,7 @@ export const CFG = {
   carrySlow: .045, carryMin: .6, carryWob: .7, carryDamp: .08, // 짐: 느려짐·더 크게·더 오래 흔들림(많이 일수록 일찍 멈춰야 함)
   // 의심: 빛 속에서 움직이면 참. 빛이 처음 닿았을 때는 곧바로 멈추면 일부만 남고(봐줌), 움직이며 지나쳐 버리면 전부 쌓임
   susMove: 2.0, susRun: 3.6, susWob: .6, susDecay: .2, grace: .7, graceKeep: .3, graceUp: 1.2,
-  markR: 1.35, markLife: 12, susMark: .36, searchT: 3, useMark: false, useSq: false, // 12/27 BK '머리 많이 안 쓰고': 자국 기억·삑삑 오리 규칙은 끔(빛 = 얼음 하나만)
+  markR: 1.35, markLife: 12, susMark: .36, searchT: 3, useMark: false, useSq: false, // '머리 많이 안 쓰고': 자국 기억·삑삑 오리 규칙은 끔(빛 = 얼음 하나만)
   // 바스락: 사탕을 집으면 가까운 주인이 멈칫한 뒤 그쪽을 비춘다. 그때 움직이는 인형이 보이면 불빛이 따라간다(멈추면 지나감)
   hear: 16, lookLag: .3, lookTurn: 8, lookT: .9, lookRange: 13, chase: 2,
   perfect: .6, lives: 3, dailyLose: 8, R: .32, sqR: .6, // 오늘의 가게는 들켜도 끝나지 않고 남은 시간이 dailyLose 초 줄어듦
@@ -36,7 +36,7 @@ function segHits(ax, az, bx, bz, b) {
 }
 export function blocked(g, ax, az, bx, bz) { for (const b of g.blocks) if (b.h > .9 && segHits(ax, az, bx, bz, b)) return true; return false; }
 export function lit(g, L, x, z) {
-  if (!L || !L.on) return false; const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz); if (d > L.range) return false; if (d < .2 && !L.cam) return true; /* 주인·로봇에 닿으면 들킴. 벽에 달린 카메라는 바로 밑(12/28: 빛이 안 닿는데도 늘 들켜서 억울한 자리였음)이 아니라 비추는 쪽만 */
+  if (!L || !L.on) return false; const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz); if (d > L.range) return false; if (d < .2 && !L.cam) return true; /* 주인·로봇에 닿으면 들킴. 벽에 달린 카메라는 바로 밑(빛이 안 닿는데도 늘 들켜서 억울한 자리였음)이 아니라 비추는 쪽만 */
   if (Math.abs(ang(Math.atan2(dx, dz) - L.dir)) > L.half) return false; return !blocked(g, L.x, L.z, x, z);
 }
 const inBlock = (g, x, z, m) => g.blocks.some(b => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
