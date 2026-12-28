@@ -23,6 +23,20 @@ class PlaygroundTest(unittest.TestCase):
             self.assertTrue((Path(d) / "og.png").exists())
             self.assertIn('"VideoGame"', (Path(d) / "games" / "spot.html").read_text(encoding="utf-8"))
 
+    def test_symbol_only_buttons_keep_their_symbol(self):
+        """2026-12-28: 버튼 앞 이모지를 빼면서 ✕ 하나뿐인 나가기 단추까지 비워, 통통·하늘 탑에서 빈 네모로 보였다."""
+        self.assertEqual(pg.strip_head_emoji('<button id="x" aria-label="나가기">✕</button>'), '<button id="x" aria-label="나가기">✕</button>')
+        self.assertEqual(pg.strip_head_emoji("<button>🎁 받기</button><h2>✨ 새 소식</h2>"), "<button>받기</button><h2>새 소식</h2>")
+        for g in ("tongtong", "tower"):
+            body = (ROOT / "playground" / "games" / g / "body.html").read_text(encoding="utf-8")
+            self.assertRegex(pg.strip_head_emoji(body), r'aria-label="나가기">✕</button>')
+
+    def test_fullscreen_games_drop_the_site_border(self):
+        """2026-12-28: 사이트 새 디자인이 게임 상자에 두른 1px 줄(!important)이 통통·하늘 탑의 전체 화면에도 남아, 노는 내내 화면 둘레에 가는 줄이 보였다."""
+        box = 'html:not(.lsm) main [class*="-cab"]'
+        self.assertIn(box + ".on{border:0!important}", pg.CSS)
+        self.assertLess(pg.CSS.index(box + ","), pg.CSS.index(box + ".on{"))  # 두르는 줄보다 뒤에 와야 이긴다
+
     def test_shorts_questions_pages(self):
         """11/29: 쇼츠에 나온 질문은 하루 상한과 따로 /q/<날짜>-9 페이지가 생기고 홈 맨 위에 보인다."""
         qs = pg.load_questions(json.loads((ROOT / "playground" / "config.json").read_text(encoding="utf-8")), date(2030, 1, 1))

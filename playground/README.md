@@ -104,17 +104,17 @@
   - 통통 이어 달리기 🪙3(한 판 1번): 실제 밟은 땅 중 죽은 곳 2칸 앞 + 검사기(solve) 통과 지점에서 3-2-1 후 재개, 거리 이어서.
 - 코인 쓰임 2단계(2026-11-14 BK 승인, 모두 꾸미기):
   - 게임 배경 테마(`THEMES`, own `h:<게임>:<id>`, 🪙10~20): 별빛 얼음 성운·붉은 초신성·사탕 은하(starlight.js `THEME_NEB` 성운·별 색), 통통 노을·네온정글·눈 오는 밤(game.js draw 하늘·해/달·건물·눈). 장애물·적은 그대로.
-  - 꼬리 효과(`TRAILS`, own `r:<id>`, 🪙4~10): 반짝이·하트·별가루·무지개. 두 게임 `trailFx`.
+  - 꼬리 효과(`TRAILS`, own `r:<id>`, 🪙4~10): 반짝이·하트·별가루·무지개. 별빛·통통·생존자·하늘 탑이 `static/js/trail.js`(산 사람에게만 불러옴)를 같이 쓴다. 어느 게임 상점에 보일지는 build.py `GSHOP_SHARED`.
   - 사운드 팩(`SOUNDS`, own `s:chip`, 🪙6): tone() 음색을 네모파(낮은 sine 은 삼각파)로.
   - 별명 색(`NCOLORS`, own `n:<id>`, 🪙15): 최근 7일 순위(`json_extract(data,'$.nc')`). 서버 clean() 이 산 색만 남김.
-  - 이달의 한정 아바타(`lib/nick.js` `AV_LIMITED`, 🪙12): 그 달(KST)에만 판매, 산 건 계속. 2026-11 🍁 ~ 2027-03 🌸 — 이후 달은 추가 필요.
+  - 이달의 한정 아바타(`lib/nick.js` `AV_LIMITED`, 🪙12): 그 달(KST)에만 판매, 산 건 계속. 2026-11 🍁 ~ 2027-12 ⛄ — 이후 달은 추가 필요. /bonus 에 다음 달 아바타를 미리 알려 준다.
   - 수집왕: 상점 아바타 30종 모두 → 칭호 「수집왕」 무료 + 프로필 금테.
   - 질문 제안 🪙10(`functions/api/qprop.js`, D1 `qprops`): 프로필 필요, 하루 1번, badText 검사. 관리자 /admin '질문 제안'에서 채택 → 칭호 「출제자」(own `t:author`) + 🪙10, 반려. 채택 질문은 질문 데이터에 따로 넣어야 함.
 - 게임별 미니 상점(2026-11-14 BK): 코인은 하나, 게임 화면마다 `<details class="gshop" data-g>`(build.py 가 아이템 있는 게임에 자동으로 넣음, `Bonus.gshop`). /bonus 에도 '게임별 꾸미기'.
-  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 색, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
+  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 모양, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
   - 별빛·통통 미니 상점은 기존 디자인·배경 테마·꼬리·사운드·네온 색을 그 게임 것만 보여 줌. 새 게임은 `GAME_ITEMS` 에 그 게임 항목을 넣으면 상점이 자동으로 생김.
   - 테스터 전용(`hidden`) 게임의 꾸미기는 그 게임 페이지의 '이 게임 상점'에서만 보인다(build.py `HIDDEN_SHOP`·`shop_js(path)`). /bonus 와 다른 페이지에는 안 나오고, `hidden` 을 지우면 저절로 모든 곳에 나온다(2026-12-28 얼음! 인형가게).
-  - 상점 그림(2026-12-28, 얼음! 인형가게부터): `static/img/shop/<게임>-d-<id>.webp`(288×216, 4만 바이트 미만, 기본 모습은 id `base`)가 있으면 미니 상점 카드에 이모지 대신 그 그림이 나온다(`shop_pic`, `PICB`). 다섯 장이 다 있으면 큰 그림 카드(`.gsi.pics`). 막 산 것은 '획득' 알림 하나만 뜬다.
+- 여는 날과 상점 그림(2026-12-27): `DESIGNS`·`THEMES`·`GAME_ITEMS` 줄의 `"from":"YYYY-MM-DD"` = 그날 0시(KST)부터 보이고 팔림, 14일 NEW. 카드 그림 `static/img/shop/<게임>-<종류>-<id>.webp`(288×216, 4만 바이트 미만, 스킨의 종류는 `d`, 기본 모습의 id 는 `base`. 사는 창의 큰 그림은 `shop/big/`)는 `python playground/shopshots.py` 가 실제 게임을 띄워 찍는다(찍는 법은 `scripts/shop_shots.js`). 사는 창(`B.ask`)의 한 줄 소개는 `static/js/shop-say.json`. 자세한 것은 docs/GAME_QUALITY.md 5장.
 - 스킨(겉모습만, 판정 동일): build.py `DESIGNS`(별빛: 냥냥 요격기 6·원반 UFO 8·드래곤 파이터 12 / 통통: 냥이 5·개구리 7·우주인 10) + `SKINS` 색(0~5). 그림은 starlight.js `shipSprite`, tongtong game.js 그리기 코드.
 - 코드: build.py `BONUS_JS`(window.Bonus: checkin/spend/ach/buy/skin/design), `BONUS_CSS`, `BONUS_BODY`. 게임 boot 옵션 `bonus`, `skin`, `design`.
 
@@ -165,7 +165,7 @@
 ## 트래픽 폭주 대비 (2026-11-14)
 - `functions/api/_middleware.js`: 모든 /api/* 를 감싼다. 순위(GET /api/score: 오늘 15초·7일 2분)·게시판 목록(20초) 엣지 캐시, 주소에 `f=` 가 있으면 새로 읽음(내 기록 올린 직후).
   D1 오류·한도 초과는 503 `{error:"busy", msg}` 로 바꿔 화면이 "잠시 쉬는 중"을 보여 준다. 환경변수 `API_PAUSE=1` 이면 저장(POST)만 멈춤(/api/admin 제외).
-- 화면: 순위 저장이 실패하면 `nr_pend_<게임>` 에 두었다가 같은 날 다시 열면 재전송. 프로필은 바뀐 게 없으면 저장 요청을 안 보내고(`nr_psent`), 서버가 진짜 `nocode` 라고 할 때만 기기에서 코드를 지운다.
+- 화면: 순위 저장이 실패하면 `nr_pend_<게임>` 에 두었다가 같은 날 다시 열면 재전송. 기다리는 기록은 서버가 받았다고 답한 뒤에만 지우고(먼저 지우면 올리는 사이에 창을 닫았을 때 사라짐), 게임이 스스로 '오늘 최고'를 보여 줄 때는 `nr_best_` 를 직접 읽지 말고 못 올린 기록까지 보는 `dayBest('<게임>')` 를 쓴다(2026-12-28, `tests/test_raksil_rank_keep.py`). 프로필은 바뀐 게 없으면 저장 요청을 안 보내고(`nr_psent`), 서버가 진짜 `nocode` 라고 할 때만 기기에서 코드를 지운다.
 - 새 API를 만들 때: 같은 사람에게 매 판 요청하지 말 것, 오래된 행 삭제는 확률로 가끔, WHERE 조건 열에 색인. 사용량 알림은 `.github/workflows/cf-usage.yml` (plan/SCALING.md 8장).
 
 ## 별똥별 피하기 v2 (2026-11-14 디자인 개편)

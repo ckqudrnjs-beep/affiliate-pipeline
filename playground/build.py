@@ -5,6 +5,7 @@ Cloudflare Pages: 루트 디렉터리 playground, 빌드 명령 `python build.py
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -125,7 +126,7 @@ h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .tb-ck{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}.tb-ck small{color:var(--muted);font-size:12px}.tb-btn{padding:10px 18px;font-size:15px}.tb-ok{color:var(--g);font-weight:800}
 .tb-mis,.tb-coin{color:var(--ink);text-decoration:none;min-width:0;min-height:44px}.tb-h{font-weight:700;font-size:15px}.tb-h b{color:var(--y)}.tb-bar{display:block;height:6px;border-radius:99px;background:#232838;margin:7px 0;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--y);border-radius:99px}
 .tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px;display:inline-flex;align-items:flex-start;gap:5px}.tb-l .cb{width:16px;height:16px;margin-top:2px}
-nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}#vs{scroll-margin-top:84px}.tb-coin>b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.5}.tb-coin small b{color:var(--ink);font-weight:700}
+nav a{min-height:44px;display:inline-flex;align-items:center}html:not(.lsm) main [class*="-cab"],html:not(.lsm) main .qz,html:not(.lsm) main .np,html:not(.lsm) main .mj,main .nl-stage,main .pxc .preview-box{border:1px solid var(--line)!important;box-shadow:none!important}html:not(.lsm) main [class*="-cab"].on{border:0!important}main .nl-footbar{border:1px solid var(--line)!important}.tb-coin{border-left:1px solid #232838;padding-left:20px}#vs{scroll-margin-top:84px}.tb-coin>b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px;line-height:1.5}.tb-coin small b{color:var(--ink);font-weight:700}
 @media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:flex;margin:3px 0}.tb-ck{grid-column:1/-1;flex-direction:row;justify-content:space-between}.tb-btn{flex:1;justify-content:center}.tb-ck small{margin-left:10px}.tb-mis{grid-column:1/-1}}
 /* 오늘의 도전 */
 .secx{display:flex;align-items:baseline;gap:12px;margin:44px 0 16px}.secx h2{margin:0}.secx span{color:#747b90;font-size:14px}.secx a{margin-left:auto;color:#9aa0b4;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;margin-top:-12px;margin-bottom:-12px}
@@ -258,7 +259,8 @@ def load_games() -> list[dict]:
         g["body"] = bust_imgs(g["body"])
         g["js"] = (d / "game.js").read_text(encoding="utf-8")
         # 게임 스크립트 주소에 내용 해시를 붙여 폰·앱 브라우저가 예전 파일을 계속 쓰지 않게 (BK 11/14: 배포 후에도 예전 네온 레이드가 보임)
-        g["js"] = re.sub(r"(/js/([\w-]+)\.js)(?=['\"])", lambda m: m.group(1) + ("?v=" + __import__("hashlib").md5((HERE / "static/js" / (m.group(2) + ".js")).read_bytes()).hexdigest()[:8] if (HERE / "static/js" / (m.group(2) + ".js")).exists() else ""), g["js"])
+        for k in ("js", "body"):
+            g[k] = re.sub(r"(/js/[\w-]+\.js)(?=['\"])", lambda m: m.group(1) + (f"?v={static_ver(m.group(1))}" if static_ver(m.group(1)) else ""), g[k])
         for k in ("name", "short", "title", "description"):
             if not g.get(k):
                 raise ValueError(f"{d.name}: {k} 없음")
@@ -523,8 +525,8 @@ if(!ML)ML=ks.map(function(k){return {t:MIS[k],ok:!!(m.got&&m.got[k])}});got=ML.f
 el.innerHTML='<div class="tb-ck">'+(done?'<b class="tb-ok">출석 완료</b><small>연속 '+st.streak+'일</small>':'<button type="button" class="btn tb-btn">오늘 출석하기</button><small>코인 +1</small>')+'</div>'
 +'<a class="tb-mis" href="/bonus"><span class="tb-h">오늘의 미션 <b>'+got+'/'+ML.length+'</b></span><span class="tb-bar"><i style="width:'+(ML.length?got/ML.length*100:0)+'%"></i></span><span class="tb-l">'+ML.map(function(x){return '<span class="tb-mi"><i class="cb'+(x.ok?' on':'')+'"></i>'+x.t+'</span>'}).join('')+'</span></a>'
 +'<a class="tb-coin" href="/bonus"><b>'+COINI+' '+c+'</b><small>'+hint+'</small></a>';
-var b=el.querySelector('.tb-btn');if(b)b.onclick=function(){var g=B.checkin();B.toast(g>0?'출석 완료! 코인 +'+g:'코인이 가득 찼어요. 출석 일수는 올라가요!')}}
-d();addEventListener('bonus-save',function(){setTimeout(d,0)})})()"""
+var b=el.querySelector('.tb-btn');if(b)b.onclick=function(){var g=B.checkin();B.toast(g>0?'출석 완료! 코인 +'+g:g<0?'오늘 출석은 이미 했어요':'코인이 가득 찼어요. 출석 일수는 올라가요!');if(g<0)d()}}
+d();addEventListener('bonus-save',function(){setTimeout(d,0)});addEventListener('storage',function(e){if(e.key==='nr_bonus')setTimeout(d,0)})})()"""
 
 
 def today_bar() -> str:
@@ -629,6 +631,8 @@ COMMON_JS = (
     "let KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
     "function seeded(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}"
     "return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}"
+    # 이 게임의 오늘 최고: 서버가 받은 것(nr_best_)과 아직 못 올려 이 기기에 둔 것(nr_pend_) 가운데 높은 쪽(2026-12-28 시험관: 서버가 바쁜 날 다음 판에 '오늘 최고'가 더 낮게 나옴)
+    "function dayBest(g){let b=0;try{b=+localStorage.getItem('nr_best_'+g+'_'+KST)||0;const p=JSON.parse(localStorage.getItem('nr_pend_'+g)||'null');if(p&&p.d===KST&&p.s>b)b=+p.s||b}catch(e){}return b}"
     "function shareText(t){const m=t.match(/https?:\\/\\/\\S+$/);shareLink(t.split('\\n')[0],m?m[0]:location.href,t)}"
     f"const ADJ={json.dumps(ADJ, ensure_ascii=False)},ANI={json.dumps(ANI, ensure_ascii=False)};"
     "function nickOk(n){const p=String(n||'').split(' ');return (p.length===3&&ADJ.includes(p[0])&&ANI.includes(p[1])&&/^\\d{1,2}$/.test(p[2]))||profileNickOk(n)}"
@@ -663,8 +667,10 @@ const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;i
 function bpk(){return KST+'|'+String((window.Profile&&Profile.code())||'').slice(-4)}
 // 같은 날 이미 대기 중인 더 높은 기록은 낮은 점수로 덮지 않는다(2026-12-15 시험관: 5,731점 실패 뒤 785점 실패 → 785 로 덮여 높은 기록이 사라짐)
 function pend(score){try{let o=null;try{o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null')}catch(e){}if(o&&o.d===KST&&o.s>score)score=o.s;localStorage.setItem('nr_pend_'+G,JSON.stringify({d:KST,s:score}))}catch(e){}}
-(async function(){let p=null;try{p=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');localStorage.removeItem('nr_pend_'+G)}catch(e){}
-if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k===1)return load(1);if(!k)pend(p.s)}
+// 대기 기록은 서버가 받은 뒤에만 지운다(2026-12-28): 먼저 지우면 올리는 사이에 창을 닫았을 때 그 기록이 사라진다. 받으면 '오늘 최고'로도 적는다
+function kept(v){try{const b='nr_best_'+G+'_'+KST;if(v>(+localStorage.getItem(b)||0))localStorage.setItem(b,v);const o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(!o||o.d!==KST||!(o.s>v))localStorage.removeItem('nr_pend_'+G)}catch(e){}}
+(async function(){let p=null;try{p=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(p&&(p.d!==KST||!(p.s>0)))localStorage.removeItem('nr_pend_'+G)}catch(e){}
+if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k)kept(p.s);if(k===1)return load(1)}
 let b0=0,mk='';try{b0=+localStorage.getItem('nr_best_'+G+'_'+KST)||0;mk=localStorage.getItem('nr_bp_'+G)||''}catch(e){}
 if(b0>0&&window.Profile&&Profile.code()&&mk!==bpk()){const k=await post(b0);if(k===1)return load(1)}load()})()})();
 """
@@ -789,31 +795,36 @@ DESIGNS = [
     {"g": "starlight", "id": "cat", "name": "냥냥 요격기", "icon": "🐱", "p": 6},
     {"g": "starlight", "id": "ufo", "name": "원반 UFO", "icon": "🛸", "p": 8},
     {"g": "starlight", "id": "dragon", "name": "드래곤 파이터", "icon": "🐉", "p": 12},
-    {"g": "starlight", "id": "aurora", "name": "오로라 세라프", "icon": "🌈", "p": 50, "leg": 1},
+    {"g": "starlight", "id": "kite", "name": "방패연", "icon": "🪁", "p": 11, "from": "2026-12-28"},
+    {"g": "starlight", "id": "aurora", "name": "오로라 세라프", "icon": "🌈", "p": 50, "leg": 1, "say": "여섯 날개 깃마다 오로라 빛이 흐르고, 지나온 자리에 오로라 커튼이 남아요."},
     {"g": "tongtong", "id": "cat", "name": "냥이 통통", "icon": "🐱", "p": 5},
     {"g": "tongtong", "id": "frog", "name": "개구리 통통", "icon": "🐸", "p": 7},
     {"g": "tongtong", "id": "astro", "name": "우주인 통통", "icon": "🧑‍🚀", "p": 10},
-    {"g": "tongtong", "id": "whale", "name": "별고래", "icon": "🐋", "p": 50, "leg": 1},
+    {"g": "tongtong", "id": "whale", "name": "별고래", "icon": "🐋", "p": 50, "leg": 1, "say": "은하를 품은 고래예요. 별고리가 돌고, 달린 자리에 은하수가 남아요."},
+    {"g": "tongtong", "id": "sheep", "name": "구름 양", "icon": "🐑", "p": 11, "from": "2026-12-28"},  # 새해 세트(2027 양띠 해)
     {"g": "survivor", "id": "cat", "name": "냥이 루미", "icon": "🐱", "p": 5},
     {"g": "survivor", "id": "robot", "name": "로봇 루미", "icon": "🤖", "p": 8},
     {"g": "survivor", "id": "ghost", "name": "유령 루미", "icon": "👻", "p": 12},
-    {"g": "survivor", "id": "phoenix", "name": "불사조 루미", "icon": "🔥", "p": 50, "leg": 1},
+    {"g": "survivor", "id": "dokkaebi", "name": "꼬마 도깨비", "icon": "🪄", "p": 12, "from": "2026-12-28"},
+    {"g": "survivor", "id": "phoenix", "name": "불사조 루미", "icon": "🔥", "p": 50, "leg": 1, "say": "겹겹이 단 불깃 날개에 꽁지깃 셋이 따라 흐르고, 지나온 자리에 불길이 남아요."},
     {"g": "tower", "id": "cake", "name": "케이크 탑", "icon": "🍰", "p": 5},
     {"g": "tower", "id": "brick", "name": "벽돌 성", "icon": "🧱", "p": 7},
     {"g": "tower", "id": "ice", "name": "얼음 궁전", "icon": "🧊", "p": 10},
-    {"g": "tower", "id": "crystal", "name": "무지개 크리스털 탑", "icon": "💎", "p": 50, "leg": 1},
+    {"g": "tower", "id": "crystal", "name": "무지개 크리스털 탑", "icon": "💎", "p": 50, "leg": 1, "say": "층마다 색이 도는 깎은 보석 탑이에요. 딱 맞게 쌓은 층에는 보석 띠가 둘러져요."},
     {"g": "tower", "id": "honey", "name": "꿀벌집 탑", "icon": "🍯", "p": 9},  # 12/7 격주
+    {"g": "tower", "id": "giwa", "name": "기와 탑", "icon": "🏠", "p": 11, "from": "2027-01-11"},
     {"g": "starcandy", "id": "marble", "name": "구슬 사탕", "icon": "🔮", "p": 5},
     {"g": "starcandy", "id": "planet", "name": "젤리 행성", "icon": "🪐", "p": 8},
     {"g": "starcandy", "id": "gem", "name": "보석 별", "icon": "💎", "p": 12},
-    {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1},
+    {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1, "say": "사탕마다 나선 은하가 들어 있어요. 무지개 테두리가 돌고, 작은 별 두 개가 맴돌아요."},
     # 얼음! 인형가게(12/28): 곰인형이 입는 차림. 어떤 인형을 골라도 입고, 겉모습만 바뀐다(dollshop-app/models.js dressBear)
     {"g": "dollshop", "id": "bow", "name": "물방울 리본", "icon": "🎀", "p": 5},
     {"g": "dollshop", "id": "pack", "name": "꼬마 배낭", "icon": "🎒", "p": 8},
     {"g": "dollshop", "id": "muffler", "name": "사탕 줄무늬 목도리", "icon": "🧣", "p": 11},
-    {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1},
+    {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1, "say": "밤하늘을 담은 벨벳 망토예요. 금빛 별이 은은하게 빛나고, 걸으면 뒤로 펄럭여요."},
 ]
-DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸"]}
+# 게임 이름, 기본 모습 이름, 그림이 없을 때 이모지, 상점에서 부르는 종류 이름
+DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸", "차림"]}
 # 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
@@ -846,9 +857,9 @@ def mission_pool(skip=frozenset()) -> dict:
 
 
 def game_names(skip=frozenset()) -> dict:
-    """스킨·테마가 있는 게임 이름(다음 목표 문구용)"""
+    """꾸미기가 있는 게임 이름(다음 목표·사는 창 문구용)"""
     out = {}
-    for g in {d["g"] for d in DESIGNS + THEMES} - set(skip):
+    for g in sorted({d["g"] for d in DESIGNS + THEMES + GAME_ITEMS} - set(skip)):
         f = HERE / "games" / g / "meta.json"
         if f.exists():
             out[g] = json.loads(f.read_text(encoding="utf-8"))["name"]
@@ -873,9 +884,11 @@ THEMES = [  # 게임 배경 테마. own 키 h:<게임>:<id>
     {"g": "starlight", "id": "ice", "name": "얼음 성운", "icon": "🧊", "p": 10},
     {"g": "starlight", "id": "nova", "name": "붉은 초신성", "icon": "🔥", "p": 15},
     {"g": "starlight", "id": "candy", "name": "사탕 은하", "icon": "🍬", "p": 20},
+    {"g": "starlight", "id": "pond", "name": "은하수 연못", "icon": "🐟", "p": 18, "from": "2026-12-28"},
     {"g": "tongtong", "id": "sunset", "name": "노을", "icon": "🌇", "p": 10},
     {"g": "tongtong", "id": "jungle", "name": "네온정글", "icon": "🌴", "p": 15},
     {"g": "tongtong", "id": "snow", "name": "눈 오는 밤", "icon": "⛄", "p": 20},
+    {"g": "tongtong", "id": "hanok", "name": "한옥 달밤", "icon": "🌕", "p": 18, "from": "2026-12-28"},  # 새해 세트
     {"g": "starcandy", "id": "berry", "name": "딸기 우유 병", "icon": "🍓", "p": 10},
     {"g": "starcandy", "id": "sea", "name": "바닷속 병", "icon": "🫧", "p": 15},
     {"g": "starcandy", "id": "snow", "name": "눈꽃 병", "icon": "❄️", "p": 20},
@@ -884,10 +897,12 @@ THEMES = [  # 게임 배경 테마. own 키 h:<게임>:<id>
     {"g": "survivor", "id": "desert", "name": "신기루 사막", "icon": "🏜️", "p": 10},
     {"g": "survivor", "id": "deep", "name": "심해 네온", "icon": "🌊", "p": 15},
     {"g": "survivor", "id": "sakura", "name": "벚꽃 밤", "icon": "🌸", "p": 20},
+    {"g": "survivor", "id": "palace", "name": "궁궐 앞마당", "icon": "👑", "p": 18, "from": "2026-12-28"},
     {"g": "tower", "id": "sunset", "name": "노을 하늘", "icon": "🌇", "p": 10},
     {"g": "tower", "id": "blossom", "name": "벚꽃 하늘", "icon": "🌸", "p": 15},
     {"g": "tower", "id": "aurora", "name": "오로라 밤", "icon": "🌌", "p": 20},
     {"g": "tower", "id": "snow", "name": "눈 오는 밤", "icon": "🌨️", "p": 12},  # 12/7 격주
+    {"g": "tower", "id": "lantern", "name": "풍등 밤하늘", "icon": "🕯️", "p": 18, "from": "2027-01-11"},
 ]
 # 오늘의 숫자 퍼즐 미니 상점(게임 안 탭, BK 11/14): 타일 테마. 코인은 사이트 공통. own 키 h:numpuzzle:<id>
 THEMES += [
@@ -898,7 +913,7 @@ THEMES += [
     {"g": "numpuzzle", "id": "sea", "name": "바다 조약돌", "icon": "🐚", "p": 8},  # 12/7 격주
     {"g": "numpuzzle", "id": "snow", "name": "눈꽃 타일", "icon": "❄️", "p": 10},
 ]
-TRAILS = [  # 꼬리 효과(별빛·통통 공통). own 키 r:<id>
+TRAILS = [  # 꼬리 효과(별빛·통통·생존자·하늘 탑 공통). own 키 r:<id>
     {"id": "spark", "name": "반짝이", "icon": "✨", "p": 4},
     {"id": "heart", "name": "하트", "icon": "💗", "p": 6},
     {"id": "star", "name": "별가루", "icon": "⭐", "p": 8},
@@ -925,15 +940,22 @@ GAME_ITEMS = [
     {"g": "stop", "k": "bar", "kn": "막대", "id": "rainbow", "name": "무지개 막대", "icon": "🌈", "p": 7},
     {"g": "stop", "k": "fx", "kn": "성공 효과", "id": "star", "name": "별 터짐", "icon": "⭐", "p": 5},
     {"g": "stop", "k": "fx", "kn": "성공 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 6},
-    {"g": "reaction", "k": "pad", "kn": "신호 색", "id": "ocean", "name": "바다 신호", "icon": "🌊", "p": 4},
-    {"g": "reaction", "k": "pad", "kn": "신호 색", "id": "candy", "name": "사탕 신호", "icon": "🍭", "p": 6},
+    {"g": "reaction", "k": "pad", "kn": "신호 모양", "id": "ocean", "name": "바다 신호", "icon": "🌊", "p": 4},
+    {"g": "reaction", "k": "pad", "kn": "신호 모양", "id": "candy", "name": "사탕 신호", "icon": "🍭", "p": 6},
     {"g": "reaction", "k": "cheer", "kn": "끝났을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     # 2026-11-23 격주 새 아이템(별똥별·딱 멈춰·반응속도)
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "bee", "name": "네온 꿀벌", "icon": "🐝", "p": 10},
     {"g": "dodge", "k": "rk", "kn": "별똥별 모양", "id": "ring", "name": "고리 행성", "icon": "🪐", "p": 8},
+    # 2027-01-25 설날 세트(별똥별·딱 멈춰·반응속도, 몽글숲 설빔은 게임 안 도토리 상점)
+    {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "magpie", "name": "설날 까치", "icon": "🐦", "p": 11, "from": "2027-01-25"},
+    {"g": "dodge", "k": "rk", "kn": "별똥별 모양", "id": "dokk", "name": "도깨비불", "icon": "🔥", "p": 10, "from": "2027-01-25"},
+    {"g": "stop", "k": "bar", "kn": "막대", "id": "yut", "name": "윷가락 막대", "icon": "🪵", "p": 9, "from": "2027-01-25"},
+    {"g": "stop", "k": "fx", "kn": "성공 효과", "id": "pouch", "name": "복주머니 팡", "icon": "🧧", "p": 9, "from": "2027-01-25"},
+    {"g": "reaction", "k": "pad", "kn": "신호 모양", "id": "tiger", "name": "잠자는 호랑이", "icon": "🐯", "p": 12, "from": "2027-01-25"},
+    {"g": "reaction", "k": "cheer", "kn": "끝났을 때 축하", "id": "kite", "name": "연날리기", "icon": "🪁", "p": 8, "from": "2027-01-25"},
     {"g": "stop", "k": "bar", "kn": "막대", "id": "ice", "name": "얼음 막대", "icon": "🧊", "p": 5},
     {"g": "stop", "k": "fx", "kn": "성공 효과", "id": "spark", "name": "불꽃 팡팡", "icon": "🎆", "p": 6},
-    {"g": "reaction", "k": "pad", "kn": "신호 색", "id": "sunset", "name": "노을 신호", "icon": "🌅", "p": 5},
+    {"g": "reaction", "k": "pad", "kn": "신호 모양", "id": "sunset", "name": "노을 신호", "icon": "🌅", "p": 5},
     {"g": "reaction", "k": "cheer", "kn": "끝났을 때 축하", "id": "stars", "name": "별 비", "icon": "🌟", "p": 6},
     {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "hearts", "name": "하트 비", "icon": "💗", "p": 6},
@@ -950,12 +972,15 @@ GAME_ITEMS = [
     # 게이머 면허증(도구, 2026-11-16): 카드 테두리. 기본·체리 핑크는 무료(코드 안), 아래 둘만 코인
     {"g": "pixelcard", "k": "fr", "kn": "카드 테두리", "id": "aurora", "name": "오로라 그린", "icon": "🟢", "p": 4},
     {"g": "pixelcard", "k": "fr", "kn": "카드 테두리", "id": "gold", "name": "황금 홀로그램", "icon": "👑", "p": 8},
+    {"g": "pixelcard", "k": "fr", "kn": "카드 테두리", "id": "nacre", "name": "나전칠기", "icon": "🐚", "p": 12, "from": "2027-01-11"},
     # 네온 올가미(2026-11-16 BK "새 게임이 올라오면 스킨도"): 올가미 선 3종 + 잡을 때 효과 2종. 겉모습만
     {"g": "lasso", "k": "ln", "kn": "올가미 선", "id": "fire", "name": "불꽃 올가미", "icon": "🔥", "p": 5},
     {"g": "lasso", "k": "ln", "kn": "올가미 선", "id": "candy", "name": "사탕 줄무늬", "icon": "🍭", "p": 8},
     {"g": "lasso", "k": "ln", "kn": "올가미 선", "id": "rainbow", "name": "무지개 올가미", "icon": "🌈", "p": 12},
+    {"g": "lasso", "k": "ln", "kn": "올가미 선", "id": "vine", "name": "매화 덩굴", "icon": "🌸", "p": 10, "from": "2027-01-11"},
     {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "star", "name": "별 터짐", "icon": "⭐", "p": 6},
     {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 9},
+    {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "fwk", "name": "밤하늘 폭죽", "icon": "🎆", "p": 11, "from": "2027-01-11"},
     # 끊어진 하늘(2026-11-16 BK): 발밑 오라 3종 + 걸음 흔적 2종. 모든 직업 공통, 겉모습만(능력 영향 없음)
     {"g": "sky", "k": "au", "kn": "발밑 오라", "id": "wind", "name": "바람 고리", "icon": "🌀", "p": 6},
     {"g": "sky", "k": "au", "kn": "발밑 오라", "id": "bloom", "name": "꽃잎 고리", "icon": "🌸", "p": 9},
@@ -996,17 +1021,45 @@ def load_grant_items(gdir: Path) -> list[dict]:
             assert it["id"] in flat, f"{f}: 게임 코드에 없는 아이템 id {it['id']}"
             out.append(dict(it, g=slug))
     return out
-GSHOP_SHARED = ["starlight", "tongtong", "survivor"]  # 디자인·배경 테마·꼬리·사운드·네온 색을 쓰는 게임
+# 여러 게임이 같이 쓰는 꾸미기: r 꼬리 효과, s 사운드 팩, c 네온 색. 게임 코드가 Bonus.trail()/sound()/skin() 을 쓰는 만큼만 그 게임 상점에 보인다
+GSHOP_SHARED = {"starlight": "rsc", "tongtong": "rsc", "survivor": "rsc", "tower": "rsc", "starcandy": "sc"}
+
+
+def shared_text(skip=frozenset()) -> tuple[str, str]:
+    """출석 화면의 꼬리 효과·사운드 팩 안내. 게임 이름을 직접 적지 않고 여기서 만들어, 잠시 내린(down) 게임은 저절로 빠진다."""
+    names = game_names(skip)
+    who = [t for g, t in (("starlight", "별빛 요격대 우주선"), ("tongtong", "통통이"), ("survivor", "네온 생존자 루미")) if g in names]
+    trail = [f"{', '.join(who)} 뒤를 따라와요."] if who else []
+    if "tower" in names:
+        trail.append(f"{names['tower']}에서는 층을 쌓을 때마다 나와요.")
+    return " ".join(trail), "·".join(names[g] for g, v in GSHOP_SHARED.items() if "s" in v and g in names) + "의 소리가 옛날 오락기처럼 바뀌어요."
+
 
 # 업적 → 그 업적을 따는 게임. 잠시 내린(down) 게임의 업적은 내려가 있는 동안 출석 화면 목록에서 뺀다(이미 받은 코인·기록은 그대로).
 ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy"}
 
 
-SHOP_PICS = HERE / "static" / "img" / "shop"  # 상점 그림(288×216 webp, 이름 <게임>-<종류>-<id>.webp, 스킨 종류는 d). 파일이 있으면 그림, 없으면 이모지
+# 상점 그림(2026-12-27): 실제 게임 화면에서 찍은 작은 사진. shopshots.py 가 만든다. 파일이 없으면 이모지가 대신 보인다.
+SHOP_PICS = HERE / "static" / "img" / "shop"
 
 
 def shop_pic(g: str, k: str, i: str) -> Path:
     return SHOP_PICS / f"{g}-{k}-{i}.webp"
+
+
+def shop_pic_count(g: str) -> int:
+    """그 게임에서 지금 상점에 보이고 그림이 있는 꾸미기 수"""
+    day = datetime.now(KST).date().isoformat()
+    rows = [(d, "d") for d in DESIGNS] + [(d, "h") for d in THEMES] + [(d, d["k"]) for d in GAME_ITEMS]
+    return sum(d["g"] == g and d.get("from", "") <= day and shop_pic(g, k, d["id"]).exists() for d, k in rows)
+
+
+def shop_ver() -> str:
+    """상점 그림 묶음 전체(카드용 + 사는 창의 큰 그림)의 내용 해시. 하나라도 바뀌면 주소 뒤 ?v= 가 바뀐다"""
+    h = hashlib.sha256()
+    for p in sorted(SHOP_PICS.rglob("*.webp")) if SHOP_PICS.is_dir() else []:
+        h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()[:8]
 
 
 def bonus_data(skip=frozenset()) -> str:
@@ -1014,36 +1067,49 @@ def bonus_data(skip=frozenset()) -> str:
     브라우저에 저장된 보유 키(nr_bonus.own)·고른 스킨은 건드리지 않으므로 게임을 다시 올리면 그대로 돌아온다."""
     def keep(rows):
         return [d for d in rows if d["g"] not in skip]
+    def pics(rows, kind=""):  # 상점 그림이 있는 것만 "pic":1
+        return [dict(d, pic=1) if shop_pic(d["g"], kind or d["k"], d["id"]).exists() else d for d in keep(rows)]
+    base = sorted(p.stem[:-5] for p in SHOP_PICS.glob("*-base.webp") if p.stem.split("-")[0] not in skip) if SHOP_PICS.is_dir() else []
     dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
-    designs = [dict(d, pic=1) if shop_pic(d["g"], "d", d["id"]).exists() else d for d in keep(DESIGNS)]
-    picb = [g for g in dgames if shop_pic(g, "d", "base").exists()]  # 기본 모습 그림이 있는 게임
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
-        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(designs, ensure_ascii=False)},PICB={json.dumps(picb)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
+        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(pics(DESIGNS, 'd'), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
         f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
-        f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
-        f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])},DBACK={json.dumps(DUEL_BACK)};")
+        f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(pics(THEMES, 'h'), ensure_ascii=False)},TRAILS={json.dumps([dict(d, pic=1) if shop_pic('all', 'r', d['id']).exists() else d for d in TRAILS], ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
+        f"GITEMS={json.dumps(pics(GAME_ITEMS), ensure_ascii=False)},SPB={json.dumps(base)},SPV={json.dumps(shop_ver())},CHEER_JS={json.dumps('/js/cheer.js?v=' + static_ver('js/cheer.js'))},TRAIL_JS={json.dumps('/js/trail.js?v=' + static_ver('js/trail.js'))},SAYS_JS={json.dumps('/js/shop-say.json?v=' + static_ver('js/shop-say.json'))},GSHARED={json.dumps({g: v for g, v in GSHOP_SHARED.items() if g not in skip})},DBACK={json.dumps(DUEL_BACK)};")
 
 
 BONUS_CODE = (
     r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
-function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){s={}}s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=s.ach||{};s.des=s.des||{};s.own=s.own||{};s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
+const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};/* 저장이 배열·글자·숫자로 깨져 있으면 빈 칸으로 읽는다: 배열에 담은 것은 저장할 때 사라진다 */
+function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.des=ob(s.des);s.own=ob(s.own);for(const k of ['th','gi'])if(s[k])s[k]=ob(s[k]);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
 function sv(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}try{dispatchEvent(new Event('bonus-save'))}catch(e){}}
+function lk(){try{dispatchEvent(new Event('bonus-look'))}catch(e){}}/* 고른 꾸미기가 바뀜: 게임이 첫 화면을 다시 그린다 */
 function yday(){return new Date(Date.parse(day()+'T00:00:00Z')-864e5).toISOString().slice(0,10)}
+const NOWG={pixelcard:'지금 만드는 카드에 바로 둘렀어요.',numpuzzle:'숫자 타일이 지금 바로 바뀌었어요.',stop:'지금 바로 바뀌었어요.',lasso:'지금 바로 바뀌었어요.',starcandy:'지금 바로 바뀌었어요.'};/* 고르면 그 자리에서 바뀌는 게임(나머지는 다음 판부터) */
+const hk=g=>g==='numpuzzle'?'숫자 타일':'배경';/* THEMES 를 그 게임에서 부르는 이름 */
 function add(n){const b=s.coins;s.coins=Math.min(BONUS_MAX,s.coins+n);return s.coins-b}
 const own=(k,p)=>p<=0||!!s.own[k];
+// 여는 날(2026-12-27, BK '작업 다 해놔요'): from 이 있는 꾸미기는 그날 0시(한국)부터 상점에 보이고 살 수 있다. 미리 받은 것(관리자 지급)은 그 전에도 쓴다. 연 뒤 14일은 NEW
+const opn=d=>!d.from||d.from<=day(),isNew=d=>!!d.from&&opn(d)&&(Date.parse(day())-Date.parse(d.from))/864e5<14,see=(d,k)=>opn(d)||!!s.own[k],mdk=t=>+t.slice(5,7)+'월 '+(+t.slice(8,10))+'일';
+// 상점 카드 순서: 새로 들어온 것, 싼 것부터, 전설은 맨 뒤
+const ord=L=>[...L].sort((a,b)=>isNew(b)-isNew(a)||!!a.leg-!!b.leg||a.p-b.p);
+const shut=(d,k)=>{if(see(d,k))return false;B.toast('🔒 '+mdk(d.from)+'에 열려요');return true};
+const kd=d=>'d:'+d.g+':'+d.id,kh=d=>'h:'+d.g+':'+d.id,kg=d=>'g:'+d.g+':'+d.k+':'+d.id;
+// 그 꾸미기(r 꼬리, s 소리)를 같이 쓰는 게임 이름들(내려가 있는 게임은 자료에서 이미 빠져 있다)
+const shn=c=>Object.keys(GSHARED).filter(g=>GSHARED[g].includes(c)&&GNM[g]).map(g=>GNM[g]).join(', ');
 const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>ld().coins,
- checkin(){ld();if(s.last===day())return -1;let keep=s.last===yday();
+ checkin(){ld();if(s.last===day()){B.render();return -1}let keep=s.last===yday();/* -1 = 오늘 이미 함(다른 창에서) */
   if(!keep&&s.last&&s.shield>0){const miss=Math.round((Date.parse(day())-Date.parse(s.last))/864e5)-1;if(miss>0&&miss<=s.shield){s.shield-=miss;keep=true;setTimeout(()=>B.toast('🛡️ 출석 보호권 '+miss+'개로 연속 출석을 지켰어요!'),2700)}}
   s.streak=keep?s.streak+1:1;s.days++;s.last=day();const g=add(s.streak%7===0?2:1);sv();B.render();return g},
  spend(n){n=n||1;ld();if(s.coins<n)return false;s.coins-=n;sv();B.render();return true},
  ach(k){ld();if(s.ach[k]||!ACH[k])return;s.ach[k]=1;const g=add(ACH[k][1]);sv();B.toast('🏅 '+ACH[k][0]+'! 🪙 +'+g);B.render()},
- buy(k,p,name){ld();if(own(k,p))return true;if(s.coins<p){B.toast('🪙 코인이 '+(p-s.coins)+'개 모자라요');return false}s.coins-=p;s.own[k]=1;sv();B.toast('✨ '+name+' 획득! (🪙 -'+p+')');return true},
+ buy(k,p,name){ld();if(own(k,p))return true;if(s.coins<p){B.toast('🪙 코인이 '+(p-s.coins)+'개 모자라요');return false}s.coins-=p;s.own[k]=1;sv();if(!B._hush)B.toast('✨ '+name+' 획득! (🪙 -'+p+')');return true},
  skin(){ld();return SKINS.find(k=>k.id===s.skin&&own('c:'+k.id,k.p))||SKINS[0]},
- setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();B.render();return true},
+ setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();lk();B.render();return true},
  design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
- setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();B.render();return true},
+ setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kd(d))||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();lk();B.render();return true},
  mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},c:{},t:{},v:0,r:0,got:{}};const m=s.mis;m.p=m.p||{};m.c=m.c||{};m.t=m.t||{};m.got=m.got||{};return m},
  // 오늘의 미션 3개(12/24): 날짜로 자동 선택(1칸 에잇섬·2칸 사이트·3칸 게임). 같은 날이면 어느 기기든 같은 3개
  // 날짜 번호로 돌림: 에잇섬 3일, 사이트 4일, 게임 칸은 7칸씩 건너뛰며 모든 게임을 고르게(이틀 연속 같은 게임 없음)
@@ -1062,52 +1128,118 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  // 내린 네온 듀얼: 산 꾸미기 값을 하나에 한 번씩 돌려준다(상한에 안 들어가는 것은 다음에)
  duelBack(){ld();let g=0,left=0;DBACK.forEach(([k,p],i)=>{if(!s.own['g:duel:'+k]||s.ach['nd'+i])return;if(s.coins+p>BONUS_MAX){left++;return}s.coins+=p;s.ach['nd'+i]=1;g+=p});if(!g)return 0;sv();B.toast('네온 듀얼 꾸미기 값 🪙 '+g+'개를 돌려 드렸어요'+(left?'. 남은 것은 코인을 쓰면 마저 드려요':''));return g},
  buyShield(){ld();if(s.shield>=SHIELD[1]){B.toast('보호권은 '+SHIELD[1]+'개까지 가질 수 있어요');return false}if(s.coins<SHIELD[0]){B.toast('🪙 코인이 '+(SHIELD[0]-s.coins)+'개 모자라요');return false}
-  s.coins-=SHIELD[0];s.shield++;sv();B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
+  s.coins-=SHIELD[0];s.shield++;sv();if(!B._hush)B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
  buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요'+(ACH[a[3]]?': '+ACH[a[3]][0]:''));return false}
   const ok=B.buy('a:'+id,a[2],'아바타 '+a[0]);if(ok)B.render();return ok},
  useAv(e){const P=window.Profile,n=P&&P.nick();if(n){P.setNick(e,n.slice(n.indexOf(' ')+1));B.toast('✅ 아바타를 '+e+' 로 바꿨어요');B.render()}else location.href='/profile'},
  title(){ld();const t=TITLES.find(x=>x.id===s.title);return t&&B.hasTitle(t)?t:null},
- hasTitle(t){return t.days?s.days>=t.days:t.av?B.allAv():own('t:'+t.id,t.p)},
+ hasTitle(t){return t.days?s.days>=t.days:t.av?B.allAv():t.by?!!s.own['t:'+t.id]:own('t:'+t.id,t.p)},
  allAv(){return AVSHOP.every(a=>s.own['a:'+a[1]])},
  setTitle(id){ld();if(id){const t=TITLES.find(x=>x.id===id);if(!t)return false;if(t.days&&s.days<t.days){B.toast('🔒 누적 출석 '+t.days+'일이 되면 받아요 (지금 '+s.days+'일)');return false}
   if(t.av&&!B.allAv()){B.toast('🔒 상점 아바타 30종을 모두 모으면 받아요');return false}if(t.by&&!s.own['t:'+t.id]){B.toast('🔒 제안한 밸런스 질문이 채택되면 받아요');return false}
   if(!t.days&&!t.av&&!B.buy('t:'+id,t.p,'칭호 「'+t.name+'」'))return false}s.title=id||undefined;sv();B.render();return true},
  // 2단계: 테마·꼬리·사운드·별명 색·한정 아바타
  theme(g){ld();const t=(s.th||{})[g],d=THEMES.find(x=>x.g===g&&x.id===t);return d&&own('h:'+g+':'+d.id,d.p)?d.id:'base'},
- setTheme(g,id){ld();if(id!=='base'){const d=THEMES.find(x=>x.g===g&&x.id===id);if(!d||!B.buy('h:'+g+':'+id,d.p,'테마 '+d.name))return false}s.th=s.th||{};s.th[g]=id;sv();B.render();return true},
- pick(L,pre,key,id){ld();if(id){const d=L.find(x=>x.id===id);if(!d||!B.buy(pre+id,d.p,d.name))return false}s[key]=id||undefined;sv();B.render();return true},
- trail(){ld();const d=TRAILS.find(x=>x.id===s.trail);return d&&own('r:'+d.id,d.p)?d.id:''},
+ setTheme(g,id){ld();if(id!=='base'){const d=THEMES.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kh(d))||!B.buy('h:'+g+':'+id,d.p,'테마 '+d.name))return false}s.th=s.th||{};s.th[g]=id;sv();lk();B.render();return true},
+ pick(L,pre,key,id){ld();if(id){const d=L.find(x=>x.id===id);if(!d||!B.buy(pre+id,d.p,d.name))return false}s[key]=id||undefined;sv();lk();B.render();return true},
+ // 꼬리 효과: 고른 사람에게만 그림 모듈(static/js/trail.js → window.NRTrail)을 불러 준다. 불러오기 전에는 게임이 기본 꼬리를 그린다
+ trail(){ld();const d=TRAILS.find(x=>x.id===s.trail),id=d&&own('r:'+d.id,d.p)?d.id:'';if(id&&!window.NRTrail&&!B._trl){B._trl=1;const t=document.createElement('script');t.src=TRAIL_JS;t.onerror=()=>{B._trl=0};document.head.appendChild(t)}return id},
  sound(){ld();const d=SOUNDS.find(x=>x.id===s.snd);return d&&own('s:'+d.id,d.p)?d.id:''},
  ncolor(){ld();const d=NCOLORS.find(x=>x.id===s.nc);return d&&own('n:'+d.id,d.p)?d:null},
  month:()=>day().slice(0,7),
  // 게임별 아이템: gitem('dodge','ch') → 고른 id(산 것만) 또는 ''
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
- setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
- // 끝났을 때 축하(퀴즈형 게임): 화면 위에서 꽃가루·하트·별이 떨어짐. 3초
- cheer(g){const id=B.gitem(g,'cheer');if(!id)return;const ch=id==='hearts'?['💗','💖','💕']:id==='stars'?['⭐','🌟','✨']:id==='snow'?['❄️','❅','❆']:id==='loupe'?['🔍','🔎','✨']:id==='votes'?['⭕','❌','👍']:id==='letters'?['ㄱ','ㄴ','ㄷ','ㅁ','ㅅ','ㅇ','ㅎ']:['🟥','🟨','🟩','🟦','🟪'],box=document.createElement('div');box.className='cheer';
-  for(let i=0;i<34;i++){const e=document.createElement('i');e.textContent=ch[i%ch.length];e.style.left=(Math.random()*100)+'%';e.style.animationDelay=(Math.random()*0.9)+'s';e.style.fontSize=(id==='confetti'?8+Math.random()*8:16+Math.random()*14)+'px';if(id==='letters'){e.style.color=['#ffd23f','#22d3ee','#ff7ad9','#7cff4f'][i%4];e.style.fontWeight='900';e.style.textShadow='0 0 8px currentColor'}box.appendChild(e)}
-  document.body.appendChild(box);setTimeout(()=>box.remove(),3200)},
+ setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||shut(d,kg(d))||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();lk();B.render();return true},
+ // 게임 안에 자기 고르기 칸이 있는 곳(면허증 테두리)이 쓴다: 여는 날 전이면 false(미리 받은 것은 true)
+ seeG(g,k,id){ld();const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return !d||see(d,kg(d))},
+ // 끝났을 때 축하: 산 사람에게만 그림 모듈(static/js/cheer.js)을 불러 3~4초 보여 준다. 12/27 이모지 → 코드로 그린 그림
+ cheer(g){const id=B.gitem(g,'cheer');if(!id)return;const go=()=>window.NRCheer&&NRCheer(id);if(window.NRCheer)return go();const t=document.createElement('script');t.src=CHEER_JS;t.onload=go;document.head.appendChild(t)},
+ // 상점 그림: static/img/shop/<게임>-<종류>-<id>.webp(shopshots.py 가 실제 게임 화면에서 찍음). 없으면 이모지
+ pic:(n,ic)=>n?`<img data-ic="${ic}" src="/img/shop/${n}.webp?v=${SPV}" alt="" width="288" height="216" loading="lazy" decoding="async">`:`<span>${ic}</span>`,
+ // 상점 카드 하나(미니 상점·전체 상점 같이): at=데이터 속성, pn=그림 이름, nu=새것(산 뒤에는 안 붙임), leg=전설(한 줄 전체), p=값(모자라면 흐리게)
+ card:(at,sel,ok,pn,ic,nu,nm,sub,leg,p)=>`<button type="button" ${at} class="${[sel&&'sel',!ok&&'lock',pn&&'pc',leg&&'leg',!ok&&s.coins<p&&'poor'].filter(Boolean).join(' ')}">${B.pic(pn,ic)}${nu&&!ok?'<i class="nw">NEW</i>':''}<b>${leg?'<i>전설</i> ':''}${nm}</b>${sub}</button>`,
+ // 카드 아래 한 줄: 사용 중 / 고르기(가진 것) / 값(모자라면 몇 개 더. 코인이 0이면 값과 같은 수라 뺀다)
+ tag:(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins&&s.coins<p?` <span class="mo">· ${p-s.coins}개 더</span>`:''}`,
+ pnm:(d,k)=>d.pic?(d.g||'all')+'-'+k+'-'+d.id:'',bpn:(g,k)=>SPB.includes(g+'-'+k)?g+'-'+k+'-base':'',
  // 게임 화면 안 미니 상점(<details class="gshop" data-g>): 그 게임 아이템만 보여 주고 판다
- gshop(el){const g=el.dataset.g,tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;let h='';
-  const pic=id=>`<img src="/img/shop/${g}-d-${id}.webp" alt="" width="288" height="216" loading="lazy">`;
-  const grp=(t,items,cur,key,big)=>{h+=`<h4>${t}</h4><div class="gsi${big?' pics':''}">`+items.map(([id,ic,nm,p,ok])=>`<button type="button" data-gs="${key}|${id}" class="${cur===id?'sel':''}${ok?'':' lock'}"><span>${ic}</span><b>${nm}</b><small>${tag(ok,cur===id,p)}</small></button>`).join('')+'</div>'};
-  if(DGAMES[g]){const L=DESIGNS.filter(d=>d.g===g),pb=PICB.includes(g);grp('캐릭터 스킨',[['base',pb?pic('base'):DGAMES[g][2],DGAMES[g][1],0,1]].concat(L.map(d=>[d.id,d.pic?pic(d.id):d.icon,(d.leg?'전설 ':'')+d.name,d.p,own('d:'+g+':'+d.id,d.p)])),B.design(g),'d',pb&&L.every(d=>d.pic));}
-  if(THEMES.some(d=>d.g===g))grp('배경 테마',[['base','🌃','기본 배경',0,1]].concat(THEMES.filter(d=>d.g===g).map(d=>[d.id,d.icon,d.name,d.p,own('h:'+g+':'+d.id,d.p)])),B.theme(g),'h');
-  const ks=[...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))];
-  for(const k of ks){const L=GITEMS.filter(d=>d.g===g&&d.k===k);grp(L[0].kn,[['','⚪','기본',0,1]].concat(L.map(d=>[d.id,d.icon,d.name,d.p,own('g:'+g+':'+k+':'+d.id,d.p)])),B.gitem(g,k),'g:'+k)}
-  if(GSHARED.includes(g)){grp('꼬리 효과 (여러 게임 같이)',[['','💨','끄기',0,1]].concat(TRAILS.map(d=>[d.id,d.icon,d.name,d.p,own('r:'+d.id,d.p)])),B.trail(),'r');
-   grp('사운드 팩 (여러 게임 같이)',[['','🔊','기본 소리',0,1]].concat(SOUNDS.map(d=>[d.id,d.icon,d.name,d.p,own('s:'+d.id,d.p)])),B.sound(),'s');
-   const sk=B.skin();grp('네온 색 (모든 게임 같이)',SKINS.map(k=>[k.id,`<i class="sw" style="--c:${k.c[1]}"></i>`,k.name,k.p,own('c:'+k.id,k.p)]),sk.id,'c')}
-  if(!h)return;const body=el.querySelector('.gsb');body.innerHTML=h+'<p class="muted">모두 겉모습·소리만 바뀌는 꾸미기예요. 점수·판정은 그대로예요. 다음 판부터 적용돼요. <a href="/bonus">전체 상점(아바타·칭호) →</a></p>';
-  el.querySelector('summary b').textContent=s.coins;
-  body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|'),c0=s.coins;let ok;
-   if(key==='d')ok=B.setDesign(g,id);else if(key==='h')ok=B.setTheme(g,id);else if(key==='r')ok=B.pick(TRAILS,'r:','trail',id);else if(key==='s')ok=B.pick(SOUNDS,'s:','snd',id);else if(key==='c')ok=B.setSkin(id);else ok=B.setGitem(g,key.slice(2),id);
-   if(ok&&s.coins===c0)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},/* 막 산 것은 '획득' 알림 하나만(알림 둘이 겹쳐 산 칸을 가리던 것) */
+ gshop(el){const g=el.dataset.g,all=!!el.closest&&!!el.closest('#bonuspage');let h='';
+  const grp=(t,items,cur,key)=>{h+=`<h4>${t}</h4><div class="gsi">`+items.map(([id,ic,nm,p,ok,nu,pn,lg,say])=>B.card(`data-gs="${key}|${id}"`,cur===id,ok,pn,ic,nu,nm,(lg&&say?`<small class="say">${say}</small>`:'')+`<small>${B.tag(ok,cur===id,p)}</small>`,lg,p)).join('')+'</div>'};
+  // 한 묶음 = 기본 + ord(새로 들어온 것, 싼 것, 전설 순서). 아직 안 열린 것은 숨김(미리 받은 것만 보임)
+  const rows=(L,key,k)=>ord(L.filter(d=>see(d,key(d)))).map(d=>[d.id,d.icon,d.name,d.p,own(key(d),d.p),isNew(d),B.pnm(d,k),d.leg,d.say]),bpic=k=>B.bpn(g,k);
+  const DL=DESIGNS.filter(d=>d.g===g),TL=THEMES.filter(d=>d.g===g),GL=GITEMS.filter(d=>d.g===g);
+  if(DGAMES[g])grp(DGAMES[g][3],[['base',DGAMES[g][2],DGAMES[g][1],0,1,0,bpic('d')]].concat(rows(DL,kd,'d')),B.design(g),'d');
+  if(TL.some(d=>see(d,kh(d))))grp(hk(g),[['base','🌃','기본 '+hk(g).slice(-2),0,1,0,bpic('h')]].concat(rows(TL,kh,'h')),B.theme(g),'h');
+  for(const k of [...new Set(GL.map(d=>d.k))]){const L=GL.filter(d=>d.k===k);if(L.some(d=>see(d,kg(d))))grp(L[0].kn,[['','⚪',k==='cheer'?'없음':'기본',0,1,0,bpic(k)]].concat(rows(L,kg,k)),B.gitem(g,k),'g:'+k)}
+  // 여러 게임이 같이 쓰는 것은 게임 화면에서만(출석 화면에는 따로 칸이 있다)
+  const sh=!all&&GSHARED[g]||'';if(sh.includes('r'))grp('꼬리 효과 (여러 게임 같이)',[['','💨','끄기',0,1,0,B.bpn('all','r')]].concat(TRAILS.map(d=>[d.id,d.icon,d.name,d.p,own('r:'+d.id,d.p),0,B.pnm(d,'r')])),B.trail(),'r');
+  if(sh.includes('s'))grp('사운드 팩 (여러 게임 같이)',[['','🔊','기본 소리',0,1]].concat(SOUNDS.map(d=>[d.id,d.icon,d.name,d.p,own('s:'+d.id,d.p)])),B.sound(),'s');
+  if(sh.includes('c')){const sk=B.skin();grp('네온 색 (모든 게임 같이)',SKINS.map(k=>[k.id,`<i class="sw" style="--c:${k.c[1]}"></i>`,k.name,k.p,own('c:'+k.id,k.p)]),sk.id,'c')}
+  // 이 게임의 새 꾸미기 수(아직 안 산 것)를 접힌 줄에, 다음 여는 날을 맨 아래에
+  const AL=DL.map(d=>[d,kd(d),'d']).concat(TL.map(d=>[d,kh(d),'h']),GL.map(d=>[d,kg(d),d.k])),nn=AL.filter(([d,k])=>isNew(d)&&!s.own[k]).length,nxd=AL.map(([d])=>d.from).filter(f=>f&&f>day()).sort()[0],sm=el.querySelector('summary');
+  let nb=sm.querySelector('.nw');if(nn&&!nb){nb=document.createElement('i');nb.className='nw';sm.insertBefore(nb,sm.querySelector('small'))}if(nb){nb.hidden=!nn;nb.textContent='새 꾸미기 '+nn}
+  if(nxd)h+=`<p class="nxd">${mdk(nxd)}에 새 꾸미기 ${AL.filter(([d])=>d.from===nxd).length}개가 열려요.</p>`;
+  if(!h)return;const body=el.querySelector('.gsb'),[t1,t2]=B.today(),tn=t1+t2;
+  // 코인이 하나도 없어도 막다른 길이 아니게: 오늘 더 모을 수 있는 만큼을 먼저 알려 준다
+  body.innerHTML=(all?'':`<p class="ern">${tn?`오늘 <b>🪙 ${tn}개</b>를 더 모을 수 있어요 (${[t1&&'출석 '+t1,t2&&'미션 '+t2].filter(Boolean).join(' · ')}).`:'오늘 모을 코인은 다 모았어요. 내일 또 와요.'} <a href="/bonus">${tn?'모으러 가기':'전체 상점'} →</a></p>`)+h+(all?'':'<p class="muted">모두 겉모습·소리만 바뀌는 꾸미기예요. 점수·판정은 그대로예요. '+(NOWG[g]?'고르면 바로 바뀌어요.':'다음 판부터 적용돼요.')+'</p><p class="all"><a href="/bonus">전체 상점 보기 (아바타·칭호) →</a></p>');
+  const cb=sm.querySelector('b'),gn=sm.querySelector('.gn'),T=AL.filter(([d,k])=>see(d,k));if(cb)cb.textContent=s.coins;if(gn)gn.textContent=`${T.length}종 중 ${T.filter(([d,k])=>s.own[k]).length}종 가짐`;
+  // 접힌 줄의 작은 그림: 안 산 새것, 안 산 것 가운데 비싼 것부터
+  const pv=sm.querySelector('.pv');if(pv){const n=pv.dataset.n||5,L=T.filter(([d])=>d.pic).sort((x,y)=>!!s.own[x[1]]-!!s.own[y[1]]||isNew(y[0])-isNew(x[0])||y[0].p-x[0].p).slice(0,n);pv.innerHTML=L.map(([d,,k])=>`<img src="/img/shop/${B.pnm(d,k)}.webp?v=${SPV}" alt="" width="288" height="216" loading="lazy" decoding="async">`).join('')}
+  body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');B.tap(key,g,id,`.gshop[data-g="${g}"] [data-gs="${key}|${id}"]`)})},
+ // 아이템마다 한 줄 소개(static/js/shop-say.json, 열쇠 = 그림 이름, 축하는 게임이 달라도 cheer-<id> 하나). 상점을 펼칠 때 한 번만 불러온다. 전설은 카드에도 보이므로 DESIGNS 의 say
+ says(){return B._says=B._says||(window.fetch?fetch(SAYS_JS):Promise.reject()).then(r=>r.ok?r.json():{}).catch(()=>{B._says=null;return {}})},
+ // 오늘 아직 더 모을 수 있는 코인 [출석, 미션]
+ today(){ld();const m=B.mis(),n=B.mlist().filter(it=>!m.got[it[0]]).length,st=s.last===yday()?s.streak+1:1;return [s.last===day()?0:st%7===0?2:1,n?n+1:0]},
+ // 카드 하나를 눌렀을 때: 가진 것이면 바로 바꾸고, 안 가진 것이면 사는 창을 연다. key = d 스킨, h 배경, r 꼬리, s 소리, c 네온 색, n 별명 색, g:<종류> 게임 아이템
+ tap(key,g,id,back){ld();const k=key[0]==='g'?key.slice(2):'',L=k?GITEMS:{d:DESIGNS,h:THEMES,r:TRAILS,s:SOUNDS,c:SKINS,n:NCOLORS}[key],d=L.find(x=>x.id===id&&(!x.g||x.g===g)&&(!k||x.k===k)),ky=!d?'':key==='d'?kd(d):key==='h'?kh(d):k?kg(d):key+':'+id;
+  const set=()=>key==='d'?B.setDesign(g,id):key==='h'?B.setTheme(g,id):key==='r'?B.pick(TRAILS,'r:','trail',id):key==='s'?B.pick(SOUNDS,'s:','snd',id):key==='n'?B.pick(NCOLORS,'n:','nc',id):key==='c'?B.setSkin(id):B.setGitem(g,k,id);
+  if(!d||own(ky,d.p)){if(set()){B.toast(key==='n'?(id?'별명 색을 바꿨어요! 최근 7일 순위에 보여요':'별명 색을 껐어요'):NOWG[g]&&/^[dhg]/.test(key)?'바꿨어요!':'바꿨어요! 다음 판부터 적용돼요',1);if(k==='cheer')B.cheer(g)}return}
+  if(shut(d,ky))return;
+  const gn=GNM[g]||'',kn=key==='d'?DGAMES[g][3]:key==='h'?hk(g):k?d.kn:{r:'꼬리 효과',s:'사운드 팩',c:'내 네온 색',n:'별명 색'}[key];
+  B.ask({p:d.p,nm:d.name,fix:!!d.say,sub:(d.g&&gn?gn+' · ':'')+kn,pn:B.pnm(d,k||key),leg:d.leg,go:set,g,back,cheer:k==='cheer',nk:key==='n',snd:key==='s',done:{n:"'최근 7일' 순위에서 이 색으로 보여요.",s:'다음 판부터 이 소리로 들려요.',r:'다음 판부터 이 꼬리가 따라와요.',c:'다음 판부터 이 색이 내 기본 색이에요.'}[key]||d.g&&NOWG[g]||'',play:g==='pixelcard'?'카드 보러 가기':'한 판 하러 가기',
+   ic:key==='c'?`<i class="sw" style="--c:${d.c[1]}"></i>`:key==='n'?`<b style="color:${d.c}">${(window.Profile&&Profile.nick&&Profile.nick()||'내 별명').replace(/[<>&]/g,'')}</b>`:d.icon,
+   say:d.say||(k==='cheer'?'한 판이 끝날 때마다 화면 가득 축하해 줘요.':{r:shn('r')+'에서 나와요.',s:shn('s')+'의 소리가 옛날 오락기처럼 바뀌어요.',c:'모든 게임에서 내 기본 색이 돼요.',n:"'최근 7일' 순위에서 내 별명이 이 색으로 보여요."}[key]||'겉모습만 바뀌어요. 점수와 판정은 그대로예요.')})},
+ // 사는 창(상점 비평 12/27): 큰 그림과 값을 먼저 보고 산다. 산 순간은 같은 창에서 축하한다(그림이 튀고, 코인이 내려가고, 게임 소리가 켜져 있으면 짧은 소리)
+ // o = {p 값, nm 이름, sub 종류, pn 그림 이름, ic 그림이 없을 때, leg 전설, say 한 줄, go 사고 고르기(성공 true), g 게임, back 닫은 뒤 돌아갈 카드, use [글, 함수] 산 뒤 첫 단추, nk 별명이 있어야 보이는 것, snd 들어 보기 단추}
+ // 뒤로 가기는 창만 닫는다(비평 12/28): 열 때 방문 기록 한 칸을 더하고, 닫으면 그 칸을 뺀 뒤에 다음 일(f: 다른 화면으로 가기, 맨 위로)을 한다. B._bk = 그 칸을 빼는 중
+ ask(o){if(B._bk){B._bk.f=()=>B.ask(o);return}ld();if(B._sc!==s.coins)B.render();if(B._ask)B._ask(2);const d=document.createElement('div'),R=document.documentElement,H=window.history,c0=s.coins,poor=c0<o.p,onb=!!document.getElementById('bonuspage'),q=x=>d.querySelector(x),still=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches,[t1,t2]=B.today(),nn=o.nk&&!(window.Profile&&Profile.nick&&Profile.nick());let got=0,hp=0;if(nn)o.use=['별명 만들기',()=>{location.href='/profile'}];
+  d.className='gsk'+(o.leg?' leg':'')+(o.pn?'':' em')+(o.snd?' snd':'');d.tabIndex=-1;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','gsk-t');d.setAttribute('aria-describedby','gsk-d');
+  d.innerHTML=`<div class="gsk-b"><button type="button" class="gsk-x" aria-label="닫기">✕</button><div class="gsk-p">${o.pn?`<img data-ic="${o.ic}" src="/img/shop/big/${o.pn}.webp?v=${SPV}" alt="" width="560" height="420">`:`<span${/^<b/.test(o.ic)?' class="tx"':''}>${o.ic}</span>`}<i class="ring"></i>${o.snd?'<button type="button" class="gsk-l">들어 보기</button>':''}</div>`
+   +`<div class="gsk-t"><p class="gsk-s">${o.sub}</p><h3 id="gsk-t">${o.leg?'<i>전설</i> ':''}${o.nm}</h3><p class="gsk-d" id="gsk-d">${o.say||''}${nn?` <b>별명부터 만들어야 보여요${s.ach.prof?'':'(처음 만들면 🪙 +3)'}.</b>`:''}</p><p class="gsk-c">내 코인 🪙 <b>${c0}</b>${poor?` <span>${o.p-c0}개만 더 모으면 살 수 있어요</span>`:` <span>사면 ${c0-o.p}개 남아요</span>`}</p>`
+   +(poor?`<p class="gsk-m"><i style="width:${Math.round(c0/o.p*100)}%"></i></p><p class="gsk-h">${t1+t2?`오늘 더 모을 수 있는 코인: ${[t1&&'출석 '+t1+'개',t2&&'미션 '+t2+'개'].filter(Boolean).join(', ')}`:'오늘 모을 코인은 다 모았어요. 내일 0시에 새 미션이 열려요.'}</p>`:'')
+   +`<div class="gsk-a"><button type="button" class="gsk-n">닫기</button>${poor?(t1+t2?`<a class="gsk-y" href="/bonus">코인 모으러 가기</a>`:''):`<button type="button" class="gsk-y"><span class="pr">🪙 ${o.p}</span> 사기</button>`}</div></div></div>`;
+  const pop=()=>{removeEventListener('popstate',pop);const k=B._bk;B._bk=null;setTimeout(()=>{try{H.scrollRestoration='auto'}catch(e){}if(k&&k.f)k.f()});shut(1)},
+   shut=v=>{if(B._ask!==shut)return;B._ask=null;const f=typeof v==='function'?v:0;if(v===2)removeEventListener('popstate',pop);else if(v!==1&&hp){const k=B._bk={f};H.back();setTimeout(()=>{if(B._bk===k)pop()},600)}else if(f)setTimeout(f);
+   d.remove();R.classList.remove('gsk-on');const c=o.back&&document.querySelector(o.back);if(c){try{c.focus({preventScroll:true})}catch(e){}if(got&&!still){c.classList.add('got');setTimeout(()=>c.classList.remove('got'),700)}}},
+   away=a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();const u=a.href;o.back='';shut(()=>{location.href=u})},
+   top=()=>scrollTo({top:0,behavior:still?'auto':'smooth'});B._ask=shut;
+  const tO=performance.now();d.addEventListener('click',e=>{if(performance.now()-tO<400){e.preventDefault();e.stopImmediatePropagation()}},true);/* 카드를 두 번 톡톡 눌러도 둘째 누르기가 '사기'나 바탕에 닿지 않게 */
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.gsk-x,.gsk-n'))shut()});if(o.snd)q('.gsk-l').onclick=()=>B.hear();
+  for(const v of ['keydown','keyup','pointerdown','touchstart','mousedown'])d.addEventListener(v,e=>e.stopPropagation(),{passive:true});/* 뒤에 있는 게임이 같이 눌리지 않게 */
+  d.addEventListener('keydown',e=>{if(e.key==='Escape'){shut();return}if(e.key!=='Tab')return;const F=[...d.querySelectorAll('button,a')],i=F.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===F.length-1){e.preventDefault();F[e.shiftKey?F.length-1:0].focus()}});
+  const y=q('.gsk-y');
+  if(poor){if(y&&onb)y.onclick=e=>{e.preventDefault();shut(top)};else if(y)away(y)}
+  else y.onclick=()=>{if(got)return;B._hush=1;let ok;try{ok=o.go()}finally{B._hush=0}if(!ok){shut();return}got=1;const c1=B.coins();
+   d.classList.add('got');const D=q('.gsk-d');D.style.minHeight=D.offsetHeight+'px';/* 글이 짧아져도 단추 자리는 그대로 */q('.gsk-s').textContent='내 것이 됐어요!';D.textContent=nn?'별명을 만들면 바로 보여요.':o.done||(o.cheer?'한 판이 끝나면 이렇게 축하해 줘요.':o.g?'다음 판부터 이 모습으로 나와요.':'다음 판부터 적용돼요.');q('.gsk-c span:last-child').remove();
+   const n=q('.gsk-c b'),t0=performance.now(),rl=()=>{const k=still?1:Math.min(1,(performance.now()-t0)/520);n.textContent=Math.round(c0+(c1-c0)*k);if(k<1&&d.isConnected)requestAnimationFrame(rl)};rl();
+   const a=q('.gsk-a'),go=o.use?`<button type="button" class="gsk-y">${o.use[0]}</button>`:o.g?(onb?`<a class="gsk-y" href="/games/${o.g}">${o.play}</a>`:`<button type="button" class="gsk-y">${o.play}</button>`):'';
+   a.innerHTML=`<button type="button" class="gsk-n">${go?'더 볼래요':'좋아요'}</button>`+go;a.style.pointerEvents='none';setTimeout(()=>{a.style.pointerEvents=''},700);/* '사기'를 두 번 눌러도 새 단추가 눌리지 않게 */
+   const y2=q('.gsk-y');if(y2&&y2.tagName==='A')away(y2);else if(y2)y2.onclick=()=>{o.back='';shut(o.use?o.use[1]:top)};
+   if(!still){const P=q('.gsk-p');const N=o.leg?26:18;for(let i=0;i<N;i++){const e=document.createElement('i');e.className='sp';e.style.cssText=`--a:${i*360/N+Math.random()*14}deg;--r:${120+Math.random()*110}px;--s:${12+Math.random()*16}px;animation-delay:${Math.random()*120}ms${i%3?'':';background:#fff'}`;P.appendChild(e)}setTimeout(()=>P.querySelectorAll('.sp').forEach(e=>e.remove()),1300)}
+   try{navigator.vibrate&&navigator.vibrate(o.leg?[18,40,30]:18)}catch(e){}B.ding(o.leg);if(o.cheer)setTimeout(()=>B.cheer(o.g),350);d.focus({preventScroll:true})};
+  R.style.setProperty('--sbw',Math.max(0,innerWidth-R.clientWidth)+'px');R.classList.add('gsk-on');(document.fullscreenElement||document.body).appendChild(d);try{B.coinify(d)}catch(e){}d.focus({preventScroll:true});
+  try{H.scrollRestoration='manual';if(!(H.state&&H.state.gsk))H.pushState({gsk:1,y:Math.round(scrollY)},'');hp=1;addEventListener('popstate',pop)}catch(e){try{H.scrollRestoration='auto'}catch(x){}}
+  if(o.pn&&!o.fix)B.says().then(m=>{const t=m[o.pn]||m[o.pn.replace(/^[^-]+-cheer/,'cheer')];if(t&&!got&&d.isConnected)q('.gsk-d').textContent=t})},
+ askAv(a,sub,go,back,say){B.ask({p:a[2],nm:'아바타 '+a[0],sub,ic:a[0],leg:a[2]>=20,say:say||'순위와 게시판에서 별명 앞에 보여요. 한 번 사면 계속 내 것이에요.',done:'지금 바로 바꿔 쓸 수 있어요.',go,back,nk:1,use:['바로 쓰기',()=>B.useAv(a[0])]})},
+ // 산 순간 짧은 소리: 게임 화면에서, 그 게임 소리를 꺼 두지 않았을 때만(출석 화면은 조용히)
+ tone(L,type,vol){try{const C=window.AudioContext||window.webkitAudioContext,A=B._ac=B._ac||new C();if(A.state==='suspended')A.resume();const t=A.currentTime+.02;for(const [f,at,n] of L){const o=A.createOscillator(),v=A.createGain(),a=t+at;o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.0001,a);v.gain.exponentialRampToValueAtTime(vol,a+.012);v.gain.exponentialRampToValueAtTime(.0001,a+n);o.connect(v);v.connect(A.destination);o.start(a);o.stop(a+n+.05)}}catch(e){}},
+ // 사운드 팩 들어 보기: 게임들이 8비트 칩튠일 때 쓰는 네모파로 짧은 가락 한 번
+ hear(){const n=performance.now();if(n<(B._hr||0))return;B._hr=n+1050;/* 연타해도 가락이 겹치지 않게 */B.tone([[523.3,0,.1],[659.3,.1,.1],[784,.2,.1],[1046.5,.3,.2],[784,.5,.1],[1046.5,.6,.1],[1318.5,.7,.34]],'square',.045)},
+ ding(leg){const g=(location.pathname.match(/^\/games\/(\w+)/)||[])[1],m={starlight:'sl_mute',tongtong:'tt_mute',survivor:'sv_mute',starcandy:'sc_mute',tower:'nr_tw_mute',dodge:'dg_mute',sky:'sky_mute'}[g];if(!g)return;try{if(m&&localStorage.getItem(m)==='1')return}catch(e){}B.tone((leg?[659.3,830.6,987.8,1318.5]:[880,1318.5]).map((f,i)=>[f,i*.085,i===(leg?3:1)?.5:.2]),'triangle',.07)},
  // 코인 표시 하나로(디자인 A안 12/25): 글 속 🪙 이모지를 머리말과 같은 원 아이콘으로. 캔버스 안 글자는 못 바꿈
  coinify(root){if(!root||!root.ownerDocument&&root!==document)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf('🪙')<0||/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?2:1}),L=[];while(w.nextNode())L.push(w.currentNode);
   for(const n of L){const f=document.createDocumentFragment();n.nodeValue.split('🪙').forEach((t,i)=>{if(i){const sp=document.createElement('span');sp.className='coin-i';sp.innerHTML=COINI_B;f.appendChild(sp)}if(t)f.appendChild(document.createTextNode(t))});n.parentNode.replaceChild(f,n)}},
  // 다음 목표(12/24): 아직 없는 꾸미기 중 가장 싼 것. [이름, 값] 또는 null
- goal(){ld();const L=[],nk=window.Profile&&Profile.nick&&Profile.nick();if(!nk){DESIGNS.forEach(d=>{if(!s.own['d:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'스킨 '+d.name,d.p])});THEMES.forEach(d=>{if(!s.own['h:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'배경 '+d.name,d.p])})}
+ goal(){ld();const L=[],nk=window.Profile&&Profile.nick&&Profile.nick();if(!nk){DESIGNS.forEach(d=>{if(opn(d)&&!s.own['d:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'스킨 '+d.name,d.p])});THEMES.forEach(d=>{if(opn(d)&&!s.own['h:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+hk(d.g)+' '+d.name,d.p])})}
   if(nk)AVSHOP.forEach(a=>{if(!s.own['a:'+a[1]]&&!(a[3]&&!s.ach[a[3]]))L.push(['아바타 '+a[0],a[2]])});if(nk)TITLES.forEach(t=>{if(t.p>0&&!t.by&&!s.own['t:'+t.id])L.push(['칭호 「'+t.name+'」',t.p])});
   TRAILS.forEach(t=>{if(!s.own['r:'+t.id])L.push(['꼬리 효과 '+t.icon+' '+t.name,t.p])});if(nk)NCOLORS.forEach(t=>{if(!s.own['n:'+t.id])L.push(['별명 색 '+t.name,t.p])});
   if(!L.length)return null;L.sort((a,b)=>a[1]-b[1]);const ok=L.filter(x=>x[1]<=s.coins);return ok.length?[ok[ok.length-1][0],ok[ok.length-1][1],1]:[L[0][0],L[0][1],0]},
@@ -1118,37 +1250,34 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const pp=s.pp||{};if((pp.n||0)>=2||(pp.d&&Date.parse(day())-Date.parse(pp.d)<7*864e5))return;B._gd=1;
   const d=document.createElement('div');d.className='bguard';d.setAttribute('role','dialog');
   d.innerHTML=`<b>${no?'모은 코인과 꾸미기가':'모은 코인이'} 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
-  d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};document.body.appendChild(d);document.body.classList.add('has-bguard');try{B.coinify(d)}catch(e){}},
+  const nw=document.querySelector('#bonuspage .newin');/* 상점 화면에서는 새 꾸미기를 덮지 않게 그 바로 아래 자리에 */
+  d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};if(nw){d.classList.add('inl');nw.after(d)}else{document.body.appendChild(d);document.body.classList.add('has-bguard')}try{B.coinify(d)}catch(e){}},
  buyLim(id){ld();const a=AVLIM.find(x=>x[1]===id);if(!a)return false;if(!s.own['a:'+id]&&a[3]!==B.month()){B.toast('이 한정 아바타는 '+a[3].slice(5).replace(/^0/,'')+'월에만 살 수 있어요');return false}const ok=B.buy('a:'+id,a[2],'한정 아바타 '+a[0]);if(ok)B.render();return ok},
- render(){ld();const done=s.last===day(),sk=B.skin();
+ render(){ld();B._sc=s.coins;const done=s.last===day(),sk=B.skin();
   document.querySelectorAll('.att').forEach(a=>{a.classList.toggle('new',!done);a.querySelector('b').textContent=s.coins});
   document.querySelectorAll('.bonus-mini').forEach(el=>{const g=el.dataset.g,dd=g&&DESIGNS.find(x=>x.g===g&&x.id===B.design(g)),sw=el.dataset.skin?` · 스킨 ${dd?dd.icon+' '+dd.name:(DGAMES[g]?DGAMES[g][2]+' 기본':'')} <span class="sw" style="--c:${sk.c[1]}"></span> ${sk.name}`:'';
    el.innerHTML=done?`✅ 오늘 출석 완료 · 🪙 <b>${s.coins}</b>개${sw} <a href="/bonus">미션·코인 상점 →</a>${el.dataset.skin?'':'<br><small>'+B.goalHtml()+'</small>'}`
    :`오늘 출석하면 🪙 코인 +1 <small>(${el.dataset.use||'이어하기·스킨 사기에 써요'})</small> <button type="button" class="ck">출석하기</button>`;
-   const b=el.querySelector('.ck');if(b)b.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료! (연속 ${s.streak}일)`:'코인이 가득 찼어요(최대 '+BONUS_MAX+'개). 출석 일수는 올라가요!')}});
+   const b=el.querySelector('.ck');if(b)b.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료! (연속 ${s.streak}일)`:g<0?'오늘 출석은 이미 했어요':'코인이 가득 찼어요(최대 '+BONUS_MAX+'개). 출석 일수는 올라가요!')}});
   document.querySelectorAll('.gshop').forEach(el=>B.gshop(el));
   const pg=document.getElementById('bonuspage');if(pg)B.page(pg);B.guard();try{B.coinify(document.querySelector('main')||document.body)}catch(e){}},
- toast(t){if([...document.querySelectorAll('.btoast')].some(e=>(e.dataset.t||e.textContent)===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
+ toast(t,x){if([...document.querySelectorAll('.btoast')].some(e=>(e.dataset.t||e.textContent)===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
   // 게임 전체 화면에서는 알림을 쌓지 않고 하나씩 차례로(게임 끝 제목·버튼 가림 방지, 탑쌓기 비평 라운드 3)
   const gm=document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden';
   // window.__toastHold=true 인 동안(판 진행 중)은 큐에만 쌓고, false 가 된 뒤 1.5초부터 하나씩(별똥별 비평 r1). __toastBottom=px 로 아래 여백(통통 r2)
   // 게임 중 알림은 1.5초 뒤에(죽음·결과 연출이 먼저 보이게), 화면 아래쪽(결과 제목·버튼 아래)에 하나씩. 통통 비평 r1 지적 6
   if(gm&&!B._tgo){(B._tq=B._tq||[]).push(t);B._tqRun();return}
-  const d=document.createElement('div');d.className='btoast';d.textContent=t;d.dataset.t=t;try{B.coinify(d)}catch(e){}const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+  const d=document.createElement('div');d.className='btoast';d.textContent=t;d.dataset.t=t;if(x)d.dataset.x=1;try{B.coinify(d)}catch(e){}const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  _tqRun(){if(B._tqT)return;let t0=Date.now();B._tqT=setInterval(()=>{if(window.__toastHold){t0=Date.now();return}if(Date.now()-t0<1500||document.querySelector('.btoast'))return;const n=(B._tq||[]).shift();if(n){B._tgo=1;B.toast(n);B._tgo=0}if(!(B._tq||[]).length){clearInterval(B._tqT);B._tqT=0}},150)},
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
   let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' d7':''}"><small>${i}일</small><span class="stc">${i<=pos?'✔':(i===7?'🪙2':'🪙')}</span></li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
   pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b><br><small>${B.goalHtml()}</small>`;
   const ck=pg.querySelector('.bigck');ck.disabled=done;ck.textContent=done?'오늘 출석 완료! 내일 또 와요':'오늘 출석하기';
-  ck.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료!`:'코인이 가득 찼어요. 출석 일수는 올라가요!')};
-  const tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;
-  const cur=B.skin();pg.querySelector('.colors').innerHTML=SKINS.map(k=>{const ok=own('c:'+k.id,k.p);return `<button type="button" data-s="${k.id}" class="${k.id===cur.id?'sel':''}${ok?'':' lock'}"><span class="sw" style="--c:${k.c[1]}"></span><b>${k.name}</b><small>${tag(ok,k.id===cur.id,k.p)}</small></button>`}).join('');
-  pg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(B.setSkin(b.dataset.s))B.toast('색을 바꿨어요! 다음 판부터 적용돼요')});
-  pg.querySelector('.designs').innerHTML=Object.keys(DGAMES).map(g=>{const cur=B.design(g),[gn,bn,bi]=DGAMES[g];
-   return `<h3>${gn.replace(/^[^\p{L}\p{N}]+/u,'')}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di${PICB.includes(g)?' pic':''}">${PICB.includes(g)?`<img src="/img/shop/${g}-d-base.webp" alt="" width="288" height="216" loading="lazy">`:bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
-   +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di${d.pic?' pic':''}">${d.pic?`<img src="/img/shop/${g}-d-${d.id}.webp" alt="" width="288" height="216" loading="lazy">`:d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
-  pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
+  ck.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료!`:g<0?'오늘 출석은 이미 했어요':'코인이 가득 찼어요. 출석 일수는 올라가요!')};
+  const tag=B.tag,cls=(sel,ok,p)=>[sel&&'sel',!ok&&'lock',!ok&&s.coins<p&&'poor'].filter(Boolean).join(' ');
+  const cur=B.skin();pg.querySelector('.colors').innerHTML=SKINS.map(k=>{const ok=own('c:'+k.id,k.p);return `<button type="button" data-s="${k.id}" class="${cls(k.id===cur.id,ok,k.p)}"><span class="sw" style="--c:${k.c[1]}"></span><b>${k.name}</b><small>${tag(ok,k.id===cur.id,k.p)}</small></button>`}).join('');
+  pg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>B.tap('c','',b.dataset.s,`#bonuspage [data-s="${b.dataset.s}"]`));
   pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
   const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/archive#vs':it[2]==='r'?'/rank':'/games';
   pg.querySelector('.miss').innerHTML=ML.map(it=>{const [c,n]=B.mprog(it,m),ok=!!m.got[it[0]];return `<li class="${ok?'ok':''}"><i class="cb${ok?' on':''}"></i> ${ok?it[1]:`<a href="${mh(it)}">${it[1]}</a>`} <small>${c}/${n}</small> <b>🪙 +1</b></li>`}).join('')
@@ -1157,30 +1286,42 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const myAv=(window.Profile&&Profile.nick()||'').split(' ')[0],na=AVSHOP.filter(a=>s.own['a:'+a[1]]).length;
   pg.querySelector('.avn').textContent=na+' / '+AVSHOP.length;
   pg.querySelector('.avshop').innerHTML=AVTIER.map(([p,tn])=>`<h3>${tn} <small>🪙 ${p}</small></h3><div class="avg">`+AVSHOP.filter(a=>a[2]===p).map(a=>{const ok=!!s.own['a:'+a[1]],lk=a[3]&&!s.ach[a[3]];
-   return `<button type="button" data-av="${a[1]}" class="${ok?'own':'lock'}${p>=20?' leg':''}${a[0]===myAv?' sel':''}" title="${lk&&ACH[a[3]]?'업적: '+ACH[a[3]][0]:''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':lk?'🔒 업적':'🪙 '+p}</small></button>`}).join('')+'</div>').join('');
-  pg.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{const a=AVSHOP.find(x=>x[1]===b.dataset.av);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.buyAv(a[1])});
+   return `<button type="button" data-av="${a[1]}" class="${ok?'own':lk?'lock':''}${p>=20?' leg':''}${a[0]===myAv?' sel':''}" title="${lk&&ACH[a[3]]?'업적: '+ACH[a[3]][0]:''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':lk?'🔒 업적':'<i class="pr">🪙 '+p+'</i>'}</small></button>`}).join('')+'</div>').join('');
+  pg.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{const a=AVSHOP.find(x=>x[1]===b.dataset.av);if(s.own['a:'+a[1]])B.useAv(a[0]);else if(a[3]&&!s.ach[a[3]])B.buyAv(a[1]);else B.askAv(a,AVTIER.find(x=>x[0]===a[2])[1]+' 아바타',()=>B.buyAv(a[1]),`[data-av="${a[1]}"]`)});
   const ct=B.title();pg.querySelector('.titles').innerHTML=`<button type="button" data-ti="" class="${ct?'':'sel'}"><b>칭호 없음</b><small>${ct?'고르기':'사용 중'}</small></button>`+TITLES.map(t=>{const ok=B.hasTitle(t),sel=ct&&ct.id===t.id;
-   return `<button type="button" data-ti="${t.id}" class="${sel?'sel':''}${ok?'':' lock'}"><b>「${t.name}」</b><small>${sel?'사용 중':ok?'고르기':t.days?'누적 출석 '+t.days+'일 (지금 '+s.days+'일)':tag(false,false,t.p)}</small></button>`}).join('');
-  pg.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{if(B.setTitle(b.dataset.ti))B.toast(b.dataset.ti?'🏷️ 칭호를 달았어요! 프로필·최근 7일 순위에 보여요':'칭호를 뗐어요')});
-  const sh=pg.querySelector('.shield');sh.innerHTML=`<span class="di">🛡️</span><b>출석 보호권 <small>보유 ${s.shield}/${SHIELD[1]}</small></b><small>${s.shield>=SHIELD[1]?'가득 찼어요':`<span class="pr">🪙 ${SHIELD[0]}</span> 사기`}</small>`;sh.onclick=()=>B.buyShield();
-  const lim=AVLIM.filter(a=>a[3]===B.month()||s.own['a:'+a[1]]);pg.querySelector('.avlim').innerHTML=lim.length?lim.map(a=>{const ok=!!s.own['a:'+a[1]];return `<button type="button" data-lim="${a[1]}" class="${ok?'own':'lock'} leg${a[0]===myAv?' sel':''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':'🪙 '+a[2]}</small></button>`}).join(''):'<p class="muted">이번 달 한정 아바타는 준비 중이에요.</p>';
-  pg.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{const a=AVLIM.find(x=>x[1]===b.dataset.lim);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.buyLim(a[1])});
+   return `<button type="button" data-ti="${t.id}" class="${cls(sel,ok,t.p||999)}"><b>「${t.name}」</b><small>${sel?'사용 중':ok?'고르기':t.days?'누적 출석 '+t.days+'일 (지금 '+s.days+'일)':t.av?'아바타 30종 모으면 받아요':t.by?'제안한 질문이 뽑히면 받아요':tag(false,false,t.p)}</small></button>`}).join('');
+  pg.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{const id=b.dataset.ti,t=TITLES.find(x=>x.id===id);if(t&&t.p>0&&!B.hasTitle(t)){const nk=(window.Profile&&Profile.nick&&Profile.nick()||'내 별명').replace(/[<>&]/g,'');B.ask({p:t.p,nm:'「'+t.name+'」',sub:'칭호',ic:`<b>${nk} <em>${t.name}</em></b>`,say:"프로필과 '최근 7일' 순위에서 별명 옆에 보여요.",done:'프로필과 순위에서 별명 옆에 바로 보여요.',nk:1,go:()=>B.setTitle(id),back:`[data-ti="${id}"]`});return}if(B.setTitle(id))B.toast(id?'칭호를 달았어요! 프로필·최근 7일 순위에 보여요':'칭호를 뗐어요',1)});
+  const sh=pg.querySelector('.shield');sh.innerHTML=`<span class="di">🛡️</span><b>출석 보호권 <small>보유 ${s.shield}/${SHIELD[1]}</small></b><small>${s.shield>=SHIELD[1]?'가득 찼어요':`<span class="pr">🪙 ${SHIELD[0]}</span> 사기`}</small>`;sh.onclick=()=>s.shield>=SHIELD[1]?B.buyShield():B.ask({p:SHIELD[0],nm:'출석 보호권',sub:'편의 아이템',ic:'🛡️',say:'출석을 하루 빼먹어도 연속 출석이 이어져요. 빠진 날에 저절로 써요.',done:'하루 빠져도 연속 출석을 지켜 줄게요.',go:()=>B.buyShield(),back:'.shield'});
+  const lim=AVLIM.filter(a=>a[3]===B.month()||s.own['a:'+a[1]]);pg.querySelector('.avlim').innerHTML=lim.length?lim.map(a=>{const ok=!!s.own['a:'+a[1]];return `<button type="button" data-lim="${a[1]}" class="${ok?'own ':''}leg${a[0]===myAv?' sel':''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':'<i class="pr">🪙 '+a[2]+'</i>'}</small></button>`}).join(''):'<p class="muted">이번 달 한정 아바타는 준비 중이에요.</p>';const nl=AVLIM.find(a=>a[3]>B.month()),nle=pg.querySelector('.avnx');if(nle){nle.hidden=!nl;if(nl)nle.innerHTML=`다음은 <b>${nl[0]}</b> ${+nl[3].slice(5)}월 1일에 열려요.`}
+  pg.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{const a=AVLIM.find(x=>x[1]===b.dataset.lim);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.askAv(a,+a[3].slice(5)+'월 한정 아바타',()=>B.buyLim(a[1]),`[data-lim="${a[1]}"]`,+a[3].slice(5)+'월에만 살 수 있어요. 산 뒤에는 계속 내 것이에요.')});
   const all=B.allAv();pg.querySelector('.coll').innerHTML=all?'👑 <b>아바타 30종 완성!</b> 칭호 「수집왕」과 프로필 금테를 받았어요.':`👑 상점 아바타 <b>${na}/30</b> 모으면 칭호 「수집왕」 + 프로필 금테 (남은 ${30-na}종)`;
-  const opt=(L,pre,cur,attr,ic)=>`<button type="button" data-${attr}="" class="${cur?'':'sel'}"><span class="di">${ic}</span><b>끄기</b><small>${cur?'고르기':'사용 중'}</small></button>`+L.map(d=>{const ok=own(pre+d.id,d.p),sel=cur===d.id;return `<button type="button" data-${attr}="${d.id}" class="${sel?'sel':''}${ok?'':' lock'}"><span class="di"${d.c?` style="color:${d.c}"`:''}>${d.c?'●':d.icon}</span><b${d.c?` style="color:${d.c}"`:''}>${d.name}</b><small>${tag(ok,sel,d.p)}</small></button>`}).join('');
-  pg.querySelector('.themes').innerHTML=Object.keys(DGAMES).filter(g=>THEMES.some(d=>d.g===g)).map(g=>{const cur=B.theme(g);return `<h3>${DGAMES[g][0]}</h3><div class="skins"><button type="button" data-th="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">🌃</span><b>기본 배경</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`+THEMES.filter(d=>d.g===g).map(d=>{const ok=own('h:'+g+':'+d.id,d.p);return `<button type="button" data-th="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}"><span class="di">${d.icon}</span><b>${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
-  pg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.th.split(':');if(B.setTheme(g,id))B.toast('배경 테마를 바꿨어요! 다음 판부터 적용돼요')});
-  pg.querySelector('.trails').innerHTML=opt(TRAILS,'r:',B.trail(),'tr','💨');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{if(B.pick(TRAILS,'r:','trail',b.dataset.tr))B.toast(b.dataset.tr?'꼬리 효과를 달았어요! 별빛·통통에 보여요':'꼬리 효과를 껐어요')});
-  pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(B.pick(SOUNDS,'s:','snd',b.dataset.sd))B.toast(b.dataset.sd?'사운드 팩을 켰어요! 별빛·통통 소리가 바뀌어요':'기본 소리로 돌렸어요')});
-  const nc=B.ncolor();pg.querySelector('.ncols').innerHTML=opt(NCOLORS,'n:',nc&&nc.id,'nc','⚪');pg.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{if(B.pick(NCOLORS,'n:','nc',b.dataset.nc))B.toast(b.dataset.nc?'별명 색을 바꿨어요! 최근 7일 순위에 보여요':'별명 색을 껐어요')});
-  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].filter(g=>GN[g]).map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
+  const opt=(L,pre,cur,attr,ic,b0)=>`<button type="button" data-${attr}="" class="${cur?'':'sel'}"><span class="di">${ic}</span><b>${b0}</b><small>${cur?'고르기':'사용 중'}</small></button>`+L.map(d=>{const ok=own(pre+d.id,d.p),sel=cur===d.id;return `<button type="button" data-${attr}="${d.id}" class="${cls(sel,ok,d.p)}"><span class="di"${d.c?` style="color:${d.c}"`:''}>${d.c?'●':d.icon}</span><b${d.c?` style="color:${d.c}"`:''}>${d.name}</b><small>${tag(ok,sel,d.p)}</small></button>`}).join('');
+  const tr=B.trail();pg.querySelector('.trails').innerHTML=B.card('data-tr=""',!tr,1,B.bpn('all','r'),'💨',0,'끄기',`<small>${tr?'고르기':'사용 중'}</small>`)+TRAILS.map(d=>{const ok=own('r:'+d.id,d.p);return B.card(`data-tr="${d.id}"`,tr===d.id,ok,B.pnm(d,'r'),d.icon,0,d.name,`<small>${tag(ok,tr===d.id,d.p)}</small>`,0,d.p)}).join('');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>B.tap('r','',b.dataset.tr,`[data-tr="${b.dataset.tr}"]`));
+  pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊','기본 소리');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>B.tap('s','',b.dataset.sd,`[data-sd="${b.dataset.sd}"]`));
+  const nc=B.ncolor();pg.querySelector('.ncols').innerHTML=opt(NCOLORS,'n:',nc&&nc.id,'nc','⚪','기본 색');pg.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>B.tap('n','',b.dataset.nc,`[data-nc="${b.dataset.nc}"]`));
+  // 새로 들어온 꾸미기(12/27): 연 지 14일 안 된 것을 모든 게임에서 모아 맨 위쪽에. 없으면 칸 전체를 숨김
+  B.says();const nwx=pg.querySelector('.newin');if(nwx){const FN=g=>(window.FPG&&FPG[g]||[GNM[g]||g])[0],A=DESIGNS.map(d=>['d',d,kd(d),DGAMES[d.g]?DGAMES[d.g][3]:'스킨']).concat(THEMES.map(d=>['h',d,kh(d),hk(d.g)]),GITEMS.map(d=>['g:'+d.k,d,kg(d),d.kn])),NL=A.filter(a=>isNew(a[1])),nx=A.map(a=>a[1].from).filter(f=>f&&f>day()).sort()[0],NG=nx?[...new Set(A.filter(a=>a[1].from===nx).map(a=>FN(a[1].g)))]:[];
+   nwx.hidden=!NL.length&&!nx;
+   nwx.innerHTML='<h2>새로 들어온 꾸미기</h2>'+(NL.length?'<div class="gsi">'+NL.map(([key,d,k,kn])=>{const ok=!!s.own[k],on=key==='d'?B.design(d.g)===d.id:key==='h'?B.theme(d.g)===d.id:B.gitem(d.g,d.k)===d.id,pn=B.pnm(d,key.split(':').pop());return B.card(`data-nw="${key}|${d.g}|${d.id}"`,on,ok,pn,d.icon,1,d.name,`<small>${FN(d.g)} · ${kn}</small><small>${tag(ok,on,d.p)}</small>`,0,d.p)}).join('')+'</div>':'')+(nx?`<p class="muted">다음 새 꾸미기는 <b>${mdk(nx)}</b>에 열려요 (${NG.join(', ')}).</p>`:'');
+   nwx.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{const [key,g,id]=b.dataset.nw.split('|');B.tap(key,g,id,`[data-nw="${b.dataset.nw}"]`)})}
+  // 게임별 꾸미기: 꾸미기가 있는 모든 게임을 한 줄씩(새로 들어온 게임 먼저, 많은 게임 먼저). 접힌 줄에도 그림이 보인다
+  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const IT=DESIGNS.concat(THEMES,GITEMS),nof=g=>IT.filter(d=>d.g===g&&isNew(d)).length,cnt=g=>IT.filter(d=>d.g===g&&opn(d)).length;gsx.innerHTML=[...new Set(IT.map(d=>d.g))].filter(g=>GNM[g]&&cnt(g)).sort((a,b)=>nof(b)-nof(a)||cnt(b)-cnt(a)).map(g=>`<details class="gshop" data-g="${g}"><summary>${GNM[g]} <small class="gn"></small><span class="pv" data-n="5"></span></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
    try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}
    if(j._ok){m.textContent='✅ 제안했어요! 채택되면 칭호 「출제자」와 🪙 '+QPROP+'개를 돌려받아요.';qp.querySelector('[name=qa]').value='';qp.querySelector('[name=qb]').value=''}else{ld();add(QPROP);sv();B.render();m.textContent=(j.msg||'지금은 보낼 수 없어요.')+' (코인은 돌려 드렸어요)'}}}}};
+document.addEventListener('toggle',e=>{const t=e.target;if(t.open&&t.classList&&t.classList.contains('gshop'))B.says()},true);
+// 상점 그림을 못 받으면(연결이 끊김) 깨진 그림 대신 그 아이템의 이모지로. 접힌 줄의 작은 그림은 빼기만 한다
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!/\/img\/shop\//.test(t.src))return;const c=t.closest('.pc'),k=t.closest('.gsk'),ic=t.dataset.ic;if(!ic){t.remove();return}const n=document.createElement('span');n.textContent=ic;t.replaceWith(n);if(c)c.classList.remove('pc');if(k)k.classList.add('em')},true);
 document.addEventListener('DOMContentLoaded',()=>{B.duelBack();B.render()});if(document.readyState!=='loading'){B.duelBack();B.render()}
+// 사는 창을 연 채 새로고침하거나 다른 곳에 갔다 오면 창 때문에 더한 방문 기록 한 칸이 남는다: 그 칸을 조용히 빼고 보던 자리로 돌려놓는다(뒤로 가기 한 번에 앞 화면으로)
+try{const H=window.history,left=()=>H.state&&H.state.gsk&&!B._ask;if(left()){const go=()=>{if(!left())return;const y=+H.state.y||0,k=B._bk={},fin=()=>{removeEventListener('popstate',fin);if(B._bk!==k)return;B._bk=null;try{H.scrollRestoration='auto'}catch(e){}if(k.f)k.f()};
+ addEventListener('popstate',fin);setTimeout(fin,600);H.back();if(y&&scrollY<4)scrollTo(0,y)};if(document.readyState==='complete')setTimeout(go);else addEventListener('load',()=>setTimeout(go))}}catch(e){}
+// 다른 창(탭)에서 코인을 쓰거나 모으면 이 창의 코인 수·출석 단추도 바로 맞춘다(판이 도는 중이면 끝난 뒤에)
+{let w=0;const up=()=>{clearTimeout(w);if(window.__toastHold)w=setTimeout(up,2000);else B.render()};addEventListener('storage',e=>{if(e.key===K)up()})}
 // 판이 시작되는 순간(__toastHold false→true) 떠 있는 게임 화면 알림은 바로 지우고 큐 앞에 다시 넣는다(판 중 알림 금지, 통통 비평 r3 지적 5)
-{let th=!!window.__toastHold;try{Object.defineProperty(window,'__toastHold',{configurable:true,get:()=>th,set:v=>{v=!!v;if(v&&!th){const ds=[...document.querySelectorAll('.btoast')].filter(d=>d.style.pointerEvents==='none');if(ds.length){B._tq=B._tq||[];for(const d of ds.reverse()){if(!B._tq.includes(d.textContent))B._tq.unshift(d.textContent);d.remove()}B._tqRun()}}th=v}})}catch(e){}}
+{let th=!!window.__toastHold;try{Object.defineProperty(window,'__toastHold',{configurable:true,get:()=>th,set:v=>{v=!!v;if(v&&!th){const ds=[...document.querySelectorAll('.btoast')].filter(d=>d.style.pointerEvents==='none');if(ds.length){B._tq=B._tq||[];for(const d of ds.reverse()){const t=d.dataset.t||d.textContent;if(!d.dataset.x&&!B._tq.includes(t))B._tq.unshift(t);d.remove()}B._tqRun()}}th=v}})}catch(e){}}
 // 판 도중 머리띠(로고·메뉴) 링크는 두 번 탭(BK 12/15 카드, AGENTS 0장 21): 게임이 window.__pgBusy=()=>판 진행 중 을 두면, 첫 탭은 링크 글자만 2초 '한 번 더!'(크기 고정, 분홍 테·주황 글자), 2초 안 두 번째 탭에 이동. 새 창·수정키 클릭은 그대로
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('header a[href]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.button)return;let busy=window.__pgBusy;try{busy=typeof busy==='function'?busy():!!busy}catch(er){busy=false}if(!busy){if(a._tt)ttOff(a);return}if(a._tt){ttOff(a);return}e.preventDefault();e.stopPropagation();document.querySelectorAll('header a').forEach(x=>{if(x._tt)ttOff(x)});const r=a.getBoundingClientRect(),cs=getComputedStyle(a);a._tt={html:a.innerHTML,css:a.style.cssText,ti:a.getAttribute('title')};a.style.boxSizing='border-box';a.style.width=a.style.minWidth=a.style.maxWidth=r.width+'px';a.style.height=r.height+'px';a.style.overflow='hidden';a.style.whiteSpace='normal';a.style.wordBreak='keep-all';a.style.display='inline-flex';a.style.alignItems='center';a.style.justifyContent='center';a.style.textAlign='center';a.style.color='#ffb36b';a.style.outline='2px solid #ff4fa3';a.style.outlineOffset='-2px';a.style.borderRadius='8px';a.setAttribute('title','한 번 더 누르면 이동 (지금 판은 끝나요)');const two=r.width<64&&r.height>=26,one=r.width<64&&!two;/* 좁고 높은 칸은 두 줄, 낮은 칸(로고)은 한 줄 12px 촘촘히 */a.innerHTML=two?'한 번<br>더!':'한 번 더!';const im=(k,v)=>a.style.setProperty(k,v,'important');/* .logo 처럼 !important 글자 크기를 이기려고 */im('font-size',(two||one?12:Math.max(12,Math.min(parseFloat(cs.fontSize)||13,14)))+'px');im('line-height',two?'11.5px':'1.2');im('letter-spacing',one?'-.5px':'normal');im('white-space',one||!two?'nowrap':'normal');if(two||one)im('padding','0');if(!document.getElementById('pg-tt-css')){const st=document.createElement('style');st.id='pg-tt-css';st.textContent='header a.pg-tt::before,header a.pg-tt::after,header a.pg-tt *::before,header a.pg-tt *::after{display:none!important}';document.head.appendChild(st)}a.classList.add('pg-tt');/* 출석 빨간 점 등 덧그림 숨김 */a._tt.tm=setTimeout(()=>ttOff(a),2000)},true);
 function ttOff(a){if(!a._tt)return;clearTimeout(a._tt.tm);a.classList.remove('pg-tt');a.innerHTML=a._tt.html;a.style.cssText=a._tt.css;if(a._tt.ti==null)a.removeAttribute('title');else a.setAttribute('title',a._tt.ti);a._tt=null;try{B.render()}catch(er){}}
@@ -1191,13 +1332,13 @@ return B})();
 BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
-.leg{border-color:#ffd23f88!important;border-style:solid!important;background:#221e12!important}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
+.leg:not(.gsk){border-color:#ffd23f88!important;border-style:solid!important;background:#221e12!important}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
 nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex;align-items:center;gap:5px;background:var(--bg2)}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
 .bonus-mini{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;border-radius:14px;background:var(--card);font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted);font-size:12px}
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;min-height:44px;border-radius:10px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px}
-.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
-body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
+.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;width:max-content;max-width:min(92vw,380px);box-sizing:border-box;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.bguard.inl{position:static;transform:none;width:auto;margin:14px 0;box-shadow:none}body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 .stc{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}.stc .coin-i svg{width:.95em;height:.95em}
 .coin-i{display:inline-flex;vertical-align:-0.2em;line-height:0}.coin-i svg{width:1.05em;height:1.05em}
 .bguard{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#1c2131;color:#fff;border:1px solid #ffd23f88;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;word-break:keep-all}.bguard span{color:#d8d2f0;font-size:13px}.bguard .bg-b{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}.bguard a{background:var(--y);color:#1a0f00;font-weight:800;border-radius:9px;padding:7px 14px;text-decoration:none}.bguard button{font:inherit;background:none;border:1px solid #ffffff44;color:#ccc;border-radius:9px;padding:6px 12px;cursor:pointer}
@@ -1209,43 +1350,72 @@ body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 #bonuspage .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 #bonuspage .skins button .sw{grid-row:span 2;width:26px;height:26px}#bonuspage .skins button small{color:var(--muted);font-size:12px}
-#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage .di.pic{width:64px}#bonuspage .di.pic img{display:block;width:64px;height:48px;object-fit:cover;border-radius:7px}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
-#bonuspage .skins button.lock{opacity:.72}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
-#bonuspage .skins button.sel{border-color:var(--y)}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
+#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
+#bonuspage .skins button.poor{opacity:.66}#bonuspage .skins button .pr{color:var(--y);font-weight:800}#bonuspage .skins button .mo{color:#ff9db0}
+#bonuspage .skins button.sel{border-color:var(--y);box-shadow:0 0 0 1px var(--y)}#bonuspage .skins button.sel small{color:var(--y);font-weight:800}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
 #bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #4a5168;background:transparent;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #bonuspage .fps{display:flex;flex-wrap:wrap;gap:6px}#bonuspage .fps a{font-size:13px;padding:5px 12px;min-height:44px;display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none}#bonuspage .fps a.ok{border-style:solid;border-color:#3ddc8488;color:var(--muted)}
 #bonuspage .avg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#bonuspage .avg button{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-#bonuspage .avg button span{font-size:28px;line-height:1.2}#bonuspage .avg button small{font-size:12px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock{opacity:.8}#bonuspage .avg button.lock span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y);box-shadow:none}
+#bonuspage .avg button>span{font-size:28px;line-height:1.2}#bonuspage .avg button .pr{font-style:normal;font-weight:800;color:var(--y)}#bonuspage .avg button small{font-size:12px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock>span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y)!important;box-shadow:0 0 0 1px var(--y)}#bonuspage .avg button.sel small{color:var(--y);font-weight:800}
 #bonuspage .titles button{grid-template-columns:1fr}#bonuspage .shield{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;width:100%;max-width:340px}#bonuspage .shield small{color:var(--muted);font-size:12px}#bonuspage .shield .pr{color:var(--y);font-weight:800}
 .ttl{font-size:.78em;color:var(--y);font-weight:700}
-.gshop{margin:12px 0;border:1px solid #1e2333;border-radius:14px;background:var(--card);padding:0 14px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;color:var(--y);list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400}
-.gshop h4{margin:10px 0 6px;font-size:14px;color:var(--ink)}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
-.gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
-.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
-.gshop .gsi button.lock{opacity:.72}.gshop .gsi button.sel{border-color:var(--y)}.gshop>.gsb>p{font-size:12.5px}
-.gshop .gsi.pics{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.gshop .gsi.pics button{padding:6px 6px 8px;gap:3px}.gshop .gsi.pics button>span{display:block;width:100%;line-height:0;font-size:0}.gshop .gsi button>span img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:9px}.gshop .gsi:not(.pics) button>span img{width:64px;margin:0 auto}.gshop .gsi.pics button.lock{opacity:1}.gshop .gsi.pics button.lock img{filter:saturate(.85) brightness(.92)}.gshop .gsi.pics button b{font-size:13.5px}
-.cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden}.cheer i{position:absolute;top:-30px;font-style:normal;animation:cheerfall 2.2s ease-in forwards}@keyframes cheerfall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+/* 상점(2026-12-27 비평): 접힌 줄에도 그림 다섯 장, 카드는 가진 것 ✓ · 쓰는 것 노란 테 · 모자란 것 흐리게, 전설은 한 줄 전체 */
+.gshop{margin:12px 0;border:1px solid #1e2333;border-radius:14px;background:var(--card);padding:0 14px;scroll-margin-top:76px}
+.gshop summary{cursor:pointer;padding:12px 0;font-weight:800;color:var(--y);list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400;white-space:nowrap}
+.gshop summary::after{content:"";width:8px;height:8px;margin:0 5px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.gshop[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.gshop .pv{order:2;flex:0 0 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:560px}.gshop .pv>*{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid #2a3044;background:#0b0e18}.gshop[open] .pv{display:none}
+.gsb{padding-bottom:12px}.gsb>p{font-size:13px;margin:10px 0 0}.gsb>.ern{margin:0;line-height:1.6}.gsb .ern b{color:var(--y)}.gsb .ern a{white-space:nowrap}.gsb .nxd{color:var(--ink)}.gsb .all{margin:0}.gsb .all a{display:inline-flex;align-items:center;min-height:44px}
+.gshop h4{margin:16px 0 8px;font-size:15px;color:var(--ink)}.gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.gsi button{position:relative;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
+.gsi button>span{font-size:24px;line-height:1.2}.gsi button .sw{width:22px;height:22px}.gsi button b{font-size:13px;line-height:1.35;word-break:keep-all}.gsi button small{font-size:12px;line-height:1.5;color:var(--muted)}.gsi button>small:last-child{margin-top:auto;white-space:nowrap}.gsi button .pr{color:var(--y);font-weight:800;font-size:14px}.gsi button .mo{color:#ff9db0}
+.gsi button.pc{padding:0 0 8px}.gsi button.pc img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:#0b0e18;margin-bottom:5px;border-radius:11px 11px 0 0}
+.gsi button.poor:not(.leg) img,.gsi button.poor>span{filter:saturate(.8) brightness(.88)}.gsi button.poor .pr{color:#c9b25a}
+.gsi button.pc:not(.lock)::after{content:"";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#3ddc84 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304170c' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/15px no-repeat;box-shadow:0 1px 6px #000a}.gsi button.pc.sel::after{background-color:var(--y)}
+.gsi button.sel{border-color:var(--y)!important;box-shadow:0 0 0 1px var(--y)}.gsi button.sel>small:last-child{color:var(--y);font-weight:800}
+.nw{font-style:normal;font-weight:800;font-size:12px;line-height:1.5;padding:1px 8px;border-radius:999px;background:#ff4fa3;color:#fff;white-space:nowrap}.gsi .nw{position:absolute;top:-8px;left:-4px;z-index:1;padding:0 7px;box-shadow:0 1px 6px #0009}.gsi button.leg .nw{top:6px;left:auto;right:6px}
+.gsi button.leg.pc{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,10fr) minmax(0,11fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:14px;justify-items:start;text-align:left;padding:0 12px 0 0;overflow:hidden;background:linear-gradient(115deg,#3a2e0e,#1d1910 72%)!important}.gsi button.leg.pc img{grid-row:1/-1;height:100%;margin:0;border-radius:0}.gsi button.leg.pc b{grid-row:2;font-size:15px;line-height:1.45}.gsi button.leg.pc .say{grid-row:3;color:#d9cfae;word-break:keep-all;text-align:left}.gsi button.leg.pc>small:last-child{grid-row:4;margin-top:4px}.gsi button.leg.pc::after{right:auto;left:6px}
+@media(hover:hover){.gsi button:hover{border-color:#5a6480;transform:translateY(-2px)}}.gsi button:active{transform:scale(.97)}
+@media(min-width:700px){.gsi{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.gsi button b{font-size:14px}.gsi button.leg.pc{grid-template-columns:minmax(0,300px) minmax(0,1fr);column-gap:22px}.gsi button.leg.pc b{font-size:18px}.gsi button.leg.pc .say{font-size:14px}}
+#bonuspage .newin .gsi{margin:8px 0}#bonuspage .gshops .gshop{background:var(--bg2)}#bonuspage .gshops .gsi button{background:var(--card)}@media(max-width:560px){#bonuspage .gsi{grid-template-columns:repeat(3,1fr);gap:6px}}
+/* 사는 창 */
+html.gsk-on{overflow:hidden;padding-right:var(--sbw,0)}
+.gsk{position:fixed;inset:0;z-index:2147483200;display:flex;align-items:flex-end;justify-content:center;background:#04060bcc;overscroll-behavior:contain;outline:0;color:#fff;word-break:keep-all}
+.gsk-b{position:relative;box-sizing:border-box;width:100%;max-width:440px;max-height:100vh;max-height:100dvh;overflow:auto;background:#171b29;border:1px solid #353c52;border-width:1px 1px 0;border-radius:20px 20px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom));box-shadow:0 -18px 60px #000c}
+.gsk-p{position:relative;background:#0b0e18;border-radius:19px 19px 0 0}.gsk-p img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:19px 19px 0 0}.gsk.em .gsk-p{height:168px;display:flex;align-items:center;justify-content:center;background:radial-gradient(70% 90% at 50% 45%,#2f3860,#0f1322)}.gsk.em .gsk-p>span{font-size:84px;line-height:1}.gsk.em .gsk-p>span.tx{font-size:26px;line-height:1.3}.gsk.em .gsk-p em{font-style:normal;font-size:.75em;color:var(--y)}.gsk.em .gsk-p .sw{width:88px;height:88px;box-shadow:0 0 40px var(--c),inset 0 -10px 22px #0006,inset 0 8px 16px #fff6}
+.gsk-x{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0009;color:#fff;font-size:17px;line-height:1;cursor:pointer}
+.gsk-t{padding:14px 18px 0}.gsk p{margin:0}.gsk p.gsk-s{font-size:13px;line-height:22px;color:#aeb4c8}.gsk h3{margin:1px 0 4px;font-size:22px;line-height:1.35;color:#fff}.gsk h3 i{font-style:normal;font-size:13px;vertical-align:3px;background:var(--y);color:#120a2a;border-radius:7px;padding:2px 8px}.gsk p.gsk-d{font-size:14.5px;line-height:1.55;color:#d5d9e8;margin-bottom:12px}.gsk-d b{color:var(--y);font-weight:700}
+.gsk-l{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;min-height:40px;padding:0 18px;display:flex;align-items:center;gap:8px;border-radius:999px;border:1px solid #ffffff44;background:#0009;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.gsk.snd .gsk-p{box-sizing:border-box;height:184px;padding-bottom:44px}.gsk-l::before{content:"";border:solid transparent;border-width:6px 0 6px 10px;border-left-color:var(--y)}
+.gsk p.gsk-c{font-size:15px;margin-bottom:12px}.gsk-c b{color:var(--y);font-size:17px;font-variant-numeric:tabular-nums}.gsk-c>span:last-child:not(.coin-i){color:#aeb4c8;margin-left:6px;font-size:14px}
+.gsk p.gsk-m{height:8px;border-radius:99px;background:#2a3044;overflow:hidden;margin-bottom:8px}.gsk-m i{display:block;height:100%;border-radius:99px;background:var(--y)}.gsk p.gsk-h{font-size:13.5px;color:#aeb4c8;margin-bottom:14px}
+.gsk-a{display:flex;gap:10px}.gsk-a>*{font:inherit;box-sizing:border-box;min-height:52px;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;font-weight:800}.gsk-n{flex:1;background:#262c40;color:#fff;border:1px solid #3a4260;font-size:15px}.gsk-y{flex:2;background:var(--y);color:#1a0f00!important;border:0;font-size:17px}.gsk-y .pr{display:inline-flex;align-items:center;gap:4px}.gsk-y .coin-i{border-radius:50%;box-shadow:inset 0 0 0 2.4px #7a4a00;background:#fff0a8}
+.gsk.leg .gsk-b{border-color:#ffd23f99;background:linear-gradient(180deg,#171b29 40%,#2c2412)}
+.gsk .ring{position:absolute;inset:0;border-radius:19px 19px 0 0;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 3px var(--y),inset 0 0 60px #ffd23f88}.gsk .sp{position:absolute;left:50%;top:50%;z-index:2;width:var(--s);height:var(--s);background:var(--y);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);pointer-events:none;opacity:0}
+.gsk.got p.gsk-s{color:#3ddc84;font-weight:800;font-size:15px}.gsk.got .ring{opacity:.8}
+@media(min-width:700px){.gsk{align-items:center}.gsk-b{border-width:1px;border-radius:20px}}
+@media(max-height:560px) and (min-width:560px){.gsk{align-items:center}.gsk-b{max-width:700px;display:grid;grid-template-columns:minmax(0,46%) 1fr;border-width:1px;border-radius:20px;padding-bottom:0}.gsk-t{padding:14px 18px;align-self:center}.gsk-p img{height:100%}.gsk.em .gsk-p{height:auto;min-height:168px}.gsk-p,.gsk-p img,.gsk .ring{border-radius:19px 0 0 19px}.gsk-t h3{padding-right:46px}}
+@keyframes gskf{from{opacity:0}}@keyframes gsku{from{transform:translateY(60px);opacity:.3}}@keyframes got{0%{transform:scale(.9)}45%{transform:scale(1.06)}100%{transform:none}}@keyframes gskr{0%{opacity:0;transform:scale(.94)}35%{opacity:1}100%{opacity:.8;transform:none}}@keyframes gsks{0%{transform:translate(-50%,-50%) rotate(var(--a)) translateX(40px) scale(.2);opacity:0}18%{opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--a)) translateX(var(--r)) rotate(120deg) scale(1);opacity:0}}@keyframes legs{0%,62%{transform:translateX(-120%)}100%{transform:translateX(260%)}}
+@media(prefers-reduced-motion:no-preference){.gsk{animation:gskf .16s}.gsk-b{animation:gsku .26s cubic-bezier(.2,.9,.3,1)}.gsk.got .gsk-p img,.gsk.got .gsk-p>span{animation:got .5s cubic-bezier(.2,1.5,.4,1)}.gsk.got .ring{animation:gskr .7s ease-out}.gsk .sp{animation:gsks 1s cubic-bezier(.1,.7,.3,1) both}.gsi button.got,#bonuspage .avg button.got,#bonuspage .skins button.got{animation:got .45s cubic-bezier(.2,1.4,.4,1);box-shadow:0 0 0 2px var(--y),0 0 26px #ffd23f99;z-index:2}.gsi button.leg.pc::before,.gsk.leg .gsk-p::after{content:"";position:absolute;top:0;bottom:0;left:0;width:22%;z-index:1;background:linear-gradient(100deg,#fff0,#ffffff38,#fff0);animation:legs 4.6s ease-in-out infinite;pointer-events:none}.gsk.leg .gsk-p{overflow:hidden}.gsk.leg.got .gsk-p{overflow:visible}.gsk.leg.got .gsk-p::after{display:none}}
+
 #bonuspage .coll{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;background:var(--bg2);border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
 #bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
 """
 
 BONUS_BODY = f"""<h1>출석체크 · 코인 상점</h1><p class="lead">출석하고 오늘의 미션을 깨면 🪙 코인이 모여요(하루 최대 🪙 5개쯤). 코인으로 <b>아바타·칭호·스킨</b>을 모으고 이어하기·출석 보호권에 써요. <b>모든 게임은 코인 없이도 처음부터 끝까지 무료</b>예요.</p>
 <p><a href="/profile">내 프로필·복구 코드 (다른 기기에서 이어 하기) →</a></p><div class="card" id="bonuspage"><p class="bst"></p><ol class="stamps"></ol><button type="button" class="bigck">📅 오늘 출석하기</button>
+<div class="newin" hidden></div>
 <h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새 미션 3개로 바뀌어요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
 <h2>첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
+<h2>🎮 게임별 꾸미기</h2><p class="muted">캐릭터·배경·효과를 게임마다 바꿔요. 겉모습만 바뀌고 점수·능력·맞는 범위·난이도는 그대로예요. 한 번 사면 계속 내 것이에요.</p><div class="gshops"></div>
+<h2>💫 꼬리 효과</h2><p class="muted">@@TRAIL@@</p><div class="gsi trails"></div>
+<h2>🎵 사운드 팩</h2><p class="muted">@@SOUND@@</p><div class="skins sounds"></div>
+<h2>🎨 내 네온 색</h2><p class="muted">모든 게임에서 내 기본 캐릭터에 입힐 색이에요.</p><div class="skins colors"></div>
 <h2>🧑 아바타 수집 <small class="avn"></small></h2><p class="muted">순위·게시판에서 별명 앞에 보이는 아바타예요. 사면 계속 내 것이고, 누르면 바로 바꿔 써요(프로필 별명이 있어야 해요). 🪐⚡ 는 업적을 먼저 달성해야 살 수 있어요.</p><div class="avshop"></div>
-<h2>🗓️ 이달의 한정 아바타</h2><p class="muted">그 달에만 살 수 있어요. 한 번 사면 달이 바뀌어도 계속 내 것이에요.</p><div class="avg avlim"></div><p class="coll"></p>
+<h2>🗓️ 이달의 한정 아바타</h2><p class="muted">그 달에만 살 수 있어요. 한 번 사면 달이 바뀌어도 계속 내 것이에요.</p><div class="avg avlim"></div><p class="muted avnx" hidden></p><p class="coll"></p>
 <h2>🏷️ 칭호</h2><p class="muted">프로필과 '최근 7일' 순위에서 별명 옆에 보여요. 하나만 달 수 있고 언제든 바꿀 수 있어요.</p><div class="skins titles"></div>
-<h2>🎮 게임별 꾸미기</h2><p class="muted">게임마다 어울리는 꾸미기예요. 각 게임 화면의 '이 게임 상점'에서도 사고 바꿀 수 있어요.</p><div class="gshops"></div>
-<h2>🌌 게임 배경 테마</h2><p class="muted">게임 배경 분위기를 바꿔요. 장애물·적·총알은 그대로라 난이도는 같아요.</p><div class="themes"></div>
-<h2>💫 꼬리 효과</h2><p class="muted">별빛 요격대 우주선, 통통이, 네온 생존자 루미 뒤에 따라오는 효과예요.</p><div class="skins trails"></div>
-<h2>🎵 사운드 팩</h2><p class="muted">별빛 요격대·통통 네온런·네온 생존자의 효과음과 음악 음색이 옛날 오락기 소리로 바뀌어요.</p><div class="skins sounds"></div>
 <h2>🖍️ 별명 색</h2><p class="muted">'최근 7일' 순위에서 내 별명이 이 색으로 빛나요(프로필이 있어야 보여요).</p><div class="skins ncols"></div>
+<h2>🛡️ 편의 아이템</h2><p class="muted">출석을 하루 빼먹어도 보호권이 있으면 연속 출석이 이어져요(빠진 날 하루에 1개씩 자동 사용, 최대 {SHIELD_MAX}개 보관).</p><button type="button" class="shield"></button>
 <h2>💡 밸런스 질문 제안</h2><p class="muted">🪙 {QPROP_PRICE}개로 밸런스게임 질문을 제안해요. 관리자가 골라서 채택하면 사이트에 올라가고, 칭호 「출제자」와 🪙 {QPROP_PRICE}개를 돌려받아요. 프로필이 있어야 하고 하루 1번이에요. 욕설·개인정보·광고는 바로 걸러져요.</p>
 <div class="qprop"><input name="qa" maxlength="30" placeholder="A (예: 평생 여름)"> <b>vs</b> <input name="qb" maxlength="30" placeholder="B (예: 평생 겨울)"> <button type="button" class="share">🪙 {QPROP_PRICE} 제안하기</button><p class="qmsg muted"></p></div>
-<h2>🛡️ 편의 아이템</h2><p class="muted">출석을 하루 빼먹어도 보호권이 있으면 연속 출석이 이어져요(빠진 날 하루에 1개씩 자동 사용, 최대 {SHIELD_MAX}개 보관).</p><button type="button" class="shield"></button>
-<h2>🐉 디자인 스킨</h2><p class="muted">스킨은 게임 속 <b>내 캐릭터의 겉모습</b>만 바꾸는 꾸미기예요. 점수·능력·맞는 범위는 그대로예요. 화려할수록 코인이 더 들어요. 한 번 사면 계속 내 것이에요.</p><div class="designs"></div>
-<h2>🎨 내 네온 색</h2><p class="muted">고른 디자인에 입힐 색이에요.</p><div class="skins colors"></div>
 <h2>🏅 업적 보너스 코인</h2><p class="muted">한 번씩만 받아요.</p><ul class="list achs"></ul></div>
 <h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 둘(🪐⚡)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대는 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
 <h2>출석 규칙</h2><ul class="list"><li>한국 시간 0시가 지나면 다시 출석할 수 있어요. 하루 1번, 🪙 1개. <b>7일 연속</b>이면 그날은 🪙 2개.</li><li>코인은 최대 {BONUS_MAX_COINS}개까지 모여요. 하루 빠지면(보호권이 없으면) 연속 일수만 1일부터 다시 세요.</li><li>코인은 <b>돈으로 살 수 없고, 팔거나 현금·상품으로 바꾸거나 다른 사람에게 줄 수 없으며, 광고를 보거나 누르는 것과도 아무 관계가 없어요.</b> 출석·미션·업적·공유로만 생겨요.</li><li>기록(코인·산 물건)은 이 기기의 브라우저에 저장돼요. <a href="/profile">프로필 복구 코드</a>를 만들면 다른 폰·PC에서도 이어 써요. 코드 없이 브라우저 기록(사이트 데이터)을 지우면 처음부터예요.</li></ul>
@@ -1436,14 +1606,15 @@ const SHOPS=[{id:'site',name:'🌐 사이트 공통 상점 (출석·코인 상�
  {name:'🎨 내 네온 색 (모든 게임)',items:SKINS.filter(k=>k.p>0).map(k=>['c:'+k.id,k.name]),eq:['skin','',SKINS[0].name,SKINS.map(k=>[k.id,k.name]),'cy']},
  {name:'🙂 아바타 (프로필 화면에서 직접 골라요)',items:AVSHOP.concat(AVLIM).map(a=>['a:'+a[1],a[0]+' '+a[1]+(a[3]&&/^\d{4}-\d\d$/.test(a[3])?' ('+a[3]+' 한정)':'')])},
  {name:'🏷️ 칭호',items:TITLES.map(t=>['t:'+t.id,t.name+(t.days?' (출석 '+t.days+'일 무료)':t.av?' (아바타 30종 무료)':t.by?' (질문 채택)':'')]),eq:['title','','없음',TITLES.map(t=>[t.id,t.name])]},
- {name:'💫 꼬리 효과 (별빛·통통)',items:TRAILS.map(d=>['r:'+d.id,d.icon+' '+d.name]),eq:['trail','','없음',TRAILS.map(d=>[d.id,d.icon+' '+d.name])]},
+ {name:'💫 꼬리 효과 (별빛·통통·생존자·하늘 탑)',items:TRAILS.map(d=>['r:'+d.id,d.icon+' '+d.name]),eq:['trail','','없음',TRAILS.map(d=>[d.id,d.icon+' '+d.name])]},
  {name:'🔊 사운드 팩',items:SOUNDS.map(d=>['s:'+d.id,d.icon+' '+d.name]),eq:['snd','','기본',SOUNDS.map(d=>[d.id,d.icon+' '+d.name])]},
  {name:'🖍️ 별명 색 (최근 7일 순위)',items:NCOLORS.map(d=>['n:'+d.id,d.name]),eq:['nc','','기본',NCOLORS.map(d=>[d.id,d.name])]}]}];
 const AGI=window.AGI||[],gs=[...new Set(DESIGNS.map(d=>d.g).concat(THEMES.map(d=>d.g),GITEMS.map(d=>d.g),AGI.map(d=>d.g)))].sort((a,b)=>((AGN[a]||[])[2]||99)-((AGN[b]||[])[2]||99));
+const soon=d=>d.from&&d.from>new Date(Date.now()+9*3600e3).toISOString().slice(0,10)?' ('+d.from.slice(5).replace('-','/')+' 열림)':'';// 아직 상점에 안 열린 것
 gs.forEach(g=>{const groups=[],ds=DESIGNS.filter(d=>d.g===g),ts=THEMES.filter(d=>d.g===g);
- if(ds.length)groups.push({name:'🧍 캐릭터 디자인',items:ds.map(d=>['d:'+g+':'+d.id,d.icon+' '+d.name+(d.leg?' (전설)':'')]),eq:['des',g,(DGAMES[g]||['','기본'])[1],ds.map(d=>[d.id,d.icon+' '+d.name]),'base']});
- if(ts.length)groups.push({name:'🖼️ 배경 테마',items:ts.map(d=>['h:'+g+':'+d.id,d.icon+' '+d.name]),eq:['th',g,'기본',ts.map(d=>[d.id,d.icon+' '+d.name]),'base']});
- [...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))].forEach(k=>{const it=GITEMS.filter(d=>d.g===g&&d.k===k);groups.push({name:'✨ '+it[0].kn,items:it.map(d=>['g:'+g+':'+k+':'+d.id,d.icon+' '+d.name]),eq:['gi',g+':'+k,'기본',it.map(d=>[d.id,d.icon+' '+d.name]),'']})});
+ if(ds.length)groups.push({name:'🧍 캐릭터 디자인',items:ds.map(d=>['d:'+g+':'+d.id,d.icon+' '+d.name+(d.leg?' (전설)':'')+soon(d)]),eq:['des',g,(DGAMES[g]||['','기본'])[1],ds.map(d=>[d.id,d.icon+' '+d.name]),'base']});
+ if(ts.length)groups.push({name:'🖼️ 배경 테마',items:ts.map(d=>['h:'+g+':'+d.id,d.icon+' '+d.name+soon(d)]),eq:['th',g,'기본',ts.map(d=>[d.id,d.icon+' '+d.name]),'base']});
+ [...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))].forEach(k=>{const it=GITEMS.filter(d=>d.g===g&&d.k===k);groups.push({name:'✨ '+it[0].kn,items:it.map(d=>['g:'+g+':'+k+':'+d.id,d.icon+' '+d.name+soon(d)]),eq:['gi',g+':'+k,'기본',it.map(d=>[d.id,d.icon+' '+d.name]),'']})});
  // slot 이 있으면(에잇섬 군복·헬멧·총 무늬·칭호) 지금 입는 것도 여기서 고른다: 프로필 isle.eq
  [...new Set(AGI.filter(d=>d.g===g).map(d=>d.k+'|'+d.kn))].forEach(q=>{const it=AGI.filter(d=>d.g===g&&d.k+'|'+d.kn===q),k=it[0].k,nm=d=>(d.icon?d.icon+' ':'')+d.name,sl=it[0].slot;groups.push({name:'🎁 '+it[0].kn+(sl||g==='eightsome'?'':' (게임 안 상점)'),items:it.map(d=>['g:'+g+':'+k+':'+d.id,nm(d)]),eq:sl?['ie',sl,'기본',it.map(d=>[d.id,nm(d)]),'']:null})});
  SHOPS.push({id:g,name:'🎮 '+gname(g)+' 상점',groups})});
@@ -1707,7 +1878,8 @@ Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.stat
  const cur=n?n.split(' ')[0]:'🐱',name=n?n.slice(n.indexOf(' ')+1):'';
  pg.querySelector('.pv').innerHTML=`<span class="pav${window.Bonus&&Bonus.allAv()?' gold':''}">${n?cur:'<i class="pnone"></i>'}</span><b>${n?name:'아직 별명이 없어요'}${n&&window.Bonus&&Bonus.title()?' <span class="ttl">「'+Bonus.title().name+'」</span>':''}</b><small>${n?'순위에 이렇게 보여요':'지금은 자동 별명: '+myNick()}</small>`;
  const sel=pg.dataset.av||cur;pg.dataset.av=sel;
- pg.querySelector('.avs').innerHTML=AVATARS.map(a=>{const lk=AVATAR_LOCK[a]&&!own[AVATAR_LOCK[a]];return `<button type="button" data-a="${a}" class="${a===sel?'sel':''}"${lk?' disabled title="코인 상점(출석체크)에서 사면 열려요" style="filter:grayscale(1);opacity:.35"':''}>${a}</button>`}).join('');
+ const mo=window.Bonus?Bonus.month():'',gone=a=>{const l=AV_LIMITED.find(x=>x[0]===a);return l&&l[3]!==mo&&!own['a:'+l[1]]&&a!==cur};// 지금 살 수 없는 달의 한정 아바타는 고르는 칸에서 뺀다
+ pg.querySelector('.avs').innerHTML=AVATARS.filter(a=>!gone(a)).map(a=>{const lk=AVATAR_LOCK[a]&&!own[AVATAR_LOCK[a]];return `<button type="button" data-a="${a}" class="${a===sel?'sel':''}"${lk?' disabled title="코인 상점(출석체크)에서 사면 열려요" style="filter:grayscale(1);opacity:.35"':''}>${a}</button>`}).join('');
  pg.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{pg.dataset.av=b.dataset.a;Profile.page(pg)});
  const inp=pg.querySelector('.nm');if(!inp.dataset.init){inp.value=name;inp.dataset.init=1}
  const msg=pg.querySelector('.nmsg'),chk=()=>{const v=inp.value.trim();msg.textContent=!v?'한글·영문·숫자 2~10자':nameOk(v)?'✅ 쓸 수 있어요':'❌ 2~10자 한글·영문·숫자만, 욕설·운영자 사칭 금지';return nameOk(v)};inp.oninput=chk;chk();
@@ -1793,6 +1965,7 @@ if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(do
 DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
 # 테스터 전용(hidden) 게임 가운데 꾸미기가 있는 것(12/28 얼음! 인형가게): 그 게임 페이지의 '이 게임 상점'에서만 보이고,
 # 공개 상점(/bonus)과 다른 페이지에는 안 나온다(아직 못 하는 게임의 스킨이 보이지 않게). 공개하면(hidden 을 빼면) 저절로 모든 곳에 나온다.
+# 관리자 화면(/admin)에는 테스터에게 줄 수 있게 나온다.
 HIDDEN_SHOP: set[str] = set()
 _SHOP_JS: dict[frozenset, str] = {}
 
@@ -1800,7 +1973,7 @@ _SHOP_JS: dict[frozenset, str] = {}
 def shop_js(path: str) -> str:
     """이 페이지에 넣을 상점 자료+코드. 내린 게임과, 다른 페이지에서는 테스터 전용 게임의 꾸미기를 뺀다."""
     m = re.fullmatch(r"games/([\w-]+)", path)  # 게임 페이지 주소는 games/<slug>
-    skip = frozenset(DOWN_NOW | (HIDDEN_SHOP - {m.group(1) if m else ""}))
+    skip = frozenset(DOWN_NOW | (set() if path == "admin" else HIDDEN_SHOP - {m.group(1) if m else ""}))
     if not skip:
         return BONUS_JS
     if skip not in _SHOP_JS:
@@ -1823,7 +1996,8 @@ SKY_ITEM_EN = {"au": "Aura", "tr": "Footstep trail", "wind": "Wind Ring", "bloom
 # 받는 법: 하루 출석 🪙1(7일째 🪙2, 연속 출석·보호권 규칙도 한국어판과 같음) + 이 게임 첫 플레이 🪙1. 현금·뽑기·거래 없음.
 SKY_EN_BONUS_JS = r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
-function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){s={}}s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=s.ach||{};s.own=s.own||{};s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
+const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.own=ob(s.own);if(s.gi)s.gi=ob(s.gi);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
 function sv(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
 function add(n){const b=s.coins;s.coins=Math.min(BONUS_MAX,s.coins+n);return s.coins-b}
 const own=(k,p)=>p<=0||!!s.own[k],yday=()=>new Date(Date.parse(day()+'T00:00:00Z')-864e5).toISOString().slice(0,10);
@@ -1836,23 +2010,28 @@ const B={coins:()=>ld().coins,done:()=>ld().last===day(),
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d)return false;if(!own('g:'+g+':'+k+':'+id,d.p)){if(s.coins<d.p){B.toast('🪙 '+(d.p-s.coins)+' more coins needed');return false}s.coins-=d.p;s.own['g:'+g+':'+k+':'+id]=1;B.toast('✨ Got '+d.en+'! (🪙 -'+d.p+')')}}
   s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
- toast(t){if([...document.querySelectorAll('.btoast')].some(e=>e.textContent===t))return;const d=document.createElement('div');d.className='btoast';d.textContent=t;(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+ toast(t){document.querySelectorAll('.btoast').forEach(e=>e.remove());const d=document.createElement('div');d.className='btoast';d.textContent=t;(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  render(){ld();document.querySelectorAll('.gsc').forEach(e=>e.textContent=s.coins);const el=document.getElementById('gshop');if(!el)return;const g=el.dataset.g,ks=[...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))];
   let h='<p class="muted">Cosmetic only: no effect on stats or hits. Coins are free: 🪙1 for each daily check-in (🪙2 every 7th day in a row) and 🪙1 for your first play. Coins and cosmetics are shared with the Korean site in this browser. No real money.</p>';
   h+=B.done()?'<p class="muted">✅ Checked in today. Come back tomorrow for another coin.</p>':'<p><button type="button" class="gsb-b p" data-ci="1">🎁 Daily check-in: 🪙 +1</button></p>';
-  for(const k of ks){const L=GITEMS.filter(d=>d.g===g&&d.k===k),cur=B.gitem(g,k);h+='<h4>'+L[0].kn+'</h4><div class="gsi">'+[{id:'',icon:'⚪',en:'Default',p:0}].concat(L).map(d=>{const o=!d.id||own('g:'+g+':'+k+':'+d.id,d.p),sel=cur===d.id;
-   return '<button type="button" data-k="'+k+'" data-i="'+d.id+'" class="'+(sel?'sel':o?'':'lock')+'"><span>'+d.icon+'</span><b>'+d.en+'</b><small>'+(sel?'In use':o?'Use':'<span class="pr">🪙 '+d.p+'</span>'+(s.coins<d.p?' not enough':' buy'))+'</small></button>'}).join('')+'</div>'}
+  for(const k of ks){const L=GITEMS.filter(d=>d.g===g&&d.k===k),cur=B.gitem(g,k);h+='<h4>'+L[0].kn+'</h4><div class="gsi">'+[{id:'',icon:'⚪',en:'Default',p:0}].concat(L).map(d=>{const o=!d.id||own('g:'+g+':'+k+':'+d.id,d.p),sel=cur===d.id,am=!o&&B._arm===k+'|'+d.id;
+   return '<button type="button" data-k="'+k+'" data-i="'+d.id+'" class="'+(sel?'sel':o?'':am?'lock arm':s.coins<d.p?'lock poor':'lock')+'"><img src="/img/shop/sky-'+k+'-'+(d.id||'base')+'.webp?v='+SPV+'" alt="" width="288" height="216" loading="lazy"><b>'+d.en+'</b><small>'+(sel?'In use':o?'Use':am?'<span class="pr">Buy for 🪙 '+d.p+'?<br>Tap again</span>':'<span class="pr">🪙 '+d.p+'</span>'+(s.coins&&s.coins<d.p?' · '+(d.p-s.coins)+' more':''))+'</small></button>'}).join('')+'</div>'}
   el.querySelector('.gsb').innerHTML=h}};
-document.addEventListener('click',e=>{const t=e.target.closest('#gshop button');if(!t)return;if(t.dataset.ci)B.checkin();else B.setGitem(document.getElementById('gshop').dataset.g,t.dataset.k,t.dataset.i)});
+// 한 번 누르면 'Buy for 6? Tap again' 으로 바뀌고, 5초 안에 한 번 더 눌러야 산다(두 번 톡톡 친 것은 한 번으로 본다)
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/\/img\/shop\//.test(t.src))t.remove()},true);
+document.addEventListener('click',e=>{const t=e.target.closest('#gshop button');if(!t)return;if(t.dataset.ci){B.checkin();return}const g=document.getElementById('gshop').dataset.g,k=t.dataset.k,i=t.dataset.i,d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===i),a=k+'|'+i;ld();
+ if(d&&!own('g:'+g+':'+k+':'+i,d.p)&&s.coins>=d.p){if(B._arm!==a){B._arm=a;B._at=Date.now();clearTimeout(B._am);B._am=setTimeout(()=>{B._arm='';B.render()},5000);B.render();return}if(Date.now()-B._at<400)return}
+ clearTimeout(B._am);B._arm='';B.setGitem(g,k,i)});
 B.render();return B})();
 """
 
 SKY_EN_SHOP_CSS = (".gshop{margin:14px 0;border:2px solid #e8b05a;border-radius:14px;background:var(--card);padding:0 12px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--mute);font-weight:400}"
                    ".gshop h4{margin:10px 0 6px;font-size:14px}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:10px}"
                    ".gshop .gsi button,.gsb-b{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:center}"
-                   ".gsb-b{display:inline-block;padding:8px 14px;font-weight:700;border-color:#e8b05a}.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--mute)}.gshop .gsi button .pr{color:#b0702a;font-weight:800}"
-                   ".gshop .gsi button.lock{opacity:.72}.gshop .gsi button.sel{border-color:#e8b05a;box-shadow:0 0 10px #e8b05a66}"
-                   ".btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2e22;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99999;box-shadow:0 4px 16px #0006;max-width:90vw;text-align:center}"
+                   ".gsb-b{display:inline-block;padding:8px 14px;font-weight:700;border-color:#e8b05a}.gshop .gsi button{padding:0 0 8px}.gshop .gsi button img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px 10px 0 0;margin-bottom:4px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--mute)}.gshop .gsi button .pr{color:#b0702a;font-weight:800}"
+                   ".gshop .gsi button.poor img{filter:saturate(.8) brightness(.9)}.gshop .gsi button.arm{border-color:#e8b05a;background:#e8b05a26}.gshop .gsi button.sel{border-color:#e8b05a;box-shadow:0 0 10px #e8b05a66}"
+                   ".btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2e22;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99999;box-shadow:0 4px 16px #0006;width:max-content;max-width:90vw;box-sizing:border-box;text-align:center}"
+                   ".gshop .pv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px;max-width:560px}.gshop .pv img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.gshop[open] .pv{display:none}"
                    ".gcard{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:14px 0}.gcard b{color:var(--acc)}"
                    ".gtoc{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 18px}.gtoc ol{margin:6px 0 0;padding-left:20px}.gtoc a{color:var(--ink)}"
                    ".gbody h3{margin:18px 0 6px;font-size:17px}.gbody p{line-height:1.75}.gtip{border-left:4px solid #e8b05a;background:#e8b05a1a;border-radius:8px;padding:10px 12px;margin:12px 0;line-height:1.7}"
@@ -1890,8 +2069,9 @@ _HEAD_EMO = re.compile(r"(<(?:h1|h2|h3|h4|summary)\b[^>]*>|<button(?![^>]*data-r
 
 
 def strip_head_emoji(html: str) -> str:
-    """제목·접는 상자 제목·버튼 맨 앞 이모지를 뺀다(2026-12-24 A안 감독관: 'AI 슬롭'·이모지 남발). 반응 단추(data-r)는 그대로."""
-    return _HEAD_EMO.sub(r"\1", html)
+    """제목·접는 상자 제목·버튼 맨 앞 이모지를 뺀다(2026-12-24 A안 감독관: 'AI 슬롭'·이모지 남발). 반응 단추(data-r)는 그대로.
+    기호 하나뿐인 단추(✕ 나가기, 🔊)는 남긴다(2026-12-28: 통통·하늘 탑의 나가기 단추가 빈 네모로 보이던 것)."""
+    return _HEAD_EMO.sub(lambda m: m[0] if m.string.startswith("</", m.end()) else m[1], html)
 
 
 def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None, og=None, wide=False):
@@ -2068,7 +2248,9 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         m = re.search(r'<h1>.*?</h1>(\s*<p class="lead">.*?</p>)?', body, re.S)
         body = body[:m.end()] + pshare + body[m.end():] if m else pshare + body
         if any(d["g"] == g["slug"] for d in GAME_ITEMS) or g["slug"] in GSHOP_SHARED or g["slug"] in DESIGN_GAMES or any(t["g"] == g["slug"] for t in THEMES):  # 게임별 미니 상점(그 게임 아이템만). DESIGNS·THEMES 만 있는 새 게임도 자동
-            gs = f'<details id="gshop" class="gshop" data-g="{g["slug"]}"><summary>이 게임 상점 <small>· 보유 🪙 <b>0</b> · 눌러서 열기</small></summary><div class="gsb"></div></details>'
+            n = min(5, shop_pic_count(g["slug"]))  # 접힌 줄의 작은 그림 자리(화면이 밀리지 않게 미리 비워 둔다)
+            pv = f'<span class="pv" data-n="{n}">{"<i></i>" * n}</span>' if n else ""
+            gs = f'<details id="gshop" class="gshop" data-g="{g["slug"]}"><summary>이 게임 상점 <small>보유 🪙 <b>0</b></small>{pv}</summary><div class="gsb"></div></details>'
             body = body.replace("<!--RANK-->", gs + "<!--RANK-->") if "<!--RANK-->" in body else body + gs
         about = HERE / "games" / g["slug"] / "about.html"
         if about.exists():  # 게임 소개 글(2026-11-22 애드센스: 캔버스 위주 게임 페이지에 읽을 글 보강)
@@ -2164,9 +2346,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     gnames = json.dumps({g["slug"]: g["name"] for g in ranked}, ensure_ascii=False)
     write("profile", f"내 프로필 | {cfg['siteName']}", "5락실 프로필. 가입 없이 별명·아바타를 정하고 복구 코드로 다른 기기에서도 코인·스킨을 이어 써요.",
           PROFILE_BODY + MYREC_BODY, COMMON_JS + PROFILE_PAGE_JS + f"const GN={gnames};" + MYREC_JS, noindex=True)
-    bonus_body = BONUS_BODY
-    if "survivor" in DOWN_NOW:  # 상점 안내 문구에서도 내려가 있는 동안만 뺀다(꼬리·사운드는 별빛·통통에서 그대로 쓴다)
-        bonus_body = bonus_body.replace("별빛 요격대 우주선, 통통이, 네온 생존자 루미 뒤에", "별빛 요격대 우주선과 통통이 뒤에").replace("별빛 요격대·통통 네온런·네온 생존자의 효과음", "별빛 요격대·통통 네온런의 효과음")
+    trail_txt, sound_txt = shared_text(DOWN_NOW)  # 내려가 있는 게임은 안내 문구에서도 뺀다
+    bonus_body = BONUS_BODY.replace("@@TRAIL@@", trail_txt).replace("@@SOUND@@", sound_txt)
     write("bonus", f"출석체크·코인 상점 | {cfg['siteName']}", "5락실 출석체크·오늘의 미션. 코인을 모아 아바타·칭호·스킨을 모으고 이어하기에 써요. 게임은 모두 무료.",
           bonus_body, "window.FPG=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮")] for g in games}, ensure_ascii=False) + ";", noindex=True)
     write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY.replace('<div class="card"><h2>📈', ADMIN_HELP + '<div class="card"><h2>📈', 1) + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AHG=" + json.dumps({g["slug"]: g["name"] for g in everygame}, ensure_ascii=False) + ";window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate([g for g in everygame if not g.get("hidden")])}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_HELP_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
@@ -2302,11 +2483,13 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
             sm += f"<url><loc>{u_en}</loc><lastmod>{lm}</lastmod></url>"
         gcard = (f'<a class="gcard" href="/en/guide/{sky_eg["slug"]}"><b>{esc(sky_eg["title"])}</b><br><small class="muted">{esc(sky_eg["description"])}</small></a>' if sky_eg else "")
         sky_items = [{**d, "en": SKY_ITEM_EN.get(d["id"], d["name"]), "kn": SKY_ITEM_EN.get(d["k"], d["kn"])} for d in GAME_ITEMS if d["g"] == "sky"]
-        shop = ('<details id="gshop" class="gshop" data-g="sky"><summary>🛒 Cosmetics shop for this game <small>· 🪙 <b class="gsc">0</b> · tap to open</small></summary><div class="gsb"></div></details>'
+        spv = shop_ver()
+        sky_pv = "".join(f'<img src="/img/shop/sky-{d["k"]}-{d["id"]}.webp?v={spv}" alt="" width="288" height="216" loading="lazy">' for d in sky_items[:5])
+        shop = (f'<details id="gshop" class="gshop" data-g="sky"><summary>🛒 Cosmetics shop for this game <small>· 🪙 <b class="gsc">0</b> · tap to open</small><span class="pv">{sky_pv}</span></summary><div class="gsb"></div></details>'
                 if sky_items else "")
-        shop_js = (f"<script>const BONUS_MAX={BONUS_MAX_COINS},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],GITEMS={json.dumps(sky_items, ensure_ascii=False)};{SKY_EN_BONUS_JS}</script>" if sky_items else "")
+        en_shop = (f"<script>const BONUS_MAX={BONUS_MAX_COINS},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],SPV={json.dumps(spv)},GITEMS={json.dumps(sky_items, ensure_ascii=False)};{SKY_EN_BONUS_JS}</script>" if sky_items else "")
         (out / "en" / "sky.html").write_text((HERE / "games/sky/en.html").read_text(encoding="utf-8").replace("</style>", SKY_EN_SHOP_CSS + "</style>", 1)
-                                         .replace("<!--SHOP-->", shop).replace("<!--GUIDE-->", gcard).replace("<!--BONUSJS-->", shop_js).replace("{{SKYV}}", v("js/sky-en.js")).replace("/img/sky-poster.jpg{{POSTERV}}", f"/{sky_poster}{v(sky_poster)}").replace("/og/sky.jpg{{OGV}}", f"/{sky_og}{v(sky_og)}")
+                                         .replace("<!--SHOP-->", shop).replace("<!--GUIDE-->", gcard).replace("<!--BONUSJS-->", en_shop).replace("{{SKYV}}", v("js/sky-en.js")).replace("/img/sky-poster.jpg{{POSTERV}}", f"/{sky_poster}{v(sky_poster)}").replace("/og/sky.jpg{{OGV}}", f"/{sky_og}{v(sky_og)}")
                                          # 순 방문자 신호(11/16): 이 페이지는 page()를 안 거쳐서 빠져 있었다 → 레딧 유입이 관리자 방문자 수에 안 잡혔음
                                          .replace("</body>", f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body>', 1), encoding="utf-8")
         sm += f"<url><loc>{base}/en/sky</loc><lastmod>{lm}</lastmod></url>"
