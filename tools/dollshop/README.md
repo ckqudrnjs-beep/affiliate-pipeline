@@ -22,3 +22,7 @@ python tools/dollshop/serve_local.py /tmp/site 8770   # 빌드한 사이트 + �
 - `door_moment.mjs`: 비평 4라운드의 '문이 열리면 답이 늘 전부' 지적을 재는 도구. 판마다 문이 막 열린 상태를 씨앗 수만큼 만들고, 그 상태에서 세 선택을 여러 번 돌려 평균 별을 견준다. 시간 초과는 별 0개로 센다. 환경 변수 `C=판:사탕번호:x:z,…`(사탕 자리 바꿔 보기), `NEED=판:문 개수,…`, `V=1`(판마다 자세히). 사탕 자리를 여러 개 재 보고 가장 좋은 것을 고르면 운이 섞이니, 고른 자리는 다른 씨앗으로 한 번 더 잰다(씨앗 12개부터).
 - 미끼 판(기획 2판 '4라운드 뒤 판정'): 문 개수가 별 2개 문턱 바로 아래, 문 가는 길에 안전한 금빛 하나, 눈에 띄게 위험한 마지막 사탕. 넣는 조건은 익숙한 손의 '전부' 별 3개 30~50%, 고수 30% 이상, 처음 하는 손이 문 열리자 나가면 통과 90% 이상.
 - 규칙 숫자(sim.js `CFG`)나 판의 문 개수(levels.js `need`)를 바꾸면: sync.sh → valid → rules_check → greed_rates 20 → stage_rates 40 → guide_numbers 순서로 돌리고 공략 글 표를 맞춘다.
+
+## 표지 그림
+
+인형·주인·가게 모습이 바뀌면 `node tools/dollshop/poster_shot.js http://localhost:<포트>`(지은 사이트를 띄운 뒤)로 첫 화면을 새로 찍고 `python playground/posters.py dollshop`을 돌린다. posters.py 만 돌리면 옛 표지를 그대로 다시 찍는다.

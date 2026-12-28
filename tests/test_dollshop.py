@@ -175,6 +175,14 @@ class DollshopTest(unittest.TestCase):
         b = (ROOT / "playground" / "build.py").read_text(encoding="utf-8")
         self.assertIn("submitScore=async function(score,day)", b)  # 페이지를 연 채 자정을 넘긴 새 판은 새 날짜로
 
+    def test_supervisor1_fixes_stay(self):
+        """감독관 1차(12/28): 문 표시가 첫 사탕을 가림, 찢어진 상자 윗면, 동전처럼 보이던 목숨, 뒷모습에 삐죽 나온 눈."""
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        for want in ("G.n === 1 && !G.open && p.carry === 0", "da._o = o;", "bu.brow.forEach"):
+            self.assertIn(want, m)
+        self.assertIn("name === 'cardboard_box_01'", (APP / "models.js").read_text(encoding="utf-8"))
+        self.assertNotIn("#ffcd3c 60%", (APP / "index.html").read_text(encoding="utf-8"))
+
     def test_round6_fixes_stay(self):
         """비평 6라운드(12/28): 전체 보기가 바로 날아가지 않음, 나가는 인형이 보임, 말풍선·표시가 글과 칸을 피함."""
         m = (APP / "main.js").read_text(encoding="utf-8")

@@ -406,7 +406,7 @@ export function loadShopAssets() {
   return SHOP;
 }
 // 모델 하나를 (가로 L, 높이 H, 깊이 D) 칸에 맞춰 세움. 앞이 +z.
-function place(A, name, H, big) { const src = A.m[name]; if (!src) return null; const o = src.clone(); const s = src.userData.size, g = new THREE.Group(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); g.add(o); const k = (big ? H / Math.max(s.x, s.y, s.z) : H / s.y); o.scale.setScalar(k); g.userData.w = s.x * k; g.userData.d = s.z * k; g.userData.h = s.y * k; g.userData.name = name; g.userData.k = k; return g; }
+function place(A, name, H, big) { const src = A.m[name]; if (!src) return null; const o = src.clone(); const s = src.userData.size, g = new THREE.Group(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); g.add(o); const k = (big ? H / Math.max(s.x, s.y, s.z) : H / s.y); o.scale.setScalar(k); if (name === 'cardboard_box_01') { o.rotation.x = Math.PI; o.position.y = s.y * k; } /* 찢어진 윗면이 줄줄이 보여서 엎어 놓음(12/28 감독관) */ g.userData.w = s.x * k; g.userData.d = s.z * k; g.userData.h = s.y * k; g.userData.name = name; g.userData.k = k; return g; }
 export const placeModel = place;
 const SHELVES = ['wooden_display_shelves_01', 'drawer_cabinet', 'wooden_display_shelves_01', 'painted_wooden_shelves'];
 const PROPS = ['rubber_duck_toy', 'carved_wooden_elephant', 'baseball_01', 'Ukulele_01', 'wicker_basket_01', 'sungka_board'];
@@ -660,18 +660,18 @@ export function makeBearDoll(skin, A, wear) {
   const bodyG = grp('body', hip), body = part('body', cBody, true); bodyG.add(body);
   const head = grp('head', bodyG); const headM = part('head', cBody), muz = part('muzzle', K === 'elephant' ? cBody : cBelly); head.add(headM, muz); if (!/rabbit|sheep|cat|elephant|dog|unicorn/.test(K)) head.add(part('ear_L', cEar), part('ear_R', cEar)); if (K !== 'elephant') head.add(part('nose', cBody));
   // 단추 눈: 원래 눈이 털 속에 묻혀 안 보여서 앞으로 꺼내고 납작하게 키움
-  const EYES = [];
+  const EYES = [], BROW = [];
   for (const n of ['eye_L', 'eye_R']) { const e = part(n, cBody), bb = new THREE.Box3().setFromBufferAttribute(e.geometry.attributes.position), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), s = 1.32; e.scale.set(s, s, s * .62); e.position.set(c.x * (1 - s) + Math.sign(c.x) * .006, c.y * (1 - s) - .012, c.z * (1 - s * .62) + .034); head.add(e);
     // 눈빛: 단추 눈 왼쪽 위의 작은 흰 점(어느 빛에서도 눈이 살아 보이게)
     const E = new THREE.Vector3(c.x + Math.sign(c.x) * .006, c.y - .012, c.z + .034), hx = sz.x * s / 2, hy = sz.y * s / 2, hz = sz.z * s * .62 / 2; EYES.push([E, hx, hy]);
-    const gl = new THREE.Mesh(GLINTG, GLINTM); gl.scale.set(hx * .3, hx * .3, hx * .12); gl.position.set(E.x - hx * .34, E.y + hy * .36, E.z + hz * .86); gl.renderOrder = 6; head.add(gl); }
+    const gl = new THREE.Mesh(GLINTG, GLINTM); gl.scale.set(hx * .3, hx * .3, hx * .12); gl.position.set(E.x - hx * .34, E.y + hy * .36, E.z + hz * .86); gl.renderOrder = 6; head.add(gl); BROW.push(e, gl); }
   // 바느질 자국(천 인형): 배 가운데 솔기, 이마 솔기, 입
   const thread = mark(new THREE.MeshStandardMaterial({ color: cBody.getHSL({}).l < .42 ? '#f1dcc0' : '#4a2c1c', roughness: .9 })), dash = (a, b, n, gap = .45) => { const o = []; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1 - gap) / n; o.push([a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]); } return o; };
   const st1 = stitchLine(body, dash([0, .05], [0, .3], 6), thread); if (st1) bodyG.add(st1);
-  const st2 = stitchLine(headM, dash([0, .275], [0, .385], 3), thread); if (st2) head.add(st2);
+  const st2 = stitchLine(headM, dash([0, .275], [0, .385], 3), thread); if (st2) { head.add(st2); BROW.push(st2); }
   const st3 = stitchLine(muz, [[0, .168], [0, .138], [0, .138], [-.03, .118], [-.03, .118], [-.056, .128], [0, .138], [.03, .118], [.03, .118], [.056, .128]], thread, .1); if (st3) head.add(st3);
   // 꿰맨 눈썹: 안쪽 끝이 올라간 '조마조마한' 얼굴
-  for (const [E, hx, hy] of EYES) { const sg = Math.sign(E.x), br = stitchLine(headM, [[E.x - sg * hx * .75, E.y + hy * 1.62], [E.x + sg * hx * .7, E.y + hy * 1.32]], thread, .12); if (br) head.add(br); }
+  for (const [E, hx, hy] of EYES) { const sg = Math.sign(E.x), br = stitchLine(headM, [[E.x - sg * hx * .75, E.y + hy * 1.62], [E.x + sg * hx * .7, E.y + hy * 1.32]], thread, .12); if (br) { head.add(br); BROW.push(br); } }
   const limb = (name, pad) => { const g = grp(name, bodyG); g.add(part(name, cLimb)); return g; };
   const aL = limb('arm_R'), aR = limb('arm_L'), lL = limb('leg_R'), lR = limb('leg_L');
   // 목도리(굵은 털실 뜨개 무늬) + 앞으로 늘어진 납작한 끝과 술
@@ -685,7 +685,7 @@ export function makeBearDoll(skin, A, wear) {
   // 꿰맨 천 조각
   const patch = new THREE.Mesh(new THREE.CircleGeometry(.05, 4), mark(new THREE.MeshStandardMaterial({ map: A.denim.c, roughness: .9, side: THREE.DoubleSide }))); patch.renderOrder = 5; patch.position.set(-.085, .1, .198); patch.rotation.set(-.25, -.45, .9); bodyG.add(patch);
   const pile = new THREE.Group(); pile.position.set(0, .98, -.02); hip.add(pile);
-  root.userData = { hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: [sc, tail] };
+  root.userData = { hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: [sc, tail], brow: BROW };
   if (K) shapeBear(K, { head, bodyG, fur, skin, u: root.userData });
   if (wear && WEARS[wear]) dressBear(root, wear, A);
   return root;
