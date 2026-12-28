@@ -170,6 +170,59 @@ function roadArt(X, put) {
   for (let s = 22; s < T.L - len - 6; s += 3) { if (s - last < gap || busy(s, s + len)) continue; const bend = Math.abs(T.angle ? T.angle(s, len) : 0); if (bend > .5) continue; const i = n++ % L.length, w = Math.min(T.wAt(s + len / 2) * .62, 7.4), g = strip(T, s, s + len, -w, w, .018, len, false); const u = g.attributes.uv.array; for (let j = 0; j < u.length; j += 2) u[j] = 1 - u[j]; const m = mt[i] || (mt[i] = new THREE.MeshLambertMaterial({ map: L[i](), transparent: true, opacity: T.co.id === 'dark' ? .55 : T.co.id === 'fire' ? .95 : T.co.id === 'eight' ? .85 : .7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); put(g, m, 1); last = s; }
   for (const k of T.co.marks || []) { const g = strip(T, k.s, k.s + k.len, k.d - k.w, k.d + k.w, .02, k.len, false), u = g.attributes.uv.array; for (let j = 0; j < u.length; j += 2) u[j] = 1 - u[j]; const night = T.co.id === 'fire', c = k.c || '#fff6e8', ed = night ? .22 : .62, map = (k.ar ? ART.turn(k.ar, k.t, c, ed) : ART.say(k.t, c, ed))(); put(g, new THREE.MeshLambertMaterial({ map, ...(night ? { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .34 } : {}), transparent: true, opacity: k.o || .9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 1); }
 }
+// 너울: 길을 거슬러 굴러오는 물 언덕(높이 셈은 sim.js swAt 과 같다). 앞은 짙은 물, 꼭대기는 흰 거품, 지나간 자리에는 거품 자국이 남는다
+function swellMesh(T, w, PH) {
+  const n = Math.round((w.s1 - w.s0) / (PH ? 1 : .7)), m = 14, p = [], a = [], dr = [], ix = [];
+  for (let i = 0; i <= n; i++) { const s = w.s0 + (w.s1 - w.s0) * i / n, W = T.wAt(s); for (let j = 0; j <= m; j++) { const d = -W - .3 + (2 * W + 3.8) * j / m, q = T.pt(s, d); p.push(q.x, q.y + .035, q.z); a.push(s - w.s0, Math.min(1, Math.max(0, (d / W + 1) / 2)), d, W - d); dr.push(Math.sin(q.h), Math.cos(q.h)); if (i < n && j < m) { const v = i * (m + 1) + j; ix.push(v, v + m + 1, v + 1, v + 1, v + m + 1, v + m + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dr, 2)); g.setIndex(ix);
+  const U = { uT: { value: 0 }, uW: { value: new THREE.Vector4(w.gap, w.len, w.v, w.s1 - w.s0) }, uH: { value: new THREE.Vector2(w.h0, w.h1) } };
+  const mt = new (PH ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ color: '#ffffff', transparent: true, side: THREE.DoubleSide, ...(PH ? {} : { roughness: .28, metalness: 0, envMapIntensity: .7 }) });
+  mt.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec4 aS;attribute vec2 aD;uniform float uT;uniform vec4 uW;uniform vec2 uH;varying vec4 vS;varying float vH;\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', 'float sx=mod(aS.x+uW.z*uT,uW.x),su=sx/uW.y,sq=aS.y*aS.y*(3.-2.*aS.y),sh0=mix(uH.x,uH.y,sq)*min(1.,min(aS.x,uW.w-aS.x)/10.),sin1=step(sx,uW.y);float sy=sh0*sin1*(.5-.5*cos(su*6.2831853)),sg=sh0*sin1*3.1415927/uW.y*sin(su*6.2831853);vec3 objectNormal=normalize(vec3(-aD.x*sg,1.,-aD.y*sg));vS=vec4(aS.x+uW.z*uT,aS.x,aS.z,aS.w);vH=sy;')
+      .replace('#include <begin_vertex>', 'vec3 transformed=position+vec3(0.,sy,0.);');
+    sh.fragmentShader = 'uniform vec4 uW;uniform float uT;varying vec4 vS;varying float vH;float sw1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}float swn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sw1(i),sw1(i+vec2(1,0)),f.x),mix(sw1(i+vec2(0,1)),sw1(i+vec2(1,1)),f.x),f.y);}\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `float wx=mod(vS.x,uW.x),u=wx/uW.y,back=(wx-uW.y*.86)/11.,ed=min(1.,min(vS.y,uW.w-vS.y)/7.);vec2 q=vec2(vS.z,mod(vS.x,uW.x*8.));
+ float n1=swn(q*vec2(.9,.55)+vec2(0.,uT*.4)),n2=swn(q*vec2(2.6,1.7)-vec2(uT*.3,0.)),n=n1*.6+n2*.4,lace=1.-smoothstep(.0,.10,abs(n1-.5)*(.7+n2));
+ float body=step(u,1.),k=clamp(vH/1.7,0.,1.);
+ vec3 c=mix(vec3(.020,.155,.200),vec3(.085,.420,.420),smoothstep(.05,.95,k+n2*.18));
+ float crest=smoothstep(.30,.50,u)*(1.-smoothstep(.56,.80,u)),foam=smoothstep(.56,.80,crest*(.40+.60*clamp(k*1.8,0.,1.))+n*.46);
+ foam=max(foam,lace*.55*smoothstep(.02,.4,k)*(u<.5?.55:1.));
+ float tu=u-.02-n*.17,toe=smoothstep(-.012,.012,tu)*(1.-smoothstep(.02,.11,tu+(n2-.5)*.09));foam=max(foam,toe);body*=smoothstep(-.012,.012,tu);
+ float trail=step(.86,u)*(1.-smoothstep(0.,1.,back))*smoothstep(.42,.75,lace*.7+n*.55);
+ body*=1.-smoothstep(.84,1.,u+(n-.5)*.14);float A=body*mix(.93,.98,k)+(1.-body)*trail*.8;foam=mix(1.,foam,clamp(body*1.6,0.,1.));A*=ed;if(A<.02)discard;
+ diffuseColor=vec4(mix(c,mix(vec3(.50,.70,.74),vec3(.88,.95,.96),smoothstep(.25,.72,n2*.65+n1*.35)),foam),A);`); };
+  const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.renderOrder = 3.5; o.receiveShadow = true; o.userData.U = U; return o;
+}
+// 뜬다리: 왼쪽 절반과 오른쪽 절반이 번갈아 솟는 널판 길. 양옆에 부표와 알전구
+function raftMesh(T, w, PH, scene) {
+  const n = Math.round((w.s1 - w.s0) / (PH ? 1 : .75)), D = [-1, -.72, -.45, -.25, -.12, 0, .12, .25, .45, .72, 1], m = D.length + 1, p = [], a = [], dr = [], ix = [];
+  for (let i = 0; i <= n; i++) { const s = w.s0 + (w.s1 - w.s0) * i / n, W = T.wAt(s) - .35; for (let j = 0; j <= m; j++) { const c = Math.max(0, Math.min(m - 2, j - 1)), d = D[c] * W, sk = j === 0 || j === m ? 0 : 1, q = T.pt(s, d); p.push(q.x, q.y + (sk ? .06 : -.25), q.z); a.push(s - w.s0, d, sk, W); dr.push(Math.sin(q.h), Math.cos(q.h)); if (i < n && j < m) { const v = i * (m + 1) + j; ix.push(v, v + m + 1, v + 1, v + 1, v + m + 1, v + m + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(a, 4)); g.setAttribute('aD', new THREE.Float32BufferAttribute(dr, 2)); g.setIndex(ix);
+  const U = { uT: { value: 0 }, uW: { value: new THREE.Vector4(w.gap, w.len, w.v, w.s1 - w.s0) }, uH: { value: new THREE.Vector2(w.h0, w.h1) }, uP: { value: new THREE.Vector4(1, 0, 1, 0) } }, pad = T.patch.find(q => q.k === 'pad' && q.s0 > w.s0 && q.s1 < w.s1); if (pad) U.uP.value.set(pad.s0 - w.s0, pad.s1 - w.s0, pad.d0, pad.d1);
+  const mt = new (PH ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ color: '#ffffff', side: THREE.DoubleSide, ...(PH ? {} : { roughness: .75, metalness: 0 }) });
+  mt.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec4 aS;attribute vec2 aD;uniform float uT;uniform vec4 uW;uniform vec2 uH;varying vec4 vS;varying float vH;vec2 hmp(float x){x=mod(x,uW.x);float u=x/uW.y*6.2831853;return step(x,uW.y)*vec2(.5-.5*cos(u),3.1415927/uW.y*sin(u));}\n' + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', 'float se=min(1.,min(aS.x,uW.w-aS.x)/10.),sq=clamp(aS.y/5.+.5,0.,1.);sq=sq*sq*(3.-2.*sq);vec2 sw=(hmp(aS.x+uW.z*uT)*uH.y*sq+hmp(aS.x+uW.z*uT+uW.x*.5)*uH.x*(1.-sq))*max(0.,se)*aS.z;vec3 objectNormal=normalize(vec3(-aD.x*sw.y,1.,-aD.y*sw.y));vS=aS;vH=sw.x;')
+      .replace('#include <begin_vertex>', 'vec3 transformed=position+vec3(0.,sw.x,0.);');
+    sh.fragmentShader = 'uniform vec4 uW,uP;varying vec4 vS;varying float vH;float rh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `float side=vS.y>0.?1.:0.,pl=vS.x/.62,id=floor(pl),fr=fract(pl),far=clamp(fwidth(pl)*1.6,0.,1.);float gr=rh(vec2(id,side));
+ vec3 c=mix(vec3(.46,.27,.13),vec3(.74,.48,.25),gr);c=mix(c,side>.5?vec3(.10,.46,.52):vec3(.82,.20,.10),step(mod(id,4.),.5)*.8);c*=.86+.22*rh(vec2(id,floor(vS.y*1.6)));
+ c*=mix(1.-.55*(1.-smoothstep(.03,.10,min(fr,1.-fr))),.86,far);
+ float mid=smoothstep(.16,.10,abs(vS.y));c=mix(c,vec3(.03),mid);
+ float e=vS.w-abs(vS.y),rail=smoothstep(.62,.56,e);vec3 rc=mix(vec3(.85,.10,.05),vec3(.95,.88,.74),step(.5,fract(vS.x/3.)));c=mix(c,rc,rail);
+ c=mix(vec3(.10,.05,.03),c,step(.5,vS.z));c*=.72+.5*clamp(vH/1.4,0.,1.);
+ float hot=smoothstep(.1,1.,vH/1.4)*(1.-rail);float pd=step(uP.x,vS.x)*step(vS.x,uP.y)*step(uP.z,vS.y)*step(vS.y,uP.w),pv=(vS.x-uP.x)/4.,pu=abs((vS.y-uP.z)/(uP.w-uP.z)-.5)*2.,ch=step(.5,fract(pv+pu*.45));vec3 pc=mix(vec3(1.,.22,.03),vec3(1.,.85,.42),ch);c=mix(c,pc,pd);
+ diffuseColor=vec4(c,1.);`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=step(.5,vS.z)*(diffuseColor.rgb*(.10+.42*hot)+pc*pd*.6);'); };
+  const o = new THREE.Mesh(g, mt); o.frustumCulled = false; o.receiveShadow = true; o.userData.U = U; scene.add(o);
+  // 알전구(출렁임을 따라 오르내린다)와 부표 통
+  const k = Math.floor((w.s1 - w.s0) / 3), cnt = k * 2, bulb = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), cnt), tank = new THREE.InstancedMesh(new THREE.CylinderGeometry(.42, .42, 1.5, 10).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#ffffff' }), cnt), M4 = M(), cc = new THREE.Color(), B = [];
+  for (let i = 0; i < cnt; i++) { const s = w.s0 + 1.5 + Math.floor(i / 2) * 3, e = i % 2 ? 1 : -1, W = T.wAt(s); B.push([s, e * (W - .65), T.pt(s, e * (W - .65)), T.pt(s, e * (W + .15))]); bulb.setColorAt(i, cc.set(['#ffd23a', '#ff6a4a', '#7fd4ff', '#ffb84a'][Math.floor(i / 2) % 4])); tank.setColorAt(i, cc.set(Math.floor(i / 2) % 2 ? '#2f7fd0' : '#ff8a1c')); }
+  bulb.frustumCulled = tank.frustumCulled = false; scene.add(bulb, tank);
+  o.userData.tick = tm => { B.forEach(([s, d, q, q2], i) => { const h = T.swAt(s, d), g = 1 + .25 * Math.sin(tm * 4 + i); bulb.setMatrixAt(i, compose(q.x, q.y + h + .28, q.z, 0, g, g, g)); tank.setMatrixAt(i, compose(q2.x, q2.y + h * .8 + .05, q2.z, q2.h, 1, 1, 1)); }); bulb.instanceMatrix.needsUpdate = tank.instanceMatrix.needsUpdate = true; };
+  return o;
+}
 export function makeStuff(X) {
   const { T, scene, mat, q, W } = X, PH = q.phone, all = [], mats = {}, now = { v: 0 };
   const pm = (k, o = {}) => mats[k] || (mats[k] = Object.assign(new (PH ? THREE.MeshLambertMaterial : THREE.MeshStandardMaterial)({ map: tex(k), vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, ...o }), {}));
@@ -200,6 +253,7 @@ export function makeStuff(X) {
     // 끝 턱의 노랑·검정 띠와 양옆 깃대
     const B = new WB(1024), K = kit(B, M()); for (let i = 0, k = 10; i < k; i++) { const d = r.d0 + .5 + (r.d1 - r.d0 - 1) * (i + .5) / k, a = T.pt(s1, W0(d)); K.m(LAY.paint, 130, 0, 20).put(G.box, i % 2 ? '#26231f' : '#ffc61c', a.x, a.y + T.rampAt(s1, d) - .12, a.z, (r.d1 - r.d0 - 1) / k, .3, .16, a.h); } const o2 = new THREE.Mesh(B.geo(), mat); o2.castShadow = true; scene.add(o2);
   }
+  const swells = T.swell.map(w => { if (w.k === 'raft') return raftMesh(T, w, PH, scene); const o = swellMesh(T, w, PH); scene.add(o); return o; });
   // ---- 갈림 섬 ----
   for (const o of T.isl) X.theme.isl(X, o);
   // ---- 오가는 것이 지나는 줄(노란 빗금) ----
@@ -220,12 +274,13 @@ export function makeStuff(X) {
     // tm = 부드러운 화면 시각, al = 걸음 사이 비율
     draw(R, dt, al, tm) {
       const t = R.t - (R.go ? (1 - al) / 60 : 0); now.v += dt; const pd = TEX.pad; if (pd) pd.offset.y = -(tm * 1.6 % 1); if (TEX.belt) TEX.belt.offset.y = -(tm * 2.5 % 1); if (mats.pad) mats.pad.emissiveIntensity = .7 + .35 * Math.sin(tm * 9);
+      for (const o of swells) { o.userData.U.uT.value = Math.max(0, t); o.userData.tick?.(tm); }
       for (const a of all) if (a.e !== undefined) { const f = on(R, a.e); a.up = ease(a.up, f, dt); a.o.visible = a.up > .02 && (f === 1 || Math.sin(tm * 14) > -.3); }
-      for (const o of obs) { const li = o.o.e === undefined || on(R, o.o.e) === 1, dn = R.down[o.o.i] > R.t; const want = li && !dn ? 1 : 0; if (o.o.e !== undefined && want && o.s < .02) o.fall = 9; o.s = dn ? 0 : ease(o.s, want, dt, 10); if (o.fall > 0) { o.fall = Math.max(0, o.fall - dt * 16); } o.m.visible = o.s > .02; if (o.m.visible) { o.m.scale.setScalar(o.o.r * (o.fall ? 1 : o.s)); o.m.position.y = o.p.y + (o.fall || 0); } }
+      for (const o of obs) { const li = o.o.e === undefined || on(R, o.o.e) === 1, dn = R.down[o.o.i] > R.t; const want = li && !dn ? 1 : 0; if (o.o.e !== undefined && want && o.s < .02) o.fall = 9; o.s = dn ? 0 : ease(o.s, want, dt, 10); if (o.fall > 0) { o.fall = Math.max(0, o.fall - dt * 16); } o.m.visible = o.s > .02; if (o.m.visible) { o.m.scale.setScalar(o.o.r * (o.fall ? 1 : o.s)); o.m.position.y = o.p.y + (o.fall || 0) + (swells.length ? T.swAt(o.o.s, o.o.d) : 0); } }
       for (const o of movs) { const f = on(R, o.o.e) === 1 ? 1 : 0; o.s = o.o.e === undefined ? 1 : ease(o.s, f, dt, 8); o.g.visible = o.s > .03; if (!o.g.visible) continue; const a = T.movAt(o.o, Math.max(0, t)), p = T.pt(a.s, a.d); o.g.position.set(p.x, p.y, p.z); const side = Math.abs(o.o.ax || 0) >= (o.o.al || 0), hd = p.h + (side ? (a.u > 0 ? Math.PI / 2 : -Math.PI / 2) : a.u > 0 ? 0 : Math.PI); o.g.scale.setScalar(o.s);
         if (o.r) { const vx = (o.o.ax || 0) * a.u, vs = (o.o.al || 0) * a.u, sp = Math.hypot(vx, vs) * 6.283 / o.o.T; o.g.rotation.y = p.h + Math.atan2(vx, vs); o.a += sp / (o.r * o.m.scale.x) * dt * (1); o.m.rotation.x = o.a; }
         else { const k = side ? 1 : 0; if (o.h === undefined) o.h = hd; if (o.o.k === 'pole' || o.o.k === 'buoy' || o.o.k === 'lamp' || o.o.k === 'rack') { o.g.rotation.y = p.h; o.m.rotation.z = -a.u * .06 * k; o.m.position.y = o.o.k === 'buoy' ? Math.abs(Math.sin(tm * 3)) * .08 : 0; } else { let d = hd - o.h; d = Math.atan2(Math.sin(d), Math.cos(d)); o.h += d * (1 - Math.exp(-7 * dt)); o.g.rotation.y = o.h; } } }
-      const k = R.karts[0], lap = Math.max(1, k.lap); for (let i = 0; i < nC; i++) { const c = cs[i], has = k.got && k.got.has(lap * 1e3 + c.c.i), f = has ? 0 : on(R, c.c.e) === 1 ? 1 : 0; c.s = has ? 0 : ease(c.s, f, dt, 10); const s = Math.max(.0001, c.s), y = c.p.y + (c.c.y || 0); eu.set(0, tm * 2.4 + i, 0); m4.compose(v3.set(c.p.x, y + .72 + Math.sin(tm * 3 + i) * .1, c.p.z), q4.setFromEuler(eu), one.setScalar(s * 1.35)); coin.setMatrixAt(i, m4); eu.set(0, 0, 0); m4.compose(v3.set(c.p.x, y + (c.c.y ? .2 : .06), c.p.z), q4.setFromEuler(eu), one.setScalar(s * (1 + .12 * Math.sin(tm * 5 + i)))); halo.setMatrixAt(i, m4); } coin.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
+      const k = R.karts[0], lap = Math.max(1, k.lap); for (let i = 0; i < nC; i++) { const c = cs[i], has = k.got && k.got.has(lap * 1e3 + c.c.i), f = has ? 0 : on(R, c.c.e) === 1 ? 1 : 0; c.s = has ? 0 : ease(c.s, f, dt, 10); const s = Math.max(.0001, c.s), y = c.p.y + (c.c.y || 0) + (swells.length ? T.swAt(c.c.s, c.c.d) : 0); eu.set(0, tm * 2.4 + i, 0); m4.compose(v3.set(c.p.x, y + .72 + Math.sin(tm * 3 + i) * .1, c.p.z), q4.setFromEuler(eu), one.setScalar(s * 1.35)); coin.setMatrixAt(i, m4); eu.set(0, 0, 0); m4.compose(v3.set(c.p.x, y + (c.c.y ? .2 : .06), c.p.z), q4.setFromEuler(eu), one.setScalar(s * (1 + .12 * Math.sin(tm * 5 + i)))); halo.setMatrixAt(i, m4); } coin.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
     },
     reset() { for (const o of obs) { o.s = o.o.e === undefined ? 1 : 0; o.fall = 0; } for (const o of movs) { o.s = o.o.e === undefined ? 1 : 0; o.a = 0; o.h = undefined; } for (const a of all) if (a.e !== undefined) { a.up = 0; a.o.visible = false; } for (const c of cs) c.s = c.c.e === undefined ? 1 : 0; },
     mats: () => Object.values(mats).filter(m => m.isMeshStandardMaterial),

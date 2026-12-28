@@ -69,7 +69,11 @@ export function buildTrack(co = COURSES[0]) {
   const lerp = a => s => { const f = ((s / ds) % N + N) % N, i = Math.floor(f), t = f - i; return a[i] + (a[(i + 1) % N] - a[i]) * t; }; T.yAt = lerp(T.y); T.wAt = lerp(T.w);
   for (const n of ['isl', 'patch', 'ramp', 'obs', 'mov', 'coin']) T[n] = (co[n] || []).map((o, i) => ({ ...o, i }));
   // 뜀틀: 길 위로 솟은 만큼. 옆 모서리는 1m 에 걸쳐 낮아진다
-  T.rampAt = (s, d) => { for (const r of T.ramp) if (s >= r.s0 && s < r.s0 + r.len && d > r.d0 && d < r.d1) { const u = (s - r.s0) / r.len; return r.h * u * (.45 + .55 * u) * Math.min(1, d - r.d0, r.d1 - d); } return 0; };
+  T.rampAt = (s, d) => { for (const r of T.ramp) if (s >= r.s0 && s < r.s0 + r.len && d > r.d0 && d < r.d1) { const u = (s - r.s0) / r.len; return r.h * u * (.45 + .55 * u) * Math.min(1, d - r.d0, r.d1 - d); } return T.swell.length ? T.swAt(s, d) : 0; };
+  // 너울: 길을 거슬러 굴러오는 물 언덕. 시각만으로 자리가 정해져 모두의 화면이 같다. 왼쪽(바다 쪽)일수록 높다
+  T.swell = co.swell || []; T.now = 0;
+  // alt = 왼쪽 절반과 오른쪽 절반이 번갈아 솟는 뜬다리
+  T.swAt = (s, d) => { for (const w of T.swell) if (s > w.s0 && s < w.s1) { const p = s - w.s0 + w.v * T.now, e = Math.min(1, (s - w.s0) / 10, (w.s1 - s) / 10), hump = o => { const x = (((p + o) % w.gap) + w.gap) % w.gap; return x < w.len ? .5 - .5 * Math.cos(x / w.len * TAU) : 0; }; let q = clamp(w.alt ? d / 5 + .5 : (d / T.wAt(s) + 1) / 2, 0, 1); q = q * q * (3 - 2 * q); return e * (w.alt ? w.h1 * q * hump(0) + w.h0 * (1 - q) * hump(w.gap / 2) : (w.h0 + (w.h1 - w.h0) * q) * hump(0)); } return 0; };
   // 중앙 섬(길을 둘로 나누는 것): 앞뒤가 뾰족해 비껴 흐른다
   T.islAt = (o, s) => { const c = (o.d0 + o.d1) / 2, h = (o.d1 - o.d0) / 2, t = o.t ?? Math.min(7, (o.s1 - o.s0) * .3); return { c, h: h * Math.min(1, Math.max(0, (s - o.s0) / t), Math.max(0, (o.s1 - s) / t)) }; };
   // 움직이는 것: 시각만으로 자리가 정해져 모두의 화면과 기록이 같다
@@ -281,7 +285,7 @@ function drop(R, k) { k.vy = 6.4; k.y = .01; k.air = 0; k.vg = 0; k.drift = 0; k
 export function fly(R, k, dt) {
   const T = R.T, s = ((k.s % T.L) + T.L) % T.L, g1 = T.yAt(s) + T.rampAt(s, k.d); if (Math.abs(g1 - k.yg) > 4) { k.yg = g1; k.vg = 0; }
   const abs = k.yg + k.y, vg = (g1 - k.yg) / dt; k.yg = g1;
-  if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; k.rj = T.ramp.some(r => s > r.s0 + r.len - 3 && s < r.s0 + r.len + 4 && k.d > r.d0 && k.d < r.d1) ? 1 : 0; k.ae = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
+  if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; k.rj = T.ramp.some(r => s > r.s0 + r.len - 3 && s < r.s0 + r.len + 4 && k.d > r.d0 && k.d < r.d1) || T.swell.length && T.swAt(s, k.d) > .5 ? 1 : 0; k.ae = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
   k.vy -= 19 * dt; k.y = abs + k.vy * dt - g1; k.air += dt;
   if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a, rj: a > .4 && k.rj && !k.fell ? 1 : 0 }); if (k.net || k.fin) return;
     if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; k.la = Math.min(1.1, a); if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); const early = !fell && k.rj && k.ae && R.t - k.ae > CFG.thudE; if (!fell && !early && (k.hum ? k.press < .16 && k.gap > Math.max(.56, k.la) : R.rnd() < RULE.ai.tap)) landTap(R, k); else { shed(k, early ? CFG.thud : .07); if (early) { k.lt = -9; ev(R, 'thud', k); } } k.rj = 0; k.ae = 0; } }
@@ -300,7 +304,7 @@ function things(R) {
 }
 // ---------- 한 걸음 ----------
 export function step(R, inp, dt, bot) {
-  if (R.go) R.t += dt; events(R);
+  if (R.go) R.t += dt; R.T.now = R.t; events(R);
   for (const k of R.karts) {
     if (k.net) continue; // 남이 모는 카트(net.js 가 자리를 넣는다)
     let i; if (k.me && !k.fin && !bot) i = inp; else i = aiInput(R, k, dt, k.me ? (bot || { skill: 1, risk: .8 }) : {});
