@@ -37,7 +37,7 @@ const backL = PHONE ? [] : [0, 1].map(() => { const l = new THREE.PointLight('#f
 
 let world = new THREE.Group(); scene.add(world);
 let G = null, V = null, mode = 'title', paused = false, lvN = 1, OWNA = null, SHOPA = null;
-const DOLL_S = 1.18; // 곰인형 키 1.18 m (사람 주인의 절반 남짓: 화면에서 또렷하게)
+const DOLL_S = 1.32; // 곰인형 키 1.32 m (사람 주인의 절반 남짓: 화면에서 또렷하게)
 // ---------- 빛 원뿔(눈에 보이는 손전등 줄기) ----------
 const beamMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { c: { value: new THREE.Color(c) }, a: { value: .13 } },
   vertexShader: 'varying float v;void main(){v=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -111,7 +111,7 @@ function build(n) {
   // 진열대(칸마다 장난감) + 방(바닥·벽·창문 달빛·벽장·깔개·꼬마전구)
   const toys = new ToyBatch();
   const blocks = G.blocks.map(b => { const m = makeBlockAsset(b, th, r, SHOPA, toys); world.add(m); return m; });
-  const RM = buildRoom(world, G, th, SHOPA, r); world.add(toys.build(false));
+  const RM = buildRoom(world, G, th, SHOPA, r); if (n < 0) { /* 첫 화면: 벽 위가 새까맣게 끊기지 않게 천장과 들보 */ const w = G.x1 - G.x0 + 3, d0 = G.z1 - G.z0 + 3, cx = (G.x0 + G.x1) / 2, cz = (G.z0 + G.z1) / 2, cl = new THREE.Mesh(new THREE.PlaneGeometry(w, d0), new THREE.MeshBasicMaterial({ color: '#1c2140' })), bm = mat('#5a3b28', { r: .9 }); cl.rotation.x = Math.PI / 2; cl.position.set(cx, 3.75, cz); world.add(cl); for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.26, .34, d0), bm); b.position.set(cx + (i - 2) * w / 5, 3.55, cz); world.add(b); } const h = new THREE.Mesh(new THREE.BoxGeometry(w, .46, .2), bm); h.position.set(cx, 3.5, G.z0 - .7); world.add(h); } world.add(toys.build(false));
   moon.target.position.set(0, 0, G.z0 + d * .35); moon.position.copy(MOON).multiplyScalar(-24).add(moon.target.position);
   warm.position.set(lv.start[0] + 1.2, 1.6, lv.start[1] - .8);
   backL.forEach((l, i) => l.position.set(G.x0 + w * (i ? .72 : .28), 2.5, RM.zb + 1.5));
@@ -362,7 +362,7 @@ function pose(dt) {
   if (V.exit) { // 통과: 만세 하고 폴짝폴짝 문으로 뛰어가 쏙 나감
     const E = V.exit, T = (E.t += dt), a = Math.min(1, T / .55), e2 = a * a * (3 - 2 * a), x = E.fx + (E.x - E.fx) * e2, z = E.fz + (E.z - E.fz) * e2, out = Math.max(0, (T - .85) / .3); if (V.exitRes && T >= 1.3) { V.exitRes = false; clearTimeout(resT); resT = setTimeout(showResult, 0); }
     d.visible = out < 1; d.rotation.z = 0; d.position.set(x, Math.abs(Math.sin(T * 9.5)) * .34 * (1 - out), z - out * .5); d.rotation.y += (T < .55 ? Math.atan2(Math.sin(Math.PI - d.rotation.y), Math.cos(Math.PI - d.rotation.y)) * Math.min(1, dt * 12) : dt * 13);
-    u.armL.rotation.z = -2.7; u.armR.rotation.z = 2.7; u.armL.rotation.x = u.armR.rotation.x = 0; u.legL.rotation.x = Math.sin(T * 19) * .5; u.legR.rotation.x = -Math.sin(T * 19) * .5; u.hip.position.y = 0; u.hip.rotation.set(0, 0, 0); if (u.head) { u.head.rotation.z = 0; u.head.rotation.y = 0; }
+    u.armL.rotation.z = -2.7; u.armR.rotation.z = 2.7; u.armL.rotation.x = u.armR.rotation.x = 0; u.legL.rotation.x = Math.sin(T * 19) * .5; u.legR.rotation.x = -Math.sin(T * 19) * .5; u.hip.position.y = 0; u.hip.rotation.set(0, 0, 0); if (u.head) u.head.rotation.set(0, 0, 0);
     d.scale.setScalar(S0 * (1 - out * .75)); V.shadowBlob.position.set(x, .015, z); V.shadowBlob.visible = out < .5; return;
   }
   d.visible = true; d.rotation.z = 0; const demo = mode === 'title';
@@ -374,7 +374,7 @@ function pose(dt) {
   // 빛 속에서 멈추면 '진열대 인형인 척': 팔을 쭉 벌리고 고개를 갸웃, 몸이 통 하고 굳음(얼음이 눈에 보이게)
   const on = p.still && p.litBy ? 1 : 0; if (on && V.toy < .05) V.boing = 0; V.toy += (on - V.toy) * Math.min(1, dt * (on ? 18 : 8)); V.boing += dt;
   const k = V.toy, q = Math.sin(V.boing * 21) * Math.exp(-V.boing * 8) * .17, az = bp.z + (1.2 - bp.z) * k;
-  u.legL.rotation.x = bp.l * (1 - k); u.legR.rotation.x = -bp.l * (1 - k); u.armL.rotation.x = -bp.l * (1 - k); u.armR.rotation.x = bp.l * (1 - k); u.hip.position.y = bp.h * (1 - k); u.armL.rotation.z = -az; u.armR.rotation.z = az; if (u.head) { u.head.rotation.z = .32 * k; u.head.rotation.y = demo ? Math.sin(G.t * 1.25) * .55 * (1 - k) : 0; }
+  u.legL.rotation.x = bp.l * (1 - k); u.legR.rotation.x = -bp.l * (1 - k); u.armL.rotation.x = -bp.l * (1 - k); u.armR.rotation.x = bp.l * (1 - k); u.hip.position.y = bp.h * (1 - k); u.armL.rotation.z = -az; u.armR.rotation.z = az; if (u.head) { u.head.rotation.z = .32 * k; u.head.rotation.y = demo ? Math.sin(G.t * 1.25) * .55 * (1 - k) : Math.max(-.32, Math.min(.32, -.4 * Math.atan2(Math.sin(d.rotation.y), Math.cos(d.rotation.y)))); u.head.rotation.x = demo ? 0 : -.2; } /* 고개를 화면 쪽으로 조금 들어 얼굴이 보이게 */ if (u.seam) u.seam.visible = demo;
   d.scale.set(S0 * (1 - q * .5), S0 * (1 + q), S0 * (1 - q * .5));
   const c = Math.cos(-d.rotation.y), s = Math.sin(-d.rotation.y), lx = p.wx * c - p.wz * s, lz = p.wx * s + p.wz * c;
   u.hip.rotation.x = lz * 6; u.hip.rotation.z = -lx * 6 + .1 * k;
@@ -570,7 +570,7 @@ const myNick = () => { try { const PP = window.parent; return PP !== window && t
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function rankRows(list, n) {
   if (!list) return '<li class="mu">순위를 못 불러왔어요. 게임은 할 수 있어요.</li>';
-  if (!list.length) return '<li class="mu">오늘은 아직 아무도 안 왔어요</li>';
+  if (!list.length) return `<li class="mu">${mode === 'title' ? '오늘은 아직 아무도 안 왔어요' : '순위에는 아직 아무도 없어요'}</li>`;
   const me = myNick(), row = (x, i) => `<li class="${x.nick === me ? 'me' : ''}"><b>${i + 1}</b><span>${esc(x.nick)}${x.nick === me ? ' (나)' : ''}</span><em>${(+x.score).toLocaleString()}점</em></li>`;
   let h = list.slice(0, n).map(row).join(''); const mi = me ? list.findIndex(x => x.nick === me) : -1; if (mi >= n) h += row(list[mi], mi); return h;
 }
@@ -622,7 +622,7 @@ function dollThumbs() {
   const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S, S, false);
   const snap = () => { renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, S, S); return cv.toDataURL('image/png'); };
-  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.5, -.1, .42, .62, -.12, .02, .3, .52, .02, .4, -.06, .24][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; } sc.add(m); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap();
+  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.5, -.1, .42, .62, -.12, .02, .3, .52, .02, .4, -.06, .24][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; const q = m.userData, P = [0, 0, 'step', 0, 'sit', 'step2', 0, 'cross', 'sit', 'sit2', 'step', 0][i % 12]; if (P === 'step' || P === 'step2') { const l = P === 'step' ? q.legL : q.legR; l.rotation.x = -.75; q.armR.rotation.x = -.5; } else if (P === 'sit' || P === 'sit2') { q.legL.rotation.set(-1.4, .3, 0, 'YXZ'); q.legR.rotation.set(P === 'sit' ? -1.4 : -1, -.3, 0, 'YXZ'); m.position.y = -.16; } else if (P === 'cross') { q.armL.rotation.z = q.armR.rotation.z = 0; q.armL.rotation.x = q.armR.rotation.x = -.7; } } sc.add(m); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap();
     sc.overrideMaterial = LOCKM; renderer.setClearColor('#b7cfc6', 1); THUMB['L' + d.id] = snap(); sc.overrideMaterial = null;
     sc.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); }); });
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al);
@@ -641,7 +641,7 @@ function menu() {
   clearTimeout(resT); mode = 'title'; build(-1); Snd.music(false); Snd.light(false, 0); hud.classList.add('off'); $('res').classList.add('off'); $('pause').classList.add('off'); $('pick').classList.add('off'); $('title').classList.remove('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   const open = n => n === 1 || (STARS[n - 1] || 0) > 0 || DEBUG;
   let nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; $('play').textContent = `${nx}판 시작`; $('play').onclick = () => { Snd.init(); start(nx); };
-  { /* 건물 한 채: 위층부터 다락방·백화점·창고·가게. 깬 판은 창문에 불이 켜짐 */ const grid = $('grid'), F = [], tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); for (const L of LEVELS) { let f = F[F.length - 1]; if (!f || f.th !== L.th) F.push(f = { th: L.th, h: '' }); const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); f.h += `<button class="lv ${o ? '' : 'lock'} ${s ? 'lit' : ''} ${L.n === nx ? 'now' : ''}" data-n="${L.n}" title="${L.name}" aria-label="${L.n}판 ${L.name}${s ? ` 별 ${s}개` : ''}" ${o ? '' : 'disabled'}>${L.n}<small>${'★'.repeat(s)}</small></button>`; }
+  { /* 건물 한 채: 위층부터 다락방·백화점·창고·가게. 깬 판은 창문에 불이 켜짐 */ const grid = $('grid'), F = [], tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); for (const L of LEVELS) { let f = F[F.length - 1]; if (!f || f.th !== L.th) F.push(f = { th: L.th, h: '' }); const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); f.h += `<button class="lv ${o ? '' : 'lock'} ${s ? 'lit' : ''} ${L.n === nx ? 'now' : ''}" data-n="${L.n}" title="${L.name}" aria-label="${L.n}판 ${L.name}${s ? ` 별 ${s}개` : ''}" ${o ? '' : 'disabled'}>${L.n}<small>${o ? '★'.repeat(s) : LOCK}</small></button>`; }
     grid.innerHTML = '<div class="roof"></div>' + F.reverse().map(f => `<section class="fl ${f.th}"><h3>${THEMES[f.th].name}</h3><div>${f.h}</div></section>`).join(''); grid.querySelectorAll('.lv:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); $('pick').classList.add('off'); start(+b.dataset.n); });
     $('pickn').textContent = $('picksum').textContent = `★ ${tot}`; }
   $('day').classList.add('off'); $('dollpick').classList.add('off'); dollUI(); todayPanel();

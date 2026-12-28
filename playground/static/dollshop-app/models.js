@@ -547,7 +547,7 @@ export const ghostOn = on => { GHOSTM.visible = !!on; }; // 가구 뒤 윤곽: �
 mark(DARKM);
 function furMat(A, gold) {
   if (FURM[gold ? 1 : 0]) return FURM[gold ? 1 : 0];
-  const m = FURM[gold ? 1 : 0] = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: gold ? .42 : .97, metalness: gold ? .4 : 0, sheen: gold ? .3 : 1, sheenRoughness: .55, sheenColor: new THREE.Color('#fff0dc').multiplyScalar(gold ? .45 : .6) });
+  const m = FURM[gold ? 1 : 0] = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: gold ? .62 : .97, metalness: gold ? .22 : 0, sheen: gold ? .3 : 1, sheenRoughness: .55, sheenColor: new THREE.Color('#fff0dc').multiplyScalar(gold ? .45 : .6) });
   // 털: 양털(플리스) 사진과 그 올록볼록(노멀)을 세 방향에서 입힘(UV 없이). 화면 미분으로 만든 올록볼록은 네모나게 깨져 보여서 노멀 그림을 직접 씀
   m.onBeforeCompile = sh => {
     sh.uniforms.tFur = { value: A.fur.c }; sh.uniforms.tFurN = { value: A.fur.n }; sh.uniforms.uFur = { value: 2.6 }; sh.uniforms.uBump = { value: gold ? .2 : .42 }; // 털 요철: .8 은 가까이서 거칠게 뭉쳐 보여서 절반으로(가까이서 확인)
@@ -570,11 +570,11 @@ function knitTex(kind, rx, ry, rot) {
 }
 const RC = new THREE.Raycaster();
 // 바느질 자국: 앞(+z)에서 겉면으로 쏘아 그 자리에 작은 실 조각을 놓음. pts = [시작, 끝, 시작, 끝, …] (x, y)
-function stitchLine(target, pts, m, maxLen = .08) {
+function stitchLine(target, pts, m, maxLen = .08, wd = .011) {
   const P = [], geos = [], mw = target.matrixWorld.clone(); target.matrixWorld.identity(); // 조각 자기 좌표에서 쏨
   for (const [x, y] of pts) { RC.set(new THREE.Vector3(x, y, 2), new THREE.Vector3(0, 0, -1)); const h = RC.intersectObject(target, false)[0]; P.push(h ? [h.point.clone(), h.face.normal.clone()] : null); }
   target.matrixWorld.copy(mw);
-  for (let i = 0; i + 1 < P.length; i += 2) { if (!P[i] || !P[i + 1]) continue; const [a, na] = P[i], [b] = P[i + 1], up = b.clone().sub(a), len = up.length(); if (len < 1e-4 || len > maxLen) continue; up.normalize(); const z = na.clone().addScaledVector(up, -na.dot(up)).normalize(), xx = new THREE.Vector3().crossVectors(up, z), g = new THREE.BoxGeometry(.011, len, .008); g.applyMatrix4(new THREE.Matrix4().makeBasis(xx, up, z).setPosition(a.clone().add(b).multiplyScalar(.5).addScaledVector(z, .003))); geos.push(g); }
+  for (let i = 0; i + 1 < P.length; i += 2) { if (!P[i] || !P[i + 1]) continue; const [a, na] = P[i], [b] = P[i + 1], up = b.clone().sub(a), len = up.length(); if (len < 1e-4 || len > maxLen) continue; up.normalize(); const z = na.clone().addScaledVector(up, -na.dot(up)).normalize(), xx = new THREE.Vector3().crossVectors(up, z), g = new THREE.BoxGeometry(wd, len, .008); g.applyMatrix4(new THREE.Matrix4().makeBasis(xx, up, z).setPosition(a.clone().add(b).multiplyScalar(.5).addScaledVector(z, .003))); geos.push(g); }
   if (!geos.length) return null; const o = new THREE.Mesh(mergeGeometries(geos), m); o.renderOrder = 5; return o;
 }
 // ---------- 인형마다 다른 생김새: 색만 다르면 모으는 맛이 없어서 종류(kind)마다 귀·모자·꼬리·무늬를 덧붙임. 겉모습일 뿐 빠르기·들킴과는 무관 ----------
@@ -746,7 +746,7 @@ export function makeBearDoll(skin, A, wear) {
     head: (x, y, z) => [x * (1 + F.t * Math.max(-1, Math.min(1, (.22 - y) / .18))), y, z],
     muzzle: (x, y, z) => [x * F.mz[0], .165 + (y - .165) * F.mz[1], .13 + (z - .13) * F.mz[2]] };
   const part = (name, base, belly) => {
-    const g = B[name].geo.clone(); g.userData = {}; const fw = warp[name] || (/^ear/.test(name) ? warp.head : null); if (fw) { const P0 = g.attributes.position; for (let i = 0; i < P0.count; i++) P0.setXYZ(i, ...fw(P0.getX(i), P0.getY(i), P0.getZ(i))); g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); }
+    const g = B[name].geo.clone(); g.userData = {}; const ear = /^ear/.test(name), fw = ear ? (x, y, z) => { const q = warp.head ? warp.head(x, y, z) : [x, y, z]; q[2] = .02 + (z - .028) * 2.3; return q; } /* 귀는 도톰하게: 얇은 판이면 위에서 볼 때 뿔처럼 섬 */ : warp[name]; if (fw) { const P0 = g.attributes.position; for (let i = 0; i < P0.count; i++) P0.setXYZ(i, ...fw(P0.getX(i), P0.getY(i), P0.getZ(i))); g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox(); }
     const P = g.attributes.position, N = g.attributes.normal, c = new Float32Array(P.count * 3), leg = /leg/.test(name);
     for (let i = 0; i < P.count; i++) { tmp.copy(base); if (leg) tmp.lerp(cBelly, sm(-.3, -.365, P.getY(i)) * sm(-.25, -.8, N.getY(i))); if (belly) { const d = K ? Math.hypot(P.getX(i) / (.135 * bw), (P.getY(i) - bcy) / bh) : Math.hypot(P.getX(i) / .16, (P.getY(i) - .2) / .19); tmp.lerp(cBelly, (1 - sm(.7, 1.12, d)) * sm(.15, .5, N.getZ(i))); } c[i * 3] = tmp.r; c[i * 3 + 1] = tmp.g; c[i * 3 + 2] = tmp.b; }
     g.setAttribute('color', new THREE.BufferAttribute(c, 3)); const m = new THREE.Mesh(g, /eye|nose/.test(name) ? dark : fur); m.castShadow = true; m.receiveShadow = true; m.renderOrder = 5; if (!/eye|nose|muzzle/.test(name)) { const gh = new THREE.Mesh(g, GHOSTM); gh.renderOrder = 9; m.add(gh); } return m;
@@ -768,14 +768,14 @@ export function makeBearDoll(skin, A, wear) {
   // 바느질 자국(천 인형): 배 가운데 솔기, 이마 솔기, 입
   const thread = mark(new THREE.MeshStandardMaterial({ color: cBody.getHSL({}).l < .42 ? '#f1dcc0' : '#4a2c1c', roughness: .9 })), dash = (a, b, n, gap = .45) => { const o = []; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1 - gap) / n; o.push([a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]); } return o; };
   const st1 = /^$|berry|bee|dog/.test(K) ? stitchLine(body, dash([0, .05], [0, .3], 6), thread) : /rabbit|panda/.test(K) ? stitchLine(body, [-.05, -.02, .01, .04].flatMap(q => [[q - .012 + .03, .09 + q * .5], [q + .012 + .03, .125 + q * .5], [q + .012 + .03, .09 + q * .5], [q - .012 + .03, .125 + q * .5]]), thread) : null; /* 배 솔기 · 터진 자리를 엇갈려 꿰맨 자국 */ if (st1) bodyG.add(st1);
-  const st2 = /^$|berry|panda/.test(K) ? stitchLine(headM, dash([0, .275], [0, .385], 3), thread) : null; if (st2) { head.add(st2); BROW.push(st2); }
+  const st2 = /^$|berry|panda/.test(K) ? stitchLine(headM, dash([0, .275], [0, .385], 3), thread) : null; if (st2) head.add(st2);
   const MO = /bee|dog|beret|crown/.test(K) ? [[-.028, .124], [-.058, .146], [.028, .124], [.058, .146]] : /sheep|panda/.test(K) ? [[-.018, .134], [-.036, .138], [.018, .134], [.036, .138]] : /cat|unicorn/.test(K) ? [[-.022, .118], [-.044, .136], [.022, .118], [.044, .136]] : [[-.03, .118], [-.056, .128], [.03, .118], [.056, .128]];
   const mp = p => F ? [p[0] * F.mz[0], .165 + (p[1] - .165) * F.mz[1]] : p, st3 = K === 'elephant' ? null : stitchLine(muz, [[0, .168], [0, .138], [0, .138], MO[0], MO[0], MO[1], [0, .138], MO[2], MO[2], MO[3]].map(mp), thread, .1);
   if (K === 'rabbit') { const tm = mark(new THREE.MeshStandardMaterial({ color: '#f7f1e4', roughness: .6 })); for (const sx of [1, -1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(.017, .026, .008), tm); o.position.set(sx * .0095, .122, .188); o.rotation.x = .25; o.renderOrder = 6; head.add(o); BROW.push(o); } }
   if (K === 'dog') { const tg = new THREE.Mesh(SPH(1, 10, 8), mark(new THREE.MeshStandardMaterial({ color: '#d9707c', roughness: .7 }))); tg.scale.set(.021, .032, .009); tg.position.set(.012, .104, .205 + mzF); tg.rotation.x = -.35; tg.renderOrder = 5; head.add(tg); BROW.push(tg); } if (st3) { head.add(st3); BROW.push(st3); }
   if (F) lookEyes(K, F.eye, EYES, { head, headM, thread, cBody, fur, BROW });
   // 꿰맨 눈썹: 안쪽 끝이 올라간 '조마조마한' 얼굴
-  if (/^$|berry|elephant|dog|panda/.test(K)) for (const [E, hx, hy] of EYES) { const sg = Math.sign(E.x), [bi, bo] = { cat: [1.3, 1.55], rabbit: [1.95, 1.7], bee: [1.4, 1.45], sheep: [1.7, 1.2], beret: sg > 0 ? [1.75, 1.95] : [1.45, 1.3], dog: [1.5, 1.4], panda: [2, 1.75], unicorn: [1.55, 1.6], crown: [1.5, 1.7], elephant: [2.1, 1.7] }[K] || [1.62, 1.32], br = stitchLine(headM, [[E.x - sg * hx * .75, E.y + hy * bi], [E.x + sg * hx * .7, E.y + hy * bo]], thread, .12); if (br) { head.add(br); BROW.push(br); } }
+  if (/^$|berry|elephant|dog|panda/.test(K)) for (const [E, hx, hy] of EYES) { const sg = Math.sign(E.x), [bi, bo] = { cat: [1.3, 1.55], rabbit: [1.95, 1.7], bee: [1.4, 1.45], sheep: [1.7, 1.2], beret: sg > 0 ? [1.75, 1.95] : [1.45, 1.3], dog: [1.5, 1.4], panda: [2, 1.75], unicorn: [1.55, 1.6], crown: [1.5, 1.7], elephant: [2.1, 1.7] }[K] || [1.62, 1.32], br = stitchLine(headM, [[E.x - sg * hx * .75, E.y + hy * bi], [E.x + sg * hx * .7, E.y + hy * bo]], thread, .12, .0075); if (br) { head.add(br); BROW.push(br); } }
   const limb = (name, pad) => { const g = grp(name, bodyG); g.add(part(name, cLimb)); return g; };
   const aL = limb('arm_R'), aR = limb('arm_L'), lL = limb('leg_R'), lR = limb('leg_L');
   let NECK = []; if (K) NECK = neckwear(K, bodyG, B.head.pos); else {
@@ -792,7 +792,7 @@ export function makeBearDoll(skin, A, wear) {
   if (!K) { const patch = new THREE.Mesh(new THREE.CircleGeometry(.05, 4), mark(new THREE.MeshStandardMaterial({ map: A.denim.c, roughness: .9, side: THREE.DoubleSide }))); patch.renderOrder = 5; patch.position.set(-.085, .1, .198); patch.rotation.set(-.25, -.45, .9); bodyG.add(patch); }
   if (/berry|sheep|cat|unicorn/.test(K)) { const p = bodySurf(.1, 1.75, .006), lb = new THREE.Mesh(new THREE.BoxGeometry(.004, .036, .058), mark(new THREE.MeshStandardMaterial({ color: '#f6f1e2', roughness: .9 }))), ls = new THREE.Mesh(new THREE.BoxGeometry(.0055, .009, .059), mark(new THREE.MeshStandardMaterial({ color: '#b3342c', roughness: .9 }))); lb.position.copy(p); lb.rotation.set(0, .9, -.35); ls.position.y = -.006; lb.add(ls); lb.renderOrder = ls.renderOrder = 5; bodyG.add(lb); } /* 옆구리에 삐져나온 천 상표 */
   const pile = new THREE.Group(); pile.position.set(0, .98, -.02); hip.add(pile);
-  root.userData = { hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW };
+  root.userData = { seam: st2, hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW };
   if (BD) { // 몸매 입히기: 발바닥은 바닥에, 사탕 더미는 머리 위에 그대로
     const [bx, by, bz, lg, hs] = BD, lp = B.leg_L.pos.y, hp = B.head.pos.y, y0 = B.body.pos.y; let mn = 0; { const P = B.leg_L.geo.attributes.position; for (let i = 0; i < P.count; i++) mn = Math.min(mn, P.getY(i)); }
     const dy = lp * (1 - by) + mn * (1 - lg); bodyG.scale.set(bx, by, bz); bodyG.position.y = y0 + dy; const [wx, wy, wz] = F.h; head.scale.set(hs * wx / bx, hs * wy / by, hs * wz / bz); for (const a of [aL, aR]) a.scale.set(F.arm[0] / bx, F.arm[1] / by, F.arm[0] / bz); for (const l of [lL, lR]) l.scale.set(1 / bx, lg / by, 1 / bz); pile.position.y = y0 + dy + by * hp + hs * wy * (.98 - y0 - hp); }

@@ -178,7 +178,7 @@ class DollshopTest(unittest.TestCase):
             for b in sets[i + 1:]:
                 self.assertLessEqual(len(a & b), 1, "장소끼리 바닥 꾸밈이 거의 겹치지 않아야 다른 곳으로 보여요(비평 3라운드)")
         self.assertIn("got.length >= (w > 21 ? 2 : 1)", r, "큰 깔개는 방마다 한두 장만(무늬가 바닥을 덮으면 어수선해 보임, 12/28 BK '클로드로 만들었구나 라는 생각이 들게 하지 말아줘')")
-        self.assertIn("spot.length >= (w > 21 ? 2 : 1)", r, "바닥 작은 꾸밈도 한두 개만")
+        self.assertIn("spot.length >= (w > 21 ? 3 : 2)", r, "바닥 작은 꾸밈은 두세 개까지")
         for fn in ("function mallRug(", "function atticRug("):
             self.assertIn(fn, r, "백화점·다락방 깔개는 가게와 다른 무늬")
 

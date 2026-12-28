@@ -21,7 +21,7 @@ export function floorMat(th) {
   const m = FMAT[th] = new THREE.MeshPhysicalMaterial({ map: tex(`fl_${k}_c_${PHONE ? '512' : '1k'}.jpg`, true), normalMap: tex(`fl_${k}_n_512.jpg`), roughnessMap: tex(`fl_${k}_r_512.jpg`), roughness: F.rough, metalness: 0, color: F.tint, normalScale: new THREE.Vector2(F.n, F.n), envMapIntensity: .35, specularIntensity: F.spec * .5 });
   // 반짝임은 은은하게: 거칠기 그림이 매끈한 곳도 .72 아래로는 안 내려가게(젖은 바닥처럼 하얗게 번쩍이던 것을 막음)
   if (F.gain) m.color.multiplyScalar(F.gain);
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, .72);'); }; m.customProgramCacheKey = () => 'dsfloor';
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * texture2D(map, vMapUv, 7.).rgb, .4);' /* 나뭇결이 인형보다 튀지 않게 눌러 둠 */).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, .72);'); }; m.customProgramCacheKey = () => 'dsfloor2';
   return m;
 }
 // 장소의 무늬를 미리 받아 둠(다 받으면 끝나는 약속을 돌려줌)
@@ -298,7 +298,7 @@ export function buildRoom(world, G, th, A, r) {
       const me = new THREE.Mesh(g, m); me.position.set(x, th === 'ware' ? .011 : .013, z); me.rotation.y = th === 'ware' ? (k !== 0 && r() < .5 ? Math.PI : 0) + (r() - .5) * .04 : k === 0 ? r() * TAU : (r() - .5) * .25; me.receiveShadow = true; if (th === 'ware') me.renderOrder = 1; room.add(me); });
     // 바닥 소품: 깔개 사이 빈 바닥에 납작한 것들(퍼즐 매트·아이 그림·사방치기·별 스티커·편 골판지). 걸리지 않고, 빛나는 사탕과 헷갈리지 않게 색을 눌러 둠
     { const KS = { shop: [0, 1, 2], mall: [5, 6, 3], ware: [4, 9, 10], attic: [7, 8, 4] }[th] || [0, 1], SZ = [[1.3, 1.3], [1.5, 1.5], [1.15, 2.3], [1.5, 1.5], [1.7, 1.7], [1.15, 2.3], [1.7, 1.7], [1.6, 1.6], [1.5, 1.5], [1.3, 2.6], [1.6, 1.6]], LONG = [2, 5, 9], SPIN = [1, 3, 6, 8, 10], spot = [], k1 = Math.floor(r() * KS.length); /* 장소마다 다른 소품: 가게 = 퍼즐 매트·아이 그림·사방치기·별 스티커, 백화점 = 발자국 길·색종이·별 스티커, 창고 = 편 상자·바퀴 자국·포장 딱지, 다락방 = 옛 신문·옛 사진·편 상자 */
-      for (const [f, x, z] of cand) { if (spot.length >= (w > 21 ? 2 : 1) || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || spot.some(q => Math.hypot(q[1] - x, q[2] - z) < 3)) continue; spot.push([f, x, z]); }
+      for (const [f, x, z] of cand) { if (spot.length >= (w > 21 ? 3 : 2) || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || spot.some(q => Math.hypot(q[1] - x, q[2] - z) < 3)) continue; spot.push([f, x, z]); }
       spot.forEach(([f, x, z], i) => { let k = KS[(i + k1) % KS.length]; if (LONG.includes(k) && f < 1.25) k = KS.find(q => !LONG.includes(q)); const [sw, sd] = SZ[k], g = new THREE.PlaneGeometry(sw, sd); g.rotateX(-Math.PI / 2);
         const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: deco(k, i % 2), roughness: 1, transparent: true, depthWrite: false })); me.position.set(x, .012, z); me.rotation.y = SPIN.includes(k) ? r() * TAU : (r() < .5 ? Math.PI / 2 : 0) + (r() - .5) * .5; me.receiveShadow = true; me.renderOrder = 1; room.add(me); }); }
     // 지붕창 달빛 자국(창고·다락방): 방 한가운데 바닥에도 푸른 달빛이 떨어짐. 손전등(노란 빛)과 색이 달라 헷갈리지 않음
