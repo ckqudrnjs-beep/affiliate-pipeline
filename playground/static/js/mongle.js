@@ -496,7 +496,7 @@ function hud() {
   c.save(); A.rr(c, 20, 20, 64, 64, 18); c.fillStyle = A.mix(A.PAL[SV.pal].mid, '#ffffff', 0.6); c.fill(); c.clip(); if (SV.walk) { c.globalAlpha = 0.5; } mg(52, stage() === 0 ? 76 : 90, stage() === 3 ? 0.5 : 0.62, { t: 0.3, scarf: null, hat: null, hanbok: false }); c.restore();
   A.rr(c, 20, 20, 64, 64, 18); c.strokeStyle = A.PAL[SV.pal].lo; c.lineWidth = 2.5; c.stroke();
   txt('Lv.' + SV.lv, 94, 34, 17, '#4a3530'); const nl = stage() === 3 ? BRANCH[SV.branch][0] : STAGE_N[stage()] + ' 몽글이', nx = 100 + tw('Lv.' + SV.lv, 17), nm = [nl, nl.split(' ')[0]].find(q => tw(q, 12) <= 218 - nx) || '', nf = Math.max(12, Math.min(14, 14 * (216 - nx) / (tw(nm, 14) || 1))); txt(nm, nx, 34.5, nf, '#e07a5f'); // 자리가 모자라면(휴대폰 가로) '꼬마'만
-  const bx = Math.max(118, 97 + tw('기분', 12)); bar(bx, 52, 214 - bx, SV.mood / 100, '#ff8fa3', '기분'); bar(bx, 70, 214 - bx, SV.full / 100, '#ffc15a', '배');
+  const bx = Math.max(118, 97 + tw('기분', 12)), big = fz(12) > 17; bar(bx, big ? 50 : 52, 214 - bx, SV.mood / 100, '#ff8fa3', '기분'); bar(bx, big ? 71 : 70, 214 - bx, SV.full / 100, '#ffc15a', '배');
   pill(224, 22, 116, 28, '#fff', '#f0d2b6'); A.coinAcorn(c, 241, 38, 1); txt(SV.acorn.toLocaleString(), 258, 36.5, 16, '#6b4423'); if (tw(SV.acorn.toLocaleString(), 16) + tw('도토리', 12) + 6 <= 76) txt('도토리', 334, 36.5, 12, '#8a6e5e', 'right');
   const coins = opts.bonus ? opts.bonus.coins() : 0;
   pill(224, 56, 116, 28, '#fff', '#f0d2b6'); A.coin5(c, 241, 70, 0.95); txt(String(coins), 258, 70.5, 16, '#7a5a00'); txt(tw(String(coins), 16) + tw('5락실 코인', 12) + 6 > 76 ? '코인' : '5락실 코인', 334, 70.5, 12, '#8a6e5e', 'right'); // 넓은 화면에서 글씨가 커져 숫자와 겹치면 '코인'만
@@ -618,15 +618,16 @@ function sHome() {
 let mapCache = { k: '', cv: null };
 function sWalk() {
   c.fillStyle = '#fff3e6'; c.fillRect(0, 0, W, H); // 짧은 화면: 지도 윗부분을 HUD 뒤로 밀어 올림(글씨 크기 유지)
-  const mk = cv.width + '|' + sc;
-  if (mapCache.k !== mk) { const o = mapCache.cv || document.createElement('canvas'), s = sc * dpr; o.width = Math.ceil((W - 20) * s); o.height = Math.ceil(330 * s); const g = o.getContext('2d'), keep = c; c = g; c.setTransform(s, 0, 0, s, 0, 0); A.walkMap(c, W - 20, 330, 0); c = keep; mapCache = { k: mk, cv: o }; }
-  c.save(); A.rr(c, 10, 104, W - 20, 330, 24); c.clip(); c.drawImage(mapCache.cv, 10, 104, W - 20, 330); c.translate(10, 104);
-  COURSE.forEach((C, i) => { const lk = SV.lv < C.lv; c.globalAlpha = lk ? 0.55 : 1; A.pin(c, C.pin[0], C.pin[1] + (SV.walk && SV.walk.c === i ? Math.sin(T * 4) * 3 : 0), 1, C.col, C.n, minT(C.min / TRIAL_DIV)); c.globalAlpha = 1; });
+  // PC·가로 휴대폰(CUT 219): 지도를 낮게 그려 상태 줄 아래에 세 곳이 다 보이게. 산책 중이 아니면 카드가 없는 만큼(dn) 지도를 키우고 아래를 밂
+  const wide = CUT > 200, mh = !wide ? 330 : SV.walk ? 118 : 148, mt = wide ? CUT + 100 : 104, k = mh / 330, dn = wide && !SV.walk ? 30 : 0, two = growTwo(), mk = cv.width + '|' + sc + '|' + mh;
+  if (mapCache.k !== mk) { const o = mapCache.cv || document.createElement('canvas'), s = sc * dpr; o.width = Math.ceil((W - 20) * s); o.height = Math.ceil(mh * s); const g = o.getContext('2d'), keep = c; c = g; c.setTransform(s, 0, 0, s, 0, 0); A.walkMap(c, W - 20, mh, 0); c = keep; mapCache = { k: mk, cv: o }; }
+  c.save(); A.rr(c, 10, mt, W - 20, mh, 24); c.clip(); c.drawImage(mapCache.cv, 10, mt, W - 20, mh); c.translate(10, mt);
+  COURSE.forEach((C, i) => { const lk = SV.lv < C.lv; c.globalAlpha = lk ? 0.55 : 1; A.pin(c, C.pin[0], C.pin[1] * k + (SV.walk && SV.walk.c === i ? Math.sin(T * 4) * (wide ? 2 : 3) : 0), wide ? 0.8 : 1, C.col, two ? C.n.split(' ').pop() : C.n, two || (wide && SV.walk) ? '' : minT(C.min / TRIAL_DIV), two ? fz(12.5) : 0); c.globalAlpha = 1; }); // 가로 휴대폰은 글씨가 커지므로 '호수'처럼 짧게. 걸리는 시간은 아래 목록에도 있어 낮은 지도에선 뺌
   // 길 위의 몽글이
-  let mx = 150, my = 312, wk = SV.walk, lookv = -1;
-  if (wk) { const C = COURSE[wk.c], p = Math.min(1, (Date.now() - wk.s) / (wk.e - wk.s)), q = p < 0.5 ? p * 2 : (1 - p) * 2; mx = 150 + (C.pin[0] - 150) * q; my = 312 + (C.pin[1] + 6 - 312) * q - Math.abs(Math.sin(T * 6)) * 4; lookv = p < 0.5 ? Math.sign(C.pin[0] - 150) : -Math.sign(C.pin[0] - 150); if (walkLeft() === 0) { mx = 150; my = 312; } }
-  if (stage() > 0) mg(mx, my, 0.5, { bag: true, ...workHat(), look: lookv, mood: wk ? 'happy' : 'idle' });
-  c.restore(); A.rr(c, 10, 104, W - 20, 330, 24); c.strokeStyle = '#efd3ba'; c.lineWidth = 3; c.stroke();
+  const hx = wide ? 118 : 150, hy = wide ? mh - 7 : 312; let mx = hx, my = hy, wk = SV.walk, lookv = -1;
+  if (wk) { const C = COURSE[wk.c], p = Math.min(1, (Date.now() - wk.s) / (wk.e - wk.s)), q = p < 0.5 ? p * 2 : (1 - p) * 2; mx = hx + (C.pin[0] - hx) * q; my = hy + (C.pin[1] * k + 6 - hy) * q - Math.abs(Math.sin(T * 6)) * 4; lookv = p < 0.5 ? Math.sign(C.pin[0] - hx) : -Math.sign(C.pin[0] - hx); if (walkLeft() === 0) { mx = hx; my = hy; } }
+  if (stage() > 0) mg(mx, my, wide ? 0.42 : 0.5, { bag: true, ...workHat(), look: lookv, mood: wk ? 'happy' : 'idle' });
+  c.restore(); A.rr(c, 10, mt, W - 20, mh, 24); c.strokeStyle = '#efd3ba'; c.lineWidth = 3; c.stroke();
   hud();
   if (SV.wd.d !== KDAY()) SV.wd = { d: KDAY(), n: 0 };
   const left = WALK_MAX - SV.wd.n;
@@ -637,16 +638,16 @@ function sWalk() {
     else { const lt = fmt(walkLeft()), ll = '남은 시간 ' + lt; txt(tw(C.n + ' 산책 중', 18) + tw(ll, 14) + 12 > W - 64 ? lt : ll, W - 32, 470, 14, '#a58a7a', 'right'); }
     bar(32, 494, W - 64, p, C.col); txt(wk.bonus ? '요리 효과: 보상 +' + Math.round(wk.bonus * 100) + '%' + (wk.card ? ' · 엽서 꼭 받기' : '') : (wk.low ? '배고프거나 심심해서 보상이 조금 줄어요' : '화면을 꺼도 몽글이는 산책을 계속해요'), 32, 522, 12.5, '#9a7a6a', 'left', '', W - 64);
   } else {
-    txt(stage() === 0 ? '싹이 나면 산책을 갈 수 있어요' : '어디로 산책 보낼까요?', 20, 458, 20, '#4a3530');
-    txt('오늘 ' + left + '번 남음' + (SV.buff ? ' · ' + SV.buff.n + ' 효과 대기' : ''), 20, 482, 12.5, '#a58a7a');
+    txt(stage() === 0 ? '싹이 나면 산책을 갈 수 있어요' : '어디로 산책 보낼까요?', 20, 458 + dn, 20, '#4a3530');
+    txt('오늘 ' + left + '번 남음' + (SV.buff ? ' · ' + SV.buff.n + ' 효과 대기' : ''), 20, 482 + dn, 12.5, '#a58a7a');
   }
-  const y0 = wk ? 550 : 500, gap = wk ? 70 : 76;
+  const y0 = wk ? 550 : 500 + dn, gap = wk ? 70 : 76;
   COURSE.forEach((C, i) => {
     const y = y0 + i * gap, ch = gap - 10; card(16, y, W - 32, ch);
     c.save(); A.rr(c, 26, y + 8, ch - 16, ch - 16, 14); c.fillStyle = A.mix(C.col, '#ffffff', 0.75); c.fill(); c.restore(); C.ic(c, 26 + (ch - 16) / 2, y + ch / 2);
     txt(C.n, 88, y + 21, 17, '#4a3530'); tag(88 + tw(C.n, 17) + 8, y + 11, minT(C.min / TRIAL_DIV), C.col);
     const gt = C.get.map(g => ING[g[0]][0]).join(' · ') + ' · 도토리'; // 얻는 것: 가로로 눕힌 휴대폰처럼 글자가 커져 단추 밑으로 들어가면 그림으로
-    if (88 + tw(gt, 13) <= W - (SV.lv < C.lv ? 124 : 114)) txt(gt, 88, y + ch - 18, 13, '#9a7a6a');
+    if (!two && 88 + tw(gt, 13) <= W - (SV.lv < C.lv ? 124 : 114)) txt(gt, 88, y + ch - 18, 13, '#9a7a6a');
     else { C.get.forEach((g, j) => ING[g[0]][1](c, 101 + j * 33, y + ch - 15, 0.56)); A.coinAcorn(c, 101 + C.get.length * 33, y + ch - 15, 0.78); }
     if (SV.lv < C.lv) { pill(W - 118, y + ch / 2 - 16, 96, 32, '#efe4da'); txt('Lv.' + C.lv + ' 열림', W - 70, y + ch / 2, 13, '#a58a7a', 'center'); }
     else btn(W - 108, y + ch / 2 - 18, 82, 36, '보내기', ['#7cc3a8', '#f29a6b', '#6aa8e8'][i], !wk && left > 0 && stage() > 0 ? () => sendWalk(i) : null);
@@ -847,7 +848,7 @@ function sModal() {
     const y = mBox(560 - o, '몽글이가 돌아왔어요!', () => { modal = null; bgCache.k = ''; burst(205, 560, 'spark', 16); });
     if (m.cd) { const ph = 220 - cut; c.save(); A.rr(c, 40, y + 52, W - 80, ph, 12); c.fillStyle = '#fff'; c.fill(); c.clip(); c.drawImage(cardThumb(m.cd[0], m.cd[1], W - 92, ph - 12), 46, y + 58, W - 92, ph - 12); c.restore(); A.rr(c, 40, y + 52, W - 80, ph, 12); c.strokeStyle = '#e7c4a6'; c.lineWidth = 2; c.stroke(); tag(52, y + 62, '새 엽서', '#e07a5f');
       txt('「' + CARDS[m.cd[0]][m.cd[1]][0] + '」', W / 2, y + 294 - cut, 17, '#4a3530', 'center'); wrap(CARDS[m.cd[0]][m.cd[1]][1], W / 2, y + 320 - cut, W - 100, 13.5, '#7a5a50', 20, 'center'); }
-    else { A.glow(c, W / 2, y + 120, 90, '#fff4c8', 0.6); mg(W / 2, y + 176, 1.35, { mood: 'happy', bag: true }); txt(COURSE[m.c].n + '에서 즐겁게 놀았대요', W / 2, y + 204, 15, '#7a5a50', 'center'); }
+    else { A.glow(c, W / 2, y + 120, 90, '#fff4c8', 0.6); mg(W / 2, y + 173, stage() === 3 ? 0.98 : 1.35, { mood: 'happy', bag: true }); txt(COURSE[m.c].n + '에서 즐겁게 놀았대요', W / 2, y + 199, 15, '#7a5a50', 'center'); } // 다 자란 몽글이는 꽃까지 126 높이 → 제목을 안 덮게
     txt('가져온 것', 44, y + 384 - o, 15, '#6a4a40');
     const items = Object.entries(m.got); let x = 44;
     items.forEach(([k, n]) => { A.rr(c, x, y + 400 - o, 70, 70, 14); c.fillStyle = '#fff1e4'; c.fill(); ING[k][1](c, x + 35, y + 430 - o, 0.95); txt(ING[k][0] + ' ' + n, x + 35, y + 460 - o, 12, '#6a4a40', 'center', '', 66); x += 76; });
@@ -986,7 +987,7 @@ function frame(dt, rdt) { // rdt = 실제 흐른 시간(프레임이 느려도 �
   baseT();
   c.save(); c.beginPath(); c.rect(0, 0, W, HV); c.clip();
   // 짧은 화면: 아지트·요리는 위쪽 장식을 HUD 뒤로 밀어 올리고, 나머지 탭은 squeeze()로 가운데 내용을 줄임
-  c.save(); if (CUT && (tab === 'home' || tab === 'cook' || tab === 'walk')) c.translate(0, -CUT);
+  c.save(); if (CUT && (tab === 'home' || tab === 'cook' || tab === 'walk')) c.translate(0, -(tab === 'cook' ? Math.min(CUT, 179) : CUT)); // 요리: 아래 빈 자리만큼 덜 올려 냄비 속이 보이게
   if (tab === 'home') sHome(); else if (tab === 'walk') sWalk(); else if (tab === 'cook') sCook(); else if (tab === 'dex') sDex(); else sGrow();
   drawParts(dt, parts); c.restore();
   c.save(); c.translate(0, -CUT); tabs(); c.restore();

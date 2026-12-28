@@ -740,13 +740,16 @@
   };
 
   // 지도 핀
-  A.pin = function (c, x, y, s, col, label, sub) {
+  A.pin = function (c, x, y, s, col, label, sub, fs) { // fs: 이름표 글씨 크기를 따로 줄 때(가로로 눕힌 휴대폰)
     c.save(); c.translate(x, y);
     c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4 * s, -8 * s, -12 * s, -14 * s, -12 * s, -22 * s); c.arc(0, -22 * s, 12 * s, Math.PI, 0); c.bezierCurveTo(12 * s, -14 * s, 4 * s, -8 * s, 0, 0);
     const g = c.createLinearGradient(-12 * s, -34 * s, 12 * s, 0); g.addColorStop(0, mix(col, '#ffffff', 0.4)); g.addColorStop(1, mix(col, '#000000', 0.2));
     c.fillStyle = g; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2.4 * s; c.stroke();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -22 * s, 5 * s, 0, TAU); c.fill();
-    if (label) {
+    if (label && fs) {
+      c.font = fs + 'px Jua, sans-serif'; c.textAlign = 'center'; const tw = c.measureText(label).width + fs * 0.9, bh = fs * 1.4, by = Math.max(-37 * s - bh, 3 - y);
+      rr(c, -tw / 2, by, tw, bh, bh / 2); c.fillStyle = 'rgba(255,255,255,0.95)'; c.fill(); c.strokeStyle = mix(col, '#000000', 0.2); c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#4a3a3a'; c.textBaseline = 'middle'; c.fillText(label, 0, by + bh * 0.52);
+    } else if (label) {
       c.font = (13 * s) + 'px Jua, sans-serif'; c.textAlign = 'center';
       const tw = c.measureText(label).width + 16 * s;
       rr(c, -tw / 2, -62 * s, tw, 22 * s, 11 * s); c.fillStyle = 'rgba(255,255,255,0.95)'; c.fill(); c.strokeStyle = mix(col, '#000000', 0.2); c.lineWidth = 1.5 * s; c.stroke();
