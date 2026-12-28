@@ -240,11 +240,9 @@ function arrows(dt = 1 / 60) {
       for (const b of bubs) if (b && b.t > 0 && b.el.style.display !== 'none') { const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top), bw = b.hw || 40; if (Math.abs(x - bx) < hw + bw && y + hh > by - 50 && y - hh < by + 6) { const dn = by + hh + 12; y = dn < H - pad - 14 ? dn : by - 56 - hh; } } /* 주인 머리 위 말풍선(? !)을 덮지 않게 그 밑으로(12/28 비평 5라운드) */
       if (V.peek) { /* 전체 보기에서는 사탕 핀과 주인을 덮지 않는 자리로 */ const Q = G.items.map(i => scr(i.x, .3, i.z)).concat(G.guards.map(g => scr(g.x, .9, g.z))), bad = yy => Q.some(q => Math.abs(q.x - Math.max(hw, Math.min(W - hw, x))) < hw + 24 && q.y > yy - hh - 14 && q.y < yy + hh + 58); for (const o of [0, -50, 50, -100, 100, -150, 150, -200, 200]) if (y + o > top + hh && y + o < H - pad - 14 && !bad(y + o)) { y += o; break; } }
       x = Math.max(hw, Math.min(W - hw, x)); y = under(x, y, hh, hw);
-      if (!V.peek) { /* 놀이 중에도 화면 안 사탕을 덮지 않음(12/28 감독관): 겹치면 화면 끝을 따라 가까운 빈자리로. 고른 자리는 비어 있는 동안 지켜서 튀지 않게 */
-        const Q = []; for (const it of G.items) { const q = scr(it.x, .3, it.z); if (q.ok && q.x > -20 && q.x < W + 20 && q.y > 0 && q.y < H + 20) Q.push(q); }
-        const f = scr(p.x, .7, p.z), hit = (qx, qy) => Q.some(q => Math.abs(q.x - qx) < hw + 8 && q.y > qy - hh - 20 && q.y < qy + hh + 14), full = (qx, qy) => hit(qx, qy) || Math.abs(f.x - qx) < hw + 30 && Math.abs(f.y - qy) < hh + 46 || !!tipR && qx + hw > tipR[0] && qx - hw < tipR[2] && qy + hh > tipR[1] && qy - hh < tipR[3];
-        if (hit(x, y)) { const O = [da._o || [0, 0]]; for (let k = 34; k <= 238; k += 34) O.push([0, -k], [0, k]); for (let k = 50; k <= 250; k += 50) O.push([-k, 0], [k, 0]);
-          for (const o of O) { if (!o[0] && !o[1]) continue; const qx = Math.max(hw, Math.min(W - hw, x + o[0])), qy = under(qx, Math.max(top + hh, Math.min(H - pad - 14, y + o[1])), hh, hw); if (!full(qx, qy)) { x = qx; y = qy; da._o = o; break; } } } else da._o = null; }
+      { /* 사탕이나 주인 머리와 겹치면 자리는 그대로 두고 비쳐 보이게(자리가 곧 문 방향이라 옮기면 튀고 엉뚱한 쪽을 가리켰음, 12/28 감독관 2차). 풀리고 0.4초 뒤에 되돌림 */
+        const hit = q => q.ok && Math.abs(q.x - x) < hw + 4 && q.y > y - hh - 16 && q.y < y + hh + 8, over = !V.peek && (G.items.some(it => hit(scr(it.x, .3, it.z))) || G.guards.some(g => hit(scr(g.x, 1.6, g.z))));
+        da._f = over ? .4 : Math.max(0, (da._f || 0) - dt); da.classList.toggle('thin', da._f > 0); }
       /* 조금씩 움직일 때는 부드럽게 따라가고, 자리를 크게 옮길 때(위에서 아래로 등)는 인형 위를 지나가지 않게 바로 옮김 */
       if (da._on && Math.hypot(x - da._x, y - da._y) < 90) { const k = 1 - Math.pow(.7, Math.min(.1, dt) * 60); x = da._x += (x - da._x) * k; y = da._y += (y - da._y) * k; } else { da._x = x; da._y = y; }
       show = true; da.style.left = x + 'px'; da.style.top = y + 'px'; da.classList.toggle('on', G.open); const left = G.open ? '' : String(Math.max(0, G.need - p.carry)); if (da.lastElementChild.textContent !== left) da.lastElementChild.textContent = left;

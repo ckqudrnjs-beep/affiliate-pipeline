@@ -658,9 +658,9 @@ export function makeBearDoll(skin, A, wear) {
   };
   const grp = (name, parent) => { const g = new THREE.Group(); g.position.copy(B[name].pos); parent.add(g); return g; };
   const bodyG = grp('body', hip), body = part('body', cBody, true); bodyG.add(body);
-  const head = grp('head', bodyG); const headM = part('head', cBody), muz = part('muzzle', K === 'elephant' ? cBody : cBelly); head.add(headM, muz); if (!/rabbit|sheep|cat|elephant|dog|unicorn/.test(K)) head.add(part('ear_L', cEar), part('ear_R', cEar)); if (K !== 'elephant') head.add(part('nose', cBody));
+  const head = grp('head', bodyG); const headM = part('head', cBody), muz = part('muzzle', K === 'elephant' ? cBody : cBelly); head.add(headM, muz); if (!/rabbit|sheep|cat|elephant|dog|unicorn/.test(K)) head.add(part('ear_L', cEar), part('ear_R', cEar)); let nose = null; if (K !== 'elephant') head.add(nose = part('nose', cBody));
   // 단추 눈: 원래 눈이 털 속에 묻혀 안 보여서 앞으로 꺼내고 납작하게 키움
-  const EYES = [], BROW = [];
+  const EYES = [], BROW = nose ? [nose] : [];
   for (const n of ['eye_L', 'eye_R']) { const e = part(n, cBody), bb = new THREE.Box3().setFromBufferAttribute(e.geometry.attributes.position), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), s = 1.32; e.scale.set(s, s, s * .62); e.position.set(c.x * (1 - s) + Math.sign(c.x) * .006, c.y * (1 - s) - .012, c.z * (1 - s * .62) + .034); head.add(e);
     // 눈빛: 단추 눈 왼쪽 위의 작은 흰 점(어느 빛에서도 눈이 살아 보이게)
     const E = new THREE.Vector3(c.x + Math.sign(c.x) * .006, c.y - .012, c.z + .034), hx = sz.x * s / 2, hy = sz.y * s / 2, hz = sz.z * s * .62 / 2; EYES.push([E, hx, hy]);
@@ -669,7 +669,7 @@ export function makeBearDoll(skin, A, wear) {
   const thread = mark(new THREE.MeshStandardMaterial({ color: cBody.getHSL({}).l < .42 ? '#f1dcc0' : '#4a2c1c', roughness: .9 })), dash = (a, b, n, gap = .45) => { const o = []; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1 - gap) / n; o.push([a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1]); } return o; };
   const st1 = stitchLine(body, dash([0, .05], [0, .3], 6), thread); if (st1) bodyG.add(st1);
   const st2 = stitchLine(headM, dash([0, .275], [0, .385], 3), thread); if (st2) { head.add(st2); BROW.push(st2); }
-  const st3 = stitchLine(muz, [[0, .168], [0, .138], [0, .138], [-.03, .118], [-.03, .118], [-.056, .128], [0, .138], [.03, .118], [.03, .118], [.056, .128]], thread, .1); if (st3) head.add(st3);
+  const st3 = stitchLine(muz, [[0, .168], [0, .138], [0, .138], [-.03, .118], [-.03, .118], [-.056, .128], [0, .138], [.03, .118], [.03, .118], [.056, .128]], thread, .1); if (st3) { head.add(st3); BROW.push(st3); }
   // 꿰맨 눈썹: 안쪽 끝이 올라간 '조마조마한' 얼굴
   for (const [E, hx, hy] of EYES) { const sg = Math.sign(E.x), br = stitchLine(headM, [[E.x - sg * hx * .75, E.y + hy * 1.62], [E.x + sg * hx * .7, E.y + hy * 1.32]], thread, .12); if (br) { head.add(br); BROW.push(br); } }
   const limb = (name, pad) => { const g = grp(name, bodyG); g.add(part(name, cLimb)); return g; };

@@ -178,7 +178,7 @@ class DollshopTest(unittest.TestCase):
     def test_supervisor1_fixes_stay(self):
         """감독관 1차(12/28): 문 표시가 첫 사탕을 가림, 찢어진 상자 윗면, 동전처럼 보이던 목숨, 뒷모습에 삐죽 나온 눈."""
         m = (APP / "main.js").read_text(encoding="utf-8")
-        for want in ("G.n === 1 && !G.open && p.carry === 0", "da._o = o;", "bu.brow.forEach"):
+        for want in ("G.n === 1 && !G.open && p.carry === 0", "classList.toggle('thin', da._f > 0)", "bu.brow.forEach"):
             self.assertIn(want, m)
         self.assertIn("name === 'cardboard_box_01'", (APP / "models.js").read_text(encoding="utf-8"))
         self.assertNotIn("#ffcd3c 60%", (APP / "index.html").read_text(encoding="utf-8"))
