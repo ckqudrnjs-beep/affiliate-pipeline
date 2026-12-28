@@ -10,6 +10,7 @@
 - `build.py` 질문은 `data/questions.json`(date가 오늘(KST) 이하인 것만 공개).
 - 쇼츠에 나온 질문: `data/shorts_questions.json` (5락실 쇼츠 업로드가 자동으로 덧붙임, id `YYYYMMDD-9`(-8…), 하루 3개 상한과 따로, 틀리거나 중복이면 빌드는 건너뜀). 질문 예약 작업은 이 파일을 건드리지 않는다. 밸런스게임 메뉴(/archive) 맨 위 "📺 쇼츠에 나온 질문"(오늘·어제 것), 페이지 제목은 상황 문장.
 - `functions/api/vote.js` 투표·이모지 반응 집계, `functions/api/score.js` 오늘의 도전 순위(자동 별명만; 에잇섬 `isle` 은 서버가 점수를 다시 계산하고 하루 3번까지만 받음 — D1 `stries`, `schema.sql`)(D1 바인딩 `DB`, 비밀값 `VOTE_SALT`).
+- `functions/api/bgrun.js` 빙글 탑 순위(12/27): 화면이 보낸 입력 기록을 `static/binggeul-app/sim.js` 로 다시 돌려 확인한 점수만 D1 `bgruns`(처음 호출될 때 자동 생성, `schema.sql`)에 넣는다. 판 이름 `d날짜.1`·`w월요일.1`·`e날짜.1`·`all`(뒤 숫자 = `sim.js` 의 규칙 판 `RULES`). 자정·월요일을 넘겨 끝낸 판은 2시간, 끝없는 탑은 7일까지 받는다(앱이 못 올린 기록을 다시 보냄). 오늘의 탑은 `score.js` 를 거쳐 보통 순위에도 넣고, `/api/score` 로 직접 올리는 길은 막혀 있다(`VERIFIED`). `sim.js` 의 규칙·숫자를 바꾸면 `RULES` 를 1 올린다(그날 순위가 새로 시작되므로 0시 직후에 올린다. 안 올리면 옛 기록을 새 규칙으로 돌려 1위 따라 보기가 어긋난다). 시험 `tests/test_binggeul.py`.
 - `schema.sql` D1 테이블. 원본 IP 저장 안 함(해시 2일 보관).
 
 ## 글꼴·모양 원칙 (2026-12-24 BK A안 '게임 스토어형'으로 바꿈, 12/15 원칙 대체)

@@ -5,6 +5,7 @@
 // POST /api/score {a:"mine", code}            → 내 최근 7일 기록(게임별 날짜별 최고 점수)
 // POST /api/score {game:"isle", day, score, nick, code?, place, kills, secs, hp} → 에잇섬 '오늘의 섬'(2026-12-21): 서버가 순위·처치·시간·체력으로 점수를 다시 계산해 저장,
 //      하루 3번까지만 받음(4번째는 429 {error:"limit"}). 응답 {ok, score, best, rank, left}. 다른 게임 요청은 그대로.
+// POST {game:"binggeul", …} → 400: 빙글 탑 점수는 bgrun.js 가 입력을 다시 돌려 확인한 것만 이 파일의 저장 규칙을 빌려(verified) 넣는다. 읽기(GET)는 다른 게임과 같음(2026-12-27)
 // 별명은 자동 생성 목록 조합, 또는 프로필 별명(아바타+이름, lib/nick.js 욕설·사칭 거르기 통과)만 허용. build.py ADJ/ANI와 같은 목록.
 import { profileNickOk } from "../../lib/nick.js";
 import { banUntil, ipKey } from "./skyfb.js";
@@ -12,10 +13,13 @@ import { normCode } from "./profile.js";
 const ADJ = ["빠른", "느긋한", "용감한", "졸린", "배고픈", "신난", "수줍은", "똑똑한", "엉뚱한", "반짝이는", "조용한", "씩씩한", "날쌘", "포근한", "명랑한", "꼼꼼한"];
 const ANI = ["수달", "고양이", "강아지", "판다", "펭귄", "다람쥐", "여우", "너구리", "부엉이", "고래", "토끼", "햄스터", "거북이", "사슴", "오리", "곰"];
 const MAX = { raid: 400000, spot: 30000, dodge: 20000, stop: 20000, starlight: 20000000, tongtong: 200000, tower: 100000, survivor: 3000000, starcandy: 200000,
-  numpuzzle: 7000, lasso: 5000000, isle: 9389 }; // 숫자 퍼즐: 5판×1000 + 시간 보너스 최대 1800. 네온 올가미: 한 고리 = 기본점 합 × 개수 × 콤보(최대 4) × 공명 2. 에잇섬 오늘의 섬(isle): 아래 isleScore 최대 9,389
-const IPCAP = 20; // 같은 IP(와이파이·통신사 공유 IP)에서 하루 게임마다 따로 남는 익명 기록 수
+  numpuzzle: 7000, lasso: 5000000, isle: 9389, binggeul: 3199999 }; // 숫자 퍼즐: 5판×1000 + 시간 보너스 최대 1800. 네온 올가미: 한 고리 = 기본점 합 × 개수 × 콤보(최대 4) × 공명 2. 에잇섬 오늘의 섬(isle): 아래 isleScore 최대 9,389
+// 빙글 탑(binggeul) = 단계 × 100000 + 점수, 오늘의 탑은 완주(31단계)가 끝이라 최대 3,199,999
+// 서버가 다시 돌려 확인한 점수만 받는 게임. 밖에서 온 요청에는 verified 가 없다(Pages 가 넘기는 값이 아님). 우리 서버 함수가 직접 부를 때만 넣는다
+const VERIFIED = new Set(["binggeul"]);
+export const IPCAP = 20; // 같은 IP(와이파이·통신사 공유 IP)에서 하루 게임마다 따로 남는 익명 기록 수
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const ago = (day, n) => new Date(Date.parse(day + "T00:00:00Z") - n * 864e5).toISOString().slice(0, 10);
 // ───────── 에잇섬 '오늘의 섬'(game "isle", 2026-12-21 BK 랭킹 1단계) ─────────
 // 점수(화면 static/duel-app/island-daily.js scoreOf 와 같은 식 · tests/test_isle_daily.py 가 둘을 맞춰 봄. 기준 docs/DIRECTION.md 2026-12-21):
@@ -39,7 +43,7 @@ export function isleOk(b) {
   return kills <= 6 && hp === 0;
 }
 let triesReady = false;
-async function ensureTries(db) {   // isle 요청 때만 만든다(다른 게임 요청은 이 표를 모름). schema.sql 에도 같은 줄
+export async function ensureTries(db) {   // isle 요청 때만 만든다(다른 게임 요청은 이 표를 모름). schema.sql 에도 같은 줄
   if (triesReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS stries (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, game, h)) WITHOUT ROWID").run();
   triesReady = true;
@@ -58,11 +62,11 @@ async function ensure(db) {
   try { await db.prepare("ALTER TABLE scores ADD COLUMN ih TEXT").run(); } catch {}
   ready = true;
 }
-async function sha(s) {
+export async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
-function nickOk(n) {
+export function nickOk(n) {
   const p = String(n || "").split(" ");
   return (p.length === 3 && ADJ.includes(p[0]) && ANI.includes(p[1]) && /^\d{1,2}$/.test(p[2])) || profileNickOk(n);
 }
@@ -91,7 +95,7 @@ export async function onRequestGet({ request, env }) {
   return json(results);
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, verified }) {
   let b;
   try { b = await request.json(); } catch { return json({ error: "bad" }, 400); }
   if (b && b.a === "mine") {
@@ -104,7 +108,10 @@ export async function onRequestPost({ request, env }) {
   }
   const { game, day, nick } = b || {};
   let score = Math.floor(Number(b?.score));
-  if (!(game in MAX) || day !== kst() || !nickOk(nick) || !(score > 0 && score <= MAX[game])) return json({ error: "bad" }, 400);
+  // verified 로 부른 우리 서버 함수(bgrun.js)는 막 끝난 어제 판도 넣을 수 있다(자정을 넘겨 끝낸 판이 어제 순위에 들어가게). 받아 주는 때는 부르는 쪽이 정한다
+  const dayOk = day === kst() || (verified !== undefined && /^\d{4}-\d\d-\d\d$/.test(day) && day === ago(kst(), 1));
+  if (!(game in MAX) || !dayOk || !nickOk(nick) || !(score > 0 && score <= MAX[game])) return json({ error: "bad" }, 400);
+  if (VERIFIED.has(game) && verified !== score) return json({ error: "verify" }, 400);
   const isle = game === "isle";
   if (isle) {   // 오늘의 섬: 보낸 점수는 믿지 않고 순위·처치·시간·체력으로 다시 계산한 값만 저장
     if (!isleOk(b)) return json({ error: "bad" }, 400);

@@ -843,10 +843,7 @@ window.ISLE_TOWN = (() => {
         const t = L(b, 0, hd + 0.04); box(fr, t[0], rm.fy + rm.DH + 0.08, t[1], rm.DW / 2 + 0.18, 0.1, 0.06, b.rot, TILE.paintwood, fcol, { skip: "-z" });
         const s = L(b, 0, hd + 0.24); box(B.get("concrete", b.x, b.z), s[0], G + 0.075, s[1], rm.DW / 2 + 0.34, 0.08, 0.26, b.rot, TILE.concrete, hex("#ece8de"), { skip: "-y" });
         const s2 = L(b, 0, hd + 0.62); box(B.get("concrete", b.x, b.z), s2[0], G + 0.035, s2[1], rm.DW / 2 + 0.24, 0.04, 0.14, b.rot, TILE.concrete, hex("#ddd8cc"), { skip: "-y" });
-        // 문짝: 경첩(문 오른쪽 끝)에서 바깥으로 150° 열려 벽에 비스듬히 붙음(총알·움직임은 안 막는 그림)
-        { const hx0 = rm.DW / 2 + 0.03, hz0 = hd + 0.05, th = 150 * Math.PI / 180, dx = -Math.cos(th), dz = Math.sin(th), lw = rm.DW / 2 - 0.02;
-          const cq = L(b, hx0 + dx * lw / 2, hz0 + dz * lw / 2), cb = Math.cos(b.rot), sb = Math.sin(b.rot), wx = dx * cb + dz * sb, wz = -dx * sb + dz * cb;
-          box(B.get("paintwood", b.x, b.z), cq[0], rm.fy + (rm.DH - 0.06) / 2, cq[1], lw / 2, (rm.DH - 0.06) / 2, 0.025, Math.atan2(-wz, wx), TILE.paintwood, hex(["#2f5a8a", "#7a2e24", "#3c6a4a", "#b88a50"][b.tint % 4]), {}); }
+        // 문짝은 여닫히고 부서짐 → island-door.js 가 그림(12/28)
         // 문 위 등 + 벽에 번진 빛
         { const lx = b.shop && b.sign ? Math.min(b.w - 0.8, 4.2) / 2 + 0.26 : 0, lq = L(b, lx, hd + 0.13); box(glowG, lq[0], rm.fy + rm.DH + 0.36, lq[1], 0.13, 0.07, 0.07, b.rot, 1, hex("#fff2cc", 2.2), { skip: "-z" });
           const bq = L(b, lx, hd + 0.04); box(B.get("metal", b.x, b.z, "trim"), bq[0], rm.fy + rm.DH + 0.36, bq[1], 0.05, 0.05, 0.06, b.rot, 1, hex("#3a3c3e"), {});

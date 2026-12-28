@@ -202,6 +202,37 @@
   "rank": 5
  },
  {
+  "q": "가계부 쓰는 법, 언제·얼마·어떻게 하면 되나요?",
+  "done": true,
+  "format": "정보",
+  "from": "radar",
+  "search": "가계부 쓰는 법",
+  "rank": 5,
+  "slug": "household-budget-book-how-to-keep-weekly"
+ },
+ {
+  "q": "창문 단열 뽁뽁이 효과",
+  "done": true,
+  "format": "정보",
+  "search": "뽁뽁이 단열",
+  "slug": "window-bubble-wrap-insulation-single-vs-double"
+ },
+ {
+  "q": "해외여행 전 챙길 전자기기와 전압·플러그 체크",
+  "done": true,
+  "format": "여행",
+  "slug": "overseas-travel-voltage-plug-adapter-check",
+  "search": "해외여행 전압 플러그"
+ },
+ {
+  "q": "건조기 전기세, 한 번 돌리면 얼마나 나오나요?",
+  "done": true,
+  "format": "정보",
+  "from": "radar",
+  "search": "건조기 전기세",
+  "slug": "clothes-dryer-electric-bill-three-homes"
+ },
+ {
   "q": "보조배터리 기내 반입, 언제·얼마·어떻게 하면 되나요?",
   "done": false,
   "format": "정보",
@@ -234,20 +265,12 @@
   "rank": 4
  },
  {
-  "q": "가계부 쓰는 법, 언제·얼마·어떻게 하면 되나요?",
-  "done": true,
+  "q": "신학기 준비물, 언제·얼마·어떻게 하면 되나요?",
+  "done": false,
   "format": "정보",
   "from": "radar",
-  "search": "가계부 쓰는 법",
-  "rank": 5,
-  "slug": "household-budget-book-how-to-keep-weekly"
- },
- {
-  "q": "창문 단열 뽁뽁이 효과",
-  "done": true,
-  "format": "정보",
-  "search": "뽁뽁이 단열",
-  "slug": "window-bubble-wrap-insulation-single-vs-double"
+  "search": "신학기 준비물",
+  "rank": 5
  },
  {
   "q": "대기전력 한 달 전기요금",
@@ -260,13 +283,6 @@
   "done": false,
   "format": "정보",
   "draft": "robot-vacuum-electric-bill-consumables-cost"
- },
- {
-  "q": "해외여행 전 챙길 전자기기와 전압·플러그 체크",
-  "done": true,
-  "format": "여행",
-  "slug": "overseas-travel-voltage-plug-adapter-check",
-  "search": "해외여행 전압 플러그"
  },
  {
   "q": "보조배터리 비행기 반입 기준 (Wh 계산)",
