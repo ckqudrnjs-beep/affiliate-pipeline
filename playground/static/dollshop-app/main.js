@@ -362,7 +362,7 @@ function pose(dt) {
       const o = V.hold || (V.hold = holdSpot(g)), e = V.held * V.held * (3 - 2 * V.held), hx = o.x + .6, hz = o.z + .24, sw = Math.sin(ct * 10) * .32 * e; V.heldPos = { x: hx, z: hz }; ghostOn(false); // 주인이 카메라 쪽으로 돌아서서 왼손으로 들어 올림
       d.position.set(d.position.x + (hx - d.position.x) * e, (.05 + [2.26, 2.06, 2.44][V.holdI % 3] * e) + Math.sin(V.held * Math.PI) * .45, d.position.z + (hz - d.position.z) * e);
       d.rotation.z = Math.PI * e + sw; d.rotation.x = -.42 * e; /* 거꾸로 매달린 얼굴이 위에서 보는 카메라에 보이게 */ d.rotation.y += Math.atan2(Math.sin(-d.rotation.y), Math.cos(-d.rotation.y)) * Math.min(1, dt * 8);
-      u.armL.rotation.z = -(u.armZ + 2.2 * e) - sw * .6; u.armR.rotation.z = u.armZ + 2.2 * e - sw * .6; u.armL.rotation.x = u.armR.rotation.x = 0; u.legL.rotation.x = Math.sin(ct * 13) * .55; u.legR.rotation.x = 0; if (u.head) { u.head.rotation.z = sw * .8; u.head.rotation.x = .5 * e; u.head.rotation.y = 0; } if (u.shock) u.shock(true); u.hip.rotation.set(0, 0, 0); u.hip.position.y = 0;
+      u.armL.rotation.z = -(u.armZ + 2.2 * e) - sw * .6; u.armR.rotation.z = u.armZ + 2.2 * e - sw * .6; u.armL.rotation.x = u.armR.rotation.x = 0; u.legL.rotation.x = Math.sin(ct * 13) * .55; u.legR.rotation.x = 0; if (u.head) { u.head.rotation.z = sw * .8; u.head.rotation.x = .5 * e; u.head.rotation.y = 0; } if (u.shock) u.shock(true); if (u.bear && u.scarf && u.scarf[1] && u.scarf[1].isGroup && !u.scarf[2]) { const t = u.scarf[1], ud = t.userData; if (ud.z0 === undefined) ud.z0 = t.rotation.z; V.tailZ = (V.tailZ || 0) + (sw - (V.tailZ || 0)) * Math.min(1, dt * 9); t.rotation.z = ud.z0 + (2.05 + V.tailZ * 1.4) * e; } /* 거꾸로 들리면 목도리 끝도 아래로 늘어지고 조금 늦게 따라 흔들림 */ u.hip.rotation.set(0, 0, 0); u.hip.position.y = 0;
       // 사탕이 하나씩 떨어짐
       if (T > .4 && u.pile.children.length && (V.dropT -= dt) <= 0) { const idx = u.pile.children.length - 1, eat = !!G.door && idx >= G.need, cm = u.pile.children[idx]; u.pile.remove(cm); killCandy(cm); u.head.getWorldPosition(v3); V.pileN = idx;
         if (eat) { V.dropT = idx > G.need ? Math.min(.3, 1 / Math.max(1, V.eatN || 1)) : .4; eatCandy(v3.x, Math.max(.5, v3.y - .3), v3.z, o.x + .03, 1.92, o.z + .3); } // 금빛(욕심) 사탕은 주인이 쏙 빼서 입으로
@@ -371,7 +371,7 @@ function pose(dt) {
     }
     const fade = p.held < .3; d.visible = !fade || Math.floor(ct * 20) % 2; return;
   }
-  if (V.held) { const g = G.guards[V.holdI]; if (V.hold && g) V.holdBack = { i: V.holdI, x: V.hold.x - g.x, z: V.hold.z - g.z, t: 1 }; V.hold = null; ghostOn(true); d.rotation.x = 0; if (u.shock) u.shock(false); if (u.grip) u.grip.visible = false; V.held = 0; V.heldT = 0; V.eatPend = 0; V.stars.forEach(s => { s.visible = false; }); if (u.head) u.head.rotation.z = 0; while (u.pile.children.length) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } V.pileN = 0; }
+  if (V.held) { const g = G.guards[V.holdI]; if (V.hold && g) V.holdBack = { i: V.holdI, x: V.hold.x - g.x, z: V.hold.z - g.z, t: 1 }; V.hold = null; ghostOn(true); d.rotation.x = 0; if (u.shock) u.shock(false); if (u.scarf && u.scarf[1] && u.scarf[1].userData.z0 !== undefined) u.scarf[1].rotation.z = u.scarf[1].userData.z0; if (u.grip) u.grip.visible = false; V.held = 0; V.heldT = 0; V.eatPend = 0; V.stars.forEach(s => { s.visible = false; }); if (u.head) u.head.rotation.z = 0; while (u.pile.children.length) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } V.pileN = 0; }
   if (V.exit) { // 통과: 만세 하고 폴짝폴짝 문으로 뛰어가 쏙 나감
     const E = V.exit, T = (E.t += dt), a = Math.min(1, T / .55), e2 = a * a * (3 - 2 * a), x = E.fx + (E.x - E.fx) * e2, z = E.fz + (E.z - E.fz) * e2, out = Math.max(0, (T - .85) / .3); if (V.exitRes && T >= 1.3) { V.exitRes = false; clearTimeout(resT); resT = setTimeout(showResult, 0); }
     d.visible = out < 1; d.rotation.z = 0; d.position.set(x, Math.abs(Math.sin(T * 9.5)) * .34 * (1 - out), z - out * .5); d.rotation.y += (T < .55 ? Math.atan2(Math.sin(Math.PI - d.rotation.y), Math.cos(Math.PI - d.rotation.y)) * Math.min(1, dt * 12) : dt * 13);
@@ -521,7 +521,7 @@ function events() {
 const peekSeen = new Set(); let acc = 0, tacc = 0, last = 0, introSeen = -1; const STILL = { x: 0, z: 0 };
 // 판 시작 장면: 나가는 문 → 가게 주인 → 내 인형 순서로 훑어 준다(누르면 바로 넘어감)
 function introTarget() { const I = V.intro, k = I.t / I.dur, d = G.door, o = G.guards[0], p = G.p; return k < .3 ? [d.x, d.z + 1.2] : k < .62 && o ? [o.x, o.z + 1.2] : [p.x, p.z]; }
-function start(n) {
+function start(n) { bubs.forEach(b => { b.t = 0; b.el.style.display = 'none'; });
   dropInput();
   clearTimeout(resT); applyDoll(n); lvN = n; build(n); G.day = kstDay(); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
   $('title').classList.add('off'); $('res').classList.add('off'); hud.classList.remove('off');
@@ -587,7 +587,7 @@ const myNick = () => { try { const PP = window.parent; return PP !== window && t
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function rankRows(list, n) {
   if (!list) return '<li class="mu">순위를 못 불러왔어요. 게임은 할 수 있어요.</li>';
-  if (!list.length) return `<li class="mu">${mode === 'title' ? '오늘은 아직 아무도 안 왔어요' : '순위에는 아직 아무도 없어요'}</li>`;
+  if (!list.length) return `<li class="mu">${mode === 'title' ? '오늘은 아직 아무도 안 왔어요' : '아직 나밖에 없어요'}</li>`;
   const me = myNick(), row = (x, i) => `<li class="${x.nick === me ? 'me' : ''}"><b>${i + 1}</b><span>${esc(x.nick)}${x.nick === me ? ' (나)' : ''}</span><em>${(+x.score).toLocaleString()}점</em></li>`;
   let h = list.slice(0, n).map(row).join(''); const mi = me ? list.findIndex(x => x.nick === me) : -1; if (mi >= n) h += row(list[mi], mi); return h;
 }
@@ -603,7 +603,7 @@ function goalLine(list, my) {
 const CH_POOL = [
   [{ t: '사탕 10개 상자에 넣기', ok: g => g.stats.delivered >= 10 }, { t: '코앞에서 얼음 3번', ok: g => g.stats.perfect >= 3 }, { t: '500점 넘기', ok: g => g.score >= 500 }],
   [{ t: '한 번에 6개 이상 넣기', ok: g => g.stats.bigDrop >= 1 }, { t: '900점 넘기', ok: g => g.score >= 900 }, { t: '한 번도 안 들키고 600점', ok: g => g.stats.caught === 0 && g.score >= 600 }],
-  [{ t: '1,300점 넘기', ok: g => g.score >= 1300 }, { t: '사탕 24개 상자에 넣기', ok: g => g.stats.delivered >= 24 }, { t: '사탕 6개씩 이고 와 담기, 세 번', ok: g => g.stats.bigDrop >= 3 }],
+  [{ t: '1,300점 넘기', ok: g => g.score >= 1300 }, { t: '사탕 24개 상자에 넣기', ok: g => g.stats.delivered >= 24 }, { t: '사탕 6개 이고 와서 담기 3번', ok: g => g.stats.bigDrop >= 3 }],
 ];
 // 27가지 묶음이 날마다 하나씩 돈다(한국 날짜 기준)
 const dailyCh = (day = kstDay()) => { const d = Math.floor(Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100) / 864e5); return CH_POOL.map((p, i) => p[Math.floor(d / 3 ** i) % 3]); };
@@ -617,7 +617,7 @@ function todayPanel() { // 첫 화면 공책 줄에는 지금 1등만, 자세한
 }
 const iga = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 // 다음 인형까지 남은 별(모으는 재미가 판마다 보이게)
-const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0) return ''; const d = DOLL_LIST[i]; return `<div class="nx">별 <b>${d.need - sum}개</b> 더 모으면 새 인형이 와요</div>`; };
+const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0 || DEBUG) return ''; const d = DOLL_LIST[i]; return `<div class="nx">별 <b>${d.need - sum}개</b> 더 모으면 새 인형이 와요</div>`; };
 const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.map(x => THUMB[x.id] ? `<img alt="" src="${THUMB[x.id]}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
 // ---------- 모으는 인형 ----------
 const CFG0 = { ...CFG };
