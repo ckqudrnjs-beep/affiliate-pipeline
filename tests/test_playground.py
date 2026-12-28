@@ -91,7 +91,7 @@ class PlaygroundTest(unittest.TestCase):
         # 2026-12-26 BK '초급중급고급 선택? 안나와': 새 index.html 에 브라우저가 4시간 들고 있던 옛 js 가 섞였다 → 본체 폴더의 js·css 주소에는 모두 내용 해시가 있어야 한다
         import re
         d = self._build()
-        for app in ("jaengban-app", "equity-app", "duel-app", "binggeul-app"):
+        for app in ("jaengban-app", "equity-app", "duel-app", "binggeul-app", "dollshop-app"):
             bad = [(f.name, m) for f in (d / app).glob("*.html")
                    for m in re.findall(r'<(?:script|link)[^>]*?(?:src|href)="([^"?]+\.(?:js|css))"', f.read_text(encoding="utf-8")) if "vendor/" not in m]
             self.assertEqual(bad, [], app)
@@ -111,8 +111,8 @@ class PlaygroundTest(unittest.TestCase):
     def test_every_page_sends_visit_beacon(self):
         # 2026-11-16: /en/sky(레딧 유입)가 page()를 안 거쳐 방문자 신호가 빠져 있었다 → 모든 공개 HTML에 있어야 한다
         d = self._build()
-        # equity-app/ = 바닥부터 60일 본체(12/11, /games/bottom60 안 창). duel-app/ = 에잇섬 본체(/games/eightsome 안 창)와 내린 네온 듀얼 안내 한 줄(12/26). 방문 신호는 바깥 게임 페이지가 보낸다(12/5). baram-app/ = 바람한수 본체(12/15, /games/baramhansu 안 창). jaengban-app/ = 쟁반 드리프트 본체(12/25, /games/jaengban 안 창). binggeul-app/ = 빙글 탑 본체(12/27, /games/binggeul 안 창).
-        miss = [str(f.relative_to(d)) for f in d.rglob("*.html") if "nr_vday" not in f.read_text(encoding="utf-8") and not str(f.relative_to(d)).startswith(("duel-app/", "equity-app/", "baram-app/", "jaengban-app/", "binggeul-app/"))]
+        # equity-app/ = 바닥부터 60일 본체(12/11, /games/bottom60 안 창). duel-app/ = 에잇섬 본체(/games/eightsome 안 창)와 내린 네온 듀얼 안내 한 줄(12/26). 방문 신호는 바깥 게임 페이지가 보낸다(12/5). dollshop-app/ = 얼음! 인형가게 본체(12/28, /games/dollshop 안 창). baram-app/ = 바람한수 본체(12/15, /games/baramhansu 안 창). jaengban-app/ = 쟁반 드리프트 본체(12/25, /games/jaengban 안 창). binggeul-app/ = 빙글 탑 본체(12/27, /games/binggeul 안 창).
+        miss = [str(f.relative_to(d)) for f in d.rglob("*.html") if "nr_vday" not in f.read_text(encoding="utf-8") and not str(f.relative_to(d)).startswith(("duel-app/", "equity-app/", "baram-app/", "jaengban-app/", "binggeul-app/", "dollshop-app/"))]
         self.assertEqual(miss, [])
         self.assertIn('var VH="5raksil.com"', (d / "en" / "sky.html").read_text(encoding="utf-8"))
 

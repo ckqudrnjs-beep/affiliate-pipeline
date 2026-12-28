@@ -628,7 +628,7 @@ bar.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if
 d.addEventListener('fullscreenchange',()=>{fbtn();setTimeout(()=>dispatchEvent(new Event('resize')),60)})})();"""
 
 COMMON_JS = (
-    "const KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
+    "let KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
     "function seeded(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}"
     "return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}"
     # 이 게임의 오늘 최고: 서버가 받은 것(nr_best_)과 아직 못 올려 이 기기에 둔 것(nr_pend_) 가운데 높은 쪽(2026-12-28 시험관: 서버가 바쁜 날 다음 판에 '오늘 최고'가 더 낮게 나옴)
@@ -655,10 +655,10 @@ let W=0;document.querySelectorAll('#rankbox [data-w]').forEach(b=>b.onclick=()=>
 async function load(f){try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();const me=myNick();
 if(!Array.isArray(r)){$r('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+' 게임은 그대로 할 수 있어요.</li>';return}
 $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):(W?'<li class="muted">최근 7일 프로필 기록이 아직 없어요. 프로필을 만들고 도전해 보세요!</li>':'<li class="muted">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!</li>')}catch(e){$r('rk').innerHTML='<li class="muted">순위를 불러오지 못했어요.</li>'}}
-window.submitScore=async function(score){score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
+window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}
 // 서버가 받은 뒤에만 '오늘 최고'로 적는다(2026-12-06): 먼저 적어 두면 올리기가 실패했을 때 그 기록이 다시는 안 올라갔다
-const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}};
+const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}return k};
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
 async function post(score){try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:G,day:KST,score,nick:myNick(),code:(window.Profile&&Profile.code())||undefined})});
 const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;if(k&&window.Profile&&Profile.code())try{localStorage.setItem('nr_bp_'+G,bpk())}catch(e){}return k}catch(e){return 0}}
@@ -817,9 +817,14 @@ DESIGNS = [
     {"g": "starcandy", "id": "planet", "name": "젤리 행성", "icon": "🪐", "p": 8},
     {"g": "starcandy", "id": "gem", "name": "보석 별", "icon": "💎", "p": 12},
     {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1, "say": "사탕마다 나선 은하가 들어 있어요. 무지개 테두리가 돌고, 작은 별 두 개가 맴돌아요."},
+    # 얼음! 인형가게(12/28): 곰인형이 입는 차림. 어떤 인형을 골라도 입고, 겉모습만 바뀐다(dollshop-app/models.js dressBear)
+    {"g": "dollshop", "id": "bow", "name": "물방울 리본", "icon": "🎀", "p": 5},
+    {"g": "dollshop", "id": "pack", "name": "꼬마 배낭", "icon": "🎒", "p": 8},
+    {"g": "dollshop", "id": "muffler", "name": "사탕 줄무늬 목도리", "icon": "🧣", "p": 11},
+    {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1, "say": "밤하늘을 담은 벨벳 망토예요. 금빛 별이 은은하게 빛나고, 걸으면 뒤로 펄럭여요."},
 ]
 # 게임 이름, 기본 모습 이름, 그림이 없을 때 이모지, 상점에서 부르는 종류 이름
-DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"]}
+DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸", "차림"]}
 # 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
@@ -1064,7 +1069,7 @@ def bonus_data(skip=frozenset()) -> str:
         return [d for d in rows if d["g"] not in skip]
     def pics(rows, kind=""):  # 상점 그림이 있는 것만 "pic":1
         return [dict(d, pic=1) if shop_pic(d["g"], kind or d["k"], d["id"]).exists() else d for d in keep(rows)]
-    base = sorted(p.stem[:-5] for p in SHOP_PICS.glob("*-base.webp")) if SHOP_PICS.is_dir() else []
+    base = sorted(p.stem[:-5] for p in SHOP_PICS.glob("*-base.webp") if p.stem.split("-")[0] not in skip) if SHOP_PICS.is_dir() else []
     dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
@@ -1958,6 +1963,21 @@ if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(do
 # 표시를 지우면 원래대로 돌아온다. hidden(테스터 전용)·unlisted(목록에서만 뺌)와는 별개. 주소에 붙이는 우회(?preview 등)는 없다.
 # 로컬 검수: 환경변수 PG_SHOW_DOWN=1 로 빌드하면 down 을 무시하고 정상 게임으로 만든다(배포 빌드에는 쓰지 않는다).
 DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
+# 테스터 전용(hidden) 게임 가운데 꾸미기가 있는 것(12/28 얼음! 인형가게): 그 게임 페이지의 '이 게임 상점'에서만 보이고,
+# 공개 상점(/bonus)과 다른 페이지에는 안 나온다(아직 못 하는 게임의 스킨이 보이지 않게). 공개하면(hidden 을 빼면) 저절로 모든 곳에 나온다.
+HIDDEN_SHOP: set[str] = set()
+_SHOP_JS: dict[frozenset, str] = {}
+
+
+def shop_js(path: str) -> str:
+    """이 페이지에 넣을 상점 자료+코드. 내린 게임과, 다른 페이지에서는 테스터 전용 게임의 꾸미기를 뺀다."""
+    m = re.fullmatch(r"games/([\w-]+)", path)  # 게임 페이지 주소는 games/<slug>
+    skip = frozenset(DOWN_NOW | (HIDDEN_SHOP - {m.group(1) if m else ""}))
+    if not skip:
+        return BONUS_JS
+    if skip not in _SHOP_JS:
+        _SHOP_JS[skip] = bonus_data(skip) + BONUS_CODE
+    return _SHOP_JS[skip]
 DOWN_TEXT = "더 좋게 고치는 중이에요. 곧 다시 열어요."
 
 
@@ -2089,7 +2109,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략<span class="hs">·추천</span></a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
 <main class="wrap{" wide" if wide else ""}">{body}</main>
 <footer><div class="wrap"><p class="gameover"><span>5</span>락실</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
-<script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
+<script>{SHARE_JS}{shop_js(path)}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
 def yt_url(cfg: dict) -> str:
@@ -2148,6 +2168,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     DOWN_NOW.clear()
     DOWN_NOW.update(g["slug"] for g in downs)
     allgames = [g for g in everygame if g["slug"] not in DOWN_NOW]
+    shop_slugs = {d["g"] for d in DESIGNS + THEMES + GAME_ITEMS} | set(DESIGN_GAMES) | set(GSHOP_SHARED)
+    HIDDEN_SHOP.clear()
+    HIDDEN_SHOP.update(g["slug"] for g in allgames if g.get("hidden") and g["slug"] in shop_slugs)
+    _SHOP_JS.clear()
     # meta.json "hidden": true = 테스터 전용 체험판(BK 11/14 네온 레이드). 목록·순위 탭·사이트맵에서 빼고 페이지만 noindex로 만든다.
     games = [g for g in allgames if not g.get("hidden")]
     # meta.json "unlisted": true = 홈·게임 목록 칸에서만 뺀다(BK 12/10 인기 없는 게임 정리). 페이지·주소·사이트맵·검색은 그대로.
@@ -2419,7 +2443,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     (out / "duel-app" / "index.html").write_text('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>네온 듀얼 서비스 종료 안내</title><script>top.location.replace("/games/duel")</script><p>네온 듀얼은 서비스를 종료했어요. <a href="/games/eightsome" target="_top">에잇섬 하러 가기</a></p></html>', encoding="utf-8")
     for f in ("look.html", "look.js"):  # 빙글 탑 그림 확인용 개발 화면은 사이트에 안 올린다
         (out / "binggeul-app" / f).unlink(missing_ok=True)
-    for app in ("jaengban-app", "equity-app", "binggeul-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
+    for app in ("jaengban-app", "equity-app", "binggeul-app", "dollshop-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
         if (out / app).is_dir():
             stamp_app(out / app)
     # 끊어진 하늘 영어판(레딧 베타, BK 11/15): games/sky/en.html → /en/sky (번역 결과물 static/js/sky-en.js 는 src3d/sky/i18n/build-en.mjs 로 만들어 커밋)
@@ -2462,9 +2486,9 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         sky_pv = "".join(f'<img src="/img/shop/sky-{d["k"]}-{d["id"]}.webp?v={spv}" alt="" width="288" height="216" loading="lazy">' for d in sky_items[:5])
         shop = (f'<details id="gshop" class="gshop" data-g="sky"><summary>🛒 Cosmetics shop for this game <small>· 🪙 <b class="gsc">0</b> · tap to open</small><span class="pv">{sky_pv}</span></summary><div class="gsb"></div></details>'
                 if sky_items else "")
-        shop_js = (f"<script>const BONUS_MAX={BONUS_MAX_COINS},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],SPV={json.dumps(spv)},GITEMS={json.dumps(sky_items, ensure_ascii=False)};{SKY_EN_BONUS_JS}</script>" if sky_items else "")
+        en_shop = (f"<script>const BONUS_MAX={BONUS_MAX_COINS},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],SPV={json.dumps(spv)},GITEMS={json.dumps(sky_items, ensure_ascii=False)};{SKY_EN_BONUS_JS}</script>" if sky_items else "")
         (out / "en" / "sky.html").write_text((HERE / "games/sky/en.html").read_text(encoding="utf-8").replace("</style>", SKY_EN_SHOP_CSS + "</style>", 1)
-                                         .replace("<!--SHOP-->", shop).replace("<!--GUIDE-->", gcard).replace("<!--BONUSJS-->", shop_js).replace("{{SKYV}}", v("js/sky-en.js")).replace("/img/sky-poster.jpg{{POSTERV}}", f"/{sky_poster}{v(sky_poster)}").replace("/og/sky.jpg{{OGV}}", f"/{sky_og}{v(sky_og)}")
+                                         .replace("<!--SHOP-->", shop).replace("<!--GUIDE-->", gcard).replace("<!--BONUSJS-->", en_shop).replace("{{SKYV}}", v("js/sky-en.js")).replace("/img/sky-poster.jpg{{POSTERV}}", f"/{sky_poster}{v(sky_poster)}").replace("/og/sky.jpg{{OGV}}", f"/{sky_og}{v(sky_og)}")
                                          # 순 방문자 신호(11/16): 이 페이지는 page()를 안 거쳐서 빠져 있었다 → 레딧 유입이 관리자 방문자 수에 안 잡혔음
                                          .replace("</body>", f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body>', 1), encoding="utf-8")
         sm += f"<url><loc>{base}/en/sky</loc><lastmod>{lm}</lastmod></url>"

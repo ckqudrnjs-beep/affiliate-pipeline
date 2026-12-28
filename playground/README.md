@@ -57,6 +57,7 @@
 
 ## 공략·가이드 글 (2026-11-16)
 - `guides/<slug>.md` → `/guide/<slug>`, 허브 `/guide`, 게임 페이지·홈에 자동 연결, 사이트맵 포함. 규칙·형식·검사 기준은 docs/RAKSIL_GUIDES.md.
+- 테스터 전용(`hidden`) 게임의 공략은 글 검사만 하고 짓지 않는다. `hidden` 을 지우면 그 빌드부터 나온다(2026-12-28).
 
 ## 게임 내리기 (down) · 서비스 종료 (RETIRED) (2026-12-13 BK)
 - **잠시 내리기**: `games/<slug>/meta.json` 에 `"down": true` 를 넣는다. 파일은 지우지 않는다. build.py 가 그 게임을
@@ -112,7 +113,8 @@
 - 게임별 미니 상점(2026-11-14 BK): 코인은 하나, 게임 화면마다 `<details class="gshop" data-g>`(build.py 가 아이템 있는 게임에 자동으로 넣음, `Bonus.gshop`). /bonus 에도 '게임별 꾸미기'.
   - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 모양, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
   - 별빛·통통 미니 상점은 기존 디자인·배경 테마·꼬리·사운드·네온 색을 그 게임 것만 보여 줌. 새 게임은 `GAME_ITEMS` 에 그 게임 항목을 넣으면 상점이 자동으로 생김.
-- 여는 날과 상점 그림(2026-12-27): `DESIGNS`·`THEMES`·`GAME_ITEMS` 줄의 `"from":"YYYY-MM-DD"` = 그날 0시(KST)부터 보이고 팔림, 14일 NEW. 카드 그림 `static/img/shop/<게임>-<종류>-<id>.webp`(사는 창의 큰 그림은 `shop/big/`)는 `python playground/shopshots.py` 가 실제 게임을 띄워 찍는다(찍는 법은 `scripts/shop_shots.js`). 사는 창(`B.ask`)의 한 줄 소개는 `static/js/shop-say.json`. 자세한 것은 docs/GAME_QUALITY.md 5장.
+  - 테스터 전용(`hidden`) 게임의 꾸미기는 그 게임 페이지의 '이 게임 상점'에서만 보인다(build.py `HIDDEN_SHOP`·`shop_js(path)`). /bonus 와 다른 페이지에는 안 나오고, `hidden` 을 지우면 저절로 모든 곳에 나온다(2026-12-28 얼음! 인형가게).
+- 여는 날과 상점 그림(2026-12-27): `DESIGNS`·`THEMES`·`GAME_ITEMS` 줄의 `"from":"YYYY-MM-DD"` = 그날 0시(KST)부터 보이고 팔림, 14일 NEW. 카드 그림 `static/img/shop/<게임>-<종류>-<id>.webp`(288×216, 4만 바이트 미만, 스킨의 종류는 `d`, 기본 모습의 id 는 `base`. 사는 창의 큰 그림은 `shop/big/`)는 `python playground/shopshots.py` 가 실제 게임을 띄워 찍는다(찍는 법은 `scripts/shop_shots.js`). 사는 창(`B.ask`)의 한 줄 소개는 `static/js/shop-say.json`. 자세한 것은 docs/GAME_QUALITY.md 5장.
 - 스킨(겉모습만, 판정 동일): build.py `DESIGNS`(별빛: 냥냥 요격기 6·원반 UFO 8·드래곤 파이터 12 / 통통: 냥이 5·개구리 7·우주인 10) + `SKINS` 색(0~5). 그림은 starlight.js `shipSprite`, tongtong game.js 그리기 코드.
 - 코드: build.py `BONUS_JS`(window.Bonus: checkin/spend/ach/buy/skin/design), `BONUS_CSS`, `BONUS_BODY`. 게임 boot 옵션 `bonus`, `skin`, `design`.
 
@@ -267,3 +269,17 @@
 - 멀티플레이는 PeerJS 공개 중계 서버(방 연결만) + 기기끼리 직접 연결. 다른 사람이 보낸 명단·궤적 값은 모양 확인 후 사용(글자 주입 막기).
 - **12/5 부터 이 저장소 사본이 원본(마스터)**(BK: '안티그래비티에서 했던 건데 이리로 가져와서 이 파일 기준으로 수정'). 이후 수정은 `static/duel-app/` 에 바로 한다. 그래도 BK 가 바깥에서 고친 압축 파일을 주면: 직전 BK 판과의 차이만 patch 로 얹고 위 고친 점(가상 무기 이름·escHtml·roster/tracer 검사·SITE_SKIN·--nd-xh·제목/noindex/canonical·라이선스 문구)을 다시 넣는다.
 - 순위 없음(점수형이 아니라 승패형).
+
+## 얼음! 인형가게 (/games/dollshop, 2026-12-28, 테스터 전용)
+- 밤의 장난감 가게에서 곰인형이 사탕을 머리에 쌓아 문으로 나가는 3D 잠입 게임. 본체 `static/dollshop-app/`(three.js 는 `/duel-app/vendor/` 것을 같이 씀), 게임 페이지 `games/dollshop/` 이 안 창(iframe)으로 연다. `/dollshop-app/*` 은 noindex(_headers).
+- 파일: `sim.js`(규칙 엔진, 1/60초 고정 걸음·씨앗 난수라 node 에서도 같은 판) · `levels.js`(판 40개 + 오늘의 가게) · `models.js`(곰·인형 12종·주인·차림) · `toys.js`(진열 장난감 묶음) · `room.js`(방·바닥 물건) · `main.js`(화면·입력·카메라) · `audio.js`.
+- 규칙은 하나: 손전등 빛 속에서 움직이면 의심이 오르고 다 차면 들킨다. 사탕을 많이 일수록 느리고 오래 흔들리며, 줍는 소리에 주인이 돌아본다. 문은 사탕 절반쯤(`need`, 판마다 `levels.js` 에서 따로 줄 수 있음)에서 열린다. 숫자는 `sim.js` `CFG`·`THEMES`.
+- 별과 금빛 사탕(2026-12-28 기획 2판): 별은 문으로 이고 나간 사탕 수(`starsFor`: 문 개수 1개 · 70% 올림 `star2` 2개 · 전부 3개, 들킨 횟수와 무관). 문이 열린 뒤 바닥에 남은 사탕은 금빛이고, 금빛 사탕을 이고 들키면 문 개수를 넘긴 만큼 주인이 먹어 그 판에서 사라진다(`g.eaten`, 남은 것은 제자리). 금빛 사탕 하나마다 빛을 보고 멈췄을 때 남는 의심이 `greedKeep` 만큼 늘고 억울함 막는 시간이 `greedFair` 만큼 준다. 빛이 오기 전에 멈춰 있던 인형은 몇 개를 이고 있어도 안 들킨다(`tools/dollshop/rules_check.mjs` 가 지킴). 화면: 왼쪽 위 사탕 칸(`#pips`, 별 문턱에 별 칸, 먹힌 것은 ✕), 문 위 별 간판 3칸, 문이나 그 간판이 화면 밖이면 화면 끝 문 표시(`#darw`: 문 그림 + 같은 별 3칸, 닫혀 있으면 남은 사탕 수. 인형과 머리 위 사탕 탑은 가리지 않고 위·아래·옆으로 비켜 감), 사탕이 화면에 하나도 안 보이면 화면 끝 사탕 표시(`#carw`). 들킨 장면: 금빛 사탕이 주인 입으로 날아가 0.3초 물렸다가 '냠!' 하고 사라지고, 그때마다 '들켰다!' 아래 큰 별 줄(`.st3`)의 별이 하나씩 깨진다. 위쪽 칸·문 간판·문 표시도 같은 순간에 줄어든다(`leftNow()`: 규칙은 들킨 순간 지우지만 화면은 삼킬 때마다). 들킨 장면의 자리(`holdSpot`)는 카메라 앞 가구가 화면을 덮지 않는 곳을 고른다. 금빛 사탕을 먹히면 그 판 별 3개가 안 되므로 멈춤 창에 '다시 하기'(`#redo`, 두 번 눌러야 함)를 둠. 멈춘 동안에는 안내 글·말풍선·화면 끝 표시를 숨김.
+- 장소마다 바닥이 다르다(`room.js` `rug()`·`deco()`): 가게는 땋은 깔개·장난감 길 놀이판·분필 그림, 백화점은 나침반 별 깔개·금테 긴 깔개·바둑판 깔개·발자국 스티커 길·색종이, 창고는 노란 선·바퀴 자국·포장 딱지, 다락방은 조각보 이불·윷놀이판·옛 신문·옛 사진. 새 장소를 만들면 `KS` 표에 그 장소만의 꾸밈을 3가지 이상 넣는다.
+- 순위: 오늘의 가게(KST 날짜 씨앗, 모두 같은 판 90초)만 사이트 순위에 올린다. 인형마다 다른 작은 능력은 판에서만 쓰이고 오늘의 가게는 모두 같은 몸이다.
+- 차림 4종(build.py `DESIGNS` g `dollshop`: bow·pack·muffler·cape, 겉모습만): `models.js` `dressBear`. 게임은 `window.parent.Bonus.design('dollshop')` 으로 읽는다.
+- 휴대폰: 진열 장난감은 바닥 6m 칸마다 한 덩어리로 묶어 화면 밖 칸을 안 그린다(`toys.js` `ToyBatch`). 놀이 중 초당 27장을 1.5초씩 두 번 잇달아 못 그리면 해상도를 ×0.8 씩, 절반까지 낮춘다(`main.js` `PRS`). 자동 시험(`navigator.webdriver`)에서는 꺼지고 `#dsdebug&adapt` 로 켠다.
+- 확인용 주소 `…/dollshop-app/index.html#dsdebug`: `__ds.start(n)`(0 = 오늘의 가게) · `__ds.skip()` · `__ds.god(on)` · `__ds.look(…)` · `__ds.info()`(그리기 수·삼각형·해상도 배율) · `#dsdebug&wear=<id>`(차림 미리 입기) · `__ds.hold(true)` 로 세우고 `__ds.fast(입력, n)` 으로 n걸음씩 넘기면 느린 자동 화면 찍기에서도 원하는 순간을 찍을 수 있다(세운 동안에는 그리기와 안내 글 시간까지 멈춘다. 화면 끝 표시 자리는 그리기가 돌아야 바뀌므로 자리를 볼 때는 `hold(false)` 로 잠깐 풀었다가 찍는다. `__ds.skip()` 뒤에는 100걸음쯤 넘겨야 카메라가 자리를 잡는다) · `__ds.drops()`(날아가는 사탕 목록) · `__ds.scr(x, y, z)`(그 자리의 화면 좌표).
+- 도구 `tools/dollshop/`(README): `sync.sh`(브라우저용 js 를 node 용 .mjs 로 복사) · `valid.mjs`(판 검사: 주인·로봇 길이 가구를 지나는지, 사탕·문에 갈 수 있는지) · `stage_rates.mjs`(판마다 처음 하는 손·초보 손 통과율, 씨앗 40개 이상) · `daily_scores.mjs`(오늘의 가게 점수 분포) · `greed_rates.mjs`(별·금빛 사탕 잣대: 손 네 가지의 별과 통과율, 씨앗 20개 이상) · `rules_check.mjs`(별 문턱·들킴 규칙·미리 멈추면 안전) · `guide_numbers.mjs`(공략 글 표 숫자 다시 재기) · `comment_trap.mjs`(한 줄 문장 안 `//` 주석이 뒤 코드를 삼키는 것 찾기) · `serve_local.py`(빌드한 사이트 + 흉내 낸 /api/, 검수용). 숫자를 바꾸면 이 도구로 다시 재고 공략 글 표도 맞춘다.
+- 검사 `tests/test_dollshop.py`: 주석 함정, 배너, 판 수, 규칙(node 가 있으면 `rules_check.mjs`), 화면 칸(`#pips`·`#carw`), 노린 순간(문 표시 별 3칸·큰 별 줄·주인 고개·장소별 바닥), meta, 차림 사다리와 그림, 테스터 전용인 동안 홈·상점·공략·사이트맵에 새지 않는지.
+- 에셋은 모두 CC0(Poly Haven 가게 모델·무늬, OpenGameArt 곰 몸, Quaternius 뼈대·동작·로봇). 출처는 `THIRD_PARTY_NOTICES.md` 와 `dollshop-app/assets/**/LICENSE.md`.
