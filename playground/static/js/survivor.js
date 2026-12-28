@@ -1664,8 +1664,9 @@ function draw() {
   } else if (G.cnt > 0) { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = C.ye; x.font = `${42 * lay.dpr}px ${FONT_N}`; x.fillText(String(Math.ceil(G.cnt)), cv.width / 2, cv.height * .4); }
   else if (G.t < 4 && G.mode === 'play') {
     x.globalAlpha = Math.min(1, 4 - G.t); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = `${Math.max(15, lay.ch / 50) * lay.dpr}px ${FONT_K}`;
-    x.fillText(matchMedia('(pointer:coarse)').matches ? '화면을 대고 끌어서 이동 · 공격은 자동!' : '방향키·WASD로 이동 · 공격은 자동!', cv.width / 2, cv.height * .7);
-    x.fillText('3분 버티면 성공', cv.width / 2, cv.height * .7 + 26 * lay.dpr); x.globalAlpha = 1;
+    const t1 = matchMedia('(pointer:coarse)').matches ? '화면을 대고 끌어서 이동 · 공격은 자동!' : '방향키·WASD로 이동 · 공격은 자동!', fh = Math.max(15, lay.ch / 50) * lay.dpr, lg = Math.max(26 * lay.dpr, fh * 1.5), pw = Math.min(cv.width - 8 * lay.dpr, x.measureText(t1).width + fh * 1.4), hx = cv.width / 2, hy = cv.height * .7;
+    x.fillStyle = 'rgba(6,8,24,.62)'; x.beginPath(); if (x.roundRect) x.roundRect(hx - pw / 2, hy - fh * .95, pw, lg + fh * 1.9, fh * .6); else x.rect(hx - pw / 2, hy - fh * .95, pw, lg + fh * 1.9); x.fill(); x.fillStyle = '#fff';
+    x.fillText(t1, hx, hy); x.fillText('3분 버티면 성공', hx, hy + lg); x.globalAlpha = 1;
   }
 }
 let THOLD = null; // 사이트 알림 미루기(build.py 의 window.__toastHold): 판이 도는 동안은 쌓아 두고 끝 화면에서 띄움 → 멈춤·소리 버튼을 안 가림

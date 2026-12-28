@@ -101,7 +101,7 @@ const CITY=[];{let x=-700;while(x<700){const w=26+Math.random()*44,h=40+Math.ran
 const PETALS=[];for(let i=0;i<34;i++)PETALS.push({x:Math.random(),y:Math.random(),v:0.03+Math.random()*0.05,s:3+Math.random()*3,p:Math.random()*6.28});
 const sy=y=>H-(y-camY)*S, sx=x=>W/2+(x-DX/2)*S;
 const FAR=[];for(let i=0;i<22;i++){const sd=i%2?1:-1;FAR.push({x:sd*(170+Math.random()*560),a:i*7+Math.random()*5,w:200+Math.random()*220,sp:1+Math.random()*2})}
-const FAR2=[];for(let i=0;i<16;i++){const sd=i%2?1:-1;FAR2.push({x:sd*(240+Math.random()*620),a:i*9+Math.random()*6,w:260+Math.random()*260,isl:i%4<2,r:Math.random(),s:0.6+Math.random()*0.6})}
+const FAR2=[];for(let i=0;i<16;i++){const sd=i%2?1:-1;FAR2.push({x:sd*(240+Math.random()*620),a:i<2?14+i*2+Math.random()*4:i*9+Math.random()*6,w:260+Math.random()*260,isl:i%4<2,r:Math.random(),s:0.6+Math.random()*0.6})}
 const GC={k:'',g:null};
 // 기본 하늘의 위·아래 색: 블록과 같은 계열에서 시작해 높을수록 색상환을 돌아 밤하늘 남색 쪽으로.
 // 노랑·연두 블록은 남색의 맞은편이라 위와 아래가 서로 반대로 돌아 '초록 하늘에 빨강 지평선'이 됐음 → 그 둘레에서는 돌리는 대신 남색을 섞는다
