@@ -84,9 +84,12 @@ function unit(kind, v) {
       L.push(piece(sg, (x, y) => Math.abs(y - y0) < .05 ? bcol : a, at(((v + i * 3) % 5 - 2) * .012, y0, ((v * 2 + i) % 3 - 1) * .014, w, .118, w * .78, ((v + i) % 3 - 1) * .09))); }
     g = join(L); size = [1.02, .95, .82]; g.userData.plush = true;
   } else if (kind === 'sack') { // 삼베 자루(끈으로 묶은 목)
-    const pts = [[0, 0], [.3, .01], [.42, .14], [.46, .38], [.42, .62], [.27, .8], [.15, .86], [.13, .9], [.21, .98], [.15, 1], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
-    const base = v % 2 ? '#b49668' : '#c2a676', dark = v % 2 ? '#a3865a' : '#b0945f';
-    g = join([piece(new THREE.LatheGeometry(pts, 20), (x, y, z) => y > .845 && y < .905 ? '#6b4a2a' : y > .4 && y < .6 ? base : dark, at(0, 0, 0, 1, 1, .84))]); size = [.92, 1, .78]; g.userData.plush = true;
+    // 바닥에 퍼져 앉고 한쪽으로 기운 천 자루: 옆구리는 울퉁불퉁, 목은 끈으로 조여 주름이 잡히고 천 끝이 삐죽삐죽 벌어짐
+    const pts = [[0, 0], [.4, .005], [.47, .06], [.48, .17], [.45, .32], [.4, .46], [.33, .58], [.24, .68], [.15, .745], [.1, .785], [.095, .82], [.13, .87], [.19, .95], [.15, .945], [.05, .84]].map(p => new THREE.Vector2(p[0], p[1])), N = 36;
+    const base = ['#cdbd9b', '#c4b08a', '#d3c7ab'][v % 3], dark = ['#b9a783', '#b09b76', '#c0b394'][v % 3], a0 = v * 1.7, lean = [.1, -.13, .05, -.07, .14, 0][v % 6], sg2 = new THREE.LatheGeometry(pts, N), P = sg2.attributes.position;
+    for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const a = Math.atan2(z, x), up = Math.min(1, Math.max(0, (y - .5) / .25)), top = y > .83 ? 1 : 0, k = 1 + (1 - up) * (.055 * Math.sin(a * 3 + a0) + .04 * Math.sin(a * 5 - a0 + y * 7)) + up * .13 * Math.sin(a * 9 + a0) + top * .16 * Math.sin(a * 4 + a0 * 2); x = x * k + lean * y * y; z = z * k; if (y > .9) y += .045 * Math.sin(a * 4 + a0 * 2 + 1); P.setXYZ(i, x, y, z); }
+    sg2.computeVertexNormals(); const seam = a0 % 6.28 - 3.14;
+    g = join([piece(sg2, (x, y, z) => { const a = Math.atan2(z, x - lean * y * y), dq = Math.abs(Math.atan2(Math.sin(a - seam), Math.cos(a - seam))); return dq < .1 && y < .72 ? '#8d7a58' : Math.sin(a * 9 + a0) < -.3 && y > .5 ? dark : base; }), piece(new THREE.TorusGeometry(.115, .024, 6, 16), '#7d4a32', at(lean * .64, .8, 0, 1, 1, 1, 0, Math.PI / 2)), piece(new THREE.CylinderGeometry(.013, .01, .2, 5), '#7d4a32', at(lean * .64 + .06, .7, .15, 1, 1, 1, 0, -.35))]); size = [1.02, 1, 1.02]; g.userData.plush = true;
   } else if (kind === 'barrel') { // 나무 통(널 줄무늬 + 쇠 테 두 줄)
     const pts = [[0, 0], [.34, 0], [.365, .1], [.39, .19], [.4, .2], [.44, .5], [.4, .8], [.39, .81], [.365, .9], [.34, 1], [.3, .985], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
     const wA = v % 2 ? '#9a6a3c' : '#8f6236', wB = v % 2 ? '#8a5c32' : '#7f552c';

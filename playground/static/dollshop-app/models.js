@@ -225,8 +225,8 @@ export function loadOwnerAssets() {
 // 가게 주인 옷: 줄무늬 잠옷 + 수면 모자 + 털 슬리퍼(자다가 소리를 듣고 나온 주인). 판마다 색만 다름. a·b = 줄무늬 두 색, trim = 깃·소매 끝·모자 띠
 const OUTFITS = [
   { a: '#7fa8e2', b: '#f1f6ff', trim: '#e2574c', slip: '#f2c14e', hair: '#dedad2' },
-  { a: '#ec97a4', b: '#fff3f0', trim: '#5a7bd8', slip: '#7fc8a8', hair: '#7a6656' },
-  { a: '#8fca8e', b: '#f4ffef', trim: '#8a62d8', slip: '#ef8f5f', hair: '#e6e3dc' },
+  { a: '#ec97a4', b: '#fff3f0', trim: '#5a7bd8', slip: '#7fc8a8', hair: '#7a6656', pat: 'flower' },
+  { a: '#8fca8e', b: '#f4ffef', trim: '#8a62d8', slip: '#ef8f5f', hair: '#e6e3dc', pat: 'check' },
 ];
 const TAU2 = Math.PI * 2, OWN_S = 1.22, HEAD_S = 1.34;
 // 줄무늬 잠옷 재질: 줄 자리는 조각을 만들 때 점마다 적어 둔 값(aS)을 읽는다. 몸이 굽어도 줄이 천에 붙어 있다
@@ -235,10 +235,13 @@ function pyjama(O, normal, both) {
   if (normal) { m.normalMap = normal; m.normalScale = new THREE.Vector2(.42, .42); }
   m.onBeforeCompile = sh => {
     sh.uniforms.uA = { value: new THREE.Color(O.a) }; sh.uniforms.uB = { value: new THREE.Color(O.b) };
-    sh.vertexShader = 'attribute float aS;varying float vS;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS;');
-    sh.fragmentShader = 'uniform vec3 uA;uniform vec3 uB;varying float vS;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n{ float tw = abs(fract(vS) - .5) * 2., fw = clamp(fwidth(vS) * 2., .001, .6); diffuseColor.rgb *= mix(uA, uB, (1. - smoothstep(.5 - fw, .5 + fw, tw)) * .94); }');
+    sh.vertexShader = 'attribute float aS;varying float vS;varying vec2 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = aS; vP = uv;');
+    const PT = O.pat === 'flower' && !both ? '{ vec2 q = vP * vec2(1.5, 1.7); q.x += .5 * mod(floor(q.y), 2.); vec2 c = fract(q) - .5; float w = clamp(fwidth(q.y) * 1.2, .01, .3), l = length(c), an = atan(c.y, c.x), p = 1. - smoothstep(-w, w, l - (.23 + .07 * cos(an * 5.))), k = 1. - smoothstep(-w, w, l - .1); diffuseColor.rgb *= mix(mix(uA, uB, p), vec3(.92, .62, .16), k); }'
+      : O.pat === 'check' && !both ? '{ vec2 q = vP * vec2(1., 1.); vec2 t = abs(fract(q) - .5) * 2., w = clamp(fwidth(q) * 2., .001, .6); vec2 b = smoothstep(.5 - w, .5 + w, t); diffuseColor.rgb *= mix(uB, uA, (b.x + b.y) * .5); }'
+      : '{ float tw = abs(fract(vS) - .5) * 2., fw = clamp(fwidth(vS) * 2., .001, .6); diffuseColor.rgb *= mix(uA, uB, (1. - smoothstep(.5 - fw, .5 + fw, tw)) * .94); }'; /* 주인마다 잠옷 무늬가 다름: 줄무늬, 꽃무늬, 바둑판 */
+    sh.fragmentShader = 'uniform vec3 uA;uniform vec3 uB;varying float vS;varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + PT);
   };
-  m.customProgramCacheKey = () => 'pyjama2';
+  m.customProgramCacheKey = () => 'pyjama3' + (both ? '' : O.pat || '');
   return m;
 }
 // 굽은 고깔(수면 모자): 점을 따라가며 점점 가늘어지는 관. 줄무늬는 고리 모양으로 돈다
@@ -343,7 +346,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     put(sp(trim, .036, .036, .036, 10), 'DEF-foot' + sd, b[0], .1, t[2] + .055);
   }
   // 머리: 통통한 얼굴에 동그란 코·볼·안경·콧수염. 수면 모자는 잠옷과 같은 줄무늬(끝이 옆으로 늘어짐)
-  const HD = 'DEF-head', hy = 1.705, curl = v % 3 === 1; // curl = 둘째 주인: 키가 작고 통통하고, 콧수염 대신 머리에 헤어롤을 말고 있음
+  const HD = 'DEF-head', hy = 1.705, curl = v % 3 === 1, tall = v % 3 === 2; /* tall = 셋째 주인: 키가 크고 마르고, 안경 대신 숱 많은 눈썹과 턱수염 */ // curl = 둘째 주인: 키가 작고 통통하고, 콧수염 대신 머리에 헤어롤을 말고 있음
   put(sp(skin, .118, .128, .122, 24), HD, 0, hy, 0); put(sp(skin, .124, .086, .113, 20), HD, 0, hy - .05, .006);
   for (const sx of [-1, 1]) {
     put(sp(skin, .022, .035, .028, 10), HD, .121 * sx, hy - .006, -.006);
@@ -351,19 +354,20 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     const ey = sp(OWN_EYE || (OWN_EYE = new THREE.MeshStandardMaterial({ color: '#fbfaf6', roughness: .3 })), .0215, .0245, .012, 12); ey.rotation.y = .3 * sx; put(ey, HD, .045 * sx, hy + .017, .106);
     put(sp(DARKM, .0115, .0125, .008, 10), HD, .0455 * sx, hy + .014, .1168); put(sp(OWN_EYE, .004, .004, .003, 6), HD, .049 * sx, hy + .019, .1235);
     const lid = sp(skin, .0245, .017, .0145, 12); lid.rotation.y = .3 * sx; put(lid, HD, .045 * sx, hy + .0335, .107);
-    if (!curl) { const mu = sp(hairM, .052, .021, .025, 12); mu.rotation.z = -.42 * sx; put(mu, HD, .035 * sx, hy - .052, .117); }
+    if (!curl) { const mu = sp(hairM, tall ? .042 : .052, .021, .025, 12); mu.rotation.z = -.42 * sx; put(mu, HD, .035 * sx, hy - .052, .117); }
   }
   put(sp(OWN_NOSE || (OWN_NOSE = new THREE.MeshPhysicalMaterial({ color: '#eba58c', roughness: .7, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color('#ffd0c0').multiplyScalar(.5) })), .031, .028, .031, 14), HD, 0, hy - .017, .124);
   put(sp(mat('#7a3b34', { r: .6 }), .017, .008, .006, 8), HD, 0, hy - .074, .104);
-  const brows = []; for (const sx of [-1, 1]) { const br = sp(hairM, .031, .0115, .0125, 10); put(br, HD, .046 * sx, hy + .049, .108); brows.push([br, br.quaternion.clone(), br.position.clone(), sx]); }
+  const brows = []; for (const sx of [-1, 1]) { const br = sp(hairM, tall ? .04 : .031, tall ? .019 : .0115, tall ? .019 : .0125, 10); put(br, HD, .046 * sx, hy + .049, .108); brows.push([br, br.quaternion.clone(), br.position.clone(), sx]); }
   // 뒷머리: 자다 눌린 머리 뭉치들. 크기도 뻗친 쪽도 저마다 다름
   [[-1.42, .024, .036, 0, .1], [-1.12, .034, .042, -.012, -.25], [-.78, .04, .038, .004, .3], [-.42, .036, .046, -.02, -.1], [-.1, .044, .038, -.004, .35], [.28, .034, .044, -.022, -.3], [.6, .042, .04, 0, .15], [.96, .032, .044, -.016, .4], [1.3, .03, .034, .002, -.2]].forEach(([a, w, h, dy, tw]) => { const t = sp(hairM, w, h, .026, 12); t.rotation.set(-.18, Math.PI + a, tw, 'YXZ'); put(t, HD, -Math.sin(a) * .122, hy - .036 + dy, -Math.cos(a) * .12 - .002); });
+  if (tall) [[0, -.128, .092, .046, .066, .036], [-.05, -.108, .088, .04, .05, .034], [.05, -.11, .088, .042, .052, .034], [-.092, -.074, .062, .032, .046, .034], [.092, -.074, .062, .032, .046, .034], [.012, -.178, .088, .026, .034, .024]].forEach(([x, y, z, a, b2, c2]) => put(sp(hairM, a, b2, c2, 12), HD, x, hy + y, z));
   const glM = mat('#c9a04a', { m: .8, r: .3 });
-  for (const sx of [-1, 1]) {
+  if (!tall) for (const sx of [-1, 1]) {
     const g2 = new THREE.Mesh(new THREE.TorusGeometry(.034, .0048, 6, 20), glM); put(g2, HD, .046 * sx, hy + .017, .128);
     const a = new THREE.Vector3(.08 * sx, hy + .017, .124), b = new THREE.Vector3(.122 * sx, hy + .012, .004), tp = new THREE.Mesh(new THREE.CylinderGeometry(.0036, .0036, a.distanceTo(b), 5), glM); tp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); put(tp, HD, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   }
-  const brg = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .026, 6), glM); brg.rotation.z = Math.PI / 2; put(brg, HD, 0, hy + .02, .129);
+  const brg = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .026, 6), glM); brg.rotation.z = Math.PI / 2; if (!tall) put(brg, HD, 0, hy + .02, .129);
   if (curl) {
     put(sp(hairM, .131, .098, .128, 20), HD, 0, hy + .062, -.018); const rl = mat('#d77f8f', { r: .6 }), rd = mat('#f3e6da', { r: .7 });
     const roll = (x, y, z, rx, rz) => { const q = new THREE.Group(); mesh(new THREE.CylinderGeometry(.034, .034, .088, 12), rl, 0, 0, 0, 1, 1, 1, q); for (const e of [-1, 1]) mesh(new THREE.CylinderGeometry(.026, .026, .004, 12), rd, 0, e * .045, 0, 1, 1, 1, q); mesh(new THREE.TorusGeometry(.0375, .008, 6, 14), hairM, 0, 0, 0, 1, 1, 1, q).rotation.x = Math.PI / 2; q.rotation.set(rx, 0, rz); put(q, HD, x, y, z); };
@@ -384,9 +388,10 @@ export function makeOwnerRig(A, v = 0, clothTex) {
   if (bones[HD]) bones[HD].scale.setScalar(HEAD_S);
   const mixer = new THREE.AnimationMixer(body), walk = mixer.clipAction(A.walk), idle = mixer.clipAction(A.idle); walk.play(); idle.play(); walk.weight = 0; idle.weight = 1;
   root.userData = { rig: true, mixer, walk, idle, bones, torch, lens, head: bones[HD], spine: bones[S1], neck: bones['DEF-neck'], arm, armL, brows, lean: 0, hold: 0 };
-  if (curl) root.scale.set(1.13, .87, 1.13);
+  if (curl) root.scale.set(1.13, .87, 1.13); if (tall) root.scale.set(.93, 1.09, .93);
   return root;
 }
+export const ownerSkin = () => OWN_SKIN || mat('#f3c7a4', { r: .78 }); // 붙잡는 손도 주인 얼굴과 같은 살색
 let OWN_SKIN = null, OWN_BLUSH = null, OWN_EYE = null, OWN_NOSE = null;
 const _qb = new THREE.Quaternion(), _AZ = new THREE.Vector3(0, 0, 1);
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v1 = new THREE.Vector3(), _AX = new THREE.Vector3(1, 0, 0), _AY = new THREE.Vector3(0, 1, 0);
@@ -770,6 +775,17 @@ function neckwear(K, bodyG, hp) {
   return out;
 }
 // 눈: 종류마다 다른 눈(펠트를 덧댄 눈, 점 눈, 왕눈, 감은 눈, 아몬드 눈, 졸린 눈, 속눈썹, 웃는 눈)
+// 붙잡힌 순간의 놀란 얼굴: 흰자가 크게 드러나고 눈동자는 점이 되고 입은 동그랗게 벌어짐(그 자리에서 처음 쓸 때 만듦)
+function shockFace(head, EYES, my, mz, hide, mouth) {
+  let g = null, was = null, on = false;
+  return v => {
+    if (v === on) return; on = v;
+    if (!g) { g = new THREE.Group(); head.add(g); const wm = mark(new THREE.MeshStandardMaterial({ color: '#fbf8f0', roughness: .35 })), put = (m, x, y, z, a, b, c) => { const o = new THREE.Mesh(SPH(1, 18, 14), m); o.position.set(x, y, z); o.scale.set(a, b, c); o.renderOrder = 7; g.add(o); return o; };
+      for (const [E, hx, hy] of EYES) { const s = Math.sign(E.x), w = put(wm, E.x + s * .004, E.y + .006, E.z + .002, hx * 1.5, hy * 1.55, .022); w.rotation.y = s * .22; put(DARKM, E.x - s * .004, E.y - .004, E.z + .022, hx * .5, hy * .5, .007); }
+      if (mouth) put(DARKM, 0, my, mz, .022, .03, .012); }
+    if (v) was = EYES.map(e => [e[3], e[4], e[3].visible, e[4].visible]); g.visible = v; for (const o of hide) if (o) { if (v) { o.userData.s0 = o.scale.clone(); o.scale.setScalar(.0001); } else if (o.userData.s0) o.scale.copy(o.userData.s0); } for (const [a, b, x, y] of was || []) { a.visible = v ? false : x; b.visible = v ? false : y; }
+  };
+}
 function lookEyes(K, kind, EYES, { head, headM, thread, cBody, fur, BROW }) {
   const M1 = (c, r = .85) => mark(new THREE.MeshStandardMaterial({ color: c, roughness: r })), put = (m, x, y, z, sx, sy, sz, rz = 0) => { const o = new THREE.Mesh(SPH(1, 16, 12), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.z = rz; o.renderOrder = 6; head.add(o); BROW.push(o); return o; };
   const arc = (E, w, h) => { const p = []; for (let i = 0; i < 6; i++) for (const q of [i, i + 1]) { const k = q / 3 - 1; p.push([E.x + k * w, E.y + h * (1 - k * k)]); } const m = stitchLine(headM, p, thread, .1); if (m) { m.scale.z = 1.004; head.add(m); BROW.push(m); } };
@@ -821,7 +837,7 @@ export function makeBearDoll(skin, A, wear) {
   const mp = p => F ? [p[0] * F.mz[0], .165 + (p[1] - .165) * F.mz[1]] : p, st3 = K === 'elephant' ? null : stitchLine(muz, [[0, .168], [0, .138], [0, .138], MO[0], MO[0], MO[1], [0, .138], MO[2], MO[2], MO[3]].map(mp), thread, .1);
   if (K === 'rabbit') { const tm = mark(new THREE.MeshStandardMaterial({ color: '#f7f1e4', roughness: .6 })); for (const sx of [1, -1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(.017, .026, .008), tm); o.position.set(sx * .0095, .122, .188); o.rotation.x = .25; o.renderOrder = 6; head.add(o); BROW.push(o); } }
   if (K === 'dog') { const tg = new THREE.Mesh(SPH(1, 10, 8), mark(new THREE.MeshStandardMaterial({ color: '#d9707c', roughness: .7 }))); tg.scale.set(.021, .032, .009); tg.position.set(.012, .104, .205 + mzF); tg.rotation.x = -.35; tg.renderOrder = 5; head.add(tg); BROW.push(tg); } if (st3) { head.add(st3); BROW.push(st3); }
-  if (F) lookEyes(K, F.eye, EYES, { head, headM, thread, cBody, fur, BROW });
+  const nB = BROW.length; if (F) lookEyes(K, F.eye, EYES, { head, headM, thread, cBody, fur, BROW }); const lidBits = BROW.slice(nB); /* 감은 눈·눈꺼풀·속눈썹 조각: 놀란 얼굴일 때 감춤 */
   // 꿰맨 눈썹: 안쪽 끝이 올라간 '조마조마한' 얼굴
   if (/^$|berry|elephant|dog|panda/.test(K)) for (const [E, hx, hy] of EYES) { const sg = Math.sign(E.x), [bi, bo] = { cat: [1.3, 1.55], rabbit: [1.95, 1.7], bee: [1.4, 1.45], sheep: [1.7, 1.2], beret: sg > 0 ? [1.75, 1.95] : [1.45, 1.3], dog: [1.5, 1.4], panda: [2, 1.75], unicorn: [1.55, 1.6], crown: [1.5, 1.7], elephant: [2.1, 1.7] }[K] || [1.62, 1.32], br = stitchLine(headM, [[E.x - sg * hx * .75, E.y + hy * bi], [E.x + sg * hx * .7, E.y + hy * bo]], thread, .12, .0075); if (br) { head.add(br); BROW.push(br); } }
   const limb = (name, pad) => { const g = grp(name, bodyG); g.add(part(name, cLimb)); return g; };
@@ -840,7 +856,7 @@ export function makeBearDoll(skin, A, wear) {
   if (!K) { const patch = new THREE.Mesh(new THREE.CircleGeometry(.05, 4), mark(new THREE.MeshStandardMaterial({ map: A.denim.c, roughness: .9, side: THREE.DoubleSide }))); patch.renderOrder = 5; patch.position.set(-.085, .1, .198); patch.rotation.set(-.25, -.45, .9); bodyG.add(patch); }
   if (/berry|sheep|cat|unicorn/.test(K)) { const p = bodySurf(.1, 1.75, .006), lb = new THREE.Mesh(new THREE.BoxGeometry(.004, .036, .058), mark(new THREE.MeshStandardMaterial({ color: '#f6f1e2', roughness: .9 }))), ls = new THREE.Mesh(new THREE.BoxGeometry(.0055, .009, .059), mark(new THREE.MeshStandardMaterial({ color: '#b3342c', roughness: .9 }))); lb.position.copy(p); lb.rotation.set(0, .9, -.35); ls.position.y = -.006; lb.add(ls); lb.renderOrder = ls.renderOrder = 5; bodyG.add(lb); } /* 옆구리에 삐져나온 천 상표 */
   const pile = new THREE.Group(); pile.position.set(0, .98, -.02); hip.add(pile);
-  root.userData = { seam: st2, hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW };
+  root.userData = { seam: st2, hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW, shock: shockFace(head, EYES, F ? .165 + (.112 - .165) * F.mz[1] : .112, .232 + mzF, [st3, ...lidBits], K !== 'elephant') };
   if (BD) { // 몸매 입히기: 발바닥은 바닥에, 사탕 더미는 머리 위에 그대로
     const [bx, by, bz, lg, hs] = BD, lp = B.leg_L.pos.y, hp = B.head.pos.y, y0 = B.body.pos.y; let mn = 0; { const P = B.leg_L.geo.attributes.position; for (let i = 0; i < P.count; i++) mn = Math.min(mn, P.getY(i)); }
     const dy = lp * (1 - by) + mn * (1 - lg); bodyG.scale.set(bx, by, bz); bodyG.position.y = y0 + dy; const [wx, wy, wz] = F.h; head.scale.set(hs * wx / bx, hs * wy / by, hs * wz / bz); for (const a of [aL, aR]) a.scale.set(F.arm[0] / bx, F.arm[1] / by, F.arm[0] / bz); for (const l of [lL, lR]) l.scale.set(1 / bx, lg / by, 1 / bz); pile.position.y = y0 + dy + by * hp + hs * wy * (.98 - y0 - hp); }
