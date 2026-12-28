@@ -76,7 +76,7 @@ function events() {
     else if (e.e === 'bump') { if (me) { Snd.bump(); shake = Math.max(shake, .22); } }
     else if (e.e === 'scrape') { if (me) { if (e.hard) Snd.wall(3); else Snd.scrape(); vib(e.hard ? 16 : 8); shake = Math.max(shake, e.hard ? .16 : .06); } FX.wall(k, e.sd, e.hard ? 3 : -1.5); }
     else if (e.e === 'wall') { if (me) { if (e.jar) GR.secs.hit('장독에 스쳤어요'); else if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); if (e.jar || e.lost) sk(e.lost ? (e.jar ? '휘청! ' : '') + '덤 ' + e.lost + '개 와르르' : '휘청!'); Snd.wall(e.vn); vib(18); coinHud(k); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
-    else if (e.e === 'touch') { if (me || e.o.me) { Snd.touch(e.j || 1); if (e.j > 1.5) vib(12); shake = Math.max(shake, .08); } }
+    else if (e.e === 'touch') { if (me || e.o.me) { const o = me ? e.o : k; o.seen = R.t; /* 숨긴 뒤차라도 닿는 순간에는 보여 준다 */ Snd.touch(e.j || 1); if (e.j > 1.5) vib(12); shake = Math.max(shake, .08); } }
     else if (e.e === 'slip') { if (me) { GR.secs.hit('그릇을 밟았어요'); Snd.slip(); vib([20, 20, 20]); msg('미끌!', 'red', e.by.me ? '' : e.by.name + ' 그릇을 밟았어요'); shake = Math.max(shake, .25); } else if (e.by.me) mirror(k, k.name + ', 미끌!'); FX.slip(k); }
     else if (e.e === 'pot') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .3); msg('텅! 휘청~', 'red', e.by.name + '네 냄비가 날아왔어요'); } else if (e.by.me) { mirror(k, k.name + ', 냄비 모자!'); } }
     else if (e.e === 'knock') { const d = me ? 0 : dist(k); if (d < 22) Snd.knock(e.t, 1 - d / 24); if (me) { FX.knock(k, e.x, e.z, e.t); vib(16); shake = Math.max(shake, .22); } }
@@ -176,7 +176,7 @@ function pose1(k, v, dt) {
   const c = v.c; v.p.set(c);
   const o0 = R.karts[0]; let near = 1;
   if (!k.me) { // 카메라와 내 카트 사이에 든 뒤차는 화면 아래 구석을 쟁반 탑으로 덮으므로 부드럽게 지운다(뒤차 거울에는 그대로 보인다). 출발 때 카메라가 도는 동안에는 가까운 것만 지우다가 자리를 잡으며 넓힌다
-    const cd = Math.hypot(k.x - CC[0], k.z - CC[2]), back = (k.x - o0.x) * Math.sin(camH) + (k.z - o0.z) * Math.cos(camH) < -.4, side = Math.abs((k.x - o0.x) * Math.cos(camH) - (k.z - o0.z) * Math.sin(camH)), nb = portrait ? 6.9 : 5.6, lim = swoop > 0 ? mix(nb, 3.4, ez(swoop)) : nb, block = state !== 'title' && state !== 'load' && (state === 'end' ? cd < 4.4 : cd < Math.max(3.4, v.sh < .5 ? lim + .5 : lim) || (back && cd < 6.4 && side < 1.5)); v.sh = clamp(v.sh + (block ? -dt : dt) * 7, 0, 1); near = ez(v.sh); }
+    const cd = Math.hypot(k.x - CC[0], k.z - CC[2]), back = (k.x - o0.x) * Math.sin(camH) + (k.z - o0.z) * Math.cos(camH) < -.4, side = Math.abs((k.x - o0.x) * Math.cos(camH) - (k.z - o0.z) * Math.sin(camH)), nb = portrait ? 6.9 : 5.6, lim = swoop > 0 ? mix(nb, 3.4, ez(swoop)) : nb; let block = state !== 'title' && state !== 'load' && (state === 'end' ? cd < 4.4 : cd < Math.max(3.4, v.sh < .5 ? lim + .5 : lim) || (back && cd < 6.4 && side < 1.5)); if (block && cd > 3.4 && state === 'race' && R.t - (k.seen ?? -9) < .4) { block = false; v.sh = Math.max(v.sh, .5); } v.sh = clamp(v.sh + (block ? -dt : dt) * 7, 0, 1); near = ez(v.sh); }
   const spin = k.spin > 0 ? (1 - k.spin / .62) * TAU * (k.id % 2 ? 1 : -1) : 0;
   v.hi = (v.hi + 1) % HN; v.hist[v.hi] = k.th;
   if (k.n > v.n) for (let i = v.n; i < k.n; i++) v.tier[i] = { y: 2.6 + (i - v.n) * 1.25, p: 0, v: 0 }; v.n = k.n;
