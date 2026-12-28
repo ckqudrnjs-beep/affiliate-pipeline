@@ -102,15 +102,16 @@
   - 통통 이어 달리기 🪙3(한 판 1번): 실제 밟은 땅 중 죽은 곳 2칸 앞 + 검사기(solve) 통과 지점에서 3-2-1 후 재개, 거리 이어서.
 - 코인 쓰임 2단계(2026-11-14 BK 승인, 모두 꾸미기):
   - 게임 배경 테마(`THEMES`, own `h:<게임>:<id>`, 🪙10~20): 별빛 얼음 성운·붉은 초신성·사탕 은하(starlight.js `THEME_NEB` 성운·별 색), 통통 노을·네온정글·눈 오는 밤(game.js draw 하늘·해/달·건물·눈). 장애물·적은 그대로.
-  - 꼬리 효과(`TRAILS`, own `r:<id>`, 🪙4~10): 반짝이·하트·별가루·무지개. 두 게임 `trailFx`.
+  - 꼬리 효과(`TRAILS`, own `r:<id>`, 🪙4~10): 반짝이·하트·별가루·무지개. 별빛·통통·생존자·하늘 탑이 `static/js/trail.js`(산 사람에게만 불러옴)를 같이 쓴다. 어느 게임 상점에 보일지는 build.py `GSHOP_SHARED`.
   - 사운드 팩(`SOUNDS`, own `s:chip`, 🪙6): tone() 음색을 네모파(낮은 sine 은 삼각파)로.
   - 별명 색(`NCOLORS`, own `n:<id>`, 🪙15): 최근 7일 순위(`json_extract(data,'$.nc')`). 서버 clean() 이 산 색만 남김.
-  - 이달의 한정 아바타(`lib/nick.js` `AV_LIMITED`, 🪙12): 그 달(KST)에만 판매, 산 건 계속. 2026-11 🍁 ~ 2027-03 🌸 — 이후 달은 추가 필요.
+  - 이달의 한정 아바타(`lib/nick.js` `AV_LIMITED`, 🪙12): 그 달(KST)에만 판매, 산 건 계속. 2026-11 🍁 ~ 2027-12 ⛄ — 이후 달은 추가 필요. /bonus 에 다음 달 아바타를 미리 알려 준다.
   - 수집왕: 상점 아바타 30종 모두 → 칭호 「수집왕」 무료 + 프로필 금테.
   - 질문 제안 🪙10(`functions/api/qprop.js`, D1 `qprops`): 프로필 필요, 하루 1번, badText 검사. 관리자 /admin '질문 제안'에서 채택 → 칭호 「출제자」(own `t:author`) + 🪙10, 반려. 채택 질문은 질문 데이터에 따로 넣어야 함.
 - 게임별 미니 상점(2026-11-14 BK): 코인은 하나, 게임 화면마다 `<details class="gshop" data-g>`(build.py 가 아이템 있는 게임에 자동으로 넣음, `Bonus.gshop`). /bonus 에도 '게임별 꾸미기'.
-  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 색, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
+  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 모양, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
   - 별빛·통통 미니 상점은 기존 디자인·배경 테마·꼬리·사운드·네온 색을 그 게임 것만 보여 줌. 새 게임은 `GAME_ITEMS` 에 그 게임 항목을 넣으면 상점이 자동으로 생김.
+- 여는 날과 상점 그림(2026-12-27): `DESIGNS`·`THEMES`·`GAME_ITEMS` 줄의 `"from":"YYYY-MM-DD"` = 그날 0시(KST)부터 보이고 팔림, 14일 NEW. 카드 그림 `static/img/shop/<게임>-<종류>-<id>.webp`(사는 창의 큰 그림은 `shop/big/`)는 `python playground/shopshots.py` 가 실제 게임을 띄워 찍는다(찍는 법은 `scripts/shop_shots.js`). 사는 창(`B.ask`)의 한 줄 소개는 `static/js/shop-say.json`. 자세한 것은 docs/GAME_QUALITY.md 5장.
 - 스킨(겉모습만, 판정 동일): build.py `DESIGNS`(별빛: 냥냥 요격기 6·원반 UFO 8·드래곤 파이터 12 / 통통: 냥이 5·개구리 7·우주인 10) + `SKINS` 색(0~5). 그림은 starlight.js `shipSprite`, tongtong game.js 그리기 코드.
 - 코드: build.py `BONUS_JS`(window.Bonus: checkin/spend/ach/buy/skin/design), `BONUS_CSS`, `BONUS_BODY`. 게임 boot 옵션 `bonus`, `skin`, `design`.
 

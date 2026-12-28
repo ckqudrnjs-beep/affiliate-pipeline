@@ -709,14 +709,21 @@ function music(boss) {
 }
 
 /* =================== 저장 (이 기기) =================== */
-const SV = (() => { let s = null; try { s = JSON.parse(localStorage.getItem('raid_save') || 'null'); } catch (e) {} return s; })() || {};
+let raw0 = null; // 이 창이 마지막으로 읽거나 쓴 저장 그대로
+const SV = (() => { let s = null; try { raw0 = localStorage.getItem('raid_save'); s = JSON.parse(raw0 || 'null'); } catch (e) {} return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; })();
 function svFix() {
   SV.v = 1; SV.lv = SV.lv || {}; SV.xp = SV.xp || {}; for (const k of CLS) { SV.lv[k] = SV.lv[k] || 1; SV.xp[k] = SV.xp[k] || 0; }
   SV.gear = SV.gear || []; SV.eq = SV.eq || {}; SV.mats = Object.assign({ jelly: 0, stone: 0, gold: 0 }, SV.mats || {}); SV.ex = SV.ex || { d: '', n: 0 };
   SV.pet = Object.assign({ lv: 0, xp: 0, k: 'mung' }, SV.pet || {}); SV.sk = Object.assign({ own: {}, eq: {} }, SV.sk || {}); SV.dex = Object.assign({ m: {}, g: {}, p: {} }, SV.dex || {}); SV.gid = SV.gid || 1; SV.clears = SV.clears || 0; SV.last = SV.last || 'knight'; SV.ch = Object.assign({ u: 1, r: {}, st: {} }, SV.ch || {}); SV.pch = SV.pch || 0;
 }
 svFix();
-function save() { try { localStorage.setItem('raid_save', JSON.stringify(SV)); } catch (e) {} }
+// 창(탭)을 두 개 열어 두면 다른 창이 그사이 저장한 것을 먼저 받아들이고 바꾼다. 안 그러면 이 창이 들고 있던 옛 값이 그 창에서 산 것·모은 것을 덮어쓴다.
+// SV 를 바꾸고 save() 하는 곳은 모두 바꾸기 바로 앞에서 sync() 를 부른다(tests/test_raid_save.py 가 지킴)
+function sync() {
+  let s = null, o = null; try { s = localStorage.getItem('raid_save'); if (!s || s === raw0) return; o = JSON.parse(s); } catch (e) {} if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+  const m = SV.dex.m; for (const k in SV) delete SV[k]; Object.assign(SV, o); svFix(); raw0 = s; for (const k in m) SV.dex.m[k] = Math.max(SV.dex.m[k] || 0, m[k]); // 이 판에서 잡고 아직 저장 안 한 도감 수는 지킨다
+}
+function save() { try { const s = JSON.stringify(SV); localStorage.setItem('raid_save', s); raw0 = s; } catch (e) {} }
 const need = lv => Math.round(120 * Math.pow(lv, 1.5));
 const MAXLV = 20;
 function guildLv() { let s = 0; for (const k of CLS) s += SV.lv[k] - 1; return 1 + Math.floor(s / 2); }
@@ -804,7 +811,7 @@ function crateArt(g) {
 
 /* =================== 판 시작·방 =================== */
 function newRun(cls, ch) {
-  SV.last = cls; save(); buildSprites(cls); const st = stats(cls); ch = clamp(ch | 0, 0, CH.length - 1); ROOMS = CH[ch].rooms;
+  sync(); SV.last = cls; save(); buildSprites(cls); const st = stats(cls); ch = clamp(ch | 0, 0, CH.length - 1); ROOMS = CH[ch].rooms;
   G = { cls, ch, am: 1.3 + ch * .4, c: CL[cls], st, t: 0, room: -1, kills: 0, combo: 0, comboT: 0, maxCombo: 0, score: 0, rooms: 0, hitN: 0, shake: 0, stop: 0, slow: 0, flash: 0, fade: 0, mode: 'play', cont: 0, drops: { gear: [], jelly: 0, stone: 0, xp: 0, gold: 0 }, pauseLeft: NET.on ? 0 : 1, petT: 1, bossDead: 0, eid: 0,
     P: { x: 120, y: 290, z: 0, vx: 0, vz: 0, f: 1, hp: st.hp, mp: st.mp, ult: 0, act: null, ci: 0, cq: 0, cd: [0, 0, 0, 0], inv: 0, hurt: 0, down: 0, run: 0, dashT: 0, lastTap: {}, air: 0 },
     pet: petForm() ? { x: 80, y: 280, z: 30, t: 0 } : null,
@@ -1256,7 +1263,7 @@ function itemUpdate(dt) {
       if (q.k === 'gold') { G.drops.gold += q.v; tx(P.x, P.y - 100, '+' + q.v + 'G', '#ffd166', 12, 0, 1); }
       if (q.k === 'jelly') { G.drops.jelly++; tx(P.x, P.y - 110, '반짝 젤리', '#ffb3e6', 12, 0, 1); }
       if (q.k === 'stone') { G.drops.stone++; tx(P.x, P.y - 110, '강화석', '#7df9ff', 12, 0, 1); }
-      if (q.k === 'gear') { const slot = ['w', 'a', 'r'][(Math.random() * 3) | 0], r = Math.random(), g = G.room >= 4 ? (r < .3 ? 3 : r < .8 ? 2 : 1) : G.ch ? (r < .35 ? 0 : r < .75 ? 1 : r < .95 ? 2 : 3) : (r < .55 ? 0 : r < .85 ? 1 : r < .97 ? 2 : 3), t = clamp(Math.floor(G.si / 3.5 + rnd(0, 1.5)), 0, 4); const q2 = addGear(slot, g, t); G.drops.gear.push(q2); tx(P.x, P.y - 120, GRADE[g][0] + ' · ' + gearName(q2), GRADE[g][1], 13, 0, 1); save(); }
+      if (q.k === 'gear') { const slot = ['w', 'a', 'r'][(Math.random() * 3) | 0], r = Math.random(), g = G.room >= 4 ? (r < .3 ? 3 : r < .8 ? 2 : 1) : G.ch ? (r < .35 ? 0 : r < .75 ? 1 : r < .95 ? 2 : 3) : (r < .55 ? 0 : r < .85 ? 1 : r < .97 ? 2 : 3), t = clamp(Math.floor(G.si / 3.5 + rnd(0, 1.5)), 0, 4); sync(); const q2 = addGear(slot, g, t); G.drops.gear.push(q2); tx(P.x, P.y - 120, GRADE[g][0] + ' · ' + gearName(q2), GRADE[g][1], 13, 0, 1); save(); }
     }
   }
   G.it = G.it.filter(q => !q.got);
@@ -1301,7 +1308,7 @@ function roomClear() {
   G.rooms++; const t = G.roomT, hits = G.hurtN || 0; G.hurtN = 0; const sc = (t < 40 ? 3 : t < 70 ? 2 : 1) + (hits === 0 ? 2 : hits < 3 ? 1 : 0) + (G.maxCombo > 30 ? 1 : 0);
   const rk = sc >= 5 ? 'S' : sc >= 4 ? 'A' : sc >= 3 ? 'B' : 'C'; chRank(G.room, rk); G.rank = { r: rk, t: 2.4, c: [t < 40, hits === 0, G.maxCombo > 30] }; G.shake = Math.max(G.shake, 4); sfx('heavy', .8); G.score += { S: 8000, A: 6000, B: 4500, C: 3000 }[rk]; G.ranks = (G.ranks || '') + rk;
   sfx('clear');
-  if (G.room === 0 && SV.pet.lv === 0) { SV.pet.lv = 1; SV.dex.p['1'] = 1; save(); G.pet = { x: G.P.x - 40, y: G.P.y, z: 40, t: 0 }; G.hatch = 2.5; burst(G.P.x - 40, G.P.y, 50, '#ffd6f5', 40, 200); sfx('lv'); }
+  sync(); if (G.room === 0 && SV.pet.lv === 0) { SV.pet.lv = 1; SV.dex.p['1'] = 1; save(); G.pet = { x: G.P.x - 40, y: G.P.y, z: 40, t: 0 }; G.hatch = 2.5; burst(G.P.x - 40, G.P.y, 50, '#ffd6f5', 40, 200); sfx('lv'); }
 }
 /* =================== 엔딩 (4장 클리어) =================== */
 function endLines() { const nm = PETS[petK()].name; return [['루미', '균열 반응… 완전히 사라졌어요.'], ['루미', '도시에 다시 아침이 왔어요.'], ['루미', nm + '도 이제 우리 식구예요. 고마워요, 영웅님!'], [nm, nm[0] + '~!']]; }
@@ -1354,7 +1361,7 @@ function finish(clear) {
   const tSec = G.t; let score = G.score + G.kills * 60 + G.maxCombo * 30; if (clear) score += Math.round((40000 + Math.max(0, 40000 - Math.round(tSec * 60))) * (1 + G.ch * .5));
   G.result = { clear, score: Math.round(score), time: tSec, ranks: G.ranks || '', kills: G.kills, combo: G.maxCombo, cls: G.cls };
   // 경험치·젤리·강화석 반영
-  const k = G.cls, xpGain = Math.round(G.drops.xp * (clear ? 1.5 : 1)); const lv0 = SV.lv[k]; SV.xp[k] += xpGain;
+  sync(); const k = G.cls, xpGain = Math.round(G.drops.xp * (clear ? 1.5 : 1)); const lv0 = SV.lv[k]; SV.xp[k] += xpGain;
   while (SV.lv[k] < MAXLV && SV.xp[k] >= need(SV.lv[k])) { SV.xp[k] -= need(SV.lv[k]); SV.lv[k]++; }
   SV.mats.jelly += G.drops.jelly; SV.mats.stone += G.drops.stone; SV.mats.gold += G.drops.gold; if (clear) { SV.clears++; const u0 = SV.ch.u; SV.ch.u = Math.max(SV.ch.u, Math.min(CH.length, G.ch + 2)); if (SV.ch.u > u0) G.result.unlock = SV.ch.u; } G.result.ch = G.ch; save();
   G.result.xp = xpGain; G.result.lvUp = SV.lv[k] - lv0;
@@ -1543,7 +1550,7 @@ function boss2Hit(b, px, f, h) {
 function talk(ch, part, then, free) {
   const lines = STORY[ch] && STORY[ch][part];
   if (!lines || SV.ch.st[ch + part]) { if (then) then(); return false; }
-  SV.ch.st[ch + part] = 1; save(); G.talk = { L: lines, i: 0, t: 0, then, free: !!free }; return true;
+  sync(); SV.ch.st[ch + part] = 1; save(); G.talk = { L: lines, i: 0, t: 0, then, free: !!free }; return true;
 }
 function talkNext() {
   const T = G && G.talk; if (!T || T.t < .2) return; const L = T.L[T.i];
@@ -1554,7 +1561,7 @@ function talkUpdate(dt) { const T = G.talk; T.t += dt; if (G.bot || ((NET.on || 
 /* ---------- 장 진행 기록 ---------- */
 const DEVU = (() => { try { return !!localStorage.getItem('nr_dev'); } catch (e) { return false; } })();
 function chU() { return DEVU ? CH.length : clamp(SV.ch.u, 1, CH.length); }
-function chRank(ri, rk) { const k = G.ch + '_' + ri, o = 'SABC'; if (!SV.ch.r[k] || o.indexOf(rk) < o.indexOf(SV.ch.r[k])) SV.ch.r[k] = rk; save(); }
+function chRank(ri, rk) { sync(); const k = G.ch + '_' + ri, o = 'SABC'; if (!SV.ch.r[k] || o.indexOf(rk) < o.indexOf(SV.ch.r[k])) SV.ch.r[k] = rk; save(); }
 
 /* =================== 그리기 =================== */
 const THEME = [
@@ -2674,6 +2681,7 @@ function pause(p, auto) {
 let tab = 'go', pick = null, dexT = 'm', shopT = 'm', skPrev = null;
 function portrait(k, w) { const c = document.createElement('canvas'), h = w * 1.1, d = Math.min(2, window.devicePixelRatio || 1); c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); const pf = k === 'archer' ? 'cast' : 'c1b'; if (!ATL.sp[k] && !ATL.done) { g.fillStyle = rg(g, w / 2, h * .6, 4, w * .5, [[0, CL[k].col + '44'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '12px sans-serif'; g.textAlign = 'center'; g.fillText('불러오는 중…', w / 2, h * .62); return c; } const sp = ATL.sp[k] ? ATL.sp[k][pf] : bake(ART[k], joints(pf), .7 * d / d * 1.4, CL[k].col, CL[k].col2); g.fillStyle = rg(g, w / 2, h * .8, 4, w * .7, [[0, CL[k].col + '33'], [1, 'rgba(0,0,0,0)']]); g.fillRect(0, 0, w, h); put(g, sp, w / 2 - 4, h * .96 - (k === 'fairy' ? 0 : 0), 1, w / 260, 0); return c; }
 function lobby() {
+  sync();
   document.documentElement.classList.remove('nr-res-on'); ov.classList.remove('play'); panel.hidden = false; btnBar.hidden = true; pick = pick || SV.last || 'knight'; const gl = guildLv();
   let h = '<div class="nr-t">네온 레이드</div><p class="nr-sub">NEON RAID</p><p class="nr-note">💰 ' + SV.mats.gold.toLocaleString() + 'G · 💎 강화석 ' + SV.mats.stone + ' · 🍬 젤리 ' + SV.mats.jelly + '</p><div class="nr-tabs">' + [['go', '출발'], ['coop', '협동' + (NET.state === 'room' ? ' ' + (NET.peers.size + 1) + '명' : '')], ['pet', '동료'], ['gear', '장비'], ['shop', '상점'], ['dex', '도감']].map(t => '<button type="button" data-t="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '<button type="button" data-t="exit">나가기</button></div>';
   if (tab === 'go') {
@@ -2718,7 +2726,7 @@ function lobby() {
   panel.querySelectorAll('.skv').forEach(sp => sp.appendChild(skinPic(pick, skPrev || skEq(pick), 170)));
   panel.querySelectorAll('.sks').forEach(sp => sp.appendChild(skinSw(sp.dataset.s, 40)));
   panel.onclick = e => {
-    const b = e.target.closest('button'); if (!b) return; audioInit();
+    const b = e.target.closest('button'); if (!b) return; audioInit(); sync();
     if (b.dataset.t) { if (b.dataset.t === 'exit') { close(); return; } tab = b.dataset.t; lobby(); return; }
     if (b.dataset.co) { coopClick(b.dataset.co); return; }
     if (b.dataset.c) { pick = b.dataset.c; if (NET.state === 'room') NET.send({ k: 'cls', c: pick }); lobby(); return; }

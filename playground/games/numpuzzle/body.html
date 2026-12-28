@@ -47,11 +47,15 @@
 @media(orientation:landscape) and (max-height:480px){.np{padding:8px 10px;margin:8px 0}.np-board{max-width:none;display:grid;grid-template-columns:minmax(140px,30%) 1fr;grid-template-areas:"tg tiles" "tg ops" "log ctl";column-gap:14px;align-items:center;margin-top:4px;padding:8px 10px 2px}.np-target{grid-area:tg;margin:0 auto}.np-target b{font-size:52px}.np-tiles{grid-area:tiles}.np-tile{width:62px;height:62px;font-size:26px}.np-ops{grid-area:ops;margin-top:14px}.np-op{min-height:44px;font-size:22px}.np-log{grid-area:log;margin-top:4px;font-size:12px;gap:3px}.np-log li{padding:1px 4px}.np-ctl{grid-area:ctl;margin-top:2px}.np-msg{margin-top:0;min-height:22px;line-height:22px}.np-ban{margin-top:-46px;padding:6px 8px 8px;grid-column:2;grid-row:1/3;left:0;right:-10px}.np-log{flex-wrap:wrap;align-content:center;row-gap:2px;overflow:visible}.np-log.sol{font-size:14px;row-gap:3px}.np-log.sol li{padding:2px 6px}
 .np-start{gap:5px;padding:6px}.np-start>p:first-child{display:none}.np-start .np-sol{font-size:13px;line-height:1.35}.np-go{font-size:18px;padding:9px 22px}
 .np-res h3{margin:2px 0}.np-cells{margin:6px 0}.np-c{padding:3px 0 4px}.np-c b{font-size:21px;line-height:1.2}.np-res p{margin:2px 0}.np-res p.np-big{font-size:21px;margin:3px 0}.np-res .row{margin-top:5px}.np-sol button{min-height:36px}.np-msg:empty{display:none}}
+/* 자릿수가 늘면 글씨를 줄여 타일 안에 담는다(예전에는 다섯 자리가 옆 타일에 가려졌다) */
+.np-tile[data-n="4"]{font-size:clamp(16px,5.6vw,28px)}.np-tile[data-n="5"]{font-size:clamp(13px,4.5vw,23px)}.np-tile[data-n="6"]{font-size:clamp(11px,3.8vw,19px)}
+@media(min-width:700px){.np-tile[data-n="5"]{font-size:33px}.np-tile[data-n="4"]{font-size:38px}.np-tile[data-n="6"]{font-size:28px}}
+@media(orientation:landscape) and (max-height:480px){.np-tile[data-n="4"]{font-size:20px}.np-tile[data-n="5"]{font-size:16px}.np-tile[data-n="6"]{font-size:13px}}
 .np-cf{position:absolute;width:7px;height:10px;border-radius:2px;pointer-events:none;z-index:7;will-change:transform;animation:npcf .8s cubic-bezier(.15,.7,.3,1) forwards}@keyframes npcf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(0)}}
 @media(prefers-reduced-motion:reduce){.np *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 <h1>오늘의 숫자 퍼즐</h1><p class="lead">숫자 4개를 모두 한 번씩 써서 목표 수를 만드세요. 하루 5판(쉬움 → 어려움), 오늘은 모두 같은 문제로 시간을 겨루고 결과를 이모지로 공유해요.</p>
-<div class="np" id="np">
+<div class="np" id="np"><script>/* 타일 테마를 낀 사람: 첫 화면부터 그 색으로 보이고, 테마 그림(np-tiles.js)을 미리 받아 둔다 */try{const o=JSON.parse(localStorage.getItem('nr_bonus')||'{}'),t=(o.th||{}).numpuzzle;if(t&&t!=='base'&&(o.own||{})['h:numpuzzle:'+t]){document.getElementById('np').className='np np-t-'+t;const l=document.createElement('link');l.rel='preload';l.as='script';l.href='/js/np-tiles.js';document.head.appendChild(l)}}catch(e){}document.currentScript.remove()</script>
 <div id="np-play"><div class="np-top"><span id="np-stage">1단계</span><span class="np-dots" id="np-dots"></span><span id="np-time">⏱ 0:00</span></div>
 <div class="np-board" id="np-board"><div class="np-target" id="np-tg"><small>목표</small><b id="np-target">?</b></div>
 <div class="np-tiles" id="np-tiles"></div>
