@@ -1729,12 +1729,12 @@ function hud() {
   x.fillStyle = wc; x.font = fz(12) + 'px ' + FONT_K; x.fillText(WNAME[G.wpn], 10, wy); const ww = x.measureText(WNAME[G.wpn]).width;
   for (let i = 0; i < 4; i++) { x.fillStyle = i < G.power ? wc : '#ffffff26'; x.fillRect(16 + ww + i * 9, wy - 9, 7, 9); }
   x.restore();
-  let ly = 90, dn = 0; // 가운데 글(단계·사건): 좁은 폰에서 왼쪽 점수나 소리 단추와 겹치면 콤보 줄 아래 오른쪽으로 내림. l: 왼쪽 글의 오른쪽 끝, y: 글 밑줄, top: 글 위 끝
-  const mid = (t, n, font, col, l, y, top) => { x.font = fz(n) + 'px ' + font; const h = x.measureText(t).width / 2; if (l > W / 2 - h || lay.oy + top * lay.s < 44 && W / 2 + h > (lay.cw - 134 - lay.ox) / lay.s) dn = 1;
+  let ly = 90, dn = 0; // 가운데 글(단계·사건): 좁은 폰에서 왼쪽 점수나 소리 단추와 겹치면 콤보 줄 아래 오른쪽으로 내림. l: 왼쪽 글의 오른쪽 끝, y: 글 밑줄, top: 글 위 끝, m: 폭을 잴 글(9→10마리에서 자리가 튀지 않게 가장 긴 글로 잼)
+  const mid = (t, n, font, col, l, y, top, m = t) => { x.font = fz(n) + 'px ' + font; const h = x.measureText(m).width / 2; if (l > W / 2 - h || lay.oy + top * lay.s < 44 && W / 2 + h > (lay.cw - 134 - lay.ox) / lay.s) dn = 1;
     x.fillStyle = col; x.textAlign = dn ? 'right' : 'center'; if (!dn) return x.fillText(t, W / 2, y); ly += fz(n) + 3; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(t, W - 10, ly); x.fillText(t, W - 10, ly); };
   const end = (t, n) => { x.font = fz(n) + 'px ' + FONT_N; return 16 + x.measureText(t).width; };
   if (!bon) mid('STAGE ' + G.stage, 9, FONT_N, C.pk, end(Math.round(G.disp).toLocaleString(), 13), 22, 10);
-  if (G.ev && !G.boss) { const E = EVN[G.ev]; mid(G.bon ? E[0] + ' ' + G.bon.hit + '/' + G.bon.tot : E[0], 12, FONT_K, E[2], end('HI ' + Math.max(G.best, G.score).toLocaleString(), 8), 28 + fz(12), 28); }
+  if (G.ev && !G.boss) { const E = EVN[G.ev], b = G.bon, tx = n => E[0] + (b ? ' ' + n + '/' + b.tot : ''); mid(tx(b && b.hit), 12, FONT_K, E[2], end('HI ' + Math.max(G.best, G.score).toLocaleString(), 8), 28 + fz(12), 28, tx(b && b.tot)); }
   if (G.combo >= 3) { // 콤보: 오른쪽, 숫자 크게 한 줄 + 줄어드는 막대
     const rx = W - 10, cy = 74, a = Math.min(1, G.comboT * 2); x.globalAlpha = a; x.textAlign = 'right';
     x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; // f5: 윗줄 적 위에서도 읽히게 검은 외곽
