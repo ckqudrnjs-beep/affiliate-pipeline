@@ -298,7 +298,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (y > .99) continue; const k = c01((.99 - y) / .155), a = Math.atan2(z + .012, x), w = 1 + k * k * .035 * Math.sin(a * 5 + .7);
       P.setXYZ(i, x * w, y + k * k * .013 * Math.sin(a * 4 + 1.9), (z + .012) * w - .012); if (y > .96) continue;
       const t = .62 * c01((.96 - y) / .1) * (z > 0 ? 1 : .35), side = c01(.5 + x * lx / .16); SI.setXYZW(i, hipI, tl, tr2, 0); SW.setXYZW(i, 1 - t, t * side, t * (1 - side), 0); }
-    g.computeVertexNormals(); }
+    g.computeVertexNormals(); const Q = g.attributes.normal; for (let i = 0; i < P.count; i++) if (P.getY(i) < .9 && Q.getY(i) < -.45) { const x = P.getX(i), z = P.getZ(i) + .012, l = Math.hypot(x, z) || 1; Q.setXYZ(i, x / l, 0, z / l); } /* 밑단 안쪽이 새까만 틈으로 보이지 않게 천처럼 빛을 받음 */ }
   for (const sd of ['L', 'R']) {
     // 소매: 어깨가 봉긋하고 손목으로 갈수록 가늘어짐. [어깨에서 바깥으로 간 거리, 반지름, 따르는 뼈]
     const U = bp('DEF-upper_arm' + sd), F = bp('DEF-forearm' + sd), H = bp('DEF-hand' + sd), sx = U[0] < 0 ? -1 : 1, UA = 'DEF-upper_arm' + sd, FA = 'DEF-forearm' + sd;
@@ -425,6 +425,8 @@ export function loadShopAssets() {
     const map = tex(base + (PHONE ? 'shop_atlas_1k.jpg' : 'shop_atlas.jpg'), true); map.flipY = false; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
     const nrm = PHONE ? null : tex(base + 'shop_atlas_n.jpg'); if (nrm) { nrm.flipY = false; nrm.wrapS = nrm.wrapT = THREE.ClampToEdgeWrapping; }
     const atlas = new THREE.MeshStandardMaterial({ map, normalMap: nrm, roughness: .78, metalness: 0 });
+    // 가구 사진 무늬 가라앉히기: 자잘한 얼룩·긁힘을 절반쯤 흐리고(장난감·인형과 화풍이 맞게), 새까만 철판은 짙은 갈색까지 올림
+    atlas.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '{ vec3 t0 = texture2D(map, vMapUv).rgb, t1 = texture2D(map, vMapUv, 3.6).rgb; diffuseColor.rgb *= max(mix(t0, t1, .5), vec3(.1, .07, .054)); }'); }; atlas.customProgramCacheKey = () => 'dsatlas';
     g.scene.traverse(o => { if (!o.isMesh) return; const glass = /glass/i.test(o.material.name); if (!glass) o.material = atlas; o.castShadow = true; o.receiveShadow = true; plain(o.geometry); });
     const M2 = {}; for (const o of g.scene.children) { const bb = new THREE.Box3().setFromObject(o); o.userData.size = bb.getSize(new THREE.Vector3()); M2[o.name] = o; }
     const T = n => ({ c: tex(base + `tex/${n}_c_512.jpg`, true), n: tex(base + `tex/${n}_n_512.jpg`), r: tex(base + `tex/${n}_r_512.jpg`) });
