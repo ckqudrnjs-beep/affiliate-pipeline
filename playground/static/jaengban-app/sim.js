@@ -6,6 +6,7 @@ export const CFG = {
   vBase: 25, vBoost: 33, vSuper: 36.5, vBest: 40, vDraft: 4.2, drB: .7, vMax: 43, // vMax: 어떤 기술을 겹쳐도 넘지 못하는 빠르기
   turn: 1.2,          // 그냥 꺾기(rad/s)
   dBase: 1.12, dIn: 0.96, // 드리프트 회전 = 기본 + 안쪽으로 더 꺾은 만큼
+  swA: .45, swB: .8,
   thud: .4, thudE: .3, // 뜀틀로 뛴 뒤 공중에서 드리프트를 미리 누르면(닿기 thudE 초보다 더 전) 착지가 쿵: 이만큼 느려지고 착지 부스터도 없다. 안 누르면 그냥 내려앉는다(손해 없음). 닿는 순간에 맞춰 누를 때만 착지 부스터라서 톡은 걸고 하는 기술이다. 방지턱·언덕 넘이는 해당 없음
   spillV: 0.62, stum: 0.7, jarStum: 1.8, // jarStum: 장독(sp 섬)에 스치면 이만큼 휘청인다(다른 섬은 1.1초). 서툰 사람이 틈으로 가면 갓길보다 느리도록 잰 값
   // 쏟으면 그 자리에서 이만큼 느려지고, 잠깐 휘청인다(벌점 초는 없다: 달리는 등수 = 끝 등수)
@@ -73,7 +74,7 @@ export function buildTrack(co = COURSES[0]) {
   // 너울: 길을 거슬러 굴러오는 물 언덕. 시각만으로 자리가 정해져 모두의 화면이 같다. 왼쪽(바다 쪽)일수록 높다
   T.swell = co.swell || []; T.now = 0;
   // alt = 왼쪽 절반과 오른쪽 절반이 번갈아 솟는 뜬다리
-  T.swAt = (s, d) => { for (const w of T.swell) if (s > w.s0 && s < w.s1) { const p = s - w.s0 + w.v * T.now, e = Math.min(1, (s - w.s0) / 10, (w.s1 - s) / 10), hump = o => { const x = (((p + o) % w.gap) + w.gap) % w.gap; return x < w.len ? .5 - .5 * Math.cos(x / w.len * TAU) : 0; }; let q = clamp(w.alt ? d / 5 + .5 : (d / T.wAt(s) + 1) / 2, 0, 1); q = q * q * (3 - 2 * q); return e * (w.alt ? w.h1 * q * hump(0) + w.h0 * (1 - q) * hump(w.gap / 2) : (w.h0 + (w.h1 - w.h0) * q) * hump(0)); } return 0; };
+  T.swAt = (s, d, now = T.now) => { for (const w of T.swell) if (s > w.s0 && s < w.s1) { const p = s - w.s0 + w.v * now, e = Math.min(1, (s - w.s0) / 10, (w.s1 - s) / 10), hump = o => { const x = (((p + o) % w.gap) + w.gap) % w.gap; return x < w.len ? .5 - .5 * Math.cos(x / w.len * TAU) : 0; }; let q = clamp(w.alt ? d / 3.4 + .5 : (d / T.wAt(s) + 1) / 2, 0, 1); q = q * q * (3 - 2 * q); return e * (w.alt ? w.h1 * q * hump(0) + w.h0 * (1 - q) * hump(w.gap / 2) : (w.h0 + (w.h1 - w.h0) * q) * hump(0)); } return 0; };
   // 중앙 섬(길을 둘로 나누는 것): 앞뒤가 뾰족해 비껴 흐른다
   T.islAt = (o, s) => { const c = (o.d0 + o.d1) / 2, h = (o.d1 - o.d0) / 2, t = o.t ?? Math.min(7, (o.s1 - o.s0) * .3); return { c, h: h * Math.min(1, Math.max(0, (s - o.s0) / t), Math.max(0, (o.s1 - s) / t)) }; };
   // 움직이는 것: 시각만으로 자리가 정해져 모두의 화면과 기록이 같다
@@ -285,12 +286,12 @@ function drop(R, k) { k.vy = 6.4; k.y = .01; k.air = 0; k.vg = 0; k.drift = 0; k
 export function fly(R, k, dt) {
   const T = R.T, s = ((k.s % T.L) + T.L) % T.L, g1 = T.yAt(s) + T.rampAt(s, k.d); if (Math.abs(g1 - k.yg) > 4) { k.yg = g1; k.vg = 0; }
   const abs = k.yg + k.y, vg = (g1 - k.yg) / dt; k.yg = g1;
-  if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; k.rj = T.ramp.some(r => s > r.s0 + r.len - 3 && s < r.s0 + r.len + 4 && k.d > r.d0 && k.d < r.d1) || T.swell.length && T.swAt(s, k.d) > .5 ? 1 : 0; k.ae = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
+  if (k.y <= 0 && k.vy <= 0) { if (k.vg - vg > 26 * dt && k.v > 14 && vg > -200) { k.vy = Math.min(10, k.vg) * (R.mod.jump ? 1.35 : 1); k.y = Math.max(.001, abs + k.vy * dt - g1); k.air = 0; k.vg = 0; k.rj = T.ramp.some(r => s > r.s0 + r.len - 3 && s < r.s0 + r.len + 4 && k.d > r.d0 && k.d < r.d1) || T.swell.length && T.swAt(s, k.d) > .5 ? 1 : 0; k.rw = T.swell.length && T.swAt(s, k.d) > .3 ? 1 : 0; k.ae = 0; } else { k.y = 0; k.vg = clamp(vg, -14, 11); } return; }
   k.vy -= 19 * dt; k.y = abs + k.vy * dt - g1; k.air += dt;
   if (k.y <= 0) { k.y = 0; const a = k.air, f = vg - k.vy; k.vy = 0; k.vg = clamp(vg, -14, 11); k.air = 0; if (a < .12) return; ev(R, 'land', k, { air: a, rj: a > .4 && k.rj && !k.fell ? 1 : 0 }); if (k.net || k.fin) return;
-    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; k.la = Math.min(1.1, a); if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); const early = !fell && k.rj && k.ae && R.t - k.ae > CFG.thudE; if (!fell && !early && (k.hum ? k.press < .16 && k.gap > Math.max(.56, k.la) : R.rnd() < RULE.ai.tap)) landTap(R, k); else { shed(k, early ? CFG.thud : .07); if (early) { k.lt = -9; ev(R, 'thud', k); } } k.rj = 0; k.ae = 0; } }
+    if (a > .4) { const fell = k.fell; k.fell = 0; k.lt = fell ? -9 : R.t; k.la = Math.min(1.1, a); if (!fell) k.airs++; if (R.tower && Math.abs(k.th) > .62 && k.cool <= 0) spill(R, k, Math.sign(k.th), 'land'); else k.om += Math.sign(k.th || 1) * Math.min(2.4, f * .16); const early = !fell && k.rj && k.ae && R.t - k.ae > CFG.thudE; if (!fell && !early && (k.hum ? k.press < .16 && k.gap > Math.max(.56, k.la) : R.rnd() < RULE.ai.tap)) landTap(R, k); else { shed(k, early ? CFG.thud : k.rw ? .07 + .7 * Math.max(0, k.la - .55) : .07); /* 높은 너울을 타고 톡을 놓치면 그만큼 더 늦다 */ if (early) { k.lt = -9; ev(R, 'thud', k); } } k.rj = 0; k.ae = 0; } }
 }
-function landTap(R, k) { k.us = 1; k.lt = -9; k.taps++; k.shed = 0; const dur = R.T.co.land || 1.1; give(k, dur, dur > 1.3 ? CFG.vBest : CFG.vSuper); k.v += 3; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur }); }
+function landTap(R, k) { k.us = 1; k.lt = -9; k.taps++; k.shed = 0; const dur = (R.T.co.land || 1.1) * (k.rw ? clamp(CFG.swA + CFG.swB * k.la, .8, 1.5) : 1); /* 너울·뜬다리는 높이 떴다 닿을수록 오래 민다 */ give(k, dur, dur > 1.3 ? CFG.vBest : CFG.vSuper); k.v += 3; k.pv -= 2.4; ev(R, 'boost', k, { q: .7, sup: false, by: 'land', dur }); }
 const byRank = (a, b) => (a.fin && b.fin) ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.prog - a.prog;
 // 길 위의 것들: 부서지는 더미, 오가는 것, 줍는 것. 남이 모는 카트는 더미만 무너뜨린다
 function things(R) {
