@@ -422,10 +422,12 @@ function draw(dt) {
   V.shake *= Math.pow(.02, dt); camTo(false, dt); document.body.classList.toggle('peek', !!V.peek); arrows(dt); peepAt();
 }
 // 진열대 뒤에 가려도 인형이 보이게: 인형 둘레 화면 원을 재질에 알려 줌(models.js peep)
+const hidR = new THREE.Ray(), hidB = new THREE.Box3(), hidV = new THREE.Vector3();
+function hidden(d) { for (const [ox, y] of [[0, .3], [0, 1], [.3, .6], [-.3, .6]]) { hidV.set(d.x + ox, y, d.z); hidR.origin.copy(hidV); hidR.direction.copy(cam.position).sub(hidV).normalize(); for (const b of G.blocks) { if (b.h < .5) continue; hidB.min.set(b.x - b.w / 2, 0, b.z - b.d / 2); hidB.max.set(b.x + b.w / 2, b.h + .25, b.z + b.d / 2); if (hidR.intersectsBox(hidB)) return true; } } return false; }
 function peepAt() {
   const d = V.doll.position; const hp = G.p.held > 0 && V.heldPos; if (mode !== 'play' || V.intro || V.peek || (G.p.held > 0 && !hp)) { PEEP.value.z = 0; return; }
   cam.updateMatrixWorld(); v3.set(hp ? hp.x : d.x, hp ? .75 : .65, hp ? hp.z : d.z).applyMatrix4(cam.matrixWorldInverse); const depth = -v3.z; v3.applyMatrix4(cam.projectionMatrix);
-  const bw = renderer.domElement.width, bh = renderer.domElement.height; PEEP.value.set((v3.x * .5 + .5) * bw, (v3.y * .5 + .5) * bh, (hp ? 2.5 : 1.45) * bh / (2 * Math.tan(cam.fov * Math.PI / 360) * depth), depth);
+  const bw = renderer.domElement.width, bh = renderer.domElement.height; { const k = V.peepK = (V.peepK || 0) + ((hp || hidden(d) ? 1 : 0) - (V.peepK || 0)) * .16; if (k < .02) { PEEP.value.z = 0; return; } PEEP.value.w = k; } /* 정말 가렸을 때만 구멍을 냄(옆에 서 있기만 해도 가구가 뚫려 깨진 그림처럼 보였음) */ PEEP.value.set((v3.x * .5 + .5) * bw, (v3.y * .5 + .5) * bh, (hp ? 2.5 : 1.12) * V.peepK * bh / (2 * Math.tan(cam.fov * Math.PI / 360) * depth), depth);
 }
 // ---------- HUD ----------
 const leftNow = () => G.left + (V && V.eatPend || 0); // 화면에 보이는 '남은 사탕 수': 규칙은 들킨 순간 금빛 사탕을 지우지만, 화면은 주인이 하나씩 삼킬 때마다 줄어듦
@@ -475,7 +477,7 @@ function events() {
       case 'missing': Snd.huh(); { const i = G.guards.findIndex(g => g.mode === 'search'); ownerSay(Math.max(0, i), '어? 어디 갔지?', 'say q', 2.2); } burst(e.x, .3, e.z, '#ff9a7a', 14, 1.6, .4); V.shake = .2; break;
       case 'alert': Snd.huh(); ownerSay(G.guards.reduce((a, g, i) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? i : a, 0), '무슨 소리지?', 'say q', 1.8); break;
       case 'squeak': Snd.squeak(); break;
-      case 'warn': Snd.warn(); ownerSay(e.i, '…!', 'x', 1.2); break;
+      case 'warn': Snd.warn(); ownerSay(e.i, '...!', 'x', 1.2); break;
       case 'turn': break;
       case 'caught': Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) V.goldTip = 1; say(G.daily ? '들켰다!<small>' + CFG.dailyLose + '초 깎임' + (e.n ? `, 사탕 ${e.n}개 놓침` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break;
       case 'back': if (V.goldTip) { V.goldTip = 0; const k = +LS.get('gtip', 0) || 0; if (G.lives > 0 && k < 2) { LS.set('gtip', k + 1); tipFor('금빛 사탕을 이면 빛이 오기 <b>전에</b> 멈춰요', 6); } } break; /* 금빛을 이고 처음 들킨 두 번: 덜 봐준다는 것을 한 줄로 */
@@ -617,16 +619,27 @@ const THUMB = {};
 const LOCKM = new THREE.MeshBasicMaterial({ color: '#8fa9a0' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
 function dollThumbs() {
   const wr = wearId(); if ((THUMB.som && THUMB._w === wr) || !SHOPA?.bear) return; THUMB._w = wr;
-  const S = 176, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(26, 1, .1, 20), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = S;
+  const S = 352, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(26, 1, .1, 20), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = S;
   sc.add(new THREE.HemisphereLight('#fff6ea', '#9a8a90', 1.7)); const dl = new THREE.DirectionalLight('#fff2dc', 2.4); dl.position.set(-2.2, 3, 4); sc.add(dl);
-  c2.position.set(.84, .96, 3.1); c2.lookAt(0, .55, 0);
+  c2.position.set(.84, .96, 3.1); c2.userData.z0 = 3.1; c2.lookAt(0, .55, 0);
   const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
-  renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S, S, false);
+  renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S * 2, S * 2, false); x.imageSmoothingQuality = 'high'; /* 두 배로 그려서 줄임: 가장자리가 계단지지 않게 */
   const snap = () => { renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, S, S); return cv.toDataURL('image/png'); };
-  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.5, -.1, .42, .62, -.12, .02, .3, .52, .02, .4, -.06, .24][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; const q = m.userData, P = [0, 0, 'step', 0, 'sit', 'step2', 0, 'cross', 'sit', 'sit2', 'step', 0][i % 12]; if (P === 'step' || P === 'step2') { const l = P === 'step' ? q.legL : q.legR; l.rotation.x = -.75; q.armR.rotation.x = -.5; } else if (P === 'sit' || P === 'sit2') { q.legL.rotation.set(-1.4, .3, 0, 'YXZ'); q.legR.rotation.set(P === 'sit' ? -1.4 : -1, -.3, 0, 'YXZ'); m.position.y = -.16; } else if (P === 'cross') { q.armL.rotation.z = q.armR.rotation.z = 0; q.armL.rotation.x = q.armR.rotation.x = -.7; } } sc.add(m); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap();
+  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.5, -.1, .42, .62, -.12, .02, .3, .52, .02, .4, -.06, .24][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; if (i % 4 === 2) { m.userData.armR.rotation.x = -.5; m.userData.armL.rotation.x = .35; } /* 다리는 두 발로 선 그대로: 다리를 들거나 앉히면 작은 그림에서 다리가 없는 것처럼 보였음 */ m.rotation.y *= .55; c2.position.z = c2.userData.z0 * (/rabbit/.test(d.kind || '') ? 1.16 : 1); c2.lookAt(0, /rabbit/.test(d.kind || '') ? .68 : .55, 0); } sc.add(m); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap();
     sc.overrideMaterial = LOCKM; renderer.setClearColor('#b7cfc6', 1); THUMB['L' + d.id] = snap(); sc.overrideMaterial = null;
     sc.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); }); });
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al);
+}
+// 판 고르기의 장소 그림: 그 장소의 진열대를 실제 모델로 찍어 이름 옆에 세워 둠(처음 열 때 한 번)
+const PLACE = {};
+function placeThumbs() {
+  if (!SHOPA) return; if (!PLACE.shop) { const W2 = 320, H2 = 200, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(21, W2 / H2, .1, 30), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = W2; cv.height = H2;
+    sc.add(new THREE.HemisphereLight('#fff6ea', '#8a7a80', 2)); const dl = new THREE.DirectionalLight('#fff2dc', 2.6); dl.position.set(-2.2, 3, 4); sc.add(dl); c2.position.set(1.9, 2.5, 6.2); c2.lookAt(0, .84, 0);
+    const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled, pz = PEEP.value.z; PEEP.value.z = 0; renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(W2 * 2, H2 * 2, false); x.imageSmoothingQuality = 'high';
+    for (const [th, k, w, h] of [['shop', 'shelf', 2.6, 1.5], ['ware', 'box', 2.8, 1.4], ['mall', 'rack', 2.5, 1.6], ['attic', 'shelf', 2.6, 1.5]]) { let sd = { shop: 11, ware: 5, mall: 9, attic: 1 }[th]; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, tb = new ToyBatch(), g = new THREE.Group(); g.add(makeBlockAsset({ x: 0, z: 0, w, d: 1, h, k }, th, r, SHOPA, tb), tb.build(false)); sc.add(g);
+      renderer.setClearColor(getComputedStyle($('grid').querySelector('.fl.' + th)).backgroundColor, 1); renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, W2, H2); PLACE[th] = cv.toDataURL('image/webp', .9); sc.remove(g); g.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); }); }
+    PEEP.value.z = pz; renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al); }
+  for (const th in PLACE) { const h3 = $('grid').querySelector(`.fl.${th} h3`); if (h3 && !h3.querySelector('img')) { const im = new Image(); im.alt = ''; im.src = PLACE[th]; h3.appendChild(im); } }
 }
 function dollUI() {
   const sum = starSum(), cur = curDoll(), got = DOLL_LIST.filter(d => sum >= d.need || DEBUG).length;
@@ -650,7 +663,7 @@ function menu() {
 $('daily').onclick = () => { Snd.init(); Snd.click(); $('day').classList.remove('off'); $('day').scrollTop = 0; };
 $('dayback').onclick = () => { Snd.click(); $('day').classList.add('off'); };
 $('dgo').onclick = () => { $('day').classList.add('off'); start(0); };
-$('pickbtn').onclick = () => { Snd.init(); Snd.click(); $('pick').classList.remove('off'); $('grid').querySelector('.now')?.scrollIntoView({ block: 'center' }); };
+$('pickbtn').onclick = () => { Snd.init(); Snd.click(); $('pick').classList.remove('off'); placeThumbs(); $('grid').querySelector('.now')?.scrollIntoView({ block: 'center' }); };
 $('pickback').onclick = () => { Snd.click(); $('pick').classList.add('off'); };
 $('dollbtn').onclick = () => { Snd.init(); Snd.click(); $('dollpick').classList.remove('off'); $('dollpick').scrollTop = 0; dollUI(); };
 $('dollback').onclick = () => { Snd.click(); $('dollpick').classList.add('off'); };

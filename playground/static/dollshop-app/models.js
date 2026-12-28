@@ -14,7 +14,7 @@ export function canvasTex(w, h, f) { const c = document.createElement('canvas');
 export const PEEP = { value: new THREE.Vector4(0, 0, 0, 0) }; // x, y = 인형의 화면 자리(픽셀), z = 반지름(픽셀, 0 이면 끔), w = 카메라에서 인형까지 깊이
 export function peep(m) {
   if (!m || m.userData.peep) return m; m.userData.peep = 1; const old = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uPeep = PEEP; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float pd = distance(gl_FragCoord.xy, uPeep.xy) / max(uPeep.z, 1.); if (uPeep.z > 0. && pd < 1. && vViewPosition.z < uPeep.w - .3) { float ig = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (smoothstep(.84, 1., pd) < ig * .998 + .002) discard; } }'); };
+  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uPeep = PEEP; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float pd = distance(gl_FragCoord.xy, uPeep.xy) / max(uPeep.z, 1.); if (uPeep.z > 0. && pd < 1. && vViewPosition.z < uPeep.w - .3) { if (pd < .972) discard; gl_FragColor = vec4(.93, .90, .83, 1.); return; } }'); }; /* 가장자리는 점무늬 대신 종이를 오린 듯한 흰 테 */
   m.customProgramCacheKey = () => key.call(m) + 'peep'; m.needsUpdate = true; return m;
 }
 
@@ -436,9 +436,8 @@ export function loadShopAssets() {
   return SHOP;
 }
 // 모델 하나를 (가로 L, 높이 H, 깊이 D) 칸에 맞춰 세움. 앞이 +z.
-function place(A, name, H, big) { const src = A.m[name]; if (!src) return null; const o = src.clone(); const s = src.userData.size, g = new THREE.Group(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); g.add(o); const k = (big ? H / Math.max(s.x, s.y, s.z) : H / s.y); o.scale.setScalar(k); if (name === 'cardboard_box_01') { o.rotation.x = Math.PI; o.position.y = s.y * k; } /* 찢어진 윗면이 줄줄이 보여서 엎어 놓음 */ g.userData.w = s.x * k; g.userData.d = s.z * k; g.userData.h = s.y * k; g.userData.name = name; g.userData.k = k; return g; }
+function place(A, name, H, big) { const src = A.m[name]; if (!src) return null; const o = src.clone(); const s = src.userData.size, g = new THREE.Group(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); g.add(o); const k = (big ? H / Math.max(s.x, s.y, s.z) : H / s.y); o.scale.setScalar(k); if (name === 'cardboard_box_01') { o.rotation.x = Math.PI; o.position.y = s.y * k; } /* 찢어진 윗면이 줄줄이 보여서 엎어 놓음 */ g.userData.w = s.x * k; g.userData.d = s.z * k; if (name === 'Shelf_01') g.userData.tint = '#e8a866'; /* 원래 무늬가 푸르스름한 회색이라 대리석처럼 보여서 나무색으로 */ g.userData.h = s.y * k; g.userData.name = name; g.userData.k = k; return g; }
 export const placeModel = place;
-const SHELVES = ['wooden_display_shelves_01', 'drawer_cabinet', 'wooden_display_shelves_01', 'painted_wooden_shelves'];
 const PROPS = ['rubber_duck_toy', 'carved_wooden_elephant', 'baseball_01', 'Ukulele_01', 'wicker_basket_01', 'sungka_board'];
 // ---------- 장소마다 다른 진열대: 백화점 = 유리 진열장, 창고 = 쇠 선반에 쌓은 상자, 다락방 = 천을 덮어 둔 가구 ----------
 // 조각을 재질마다 모아 한 덩어리로(그리기 횟수 줄이기). 길이는 x, 폭은 z
@@ -482,6 +481,7 @@ export function makeBlockAsset(b, theme, r, A, toys) {
   if (!A) return makeBlock(b, theme, r);
   const g = new THREE.Group(), stock = []; g.position.set(b.x, 0, b.z);
   const alongX = b.w >= b.d, L = alongX ? b.w : b.d, S = alongX ? b.d : b.w;
+  const SHV = r() < .3 ? ['painted_wooden_shelves'] : ['wooden_display_shelves_01', 'drawer_cabinet', 'wooden_display_shelves_01']; /* 한 진열대에는 어울리는 것끼리만 */
   const row = (names, H, rowZ, face) => { // 한 줄로 늘어놓기(앞이 face 쪽)
     const items = []; let tot = 0, i = 0; while (tot < L - .05 && i < 40) { const p = place(A, names[(i + Math.floor(r() * 2)) % names.length], H); if (!p) break; items.push(p); tot += p.userData.w; i++; }
     if (!items.length) return; const sx = L / tot; let x = -L / 2;
@@ -506,7 +506,7 @@ export function makeBlockAsset(b, theme, r, A, toys) {
   if (b.k === 'rack' && theme === 'mall') lie(q => glassCase(q, b, L, S, r, A, toys, at));
   else if (b.k === 'shelf' && theme === 'ware') lie(q => steelRack(q, b, L, S, r, A, toys, at));
   else if (b.k === 'shelf' || b.k === 'rack') { // 양면 진열대: 등을 맞댄 두 줄
-    if (S >= .7) { row(SHELVES, b.h, -S / 4, -1); row(SHELVES, b.h, S / 4, 1); } else row(SHELVES, b.h, 0, 1);
+    if (S >= .7) { row(SHV, b.h, -S / 4, -1); row(SHV, b.h, S / 4, 1); } else row(SHV, b.h, 0, 1);
     if (toys) tops(); else for (let i = 0; i < Math.max(1, Math.round(L / 1.4)); i++) { const p = place(A, PROPS[Math.floor(r() * PROPS.length)], .3 + r() * .12, 1); if (!p) continue; const t = (i + .5) / Math.max(1, Math.round(L / 1.4)) * L - L / 2; p.position.set(alongX ? t : (r() - .5) * S * .5, b.h, alongX ? (r() - .5) * S * .5 : t); p.rotation.y = r() * 6.28; g.add(p); }
   } else if (b.k === 'wall') { if (S >= .7) { row(['Shelf_01', 'drawer_cabinet'], b.h, -S / 4, -1); row(['Shelf_01', 'drawer_cabinet'], b.h, S / 4, 1); } else row(['Shelf_01', 'drawer_cabinet'], b.h, 0, 1); if (toys) tops();
   } else if (b.k === 'box') { // 짐 더미: 칸마다 다른 것을 쌓음(큰 종이 상자·나무 궤짝은 크기·방향·색이 조금씩 다르고, 창고엔 나무 통과 자루, 다락엔 여행 가방과 이불 더미)
