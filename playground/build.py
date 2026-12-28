@@ -654,7 +654,7 @@ $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800
 window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}
 // 서버가 받은 뒤에만 '오늘 최고'로 적는다(2026-12-06): 먼저 적어 두면 올리기가 실패했을 때 그 기록이 다시는 안 올라갔다
-const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}};
+const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}return k};
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
 async function post(score){try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:G,day:KST,score,nick:myNick(),code:(window.Profile&&Profile.code())||undefined})});
 const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;if(k&&window.Profile&&Profile.code())try{localStorage.setItem('nr_bp_'+G,bpk())}catch(e){}return k}catch(e){return 0}}

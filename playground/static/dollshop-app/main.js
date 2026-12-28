@@ -282,10 +282,12 @@ function arrows(dt = 1 / 60) {
 
 // ---------- 입력 ----------
 const keys = {}; let joy = null;
+// 멈추거나 새 판을 열 때는 누르던 것을 모두 놓은 것으로(떼는 신호가 빠지면 인형이 혼자 걸었음)
+const dropInput = () => { for (const k in keys) keys[k] = false; joy = null; $('joy').style.display = 'none'; $('joy').classList.remove('run'); };
 const skipPeek = () => { if (V.peek && V.peek.t >= .75) V.peek.t = Math.max(V.peek.t, V.peek.dur * .8); }; // 문이 열린 순간의 전체 보기: 다 빠진 화면이 잠깐은 남게(집고 손을 뗐다 바로 다시 누르는 버릇에 날아가지 않게, 12/28 비평 6라운드)
 addEventListener('keydown', e => { keys[e.code] = true; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); else if (mode === 'play' && V && (V.intro || V.peek) && !e.repeat) { V.intro = null; skipPeek(); } if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat && mode === 'res' && performance.now() - resAt > 400) $('resp').querySelector('.go')?.click(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy = null; $('joy').style.display = 'none'; if (mode === 'play') togglePause(true); });
+addEventListener('blur', () => { dropInput(); if (mode === 'play') togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(true); });
 const hud = $('hud');
 hud.addEventListener('pointerdown', e => { if (mode !== 'play' || e.target.closest('button')) return; Snd.init(); if (V.intro) { V.intro = null; return; } skipPeek(); if (joy) return; /* 두 번째 손가락은 무시(걷기가 끊기지 않게) */ joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block'; j.firstElementChild.style.transform = ''; });
@@ -399,9 +401,9 @@ function draw(dt) {
   V.cams.forEach((c, i) => { const g = G.cams[i]; c.m.userData.h.rotation.y = g.L.dir; aimBeam(c.b, g.L); });
   if (V.robo) { const R = G.robo; V.robo.m.position.set(R.x, Math.abs(Math.sin(G.t * 10)) * .03, R.z); V.robo.m.rotation.y = R.dir; V.robo.m.userData.key.rotation.z = G.t * 4; V.robo.m.userData.mixer?.update(dt); V.robo.m.visible = R.on; aimBeam(V.robo.b, R.L); }
   // 빛 두 개가 곰 위에서 겹치면 곰이 하얗게 날아가므로, 곰을 비추는 빛들의 세기 합을 한 개의 1.3배까지만(비평 3라운드 8번)
-  { const bs = V.owners.map(o => o.b).concat(V.cams.map(c => c.b), V.robo ? [V.robo.b] : []); let n = 0; for (const b of bs) { const u = b.userData; u.hit = b.visible && lit(G, u.Lc || u.L, p.x, p.z); if (u.hit) n++; } const edge = !n && (V.exit || bs.some(b => { const L = b.userData.Lc || b.userData.L; return b.visible && L && lit(G, { ...L, range: L.range + 2.5, half: L.half + .22 }, p.x, p.z); })); /* 규칙의 빛 바로 밖(빛 끝자락)과 문 앞 불빛에서도 */ SOFT.value = n || edge ? 1 : SOFT.value * (1 - Math.min(1, dt * 8)); for (const b of bs) { const u = b.userData, Lq = u.Lc || u.L, dq = u.hit ? Math.hypot(p.x - Lq.x, p.z - Lq.z) : 9, kd = u.hit ? Math.max(.35, Math.min(1, dq / 5)) : 1, k = (u.hit && n > 1 ? 1.05 / n : 1) * kd, a = Math.min(1, dt * 10); /* 5 m 안에서 곰을 비추면 가까울수록 빛을 줄임(12/28 비평 4라운드: 가까운 빛에 곰이 하얗게 탔음). 인형 색 자체는 models.js softLit 이 지킴 */ u.sp.intensity += (u.i0 * k - u.sp.intensity) * a; u.floor.material.opacity += (.15 * Math.min(1, k * 1.25) - u.floor.material.opacity) * a; } }
+  { const bs = V.owners.map(o => o.b).concat(V.cams.map(c => c.b), V.robo ? [V.robo.b] : []); let n = 0; for (const b of bs) { const u = b.userData; u.hit = b.visible && lit(G, u.Lc || u.L, p.x, p.z); if (u.hit) n++; } const edge = !n && (V.exit || bs.some(b => { const L = b.userData.Lc || b.userData.L; return b.visible && L && lit(G, { ...L, range: L.range + 2.5, half: L.half + .22 }, p.x, p.z); })); /* 규칙의 빛 바로 밖(빛 끝자락)과 문 앞 불빛에서도 */ SOFT.value = n || edge ? 1 : SOFT.value * (1 - Math.min(1, dt * 8)); for (const b of bs) { const u = b.userData, Lq = u.Lc || u.L, dq = u.hit ? Math.hypot(p.x - Lq.x, p.z - Lq.z) : 9, kd = u.hit ? Math.max(.35, Math.min(1, dq / 5)) : 1, k = (u.hit && n > 1 ? 1.05 / n : 1) * kd * (V.exit ? .08 : 1) /* 나가는 장면에서는 손전등이 잦아듦(문 앞 인형이 하얗게 바래지 않게) */, a = Math.min(1, dt * 10); /* 5 m 안에서 곰을 비추면 가까울수록 빛을 줄임(12/28 비평 4라운드: 가까운 빛에 곰이 하얗게 탔음). 인형 색 자체는 models.js softLit 이 지킴 */ u.sp.intensity += (u.i0 * k - u.sp.intensity) * a; u.floor.material.opacity += (.15 * Math.min(1, k * 1.25) - u.floor.material.opacity) * a; } }
   V.blocks.forEach(b => { const u = b.userData; if (u.train) u.train.children.forEach(car => { const a = G.t * .8 - car.userData.i * .45; car.position.set(Math.cos(a) * u.tr * u.sx, 0, Math.sin(a) * u.tr); car.rotation.y = -a; }); });
-  if (V.door) { const u = V.door.userData, k = V.doorK += ((G.open ? 1 : 0) - V.doorK) * Math.min(1, dt * 6); u.hinge.rotation.y = -.08 - 1.12 * k - (V.exit ? 1.05 * Math.min(1, V.exit.t / .3) : 0); /* 나갈 때는 문짝이 활짝 젖혀져 인형을 가리지 않음 */ u.glow.material.opacity = (.4 + Math.sin(G.t * 3) * .15) * (.15 + .85 * k); u.glow.material.emissiveIntensity = 1.8 * (.08 + .92 * k); u.fl.material.opacity = .5 * k; u.ex.material.opacity = k; u.mk.visible = k > .5; u.mk2.visible = k <= .5;
+  if (V.door) { const u = V.door.userData, k = V.doorK += ((G.open ? 1 : 0) - V.doorK) * Math.min(1, dt * 6); u.hinge.rotation.y = -.08 - 1.12 * k - (V.exit ? 1.05 * Math.min(1, V.exit.t / .3) : 0); /* 나갈 때는 문짝이 활짝 젖혀져 인형을 가리지 않음 */ u.glow.material.opacity = (.4 + Math.sin(G.t * 3) * .15) * (.15 + .85 * k); u.glow.material.emissiveIntensity = 1.8 * (.08 + .92 * k); u.fl.material.opacity = .5 * k; u.ex.material.opacity = k * (V.exit ? 1 - .85 * Math.min(1, V.exit.t / .35) : 1); /* 문 앞 번지는 빛이 나가는 인형 위에 겹쳐 하얗게 바래던 것 */ u.mk.visible = k > .5; u.mk2.visible = k <= .5;
     const th = [G.need, G.star2, G.total]; u.stars.forEach((s, i) => { const sd = s.userData, dead = leftNow() < th[i], on = !dead && p.carry >= th[i] ? 1 : 0; if (on && !sd.on) sd.pop = 1; sd.on = on; sd.k += (on - sd.k) * Math.min(1, dt * 9); sd.dk += ((dead ? 1 : 0) - sd.dk) * Math.min(1, dt * 6); sd.pop = Math.max(0, sd.pop - dt * 2.2);
       s.material.color.copy(SLOT_C).lerp(SLOT_ON, sd.k).lerp(SLOT_DEAD, sd.dk); s.material.emissiveIntensity = 1.25 * sd.k; s.scale.setScalar(1 + Math.sin(sd.pop * Math.PI) * .55); s.rotation.z = sd.dk * .5; s.position.y = sd.y0 - sd.dk * .06; sd.gl.material.opacity = sd.k * (.62 + .18 * Math.sin(G.t * 4 + i * 2)); }); } // 문 위 별 3칸: 들고 있는 사탕 수만큼 켜지고, 주인이 먹어서 못 받게 된 칸은 꺼져서 기운다
   if (V.boxM) V.boxM.userData.glow.material.opacity = .5 + Math.sin(G.t * 4) * .2 + (p.carry ? .2 : 0);
@@ -475,7 +477,7 @@ function events() {
       case 'deliver': Snd.deliver(e.n); say(`+${e.add}<small>사탕 ${e.n}개 한 번에!</small>`, 'yel', 1.1); burst(V.boxM.position.x, .8, V.boxM.position.z, '#ffe28a', 16 + e.n * 3, 3, .4); break;
       case 'robo': tip('<b>태엽 로봇</b>이 나왔어요! 눈빛도 조심'); break;
       case 'fast': say('주인이 바빠졌어요!', 'yel', 1.2); break;
-      case 'door': Snd.win(); ghostOn(false); document.body.classList.add('leave'); /* 열린 문짝에 가린 몸이 회색 윤곽으로 그려지지 않게 */ V.exit = { t: 0, fx: p.x, fz: p.z, x: G.door.x, z: V.door ? V.door.position.z + .35 : G.door.z }; tip(''); say('탈출 성공!', 'yel', 1.2); burst(G.door.x, 1.2, V.exit.z + .3, '#ffe28a', 30, 3.6, .42); burst(G.door.x, 1.2, V.exit.z + .3, '#ffffff', 10, 2.6, .3); break;
+      case 'door': Snd.win(); ghostOn(false); document.body.classList.add('leave'); /* 열린 문짝에 가린 몸이 회색 윤곽으로 그려지지 않게 */ V.exit = { t: 0, fx: p.x, fz: p.z, x: G.door.x, z: V.door ? V.door.position.z + .35 : G.door.z }; tip(''); say('탈출 성공!', 'yel', 1.2); burst(G.door.x, 1.7, V.exit.z - .25, '#ffe28a', 22, 3.6, .3); burst(G.door.x, 1.7, V.exit.z - .25, '#ffffff', 8, 2.6, .22); /* 인형 뒤에서 퍼짐(앞에서 겹치면 몸이 하얗게 바랬음) */ break;
       case 'end': bank(); clearTimeout(resT); V.exitRes = G.why === 'door'; resT = setTimeout(showResult, G.why === 'caught' ? 1700 : G.why === 'door' ? 5000 : 500); break; /* 문으로 나갈 때는 뛰어 나가는 장면이 끝난 뒤에 결과 창(느린 기기에서 시계로만 재면 장면보다 창이 먼저 떴음). 5초는 화면이 멈춰 있을 때를 위한 안전줄 */
     }
   }
@@ -499,6 +501,7 @@ const peekSeen = new Set(); let acc = 0, tacc = 0, last = 0, introSeen = -1; con
 // 판 시작 장면: 나가는 문 → 가게 주인 → 내 인형 순서로 훑어 준다(누르면 바로 넘어감)
 function introTarget() { const I = V.intro, k = I.t / I.dur, d = G.door, o = G.guards[0], p = G.p; return k < .3 ? [d.x, d.z + 1.2] : k < .62 && o ? [o.x, o.z + 1.2] : [p.x, p.z]; }
 function start(n) {
+  dropInput();
   clearTimeout(resT); applyDoll(n); lvN = n; build(n); G.day = kstDay(); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
   $('title').classList.add('off'); $('res').classList.add('off'); hud.classList.remove('off');
   $('lvn').textContent = n ? n + '판 · ' + THEMES[G.lv.th].name : '오늘의 가게 · 순위'; $('lvt').textContent = n ? G.lv.name : '0점'; $('time').classList.toggle('off', !G.daily);
@@ -517,7 +520,7 @@ function bank() {
     const D = G.day || kstDay(), key = 'daily_' + D; B.day = D; B.late = D !== kstDay(); B.best = LSn(key); B.nb = G.score > B.best; if (B.nb) LS.set(key, G.score);
     B.ch = dailyCh(D); B.was = chState(D); B.now = B.ch.map((c, i) => (B.was[i] || c.ok(G) ? 1 : 0)); B.gain = B.now.reduce((a, v, i) => a + (v && !B.was[i] ? 1 : 0), 0);
     if (B.gain) { LS.set('dch', { d: D, done: B.now }); LS.set('dstar', LSn('dstar') + B.gain); }
-    try { const PP = window.parent; if (!B.late && PP !== window && G.score > 0 && typeof PP.submitScore === 'function' && !DEBUG) B.sub = Promise.resolve(PP.submitScore(G.score, dayStr(D))).catch(() => 0); } catch (e) { /* 다른 사이트 안 */ }
+    const sc = G.score; try { const PP = window.parent; if (!B.late && PP !== window && G.score > 0 && typeof PP.submitScore === 'function' && !DEBUG) B.sub = Promise.resolve(PP.submitScore(G.score, dayStr(D))).then(k => { if (k === 1) LS.set('rkok', dayStr(D) + '|' + sc); return k; }).catch(() => 0); } catch (e) { /* 다른 사이트 안 */ }
   } else {
     if (G.stars > (STARS[G.n] || 0)) { STARS[G.n] = G.stars; LS.set('stars', STARS); }
     try { const PP = window.parent; if (PP !== window && typeof PP.nrPlay === 'function' && !DEBUG) PP.nrPlay('dollshop', 0); } catch (e) { /* */ }
@@ -534,8 +537,8 @@ function showResult() {
     <ol class="rkl" id="rkr"><li class="mu">순위 불러오는 중…</li></ol><div class="goal" id="rkg"></div>
     <div class="say">${G.why === 'quit' ? late ? '여기까지의 점수를 남겼어요.' : '여기까지의 점수를 올렸어요.' : '아침이 밝았어요!'} 내일은 가게 배치가 바뀌어요.</div>
     <div class="row"><button class="go" data-a="again">다시 하기</button><button class="go sm" data-a="menu">처음으로</button></div>`;
-    { const my = Math.max(best, G.score), g0 = G; Promise.resolve(sub).then(() => rankLoad(true, day)).then(list => { const el = $('rkr'); if (!el || G !== g0) return; const me = myNick(); let sent = false; try { sent = (+localStorage.getItem('nr_best_dollshop_' + dayStr(day)) || 0) >= my; } catch (e) { /* */ } /* 서버가 받은 점수만 내 줄로 보탬 */
-        if (sub && sent && me && list && !list.some(x => x.nick === me && x.score >= my) && (list.length < 10 || my > list[list.length - 1].score)) list = list.filter(x => x.nick !== me).concat([{ nick: me, score: my }]).sort((a, b) => b.score - a.score).slice(0, 10); el.innerHTML = rankRows(list, 5); $('rkg').innerHTML = late ? '밤 12시가 지나 순위에는 못 올렸어요. 내 최고 기록에는 남겼어요.' : goalLine(list, my); }); }
+    { const my = Math.max(best, G.score), g0 = G; let k = 1; Promise.resolve(sub).then(v => { k = v; return rankLoad(true, day); }).then(list => { const el = $('rkr'); if (!el || G !== g0) return; const me = myNick(); const [od, os] = String(LS.get('rkok', '')).split('|'), sent = od === dayStr(day) && +os >= my || !!(me && list && list.some(x => x.nick === me && x.score >= my)); /* 서버가 받은 점수만 내 줄·내 등수로 */
+        if (sub && sent && me && list && !list.some(x => x.nick === me && x.score >= my) && (list.length < 10 || my > list[list.length - 1].score)) list = list.filter(x => x.nick !== me).concat([{ nick: me, score: my }]).sort((a, b) => b.score - a.score).slice(0, 10); el.innerHTML = rankRows(list, 5); $('rkg').innerHTML = late ? '밤 12시가 지나 순위에는 못 올렸어요. 내 최고 기록에는 남겼어요.' : sent ? goalLine(list, my) : sub && k === 0 ? '순위 서버가 바빠요. 점수는 이 기기에 두었다가 다시 올릴게요.' : sub && k === 2 ? '이 점수는 순위에 못 올렸어요. 내 최고 기록에는 남겼어요.' : ''; }); }
   } else if (G.win) {
     const s0 = G.bk.s0;
     const next = G.n < LEVELS.length ? G.n + 1 : 0;
@@ -642,7 +645,7 @@ $('pickbtn').onclick = () => { Snd.init(); Snd.click(); $('pick').classList.remo
 $('pickback').onclick = () => { Snd.click(); $('pick').classList.add('off'); };
 $('dollbtn').onclick = () => { Snd.init(); Snd.click(); $('dollpick').classList.remove('off'); $('dollpick').scrollTop = 0; dollUI(); };
 $('dollback').onclick = () => { Snd.click(); $('dollpick').classList.add('off'); };
-function togglePause(force) { if (mode !== 'play') return; if (G && G.over) { showResult(); return; } /* 이미 끝난 판은 멈추지 않고 결과로 */ paused = force === true ? true : !paused; $('pause').classList.toggle('off', !paused); if (paused) { Snd.light(false, 0); Snd.music(false); } else { Snd.music(true); last = performance.now(); } }
+function togglePause(force) { if (mode !== 'play') return; if (G && G.over) { showResult(); return; } /* 이미 끝난 판은 멈추지 않고 결과로 */ paused = force === true ? true : !paused; $('pause').classList.toggle('off', !paused); if (paused) { dropInput(); Snd.light(false, 0); Snd.music(false); } else { Snd.music(true); last = performance.now(); } }
 $('pz').onclick = () => togglePause(); $('resume').onclick = () => togglePause();
 function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더!'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; showResult(); } else go(); }; }
 twoTap($('tomenu'), '처음으로', () => menu());
