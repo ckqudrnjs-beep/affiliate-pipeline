@@ -5,6 +5,7 @@
 - 규칙(12/28 기획 2판, node 가 있을 때): 별은 이고 나간 사탕 수(1판 3·4·5), 들키면 문 개수를 넘긴 금빛 사탕만 없어짐, 빛이 오기 전에 멈춰 있던 인형은 안 들킴 (tools/dollshop/rules_check.mjs)
 - 화면: 사탕 칸(#pips)·화면 끝 사탕 표시(#carw)가 있고 옛 '문 N개' 글(#need)은 없음, 결과 창을 덮지 않게 알림은 오른쪽 위
 - 노린 순간(12/28 기획자 목표 확인): 화면 끝 문 표시에 별 3칸이 있고 인형·사탕 탑을 가리지 않음, 주인이 삼킬 때마다 큰 별이 하나씩 깨짐, 시간이 0인 프레임에 주인 고개가 돌아가지 않음, 장소마다 바닥 꾸밈이 다름
+- 비평 4라운드(12/28)에서 고친 것: 벽 카메라 바로 밑, 금빛 고리와 한 줄 안내, 사탕 많은 판의 칸, 나가는 장면 뒤 결과 창, 화면 끝 표시 겹침, 휴대폰 가로 화면
 - 사이트: 테스터 전용(meta.json "hidden")인 동안 전체 상점·공략에는 안 나오고, 게임 페이지 상점에만 차림이 그림으로 나옴
 - 상점 그림: 기본 모습과 차림마다 webp 한 장, 4만 바이트 미만
 """
@@ -164,6 +165,33 @@ class DollshopTest(unittest.TestCase):
                 self.assertLessEqual(len(a & b), 1, "장소끼리 바닥 꾸밈이 거의 겹치지 않아야 다른 곳으로 보여요(비평 3라운드)")
         for fn in ("function mallRug(", "function atticRug("):
             self.assertIn(fn, r, "백화점·다락방 깔개는 가게와 다른 무늬")
+
+    def test_round4_fixes_stay(self):
+        # 12/28 비평 4라운드에서 고쳐 화면으로 확인한 것이 다시 빠지지 않게 글자로 지킴
+        t = (APP / "index.html").read_text(encoding="utf-8")
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        s = (APP / "sim.js").read_text(encoding="utf-8")
+        self.assertIn("if (d < .2 && !L.cam) return true;", s, "벽 카메라 바로 밑은 빛이 닿는 쪽만 들켜요(늘 들키던 억울한 자리였음)")
+        for name, why in (
+                ("V.shadowBlob.children[1]", "금빛 사탕을 이면 발밑에 금빛 고리(너그러움이 줄어든 것이 보이게)"),
+                ("'gtip'", "금빛 사탕을 인 채 들킨 뒤의 한 줄 안내(두 번까지)"),
+                ("const cp = G.total > 10;", "사탕이 10개를 넘는 판은 가는 칸 대신 별 3개와 '별 셋까지 N'"),
+                ("V.exitRes && T >= 1.3", "문으로 뛰어 나가는 장면이 끝난 뒤에 결과 창이 떠요"),
+                ("slide = (x, y, v, sg) =>", "화면 끝 주인 얼굴 표시는 문·사탕 표시를 지나 빈 자리까지 미끄러져 가요(겹친 채 끝나지 않게)"),
+                ("hT = Math.max(1.2, Math.min(3.6, 1.12 + .25 * p.carry))", "주인을 같이 담을 때 머리 위 사탕 탑이 화면 위로 잘리지 않게"),
+                ("Math.min(1, dq / 5)", "5 m 안에서 곰을 비추는 빛은 가까울수록 줄임"),
+                ("SOFT.value = n ? 1 : ", "빛이 곰에 닿으면 색 지키기를 켬"),
+                ("cm.stencilFunc = THREE.NotEqualStencilFunc", "빛줄기를 곰 위에 덧칠하지 않게")):
+            self.assertIn(name, m, why)
+        self.assertIn("return softLit(m); };", (APP / "models.js").read_text(encoding="utf-8"),
+                      "손전등 빛을 정면으로 받아도 인형 색이 하얗게 타지 않게")
+        self.assertIn('id="face"', t, "의심 막대 앞의 주인 얼굴")
+        for css, why in (
+                ("#susw{top:calc(60px + var(--st));left:auto;right:calc(12px + var(--sr))", "휴대폰 가로: 의심 막대는 오른쪽 둘째 줄(사탕 칸을 덮지 않게)"),
+                ("#tip.dn,.touch #tip.dn{top:auto;bottom:", "휴대폰 가로: 안내 글이 곰을 덮으면 아래로"),
+                ("#res .p{width:min(640px,94vw);columns:2", "휴대폰 가로: 결과 창은 두 단(단추가 화면 밖으로 안 나가게)"),
+                (".bub.side:after{display:none}", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
+            self.assertIn(css, t, why)
 
     def test_meta_is_tester_only_ranked_with_poster(self):
         m = self.meta

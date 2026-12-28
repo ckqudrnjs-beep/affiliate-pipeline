@@ -36,7 +36,7 @@ function segHits(ax, az, bx, bz, b) {
 }
 export function blocked(g, ax, az, bx, bz) { for (const b of g.blocks) if (b.h > .9 && segHits(ax, az, bx, bz, b)) return true; return false; }
 export function lit(g, L, x, z) {
-  if (!L || !L.on) return false; const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz); if (d > L.range) return false; if (d < .2) return true;
+  if (!L || !L.on) return false; const dx = x - L.x, dz = z - L.z, d = Math.hypot(dx, dz); if (d > L.range) return false; if (d < .2 && !L.cam) return true; /* 주인·로봇에 닿으면 들킴. 벽에 달린 카메라는 바로 밑(12/28: 빛이 안 닿는데도 늘 들켜서 억울한 자리였음)이 아니라 비추는 쪽만 */
   if (Math.abs(ang(Math.atan2(dx, dz) - L.dir)) > L.half) return false; return !blocked(g, L.x, L.z, x, z);
 }
 const inBlock = (g, x, z, m) => g.blocks.some(b => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(z - b.z) < b.d / 2 + m);
@@ -56,7 +56,7 @@ export function newGame(n = 1, seed = kstDay()) {
     lag: lv.lag ?? THEMES[lv.th].lag ?? CFG.lookLag, lookT: lv.lookT ?? THEMES[lv.th].lookT ?? CFG.lookT, // 멈칫하는 초·비추는 초: 판 → 장소 → 기본값 순서
   };
   for (const gd of lv.g) g.guards.push(makeGuard(g, gd));
-  for (const [x, z, base, amp, spd] of lv.cam || []) g.cams.push({ x, z, base: base * Math.PI / 180, amp: amp * Math.PI / 180, spd, L: { on: true, x, z, dir: 0, range: CFG.cRange, half: CFG.cHalf } });
+  for (const [x, z, base, amp, spd] of lv.cam || []) g.cams.push({ x, z, base: base * Math.PI / 180, amp: amp * Math.PI / 180, spd, L: { on: true, cam: 1, x, z, dir: 0, range: CFG.cRange, half: CFG.cHalf } });
   if (lv.robo) g.robo = { a: lv.robo[0], b: lv.robo[1], f: 0, x: lv.robo[0][0], z: lv.robo[0][1], dir: 0, on: !lv.roboAt, L: { on: !lv.roboAt, x: 0, z: 0, dir: 0, range: CFG.rRange, half: CFG.rHalf } };
   if (g.daily) { g.spots = spots(g, r); for (let i = 0; i < 9; i++) spawn(g); }
   else lv.c.forEach(([x, z], i) => g.items.push({ x, z, id: i, hx: x, hz: z }));

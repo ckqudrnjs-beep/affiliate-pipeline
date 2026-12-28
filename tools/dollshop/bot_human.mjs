@@ -18,18 +18,19 @@ function plan(g,G,Ls,ax,az,bx,bz,w){ // 목표에서 거꾸로 다익스트라(�
  if(prev[s]<0||s===t)return[bx-ax,bz-az];let u=s;for(let q=0;q<2&&u!==t;q++)u=prev[u];return[g.x0+(u%nx+.5)*c-ax,g.z0+(((u/nx)|0)+.5)*c-az];}
 // opt: kind, S(over), greed(오늘의 가게 한 번에), noStop, walk, noGuard, allin(초), camp(반경), goalHalf, pol(한 판 모드에서 언제 나갈지), look(욕심 사탕 앞에서 주인이 이 거리 안에 보이면 기다림)
 export function play(kind,n,seed,opt={}){
- const g=newGame(n,seed),S={...SK[kind],...opt.S},G=mkGrid(g);let rs=(seed*7919+n*104729+kind.length*31+17)>>>0;const r=()=>{rs=(rs+0x6D2B79F5)|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+ const g=opt.g0||newGame(n,seed),S={...SK[kind],...opt.S},G=mkGrid(g);let rs=(seed*7919+n*104729+kind.length*31+17)>>>0;const r=()=>{rs=(rs+0x6D2B79F5)|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
  if(opt.noGuard){g.guards=[];g.cams=[];g.robo=null;g.lv={...g.lv,roboAt:0};}
  const hist=[];let lastGrab=-9,evi=0;const whys=[],trace=[];let hold=0,think=0,cmd={x:0,z:0},tgt=null,tT=0,delay=S.d,frozen=0,wasD=false,idle=0,maxIdle=0,run1=0,firstCaught=null,firstStar=null,carryAtCaught=[],litMove=0,lit0=0;const drops=[];let runNow=r()<S.run;
  const maxT=opt.maxT||180;
- while(!g.over&&g.t<maxT){
+ if(opt.g0&&!opt.noStop&&!opt.noGrab&&g.guards.some(q=>q.mode==='look')&&r()<S.grab){hold=S.watch?5:1+r()*.8;think=.25+r()*.1;} /* 문이 열린 순간부터 이어서 할 때: 방금 집은 소리에 주인이 돌아보는 중이면 처음부터 손을 뗀 채로 시작(이게 없으면 이어 하기만 주인 앞에서 움직여 별 3개 확률이 낮게 나옴) */
+ while(!g.over&&g.t<maxT){if(opt.stopOpen&&g.open)return g;
   const p=g.p; hist.push(g.guards.map(q=>({...q.L,w:q.mode==='warn'})).concat(g.cams.map(c=>({...c.L})),g.robo&&g.robo.on?[{...g.robo.L}]:[]));if(hist.length>90)hist.shift();
   think-=dt;tT-=dt;
   if(think<=0&&p.held<=0){think=.1;
    const Ls=hist[Math.max(0,hist.length-1-Math.round(delay*60))];
    const dg=(x,z,pad,rp)=>Ls.some(L=>lit(g,{...L,range:L.range+rp,half:L.half+pad},x,z)||S.warn&&L.w&&lit(g,{...L,dir:L.dir+Math.PI,half:.7},x,z));
    // 목표
-   const greed=g.daily?(opt.greed??S.greedD):99, q70=Math.max(g.need+1,Math.ceil(g.total*.7)),need=g.door?(opt.pol==='door'?g.need:opt.pol==='70'?(g.items.length+p.carry>=q70?q70:g.need):opt.pol==='all'?g.total:(g.lives===1||opt.goalHalf?g.need:g.total)):0; // pol: door 문이 열리면 나감 · 70 별 둘에서 나감 · all 끝까지 전부 · (없으면) 전부를 노리다 마지막 목숨에는 문이 열리면 나감
+   const greed=g.daily?(opt.greed??S.greedD):99, q70=Math.max(g.need+1,Math.ceil(g.total*.7)),need=g.door?(opt.pol==='door'?g.need:opt.pol==='one'?(g.lives<(opt.L0||3)?g.need:Math.min(g.total,opt.c0+1)):opt.pol==='adapt'?(g.lives===3?g.total:g.lives===2?q70:g.need):opt.pol==='70'?(g.items.length+p.carry>=q70?q70:g.need):opt.pol==='all'?g.total:(g.lives===1||opt.goalHalf?g.need:g.total)):0; // pol: door 문이 열리면 나감 · 70 별 둘에서 나감 · all 끝까지 전부 · (없으면) 전부를 노리다 마지막 목숨에는 문이 열리면 나감
    const back=g.daily&&(opt.allin?g.t>opt.allin:p.carry>=greed||p.carry>0&&g.t>(opt.lastT??(88-Math.hypot(p.x-g.box.x,p.z-g.box.z)*1.4/3.2)));
    if(g.door&&(p.carry>=need||!g.items.length)){tgt=g.door;}
    else if(back)tgt=g.box;

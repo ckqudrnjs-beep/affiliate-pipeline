@@ -494,7 +494,11 @@ function loadBear() {
 // 털 재질: 테디 털 사진을 세 방향에서 입히고(UV 없이), 밝기 차로 올록볼록하게
 const FURM = [], DARKM = new THREE.MeshStandardMaterial({ color: '#1a0f0c', roughness: .18, metalness: .1 });
 // 인형이 진열대 뒤로 가도 어디 있는지 보이게: 인형이 그려진 자리는 스텐실 1, 가려진 자리만 옅은 그림자 모양으로 덧그림
-const mark = m => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return m; };
+// 손전등 빛을 정면으로 받아도 인형 색이 하얗게 타지 않게(12/28 비평 4라운드: 갈색 곰이 흰 곰으로 보임): 빛 속에 있을 때만(SOFT 0~1) 밝은 쪽을 눌러 명암은 남기고, 색은 인형 제 색 쪽으로 당김. 메뉴·도감 그림은 그대로
+export const SOFT = { value: 0 };
+const softLit = m => { if (!m.isMeshStandardMaterial) return m; const old = m.onBeforeCompile, k0 = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? old.toString() : m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uSoft = SOFT; sh.fragmentShader = 'uniform float uSoft;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ float dsL = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (uSoft > .001 && dsL > .2) { vec3 dsC = pow(diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), .001), vec3(1.35)); vec3 dsO = mix(outgoingLight / dsL, dsC, .68); dsO *= .2 * pow(min(dsL, 5.) / .2, .37) / max(dsO.r, max(dsO.g, dsO.b)); outgoingLight = mix(outgoingLight, dsO, uSoft); } }\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => k0 + 'soft'; return m; };
+const mark = m => { m.stencilWrite = true; m.stencilRef = 1; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.ReplaceStencilOp; return softLit(m); };
 const GHOSTM = new THREE.MeshBasicMaterial({ color: '#ffe9c4', transparent: true, opacity: .5, depthFunc: THREE.GreaterDepth, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc });
 export const ghostOn = on => { GHOSTM.visible = !!on; }; // 가구 뒤 윤곽: 들킴 장면에서는 끔
 mark(DARKM);
