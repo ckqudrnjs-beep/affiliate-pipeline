@@ -289,7 +289,7 @@ export function buildRoom(world, G, th, A, r) {
   { const P = G.blocks, free = (x, z) => { let m = Math.min(x - x0, x1 - x, z - z0, z1 - z); for (const b of P) m = Math.min(m, Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2)); return m; }, cand = [];
     for (let x = x0 + 1.5; x <= x1 - 1.5; x += .75) for (let z = z0 + 2.6; z <= z1 - 1.5; z += .75) { if (G.door && Math.hypot(x - G.door.x, z - G.door.z) < 3) continue; cand.push([free(x, z) + r() * .2, x, z]); }
     cand.sort((p, q) => q[0] - p[0]); const got = [];
-    for (const [f, x, z] of cand) { if (got.length >= (w > 21 ? 2 : 1) /* 큰 깔개 하나가 주인공. 바닥이 무늬로 덮이지 않게 */ || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 5.2)) continue; got.push([f, x, z]); }
+    for (const [f, x, z] of cand) { if (got.length >= (w > 21 ? 2 : 1) + (th === 'attic' ? 1 : 0) /* 큰 깔개 하나가 주인공. 바닥이 무늬로 덮이지 않게 */ || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 5.2)) continue; got.push([f, x, z]); }
     const k0 = Math.floor(r() * 3);
     got.forEach(([f, x, z], i) => { const k = (i + k0) % 3; let g, m;
       if (th === 'ware') { m = new THREE.MeshStandardMaterial({ map: paint(k, 1 + Math.floor(r() * 9)), roughness: .9, transparent: true, depthWrite: false, opacity: .82 }); g = new THREE.PlaneGeometry(k === 1 ? 4.2 : k === 0 ? 3 : 2.5, k === 1 ? 1.55 : k === 0 ? 3 : 3.3); g.rotateX(-Math.PI / 2); if (k === 1 && r() < .5) g.rotateY(Math.PI / 2); }
