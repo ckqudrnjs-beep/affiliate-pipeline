@@ -2100,7 +2100,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
             h2s = [m.start() for m in re.finditer(r"<h2 ", body)]
             if len(h2s) >= 3:  # 광고는 글 중간(세 번째 소제목 앞) 한 곳 + 끝
                 body = body[:h2s[2]] + "<!--AD-->" + body[h2s[2]:]
-            play = (f'<p class="gplay"><a class="btn" href="/games/{g["slug"]}">▶ {esc(g["name"])} 하러 가기</a><small class="muted">가입 없이 무료 · 매일 0시 새 판</small></p>' if g else "")
+            play = (f'<p class="gplay"><a class="btn" href="/games/{g["slug"]}">▶ {esc(g["name"])} 하러 가기</a><small class="muted">가입 없이 무료{" · 매일 0시 새 판" if (g.get("ranked") or g.get("daily")) else ""}</small></p>' if g else "")  # 순위판·매일 문제가 없는 도구형(픽셀 카드·반응속도·다수결)엔 '새 판'을 붙이지 않음
             if x.get("ext"):  # 다른 게임 공략: 같은 종류 공략 먼저, 그다음 5락실 공략
                 rel = ([y for y in guides if y["slug"] != x["slug"] and y.get("ext")] + [y for y in guides if y.get("game") in games_by])[:4]
                 play = ('<p class="gcard">ℹ️ 이 글은 5락실이 공개된 정보를 서로 맞춰 보고 정리한 <b>비공식 공략</b>이에요. '
