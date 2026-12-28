@@ -86,7 +86,7 @@ function unit(kind, v) {
   } else if (kind === 'sack') { // 삼베 자루(끈으로 묶은 목)
     const pts = [[0, 0], [.3, .01], [.42, .14], [.46, .38], [.42, .62], [.27, .8], [.15, .86], [.13, .9], [.21, .98], [.15, 1], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
     const base = v % 2 ? '#b49668' : '#c2a676', dark = v % 2 ? '#a3865a' : '#b0945f';
-    g = join([piece(new THREE.LatheGeometry(pts, 14), (x, y, z) => y > .845 && y < .905 ? '#6b4a2a' : (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 7)) % 2 ? base : dark), at(0, 0, 0, 1, 1, .84))]); size = [.92, 1, .78]; g.userData.plush = true;
+    g = join([piece(new THREE.LatheGeometry(pts, 20), (x, y, z) => y > .845 && y < .905 ? '#6b4a2a' : y > .4 && y < .6 ? base : dark, at(0, 0, 0, 1, 1, .84))]); size = [.92, 1, .78]; g.userData.plush = true;
   } else if (kind === 'barrel') { // 나무 통(널 줄무늬 + 쇠 테 두 줄)
     const pts = [[0, 0], [.34, 0], [.365, .1], [.39, .19], [.4, .2], [.44, .5], [.4, .8], [.39, .81], [.365, .9], [.34, 1], [.3, .985], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
     const wA = v % 2 ? '#9a6a3c' : '#8f6236', wB = v % 2 ? '#8a5c32' : '#7f552c';

@@ -14,7 +14,7 @@ export function canvasTex(w, h, f) { const c = document.createElement('canvas');
 export const PEEP = { value: new THREE.Vector4(0, 0, 0, 0) }; // x, y = 인형의 화면 자리(픽셀), z = 반지름(픽셀, 0 이면 끔), w = 카메라에서 인형까지 깊이
 export function peep(m) {
   if (!m || m.userData.peep) return m; m.userData.peep = 1; const old = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uPeep = PEEP; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float pd = distance(gl_FragCoord.xy, uPeep.xy) / max(uPeep.z, 1.); if (uPeep.z > 0. && pd < 1. && vViewPosition.z < uPeep.w - .3) { if (pd < .972) discard; gl_FragColor = vec4(.93, .90, .83, 1.); return; } }'); }; /* 가장자리는 점무늬 대신 종이를 오린 듯한 흰 테 */
+  m.onBeforeCompile = (sh, r) => { old.call(m, sh, r); sh.uniforms.uPeep = PEEP; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ float pd = distance(gl_FragCoord.xy, uPeep.xy) / max(uPeep.z, 1.); if (uPeep.z > 0. && pd < 1. && vViewPosition.z < uPeep.w - .12) { if (pd < .972) discard; gl_FragColor = vec4(.93, .90, .83, 1.); return; } }'); }; /* 가장자리는 점무늬 대신 종이를 오린 듯한 흰 테 */
   m.customProgramCacheKey = () => key.call(m) + 'peep'; m.needsUpdate = true; return m;
 }
 
@@ -27,7 +27,7 @@ export const DOLL_LIST = [
   { id: 'som', name: '솜곰이', need: 0, body: '#e9b98a', belly: '#fbe6c8', scarf: '#d8432f', ear: '#c98f62', what: '사탕이라면 자다가도 일어나요', mod: {} },
   { id: 'berry', name: '딸기곰', kind: 'berry', need: 6, body: '#f2a3b3', belly: '#fde3e8', scarf: '#ffffff', ear: '#e07a90', what: '겁이 많아서 빨리 멈춰요', mod: { wC: 1.1, brake: 1.12 } },
   { id: 'mint', name: '민트토끼', kind: 'rabbit', need: 12, body: '#9fdcc8', belly: '#e6fbf3', scarf: '#5a7bd8', ear: '#6fbfa6', what: '성격이 급해 걸음이 빨라요', mod: { walk: 1.06 } },
-  { id: 'honey', name: '꿀벌곰', kind: 'bee', need: 20, body: '#f0c24a', belly: '#fff0b8', scarf: '#8a4a1c', ear: '#d79a2a', what: '짐 나르기 선수. 이고도 안 느려요', mod: { carrySlow: .85 } },
+  { id: 'honey', name: '꿀벌곰', kind: 'bee', need: 20, body: '#f0c24a', belly: '#fff0b8', scarf: '#8a4a1c', ear: '#d79a2a', what: '짐 나르기 선수. 많이 이어도 안 느려져요', mod: { carrySlow: .85 } },
   { id: 'cloud', name: '구름양', kind: 'sheep', need: 30, body: '#f4f1ea', belly: '#ffffff', scarf: '#7ab8ff', ear: '#d9b9a8', what: '느긋해서 사탕이 덜 흔들려요', mod: { carryWob: .85 } },
   { id: 'night', name: '밤고양이', kind: 'cat', need: 40, body: '#4b4863', belly: '#b9b3cf', scarf: '#ffd166', ear: '#35324a', what: '원래 밤에 다녀요. 덜 들켜요', mod: { susMove: .9 } },
   { id: 'sky', name: '하늘코끼리', kind: 'elephant', need: 50, body: '#9cc4f0', belly: '#e8f2ff', scarf: '#ff8a5a', ear: '#f7bccd', what: '발은 커도 달리기는 1등', mod: { run: 1.05 } },
@@ -535,7 +535,7 @@ export function makeBlockAsset(b, theme, r, A, toys) {
   } else if (b.k === 'stage') { // 둥근 무대 + 고무 오리 가족
     const st = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.05, 1, 32), mat('#9a2f24', { r: .8 })); st.scale.set(b.w / 2, b.h, b.d / 2); st.position.y = b.h / 2; g.add(st);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), mat('#e8c77a', { r: .55 })); top.scale.set(b.w / 2 - .05, .03, b.d / 2 - .05); top.position.y = b.h + .01; g.add(top);
-    { const duck = (x, z, h, yaw) => { const p = place(A, 'rubber_duck_toy', h, 1); if (p) { p.position.set(x * b.w / 2, b.h + .02, z * b.d / 2); p.rotation.y = yaw; g.add(p); } }; duck(-.12, -.18, .86, .5); for (let i = 0; i < 5; i++) { const a = 1.95 - i * .42; duck(Math.cos(a) * .74, Math.sin(a) * .74, .27, 1.57 - a + Math.PI / 2); } } /* 큰 오리 뒤를 새끼 오리 다섯이 줄지어 따라감 */
+    { const duck = (x, z, h, yaw) => { const p = place(A, 'rubber_duck_toy', h, 1); if (p) { p.userData.tint = new THREE.Color(1.15, 1.95, 1); /* 흙빛 주황이던 고무 오리를 노랗게 */ p.position.set(x * b.w / 2, b.h + .02, z * b.d / 2); p.rotation.y = yaw; g.add(p); } }; duck(-.12, -.18, .86, .5); for (let i = 0; i < 5; i++) { const a = 1.95 - i * .42; duck(Math.cos(a) * .74, Math.sin(a) * .74, .27, 1.57 - a + Math.PI / 2); } } /* 큰 오리 뒤를 새끼 오리 다섯이 줄지어 따라감 */
   } else if (b.k === 'counter' || b.k === 'train') {
     const p = place(A, 'WoodenTable_01', b.h); if (p) { p.scale.x = (alongX ? L : S) / p.userData.w; p.scale.z = (alongX ? S : L) / p.userData.d; if (!alongX) p.rotation.y = Math.PI / 2; g.add(p); }
     const old = makeBlock({ ...b, x: 0, z: 0 }, theme, r); // 위에 올린 것(기차·사탕 병)만 살림
