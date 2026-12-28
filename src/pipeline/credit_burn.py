@@ -63,12 +63,23 @@ def ask_many(job: str, reqs: list[Req], need_each: float) -> dict[str, dict]:
     b = client.beta.messages.batches.create(requests=[{"custom_id": r.cid, "params": r.params()} for r in reqs])
     print(f"[{job}] 배치 {b.id} 요청 {len(reqs)}개")
     deadline = min(time.monotonic() + WAIT_MIN * 60, _T0 + RUN_MIN * 60)
-    while client.beta.messages.batches.retrieve(b.id).processing_status != "ended":
-        if time.monotonic() > deadline:
-            client.beta.messages.batches.cancel(b.id)
-            print(f"[{job}] 기다림 상한(배치 {WAIT_MIN}분·실행 {RUN_MIN}분)에 닿아 취소 → 끝난 것만 씀")
-            time.sleep(60)
-            break
+    canceled, errs = False, 0
+    while True:
+        try:
+            if client.beta.messages.batches.retrieve(b.id).processing_status == "ended":
+                break
+            errs = 0
+            if time.monotonic() > deadline:
+                if canceled:  # 취소하고 10분이 지나도 안 끝남
+                    break
+                client.beta.messages.batches.cancel(b.id)
+                print(f"[{job}] 기다림 상한(배치 {WAIT_MIN}분·실행 {RUN_MIN}분)에 닿아 취소 → 끝난 것만 씀")
+                canceled, deadline = True, time.monotonic() + 600
+        except anthropic.APIError as e:  # 상태 묻기 통신 오류로 돈 낸 배치를 잃지 않게
+            errs += 1
+            print(f"[{job}] 상태 확인 오류 {type(e).__name__} ({errs})")
+            if errs > 20:
+                raise
         time.sleep(POLL_SEC)
     return _results(client, job, b.id, {r.cid: r for r in reqs}, d)
 
@@ -83,7 +94,7 @@ def _results(client, job: str, bid: str, by: dict, d: dt.date, record: bool = Tr
             print(f"[{job}] {e.custom_id}: {e.result.type}")
             continue
         m = e.result.message
-        usd = cj.record(d, job, by[e.custom_id].model, cj._usage(m), batch=True) if record else 0.0
+        usd = cj.record(d, job, by[e.custom_id].model, cj._usage(m), batch=True, bid=bid) if record else 0.0
         if m.stop_reason != "end_turn":
             print(f"[{job}] {e.custom_id}: {m.stop_reason} (${usd}) → 버림")
             continue
@@ -1201,7 +1212,12 @@ def toon(arg: str | None = None) -> int:
     return cj.toon(target=dt.date.fromisoformat(arg))
 
 
-JOBS = {"boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq,
+def bughunt(today: dt.date | None = None) -> int:
+    from .bughunt import run  # 5락실 게임 코드 버그 찾기(BK 12/28). 결과는 잠근 파일로만(공개 저장소)
+    return run(today)
+
+
+JOBS = {"bughunt": bughunt, "boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq,
         "fix": fix, "raksilrev": raksilrev, "faq": faq, "gamecrit": gamecrit, "econ": econ, "b60cards": b60cards}
 
 
