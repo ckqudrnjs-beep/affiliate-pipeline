@@ -63,10 +63,12 @@ export function makeDoll(skin = DOLLS.base) {
   root.userData = { hip, head, armL, armR, legL, legR, pile, body, armZ: .25, armUp: .9 };
   return root;
 }
+// 금빛 사탕은 손전등을 바로 받아도 흰 덩어리가 되지 않게 밝은 쪽을 눌러 금색을 지킴(12/28 비평 5라운드)
+const keepGold = m => { if (m.userData.kg) return m; m.userData.kg = 1; m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '{ float kg = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (kg > .75) { float k2 = .75 * pow(kg / .75, .22); outgoingLight = mix(outgoingLight / kg, vec3(1., .58, .07), min(.75, (kg - .75) * .9)) * k2; } }\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'kgold'; return m; };
 // 별사탕(사탕 껍질 비틀린 모양)
 const CANDY_COL = ['#ff5f7e', '#7fe8d0', '#5fd0ff', '#8be06b', '#c58cff', '#ff7ab8']; // 노랑·주황은 안 씀: 금빛(욕심) 사탕과 헷갈리지 않게
 export function makeCandy(i = 0, gold = false) { // gold: 문이 열린 뒤의 욕심 사탕(금빛)
-  const g = new THREE.Group(), c = gold ? GOLD : CANDY_COL[i % CANDY_COL.length], m = gold ? mat(c, { r: .2, m: .5, e: '#ff9a00', ei: .6 }) : mat(c, { r: .25, e: c, ei: .25 }), w = mat('#ffffff', { r: .3, e: '#ffffff', ei: .1 });
+  const g = new THREE.Group(), c = gold ? GOLD : CANDY_COL[i % CANDY_COL.length], m = gold ? keepGold(mat(c, { r: .2, m: .5, e: '#ff9a00', ei: .6 })) : mat(c, { r: .25, e: c, ei: .25 }), w = mat('#ffffff', { r: .3, e: '#ffffff', ei: .1 });
   mesh(sph(14, 10), m, 0, 0, 0, .16, .13, .13, g); mesh(sph(10, 6), w, 0, .07, .07, .05, .03, .03, g);
   const tw = new THREE.ConeGeometry(.09, .14, 8); for (const s of [-1, 1]) { const t = mesh(tw, m, .2 * s, 0, 0, 1, 1, 1, g); t.rotation.z = s * Math.PI / 2; }
   return g;
@@ -415,13 +417,21 @@ export function makeBlockAsset(b, theme, r, A, toys) {
   const row = (names, H, rowZ, face) => { // 한 줄로 늘어놓기(앞이 face 쪽)
     const items = []; let tot = 0, i = 0; while (tot < L - .05 && i < 40) { const p = place(A, names[(i + Math.floor(r() * 2)) % names.length], H); if (!p) break; items.push(p); tot += p.userData.w; i++; }
     if (!items.length) return; const sx = L / tot; let x = -L / 2;
-    for (const p of items) { const w = p.userData.w * sx; p.scale.x = sx; p.scale.z = Math.min(1.6, (S / (face ? 2 : 1)) / p.userData.d); const lx = x + w / 2, lz = rowZ; x += w;
+    for (const p of items) { const w = p.userData.w * sx; p.scale.x = sx; p.scale.z = Math.min(3.4, (S / 2 >= .35 ? S / 2 : S) / p.userData.d); /* 규칙에서 막히는 폭(S)을 끝까지 채움: 모자라면 빈 곳에 부딪히고 위에 올린 장난감이 떠 보임 */ const lx = x + w / 2, lz = rowZ; x += w;
       const holder = new THREE.Group(); holder.add(p); stock.push(p); p.rotation.y = face < 0 ? Math.PI : 0; if (alongX) holder.position.set(lx, 0, lz); else { holder.position.set(lz, 0, lx); holder.rotation.y = Math.PI / 2; } g.add(holder); }
+  };
+  const tops = () => { // 윗면: 진열대마다 주제(곰 가족·선물 탑·장난감 행진…)를 정해 두세 줄로 올려 맨 나무판이 보이지 않게 함
+    const TH = [['bear', 'bear', 'gift'], ['gift', 'gift', 'top'], ['drum', 'rocket', 'roly'], ['ball', 'rings', 'blocks'], ['roly', 'bear', 'top'], ['blocks', 'drum', 'gift']], th = TH[Math.floor(r() * TH.length)];
+    const nl = Math.max(2, Math.round(L / .66)), ns = Math.max(1, Math.round(S / .68)), cl = L / nl, cs = S / ns, hero = Math.floor(r() * nl * ns);
+    for (let i = 0; i < nl; i++) for (let j = 0; j < ns; j++) { const t = (i + .5) * cl - L / 2 + (r() - .5) * .1, q = (j + .5) * cs - S / 2 + (r() - .5) * .1, wx = b.x + (alongX ? t : q), wz = b.z + (alongX ? q : t), out = alongX ? (q < 0 ? Math.PI : 0) : (q < 0 ? -Math.PI / 2 : Math.PI / 2);
+      if (i * ns + j === hero) { const p = place(A, PROPS[Math.floor(r() * PROPS.length)], .4 + r() * .1, 1); if (p) { p.position.set(wx - b.x, b.h, wz - b.z); p.rotation.y = out + (r() - .5) * .8; g.add(p); } continue; }
+      if (r() < .14) continue; const big = .4 + r() * .16; toys.toy(A, r, wx, b.h + .005, wz, cl * .92, big, cs * .92, out, th);
+    }
   };
   if (b.k === 'shelf' || b.k === 'rack') { // 양면 진열대: 등을 맞댄 두 줄
     if (S >= .7) { row(SHELVES, b.h, -S / 4, -1); row(SHELVES, b.h, S / 4, 1); } else row(SHELVES, b.h, 0, 1);
-    for (let i = 0; i < Math.max(1, Math.round(L / 1.4)); i++) { const p = place(A, PROPS[Math.floor(r() * PROPS.length)], .3 + r() * .12, 1); if (!p) continue; const t = (i + .5) / Math.max(1, Math.round(L / 1.4)) * L - L / 2; p.position.set(alongX ? t : (r() - .5) * S * .5, b.h, alongX ? (r() - .5) * S * .5 : t); p.rotation.y = r() * 6.28; g.add(p); }
-  } else if (b.k === 'wall') { row(['Shelf_01', 'drawer_cabinet'], b.h, 0, 1);
+    if (toys) tops(); else for (let i = 0; i < Math.max(1, Math.round(L / 1.4)); i++) { const p = place(A, PROPS[Math.floor(r() * PROPS.length)], .3 + r() * .12, 1); if (!p) continue; const t = (i + .5) / Math.max(1, Math.round(L / 1.4)) * L - L / 2; p.position.set(alongX ? t : (r() - .5) * S * .5, b.h, alongX ? (r() - .5) * S * .5 : t); p.rotation.y = r() * 6.28; g.add(p); }
+  } else if (b.k === 'wall') { if (S >= .7) { row(['Shelf_01', 'drawer_cabinet'], b.h, -S / 4, -1); row(['Shelf_01', 'drawer_cabinet'], b.h, S / 4, 1); } else row(['Shelf_01', 'drawer_cabinet'], b.h, 0, 1); if (toys) tops();
   } else if (b.k === 'box') { // 짐 더미: 칸마다 다른 것을 쌓음(큰 종이 상자·나무 궤짝은 크기·방향·색이 조금씩 다르고, 창고엔 나무 통과 자루, 다락엔 여행 가방과 이불 더미)
     const nL = Math.max(1, Math.round(L / .92)), nS = Math.max(1, Math.round(S / .92)), cl = L / nL, cs = S / nS, H = b.h, attic = theme === 'attic', ware = theme === 'ware';
     const TINT = ['#ffffff', '#ffffff', '#e4d8ca', '#f4dcc2', '#d6cfc4', '#fff0dc', '#ecd2b4'];

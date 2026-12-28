@@ -180,7 +180,7 @@ class DollshopTest(unittest.TestCase):
                 ("slide = (x, y, v, sg) =>", "화면 끝 주인 얼굴 표시는 문·사탕 표시를 지나 빈 자리까지 미끄러져 가요(겹친 채 끝나지 않게)"),
                 ("hT = Math.max(1.2, Math.min(3.6, 1.12 + .25 * p.carry))", "주인을 같이 담을 때 머리 위 사탕 탑이 화면 위로 잘리지 않게"),
                 ("Math.min(1, dq / 5)", "5 m 안에서 곰을 비추는 빛은 가까울수록 줄임"),
-                ("SOFT.value = n ? 1 : ", "빛이 곰에 닿으면 색 지키기를 켬"),
+                ("SOFT.value = n || edge ? 1 : ", "빛이 곰에 닿으면 색 지키기를 켬"),
                 ("cm.stencilFunc = THREE.NotEqualStencilFunc", "빛줄기를 곰 위에 덧칠하지 않게")):
             self.assertIn(name, m, why)
         self.assertIn("return softLit(m); };", (APP / "models.js").read_text(encoding="utf-8"),
