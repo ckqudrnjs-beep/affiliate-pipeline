@@ -626,7 +626,7 @@ bar.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if
 d.addEventListener('fullscreenchange',()=>{fbtn();setTimeout(()=>dispatchEvent(new Event('resize')),60)})})();"""
 
 COMMON_JS = (
-    "const KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
+    "let KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
     "function seeded(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}"
     "return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}"
     "function shareText(t){const m=t.match(/https?:\\/\\/\\S+$/);shareLink(t.split('\\n')[0],m?m[0]:location.href,t)}"
@@ -651,10 +651,10 @@ let W=0;document.querySelectorAll('#rankbox [data-w]').forEach(b=>b.onclick=()=>
 async function load(f){try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();const me=myNick();
 if(!Array.isArray(r)){$r('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+' 게임은 그대로 할 수 있어요.</li>';return}
 $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):(W?'<li class="muted">최근 7일 프로필 기록이 아직 없어요. 프로필을 만들고 도전해 보세요!</li>':'<li class="muted">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!</li>')}catch(e){$r('rk').innerHTML='<li class="muted">순위를 불러오지 못했어요.</li>'}}
-window.submitScore=async function(score){score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
+window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}
 // 서버가 받은 뒤에만 '오늘 최고'로 적는다(2026-12-06): 먼저 적어 두면 올리기가 실패했을 때 그 기록이 다시는 안 올라갔다
-const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}};
+const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}return k};
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
 async function post(score){try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:G,day:KST,score,nick:myNick(),code:(window.Profile&&Profile.code())||undefined})});
 const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;if(k&&window.Profile&&Profile.code())try{localStorage.setItem('nr_bp_'+G,bpk())}catch(e){}return k}catch(e){return 0}}
@@ -807,8 +807,13 @@ DESIGNS = [
     {"g": "starcandy", "id": "planet", "name": "젤리 행성", "icon": "🪐", "p": 8},
     {"g": "starcandy", "id": "gem", "name": "보석 별", "icon": "💎", "p": 12},
     {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1},
+    # 얼음! 인형가게(12/28): 곰인형이 입는 차림. 어떤 인형을 골라도 입고, 겉모습만 바뀐다(dollshop-app/models.js dressBear)
+    {"g": "dollshop", "id": "bow", "name": "물방울 리본", "icon": "🎀", "p": 5},
+    {"g": "dollshop", "id": "pack", "name": "꼬마 배낭", "icon": "🎒", "p": 8},
+    {"g": "dollshop", "id": "muffler", "name": "사탕 줄무늬 목도리", "icon": "🧣", "p": 11},
+    {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1},
 ]
-DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"]}
+DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸"]}
 # 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
@@ -997,15 +1002,24 @@ GSHOP_SHARED = ["starlight", "tongtong", "survivor"]  # 디자인·배경 테마
 ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy"}
 
 
+SHOP_PICS = HERE / "static" / "img" / "shop"  # 상점 그림(288×216 webp, 이름 <게임>-<종류>-<id>.webp, 스킨 종류는 d). 파일이 있으면 그림, 없으면 이모지
+
+
+def shop_pic(g: str, k: str, i: str) -> Path:
+    return SHOP_PICS / f"{g}-{k}-{i}.webp"
+
+
 def bonus_data(skip=frozenset()) -> str:
     """상점·출석 자료(JS 상수). skip = 잠시 내린 게임 slug: 그 게임 스킨·테마·아이템·업적을 목록에서만 뺀다.
     브라우저에 저장된 보유 키(nr_bonus.own)·고른 스킨은 건드리지 않으므로 게임을 다시 올리면 그대로 돌아온다."""
     def keep(rows):
         return [d for d in rows if d["g"] not in skip]
     dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
+    designs = [dict(d, pic=1) if shop_pic(d["g"], "d", d["id"]).exists() else d for d in keep(DESIGNS)]
+    picb = [g for g in dgames if shop_pic(g, "d", "base").exists()]  # 기본 모습 그림이 있는 게임
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
-        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
+        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(designs, ensure_ascii=False)},PICB={json.dumps(picb)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
         f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
         f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])},DBACK={json.dumps(DUEL_BACK)};")
@@ -1075,8 +1089,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   document.body.appendChild(box);setTimeout(()=>box.remove(),3200)},
  // 게임 화면 안 미니 상점(<details class="gshop" data-g>): 그 게임 아이템만 보여 주고 판다
  gshop(el){const g=el.dataset.g,tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;let h='';
-  const grp=(t,items,cur,key)=>{h+=`<h4>${t}</h4><div class="gsi">`+items.map(([id,ic,nm,p,ok])=>`<button type="button" data-gs="${key}|${id}" class="${cur===id?'sel':''}${ok?'':' lock'}"><span>${ic}</span><b>${nm}</b><small>${tag(ok,cur===id,p)}</small></button>`).join('')+'</div>'};
-  if(DGAMES[g]){grp('캐릭터 스킨',[['base',DGAMES[g][2],DGAMES[g][1],0,1]].concat(DESIGNS.filter(d=>d.g===g).map(d=>[d.id,d.icon,(d.leg?'전설 ':'')+d.name,d.p,own('d:'+g+':'+d.id,d.p)])),B.design(g),'d');}
+  const pic=id=>`<img src="/img/shop/${g}-d-${id}.webp" alt="" width="288" height="216" loading="lazy">`;
+  const grp=(t,items,cur,key,big)=>{h+=`<h4>${t}</h4><div class="gsi${big?' pics':''}">`+items.map(([id,ic,nm,p,ok])=>`<button type="button" data-gs="${key}|${id}" class="${cur===id?'sel':''}${ok?'':' lock'}"><span>${ic}</span><b>${nm}</b><small>${tag(ok,cur===id,p)}</small></button>`).join('')+'</div>'};
+  if(DGAMES[g]){const L=DESIGNS.filter(d=>d.g===g),pb=PICB.includes(g);grp('캐릭터 스킨',[['base',pb?pic('base'):DGAMES[g][2],DGAMES[g][1],0,1]].concat(L.map(d=>[d.id,d.pic?pic(d.id):d.icon,(d.leg?'전설 ':'')+d.name,d.p,own('d:'+g+':'+d.id,d.p)])),B.design(g),'d',pb&&L.every(d=>d.pic));}
   if(THEMES.some(d=>d.g===g))grp('배경 테마',[['base','🌃','기본 배경',0,1]].concat(THEMES.filter(d=>d.g===g).map(d=>[d.id,d.icon,d.name,d.p,own('h:'+g+':'+d.id,d.p)])),B.theme(g),'h');
   const ks=[...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))];
   for(const k of ks){const L=GITEMS.filter(d=>d.g===g&&d.k===k);grp(L[0].kn,[['','⚪','기본',0,1]].concat(L.map(d=>[d.id,d.icon,d.name,d.p,own('g:'+g+':'+k+':'+d.id,d.p)])),B.gitem(g,k),'g:'+k)}
@@ -1085,9 +1100,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    const sk=B.skin();grp('네온 색 (모든 게임 같이)',SKINS.map(k=>[k.id,`<i class="sw" style="--c:${k.c[1]}"></i>`,k.name,k.p,own('c:'+k.id,k.p)]),sk.id,'c')}
   if(!h)return;const body=el.querySelector('.gsb');body.innerHTML=h+'<p class="muted">모두 겉모습·소리만 바뀌는 꾸미기예요. 점수·판정은 그대로예요. 다음 판부터 적용돼요. <a href="/bonus">전체 상점(아바타·칭호) →</a></p>';
   el.querySelector('summary b').textContent=s.coins;
-  body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');let ok;
+  body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|'),c0=s.coins;let ok;
    if(key==='d')ok=B.setDesign(g,id);else if(key==='h')ok=B.setTheme(g,id);else if(key==='r')ok=B.pick(TRAILS,'r:','trail',id);else if(key==='s')ok=B.pick(SOUNDS,'s:','snd',id);else if(key==='c')ok=B.setSkin(id);else ok=B.setGitem(g,key.slice(2),id);
-   if(ok)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},
+   if(ok&&s.coins===c0)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},/* 막 산 것은 '획득' 알림 하나만(알림 둘이 겹쳐 산 칸을 가리던 것) */
  // 코인 표시 하나로(디자인 A안 12/25): 글 속 🪙 이모지를 머리말과 같은 원 아이콘으로. 캔버스 안 글자는 못 바꿈
  coinify(root){if(!root||!root.ownerDocument&&root!==document)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf('🪙')<0||/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?2:1}),L=[];while(w.nextNode())L.push(w.currentNode);
   for(const n of L){const f=document.createDocumentFragment();n.nodeValue.split('🪙').forEach((t,i)=>{if(i){const sp=document.createElement('span');sp.className='coin-i';sp.innerHTML=COINI_B;f.appendChild(sp)}if(t)f.appendChild(document.createTextNode(t))});n.parentNode.replaceChild(f,n)}},
@@ -1131,8 +1146,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const cur=B.skin();pg.querySelector('.colors').innerHTML=SKINS.map(k=>{const ok=own('c:'+k.id,k.p);return `<button type="button" data-s="${k.id}" class="${k.id===cur.id?'sel':''}${ok?'':' lock'}"><span class="sw" style="--c:${k.c[1]}"></span><b>${k.name}</b><small>${tag(ok,k.id===cur.id,k.p)}</small></button>`}).join('');
   pg.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(B.setSkin(b.dataset.s))B.toast('색을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.designs').innerHTML=Object.keys(DGAMES).map(g=>{const cur=B.design(g),[gn,bn,bi]=DGAMES[g];
-   return `<h3>${gn.replace(/^[^\p{L}\p{N}]+/u,'')}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">${bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
-   +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di">${d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
+   return `<h3>${gn.replace(/^[^\p{L}\p{N}]+/u,'')}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di${PICB.includes(g)?' pic':''}">${PICB.includes(g)?`<img src="/img/shop/${g}-d-base.webp" alt="" width="288" height="216" loading="lazy">`:bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
+   +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di${d.pic?' pic':''}">${d.pic?`<img src="/img/shop/${g}-d-${d.id}.webp" alt="" width="288" height="216" loading="lazy">`:d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
   const m=B.mis(),ML=B.mlist(),nd=m.got.all?ML.length:ML.filter(it=>m.got[it[0]]).length,mh=it=>it[2]==='g'||it[2]==='t'?'/games/'+it[3]:it[2]==='v'?'/archive#vs':it[2]==='r'?'/rank':'/games';
@@ -1152,7 +1167,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   pg.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{const a=AVLIM.find(x=>x[1]===b.dataset.lim);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.buyLim(a[1])});
   const all=B.allAv();pg.querySelector('.coll').innerHTML=all?'👑 <b>아바타 30종 완성!</b> 칭호 「수집왕」과 프로필 금테를 받았어요.':`👑 상점 아바타 <b>${na}/30</b> 모으면 칭호 「수집왕」 + 프로필 금테 (남은 ${30-na}종)`;
   const opt=(L,pre,cur,attr,ic)=>`<button type="button" data-${attr}="" class="${cur?'':'sel'}"><span class="di">${ic}</span><b>끄기</b><small>${cur?'고르기':'사용 중'}</small></button>`+L.map(d=>{const ok=own(pre+d.id,d.p),sel=cur===d.id;return `<button type="button" data-${attr}="${d.id}" class="${sel?'sel':''}${ok?'':' lock'}"><span class="di"${d.c?` style="color:${d.c}"`:''}>${d.c?'●':d.icon}</span><b${d.c?` style="color:${d.c}"`:''}>${d.name}</b><small>${tag(ok,sel,d.p)}</small></button>`}).join('');
-  pg.querySelector('.themes').innerHTML=Object.keys(DGAMES).map(g=>{const cur=B.theme(g);return `<h3>${DGAMES[g][0]}</h3><div class="skins"><button type="button" data-th="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">🌃</span><b>기본 배경</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`+THEMES.filter(d=>d.g===g).map(d=>{const ok=own('h:'+g+':'+d.id,d.p);return `<button type="button" data-th="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}"><span class="di">${d.icon}</span><b>${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
+  pg.querySelector('.themes').innerHTML=Object.keys(DGAMES).filter(g=>THEMES.some(d=>d.g===g)).map(g=>{const cur=B.theme(g);return `<h3>${DGAMES[g][0]}</h3><div class="skins"><button type="button" data-th="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">🌃</span><b>기본 배경</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`+THEMES.filter(d=>d.g===g).map(d=>{const ok=own('h:'+g+':'+d.id,d.p);return `<button type="button" data-th="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}"><span class="di">${d.icon}</span><b>${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.th.split(':');if(B.setTheme(g,id))B.toast('배경 테마를 바꿨어요! 다음 판부터 적용돼요')});
   pg.querySelector('.trails').innerHTML=opt(TRAILS,'r:',B.trail(),'tr','💨');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{if(B.pick(TRAILS,'r:','trail',b.dataset.tr))B.toast(b.dataset.tr?'꼬리 효과를 달았어요! 별빛·통통에 보여요':'꼬리 효과를 껐어요')});
   pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(B.pick(SOUNDS,'s:','snd',b.dataset.sd))B.toast(b.dataset.sd?'사운드 팩을 켰어요! 별빛·통통 소리가 바뀌어요':'기본 소리로 돌렸어요')});
@@ -1194,7 +1209,7 @@ body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 #bonuspage .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 #bonuspage .skins button .sw{grid-row:span 2;width:26px;height:26px}#bonuspage .skins button small{color:var(--muted);font-size:12px}
-#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
+#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage .di.pic{width:64px}#bonuspage .di.pic img{display:block;width:64px;height:48px;object-fit:cover;border-radius:7px}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
 #bonuspage .skins button.lock{opacity:.72}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
 #bonuspage .skins button.sel{border-color:var(--y)}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
 #bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #4a5168;background:transparent;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
@@ -1208,6 +1223,7 @@ body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 .gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
 .gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
 .gshop .gsi button.lock{opacity:.72}.gshop .gsi button.sel{border-color:var(--y)}.gshop>.gsb>p{font-size:12.5px}
+.gshop .gsi.pics{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}.gshop .gsi.pics button{padding:6px 6px 8px;gap:3px}.gshop .gsi.pics button>span{display:block;width:100%;line-height:0;font-size:0}.gshop .gsi button>span img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:9px}.gshop .gsi:not(.pics) button>span img{width:64px;margin:0 auto}.gshop .gsi.pics button.lock{opacity:1}.gshop .gsi.pics button.lock img{filter:saturate(.85) brightness(.92)}.gshop .gsi.pics button b{font-size:13.5px}
 .cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden}.cheer i{position:absolute;top:-30px;font-style:normal;animation:cheerfall 2.2s ease-in forwards}@keyframes cheerfall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
 #bonuspage .coll{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;background:var(--bg2);border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
 #bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
@@ -1775,6 +1791,21 @@ if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(do
 # 표시를 지우면 원래대로 돌아온다. hidden(테스터 전용)·unlisted(목록에서만 뺌)와는 별개. 주소에 붙이는 우회(?preview 등)는 없다.
 # 로컬 검수: 환경변수 PG_SHOW_DOWN=1 로 빌드하면 down 을 무시하고 정상 게임으로 만든다(배포 빌드에는 쓰지 않는다).
 DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
+# 테스터 전용(hidden) 게임 가운데 꾸미기가 있는 것(12/28 얼음! 인형가게): 그 게임 페이지의 '이 게임 상점'에서만 보이고,
+# 공개 상점(/bonus)과 다른 페이지에는 안 나온다(아직 못 하는 게임의 스킨이 보이지 않게). 공개하면(hidden 을 빼면) 저절로 모든 곳에 나온다.
+HIDDEN_SHOP: set[str] = set()
+_SHOP_JS: dict[frozenset, str] = {}
+
+
+def shop_js(path: str) -> str:
+    """이 페이지에 넣을 상점 자료+코드. 내린 게임과, 다른 페이지에서는 테스터 전용 게임의 꾸미기를 뺀다."""
+    m = re.fullmatch(r"games/([\w-]+)", path)  # 게임 페이지 주소는 games/<slug>
+    skip = frozenset(DOWN_NOW | (HIDDEN_SHOP - {m.group(1) if m else ""}))
+    if not skip:
+        return BONUS_JS
+    if skip not in _SHOP_JS:
+        _SHOP_JS[skip] = bonus_data(skip) + BONUS_CODE
+    return _SHOP_JS[skip]
 DOWN_TEXT = "더 좋게 고치는 중이에요. 곧 다시 열어요."
 
 
@@ -1899,7 +1930,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략<span class="hs">·추천</span></a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
 <main class="wrap{" wide" if wide else ""}">{body}</main>
 <footer><div class="wrap"><p class="gameover"><span>5</span>락실</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
-<script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
+<script>{SHARE_JS}{shop_js(path)}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
 def yt_url(cfg: dict) -> str:
@@ -1958,6 +1989,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     DOWN_NOW.clear()
     DOWN_NOW.update(g["slug"] for g in downs)
     allgames = [g for g in everygame if g["slug"] not in DOWN_NOW]
+    shop_slugs = {d["g"] for d in DESIGNS + THEMES + GAME_ITEMS} | set(DESIGN_GAMES) | set(GSHOP_SHARED)
+    HIDDEN_SHOP.clear()
+    HIDDEN_SHOP.update(g["slug"] for g in allgames if g.get("hidden") and g["slug"] in shop_slugs)
+    _SHOP_JS.clear()
     # meta.json "hidden": true = 테스터 전용 체험판(BK 11/14 네온 레이드). 목록·순위 탭·사이트맵에서 빼고 페이지만 noindex로 만든다.
     games = [g for g in allgames if not g.get("hidden")]
     # meta.json "unlisted": true = 홈·게임 목록 칸에서만 뺀다(BK 12/10 인기 없는 게임 정리). 페이지·주소·사이트맵·검색은 그대로.
@@ -2228,7 +2263,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     (out / "duel-app" / "index.html").write_text('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>네온 듀얼 서비스 종료 안내</title><script>top.location.replace("/games/duel")</script><p>네온 듀얼은 서비스를 종료했어요. <a href="/games/eightsome" target="_top">에잇섬 하러 가기</a></p></html>', encoding="utf-8")
     for f in ("look.html", "look.js"):  # 빙글 탑 그림 확인용 개발 화면은 사이트에 안 올린다
         (out / "binggeul-app" / f).unlink(missing_ok=True)
-    for app in ("jaengban-app", "equity-app", "binggeul-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
+    for app in ("jaengban-app", "equity-app", "binggeul-app", "dollshop-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
         if (out / app).is_dir():
             stamp_app(out / app)
     # 끊어진 하늘 영어판(레딧 베타, BK 11/15): games/sky/en.html → /en/sky (번역 결과물 static/js/sky-en.js 는 src3d/sky/i18n/build-en.mjs 로 만들어 커밋)

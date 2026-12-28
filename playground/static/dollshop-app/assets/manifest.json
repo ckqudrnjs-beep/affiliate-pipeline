@@ -1,0 +1,253 @@
+{
+ "note": "shop.glb: one node + one mesh per id, origin = floor centre (bbox min y = 0, x/z centred), front = +z, metres. Materials: \"atlas\" (use shop_atlas.jpg / shop_atlas_1k.jpg as map, flipY=false, sRGB; shop_atlas_n.jpg as normalMap, flipY=false) and \"glass\" (transparent, no texture). KHR_mesh_quantization (NORMAL int8, TEXCOORD_0 uint16; POSITION float).",
+ "model": "shop.glb",
+ "atlas": {
+  "map": "shop_atlas.jpg",
+  "map_phone": "shop_atlas_1k.jpg",
+  "normal": "shop_atlas_n.jpg",
+  "grid": "4x4"
+ },
+ "meshes": [
+  {
+   "name": "wooden_display_shelves_01",
+   "what": "진열장(칸 9개+아래 상자)",
+   "w": 1.078,
+   "h": 1.556,
+   "d": 0.372,
+   "tris": 1744,
+   "atlas_tile": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Shelf_01",
+   "what": "높은 책장 선반",
+   "w": 1.003,
+   "h": 2.08,
+   "d": 0.257,
+   "tris": 182,
+   "atlas_tile": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "painted_wooden_shelves",
+   "what": "벽 작은 선반",
+   "w": 0.511,
+   "h": 1.125,
+   "d": 0.367,
+   "tris": 524,
+   "atlas_tile": [
+    2,
+    0
+   ]
+  },
+  {
+   "name": "drawer_cabinet",
+   "what": "서랍 달린 사다리 선반",
+   "w": 1.141,
+   "h": 1.881,
+   "d": 0.488,
+   "tris": 3905,
+   "atlas_tile": [
+    3,
+    0
+   ]
+  },
+  {
+   "name": "WoodenTable_01",
+   "what": "낮은 나무 탁자",
+   "w": 1.8,
+   "h": 0.549,
+   "d": 0.657,
+   "tris": 952,
+   "atlas_tile": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "rubber_duck_toy",
+   "what": "고무 오리 장난감",
+   "w": 0.214,
+   "h": 0.285,
+   "d": 0.3,
+   "tris": 1020,
+   "atlas_tile": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "cardboard_box_01",
+   "what": "종이 상자",
+   "w": 0.387,
+   "h": 0.341,
+   "d": 0.516,
+   "tris": 450,
+   "atlas_tile": [
+    2,
+    1
+   ]
+  },
+  {
+   "name": "wooden_crate_01",
+   "what": "나무 궤짝",
+   "w": 0.824,
+   "h": 0.349,
+   "d": 0.407,
+   "tris": 1024,
+   "atlas_tile": [
+    3,
+    1
+   ]
+  },
+  {
+   "name": "modern_ceiling_lamp_01",
+   "what": "천장 등(유리 갓)",
+   "w": 0.432,
+   "h": 0.951,
+   "d": 0.432,
+   "tris": 2060,
+   "atlas_tile": [
+    0,
+    2
+   ]
+  },
+  {
+   "name": "vintage_flashlight",
+   "what": "손전등(사각 랜턴형, 길이 방향 z — 빛 방향은 게임에서 확인)",
+   "w": 0.096,
+   "h": 0.144,
+   "d": 0.305,
+   "tris": 930,
+   "atlas_tile": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "wicker_basket_01",
+   "what": "버들 바구니(장난감 바구니)",
+   "w": 0.383,
+   "h": 0.117,
+   "d": 0.294,
+   "tris": 1892,
+   "atlas_tile": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "carved_wooden_elephant",
+   "what": "나무 코끼리 인형(옆모습이 +z, 코는 -x)",
+   "w": 0.109,
+   "h": 0.096,
+   "d": 0.058,
+   "tris": 824,
+   "atlas_tile": [
+    3,
+    2
+   ]
+  },
+  {
+   "name": "baseball_01",
+   "what": "야구공",
+   "w": 0.074,
+   "h": 0.075,
+   "d": 0.075,
+   "tris": 330,
+   "atlas_tile": [
+    0,
+    3
+   ]
+  },
+  {
+   "name": "wall_clock",
+   "what": "벽시계(앞 +z)",
+   "w": 0.32,
+   "h": 0.32,
+   "d": 0.047,
+   "tris": 1240,
+   "atlas_tile": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "Ukulele_01",
+   "what": "우쿨렐레",
+   "w": 0.178,
+   "h": 0.527,
+   "d": 0.051,
+   "tris": 2097,
+   "atlas_tile": [
+    2,
+    3
+   ]
+  },
+  {
+   "name": "sungka_board",
+   "what": "나무 놀이판(성카/만칼라)",
+   "w": 0.14,
+   "h": 0.035,
+   "d": 0.601,
+   "tris": 400,
+   "atlas_tile": [
+    3,
+    3
+   ]
+  }
+ ],
+ "textures": {
+  "floor_planks": {
+   "color": "tex/floor_planks_c_512.jpg",
+   "normal": "tex/floor_planks_n_512.jpg",
+   "roughness": "tex/floor_planks_r_512.jpg",
+   "real_size_m": 1.98
+  },
+  "wall_plaster": {
+   "color": "tex/wall_plaster_c_512.jpg",
+   "normal": "tex/wall_plaster_n_512.jpg",
+   "roughness": "tex/wall_plaster_r_512.jpg",
+   "real_size_m": 3.0
+  },
+  "plush_fur": {
+   "color": "tex/plush_fur_c_512.jpg",
+   "normal": "tex/plush_fur_n_512.jpg",
+   "roughness": "tex/plush_fur_r_512.jpg",
+   "real_size_m": 0.34
+  },
+  "knit_wool": {
+   "color": "tex/knit_wool_c_512.jpg",
+   "normal": "tex/knit_wool_n_512.jpg",
+   "roughness": "tex/knit_wool_r_512.jpg",
+   "real_size_m": 0.27
+  },
+  "denim": {
+   "color": "tex/denim_c_512.jpg",
+   "normal": "tex/denim_n_512.jpg",
+   "roughness": "tex/denim_r_512.jpg",
+   "real_size_m": 0.1
+  }
+ },
+ "env": {
+  "file": "env.jpg",
+  "size": [
+   1024,
+   512
+  ],
+  "mapping": "equirectangular, sRGB, reflections/PMREM only"
+ },
+ "textures_room": {
+  "note": "room.js 가 쓰는 바닥·벽 무늬. _c 색(sRGB) · _n 노멀(OpenGL) · _r 거칠기. 바닥 색은 PC 1k, 휴대폰 512.",
+  "fl_shop": "herringbone_parquet",
+  "fl_ware": "concrete_floor_worn_001",
+  "fl_mall": "floor_tiles_06",
+  "fl_attic": "dark_wooden_planks",
+  "brick": "red_brick_03",
+  "floor_soft_c_512.jpg": "plank_flooring_02 색을 밝고 부드럽게 고친 것(벽 아래 나무 판)"
+ }
+}
