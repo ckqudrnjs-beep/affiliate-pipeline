@@ -603,7 +603,7 @@ function goalLine(list, my) {
 const CH_POOL = [
   [{ t: '사탕 10개 상자에 넣기', ok: g => g.stats.delivered >= 10 }, { t: '코앞에서 얼음 3번', ok: g => g.stats.perfect >= 3 }, { t: '500점 넘기', ok: g => g.score >= 500 }],
   [{ t: '한 번에 6개 이상 넣기', ok: g => g.stats.bigDrop >= 1 }, { t: '900점 넘기', ok: g => g.score >= 900 }, { t: '한 번도 안 들키고 600점', ok: g => g.stats.caught === 0 && g.score >= 600 }],
-  [{ t: '1,300점 넘기', ok: g => g.score >= 1300 }, { t: '사탕 24개 상자에 넣기', ok: g => g.stats.delivered >= 24 }, { t: '사탕 6개 이고 와서 담기 3번', ok: g => g.stats.bigDrop >= 3 }],
+  [{ t: '1,300점 넘기', ok: g => g.score >= 1300 }, { t: '사탕 24개 상자에 넣기', ok: g => g.stats.delivered >= 24 }, { t: '사탕 6개씩 이고 와서 3번 담기', ok: g => g.stats.bigDrop >= 3 }],
 ];
 // 27가지 묶음이 날마다 하나씩 돈다(한국 날짜 기준)
 const dailyCh = (day = kstDay()) => { const d = Math.floor(Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100) / 864e5); return CH_POOL.map((p, i) => p[Math.floor(d / 3 ** i) % 3]); };
@@ -639,10 +639,25 @@ function dollThumbs() {
   const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S * 2, S * 2, false); x.imageSmoothingQuality = 'high'; /* 두 배로 그려서 줄임: 가장자리가 계단지지 않게 */
   const snap = () => { renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, S, S); return cv.toDataURL('image/png'); };
-  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.5, -.1, .42, .62, -.12, .02, .3, .52, .02, .4, -.06, .24][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; if (i % 4 === 2) { m.userData.armR.rotation.x = -.5; m.userData.armL.rotation.x = .35; } /* 다리는 두 발로 선 그대로: 다리를 들거나 앉히면 작은 그림에서 다리가 없는 것처럼 보였음 */ { /* 몸이 비슷한 곰들은 팔짓으로 저마다 다르게 */ const q = m.userData, ps = { 1: [-1.15, .5, -1.15, -.5], 3: [0, 1.5, 0, -.2], 7: [-.2, 2.2, .5, -.1], 11: [0, 1.9, 0, -1.9] }[i]; if (ps) { q.armL.rotation.x = ps[0]; q.armL.rotation.z = -ps[1]; q.armR.rotation.x = ps[2]; q.armR.rotation.z = -ps[3]; } } m.rotation.y *= .55; c2.position.z = c2.userData.z0 * (/rabbit/.test(d.kind || '') ? 1.16 : 1); c2.lookAt(0, /rabbit/.test(d.kind || '') ? .68 : .55, 0); } sc.add(m); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap();
+  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.5, -.1, .42, .62, -.12, .02, .3, .52, .02, .4, -.06, .24][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; if (i % 4 === 2) { m.userData.armR.rotation.x = -.5; m.userData.armL.rotation.x = .35; } /* 다리는 두 발로 선 그대로: 다리를 들거나 앉히면 작은 그림에서 다리가 없는 것처럼 보였음 */ { /* 몸이 비슷한 곰들은 팔짓으로 저마다 다르게 */ const q = m.userData, ps = { 1: [-1.15, .5, -1.15, -.5], 3: [0, 1.5, 0, -.2], 7: [-.2, 2.2, .5, -.1], 11: [0, 1.9, 0, -1.9] }[i]; if (ps) { q.armL.rotation.x = ps[0]; q.armL.rotation.z = -ps[1]; q.armR.rotation.x = ps[2]; q.armR.rotation.z = -ps[3]; } } m.rotation.y *= .55; c2.position.z = c2.userData.z0 * (/rabbit/.test(d.kind || '') ? 1.16 : 1); c2.lookAt(0, /rabbit/.test(d.kind || '') ? .68 : .55, 0); } sc.add(m); const ft = new THREE.Mesh(FOOTG, new THREE.MeshBasicMaterial({ map: footTex, color: '#23302c', transparent: true, opacity: .6, depthWrite: false })); ft.scale.setScalar(.5); ft.position.y = .004; sc.add(ft); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap(); sc.remove(ft); ft.material.dispose();
     sc.overrideMaterial = LOCKM; renderer.setClearColor('#b7cfc6', 1); THUMB['L' + d.id] = snap(); sc.overrideMaterial = null;
     sc.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); }); });
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al);
+}
+// 얼굴 그림: 목숨은 지금 고른 인형, 가장자리 표시와 의심 막대는 주인의 진짜 모델 얼굴을 찍어 씀(처음과 인형을 바꿀 때)
+const FACE = { doll: '', own: 0 };
+function bakeFaces() {
+  if (!SHOPA?.bear) return; const d = curDoll(), wr = wearId(), key = d.id + wr; if (FACE.doll === key) return; FACE.doll = key;
+  const S = 112, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(20, 1, .1, 30), cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }); cv.width = cv.height = S; x.imageSmoothingQuality = 'high';
+  sc.add(new THREE.HemisphereLight('#fff6ea', '#8d7c84', 1.6)); const dl = new THREE.DirectionalLight('#fff2dc', 2); dl.position.set(-2.4, 2.6, 3); sc.add(dl);
+  const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled, pz = PEEP.value.z;
+  PEEP.value.z = 0; renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S * 3, S * 3, false);
+  const shot = c => { renderer.setClearColor(c, 1); renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, S, S); return x.getImageData(0, 0, S, S); };
+  const cut = () => { const wh = shot('#ffffff'), bl = shot('#000000'); for (let i = 0; i < bl.data.length; i += 4) { const a = 255 - Math.max(0, wh.data[i + 1] - bl.data[i + 1]); bl.data[i + 3] = a; if (a) for (let c = 0; c < 3; c++) bl.data[i + c] = Math.min(255, bl.data[i + c] * 255 / a); } x.putImageData(bl, 0, 0); return cv.toDataURL('image/png'); };
+  const drop = m => { sc.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); if (o.skeleton) o.skeleton.dispose(); }); }, P = new THREE.Vector3(), B = new THREE.Box3();
+  { const m = makeBearDoll(d, SHOPA, wr), hd = m.userData.head; sc.add(m); m.updateMatrixWorld(true); m.traverse(o => { if (!o.isMesh) return; let q = o; while (q && q !== hd) q = q.parent; if (!q) o.visible = false; }); B.setFromObject(hd); B.getCenter(P); const r = Math.max(B.max.x - B.min.x, B.max.y - B.min.y) / 2; c2.position.set(P.x + r * 1.1, P.y + r * .9, P.z + r * 6.6); c2.lookAt(P); const u = cut(); [...$('lives').children].forEach(e => { e.style.backgroundImage = `url(${u})`; }); drop(m); }
+  if (OWNA && !FACE.own) { FACE.own = 1; for (let i = 0; i < 3; i++) { const m = makeOwnerRig(OWNA, i, SHOPA?.knit?.n); sc.add(m); poseOwnerRig(m, .016, false, 0); m.updateMatrixWorld(true); m.userData.head.getWorldPosition(P); c2.position.set(P.x + .5, P.y + .42, P.z + 2.05); c2.lookAt(P.x, P.y + .12, P.z); OWNER_FACES[i] = `<img alt="" src="${cut()}">`; drop(m); } $('face').firstElementChild.outerHTML = OWNER_FACES[faceI]; arws.forEach(e => { if (e && e._f >= 0) e.firstElementChild.outerHTML = OWNER_FACES[e._f]; }); }
+  PEEP.value.z = pz; renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al);
 }
 // 판 고르기의 장소 그림: 그 장소의 진열대를 실제 모델로 찍어 이름 옆에 세워 둠(처음 열 때 한 번)
 const PLACE = {};
@@ -656,12 +671,13 @@ function placeThumbs() {
   for (const th in PLACE) { const h3 = $('grid').querySelector(`.fl.${th} h3`); if (h3 && !h3.querySelector('img')) { const im = new Image(); im.alt = ''; im.src = PLACE[th]; h3.appendChild(im); } }
 }
 function dollUI() {
+  bakeFaces();
   const sum = starSum(), cur = curDoll(), got = DOLL_LIST.filter(d => sum >= d.need || DEBUG).length;
   $('dolln').textContent = `${got}/${DOLL_LIST.length}`; $('dollsum').textContent = `★ ${sum}`;
   if ($('dollpick').classList.contains('off')) return;
   dollThumbs(); let h = '';
   { const wl = $('wearline'), w = wearId(); wl.classList.toggle('off', !inSite() && !WEAR_DBG); wl.innerHTML = `지금 입은 옷은 <b>${WEARS[w] || '기본'}</b>. 게임 화면 아래 <b>이 게임 상점</b>에서 코인으로 바꿔요`; }
-  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><b>${o ? d.name : '?'}</b><small>${o ? d.what : `별 ${d.need}개 모으면`}</small></button>`; }
+  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><i><b>${o ? d.name : '?'}</b></i><small>${o ? d.what : `별 ${d.need}개 모으면`}</small></button>`; }
   $('dgrid').innerHTML = h; $('dgrid').querySelectorAll('.dc:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); LS.set('doll', b.dataset.id); build(-1); dollUI(); });
 }
 const LOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';

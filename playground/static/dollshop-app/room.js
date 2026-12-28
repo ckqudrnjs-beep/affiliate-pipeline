@@ -227,7 +227,8 @@ function wallMats(th, A) {
   const shell = new THREE.MeshStandardMaterial({ color: '#10131f', roughness: 1 });
   const frame = new THREE.MeshStandardMaterial({ color: th === 'ware' ? '#3c4046' : th === 'attic' ? '#5a3d28' : '#f4ead6', roughness: .55 });
   const cloth = new THREE.MeshStandardMaterial({ color: th === 'mall' ? '#8f2d3a' : '#c8553d', roughness: .95, side: THREE.DoubleSide });
-  return (WALLM[th] = { upper, lower, trim, shell, frame, cloth, tile, swapU });
+  const dim = m => { if (!m) return null; const c = m.clone(); c.emissiveMap = c.map; c.emissive = new THREE.Color(m.color).multiplyScalar(th === 'attic' ? .1 : .3); return c; }; /* 옆벽: 뒤 벽만큼 빛을 못 받아 시커멓게 보이지 않게 무늬가 비칠 만큼만 스스로 밝음 */
+  return (WALLM[th] = { upper, lower, upperS: dim(upper), lowerS: dim(lower), trim, shell, frame, cloth, tile, swapU });
 }
 
 // ---------- 방 짓기 ----------
@@ -241,13 +242,13 @@ export function buildRoom(world, G, th, A, r) {
     const fade = new THREE.Mesh(new THREE.PlaneGeometry(fw + 8, 4.4), new THREE.MeshBasicMaterial({ map: fadeTex(), transparent: true, depthWrite: false })); fade.rotation.x = -Math.PI / 2; fade.rotation.z = Math.PI; fade.position.set((xl + xr) / 2, .03, zf + 2.2); fade.renderOrder = 2; room.add(fade); }
   // 벽: 뒤 + 양옆. 안쪽 면(벽지·허리 판자) + 어두운 두께
   const hw = Wm.lower ? 1.05 : 0;
-  const side = (len, m) => { // m: 벽 가운데 바닥 자리·방향
-    bag.add(Wm.upper, face(len, HW - hw, Wm.tile, Wm.swapU), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + (HW - hw) / 2, 0)));
-    if (Wm.lower) { bag.add(Wm.lower, face(len, hw, 2, true), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw / 2, 0))); bag.add(Wm.trim, box(len, .07, .05), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + .02, .025))); }
+  const side = (len, m, up = Wm.upper, lo = Wm.lower) => { // m: 벽 가운데 바닥 자리·방향
+    bag.add(up, face(len, HW - hw, Wm.tile, Wm.swapU), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + (HW - hw) / 2, 0)));
+    if (Wm.lower) { bag.add(lo, face(len, hw, 2, true), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw / 2, 0))); bag.add(Wm.trim, box(len, .07, .05), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + .02, .025))); }
     bag.add(Wm.trim, box(len, .16, .04), new THREE.Matrix4().multiplyMatrices(m, M4(0, .08, .02))); bag.add(Wm.trim, box(len, .12, .07), new THREE.Matrix4().multiplyMatrices(m, M4(0, HW - .06, .035)));
     bag.add(Wm.shell, box(len + TH * 2, HW + .04, TH), new THREE.Matrix4().multiplyMatrices(m, M4(0, HW / 2, -TH / 2 - .002)));
   };
-  side(WB, M4((xl + xr) / 2, 0, zb)); side(LS, M4(xl, 0, (zb + zf) / 2, Math.PI / 2)); side(LS, M4(xr, 0, (zb + zf) / 2, -Math.PI / 2));
+  side(WB, M4((xl + xr) / 2, 0, zb)); side(LS, M4(xl, 0, (zb + zf) / 2, Math.PI / 2), Wm.upperS, Wm.lowerS); side(LS, M4(xr, 0, (zb + zf) / 2, -Math.PI / 2), Wm.upperS, Wm.lowerS);
   if (th === 'ware' || th === 'attic') for (let i = 0; i <= Math.round(WB / 4.2); i++) bag.add(Wm.trim, box(.22, HW, .12), M4(xl + .2 + i * (WB - .4) / Math.round(WB / 4.2), HW / 2, zb + .06)); // 기둥
   // 벽 밑 그늘(벽과 바닥이 만나는 곳을 어둡게)
   { const aoM = new THREE.MeshBasicMaterial({ map: fadeTex(), transparent: true, depthWrite: false, opacity: .55 }), strip = (len, m) => { const g = new THREE.PlaneGeometry(len, 1.5); g.rotateX(-Math.PI / 2); g.translate(0, .014, .75); bag.add(aoM, g, m); };

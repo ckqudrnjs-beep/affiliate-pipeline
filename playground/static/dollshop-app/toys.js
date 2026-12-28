@@ -161,8 +161,8 @@ export function stockShelf(batch, p, A, r, dens = 1) {
   S.rows.forEach((ry, ri) => {
     const kind = line[ri % line.length], v = Math.floor(r() * 30); if (S.rows.length > 4 && r() < .16) return; // 높은 책장은 한 줄이 통째로 빈 곳도 있음
     let nudge = 0; S.cols.forEach((cx, ci) => {
-      if (r() < .22 || r() > dens) { nudge = (r() - .5) * .3; return; } const n = PAIR[kind] && S.w * k * sx > .3 ? (r() < .6 ? 2 : 1) : 1, vv = kind === 'bear' ? v + ci * 3 : v + ci * 2; let lay = kind === 'bear' ? (fell && ci !== 1 ? 'lay' : r() < .3 ? 'sit' : '') : ''; if (lay === 'lay') fell = false;
-      for (let q = 0; q < n; q++) { const f = .84 + r() * .2; V1.set((cx + S.w * nudge + (n > 1 ? (q - .5) * S.w * .5 : 0) + (r() - .5) * S.w * .22) * k, ry * k, (r() - .5) * .07 * k + p.userData.d * .17).applyMatrix4(p.matrixWorld); const x = V1.x, y = V1.y + .012, z = V1.z; batch.one(A, kind, vv + q, x, y, z, S.w * k * sx / n * f, S.h * k * (kind === 'bear' ? .94 : .84) * f, S.d * k * sz * f, yaw + (r() - .5) * 1.05, lay === 'lay' ? .72 : .94, lay); }
+      if (r() < .22 || r() > dens) { nudge = (r() - .5) * .3; return; } const n = PAIR[kind] && S.w * k * sx > .3 ? (r() < .25 ? 2 : 1) : 1, vv = kind === 'bear' ? v + ci * 3 : v + ci * 2; let lay = kind === 'bear' ? (fell && ci !== 1 ? 'lay' : r() < .3 ? 'sit' : '') : ''; if (lay === 'lay') fell = false;
+      for (let q = 0; q < n; q++) { const f = .98 + r() * .12; V1.set((cx + S.w * nudge + (n > 1 ? (q - .5) * S.w * .5 : 0) + (r() - .5) * S.w * .22) * k, ry * k, (r() - .5) * .07 * k + p.userData.d * .17).applyMatrix4(p.matrixWorld); const x = V1.x, y = V1.y + .012, z = V1.z; batch.one(A, kind, vv + q, x, y, z, S.w * k * sx / n * f, S.h * k * (kind === 'bear' ? .94 : .84) * f, S.d * k * sz * f, yaw + (r() - .5) * 1.05, lay === 'lay' ? .72 : .94, lay); }
     }); });
 }
 // 한 묶음(root) 안에서 같은 재질(material)을 쓰는 가만히 있는 메쉬를 하나로 합침(그리기 횟수 줄이기). skip(o) 가 참이면 그대로 둠.
