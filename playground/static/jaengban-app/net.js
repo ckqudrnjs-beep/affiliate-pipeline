@@ -4,7 +4,7 @@
 import { CFG, RACERS, COURSES, buildTrack, clamp, wrap, fly } from './sim.js';
 import { RULE } from './maps.js';
 
-export const VER = 'jb3'; // 방 서버에 알리는 이름 겸 통신 약속 번호. 주고받는 모양을 바꾸면 올린다(다르면 같은 방에 안 섞인다)
+export const VER = 'jb4'; // 방 서버에 알리는 이름 겸 통신 약속 번호. 주고받는 모양을 바꾸면 올린다(다르면 같은 방에 안 섞인다)
 const SEND = .098, BUF = .1, MAXD = .32, SILENT = 5, TAIL = 20, LEAD = 2.4, NAIL = 1e4;
 const AIR = [{ name: '방앗간 삼촌', lane: 0, skill: .96, risk: .8 }, RACERS[1], RACERS[2], RACERS[3]], SLOT = [1, 0, 2, 3];
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
