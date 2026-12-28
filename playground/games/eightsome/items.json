@@ -99,6 +99,30 @@
    "k": "skin",
    "kn": "군복",
    "slot": "suit",
+   "id": "dansuit",
+   "name": "단청 군복 (Lv 23)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "flamesuit",
+   "name": "도깨비불 군복 (코인 35)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "holosuit",
+   "name": "홀로그램 군복 (코인 40)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
    "id": "snow",
    "name": "설원 군복 (Lv 20)",
    "icon": ""
@@ -123,6 +147,14 @@
    "k": "skin",
    "kn": "군복",
    "slot": "suit",
+   "id": "jagaesuit",
+   "name": "자개 군복 (Lv 26)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
    "id": "gold",
    "name": "황금 군복 (Lv 28)",
    "icon": ""
@@ -141,6 +173,14 @@
    "slot": "suit",
    "id": "dragon",
    "name": "용비늘 군복 (Lv 30)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "군복",
+   "slot": "suit",
+   "id": "embersuit",
+   "name": "불씨 숯 군복 (Lv 30)",
    "icon": ""
   },
   {
@@ -195,6 +235,22 @@
    "k": "skin",
    "kn": "헬멧",
    "slot": "helmet",
+   "id": "flamehelm",
+   "name": "도깨비불 헬멧 (코인 20)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "holohelm",
+   "name": "홀로그램 헬멧 (코인 20)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
    "id": "whitehelm",
    "name": "흰 헬멧 (Lv 18)",
    "icon": ""
@@ -211,6 +267,22 @@
    "k": "skin",
    "kn": "헬멧",
    "slot": "helmet",
+   "id": "danhelm",
+   "name": "단청 헬멧 (Lv 22)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "jagaehelm",
+   "name": "자개 헬멧 (Lv 24)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
    "id": "tigerhelm",
    "name": "호랑이 헬멧 (Lv 25)",
    "icon": ""
@@ -221,6 +293,14 @@
    "slot": "helmet",
    "id": "goldrimhelm",
    "name": "금테 헬멧 (Lv 27)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "헬멧",
+   "slot": "helmet",
+   "id": "emberhelm",
+   "name": "불씨 숯 헬멧 (Lv 28)",
    "icon": ""
   },
   {

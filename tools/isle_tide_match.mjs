@@ -13,6 +13,7 @@ for (const f of ["island-sim", "island-arena", "island-tide2", "island-tide"]) (
 const S = win.ISLE_SIM, st = S.createMatch(77, { mode: "tide4", dmap: map }), W = st.world, obj = () => new THREE.Mesh(new THREE.BufferGeometry(), { uniforms: new Proxy({}, { get: (t, k) => t[k] || (t[k] = { value: 0 }) }), fragmentShader: "", vertexShader: "" });
 const tm = () => new THREE.MeshBasicMaterial({ transparent: true }), bg = () => new THREE.BufferGeometry();
 const V = { sun: [0.5, 0.7, 0.5], fog: ["#fff", 0.004], sky: {}, light: {}, water: {} }, U = () => ({ value: 0 }), H = { VARIANTS: { day: V }, WET_U: U(), ZONE_U: U(), SEA_T: U(), WEATHER_U: new Proxy({}, { get: (t, k) => t[k] || (t[k] = U()) }), heightTexture: () => new THREE.Texture(), makeSky: obj, farScene: () => new THREE.Group(), own: t => t, patch: m => m, lit: m => m, makeWater: obj, pickupMesh: obj, palmMat: tm, leafMat: tm, palm: bg, bush: bg, tree: bg };
+for (const D of W.doors || []) S.doorBreak(st, D, null, 0, 0);   // 여닫는 문짝은 island-door.js 가 따로 그림 → 여기서는 떼고 견줌
 const g = win.ISLE_TIDE.build(W, { mobile, variant: "day" }, H);
 // ── 그린 세모 모으기(천·풀·그림자 속심·붙임 그림 빼고)
 const C = 2, cells = new Map(), T = []; g.root.updateMatrixWorld(true);

@@ -1,4 +1,4 @@
-# 쇼츠 트렌드 레이더 (2026-12-21)
+# 쇼츠 트렌드 레이더 (2026-12-28)
 
 지난 7일 한국 쇼츠(3분 이하) 중 키워드별 하루 조회수 상위. 유튜브 공식 API로 매주 월 06:50 자동 갱신.
 쓰는 법: 주제·훅 방향만 참고한다. 남의 제목·대사·영상은 베끼지 않고, 숫자는 우리 사이트 숫자만 쓴다 (`.claude/skills/shorts-planner`).
@@ -9,91 +9,91 @@
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 9,700 | 29,308 | 114초 | 질문 | [15화 🔎장보기가 무섭다고요? 나라미와 살림이의 숲속 고민 타파!!](https://youtube.com/shorts/hxzgrxlNBDI) | 기획예산처 |
-| 1,045 | 948 | 36초 | 질문 | [영국 마트 장보기 물가, 한국보다 저렴할까?](https://youtube.com/shorts/_8mEbLYasXI) | 유학튜브(영국유학닷컴) |
-| 811 | 1,243 | 41초 | 질문 | [요즘 마트 물가? 역시마트마감세일이 제일가성비 🤑💰](https://youtube.com/shorts/yQXcTskPWx4) | 2room_9 |
-| 610 | 1,101 | 64초 | 기타 | [대형마트보다 싼 전통시장 현실](https://youtube.com/shorts/oaqhL1n0tMk) | 이슈줍는동물들 |
-| 582 | 1,087 | 41초 | 비교 | [`먹거리 값 OECD 38개국 중 2위, 1위 스위스와 딱 1 차이 #shorts`](https://youtube.com/shorts/GYA6sGjiu1Y) | 지정학적 경제학 |
+| 15,925 | 28,662 | 54초 | 질문 | [이마트 연말 장보기 할인 필수템!! 30일까지 가격 보면 꼭 담아야 되는 추천템 2탄!](https://youtube.com/shorts/fjGLlZ4UpGA) | 따라잡아경제 |
+| 3,866 | 2,678 | 14초 | 기타 | [송은이가 참치 진열대에서 처음으로 들은 가격 #송은이 #장보기템 #병참치 #장보기 #올리브오일참치](https://youtube.com/shorts/L5mHHjDRe1Y) | 라콩픽 |
+| 684 | 1,283 | 35초 | 기타 | [멕시코 대형마트 장보기 🛒 #shorts #멕시코여행 #멕시코마트 #장보기 #해외마트 #멕시코물가 #선인장열](https://youtube.com/shorts/aC_BlwNR-8Y) | 스페인어 뽀개기 |
+| 682 | 1,720 | 60초 | 질문 | [영국 유학생 혼자 열흘치 장보기, 얼마 나올까? 🎄 #영국장보기 #영국물가 #해외살이 #shorts](https://youtube.com/shorts/665dmwncJ5Q) | noni keem 노니 |
+| 556 | 1,060 | 38초 | 숫자 | [계란 한 판 6,892원?! 다시 6천 원대 #shorts #계란 #장보기](https://youtube.com/shorts/hhwT7RkcXq4) | 돈의 지도 |
 
 ### 김장 비용
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 5,966 | 20,598 | 31초 | 기타 | [김숙이 사용한 갈비용 향신료 팩](https://youtube.com/shorts/IqStMOX1gjY) | 요리팡팡 |
-| 1,211 | 1,199 | 63초 | 기타 | [맛의 비밀, 김장 김치 보관 온도 / 열려라 장고](https://youtube.com/shorts/7S-E_Ty2FOA) | 열려라 장고 |
-| 237 | 1,220 | 96초 | 기타 | [처가 김치 맛보더니 앞으로 김장 안 사 먹겠다던 엄마에게 돈 얘기 꺼냈다가 들은말](https://youtube.com/shorts/9Bntlj82iGI) | 가만듣곰 |
-| 159 | 1,053 | 58초 | 기타 | [김장 비용 4인 가족 전통시장 322,964원, 마트보다 49,493원 저렴 #Shorts](https://youtube.com/shorts/WjEtpwerXSk) | 아리랑아리 |
-| 118 | 579 | 39초 | 기타 | [폭설이 김장을 미룬 겨울, 마당엔 배추만 쌓였다 / 30년 전 오늘](https://youtube.com/shorts/gVuwN28q4yI) | 30년 전 오늘 |
+| 492 | 1,205 | 29초 | 기타 | [새우젓, 김장 끝나고 실온에 두면 시어집니다 🦐 한 통 지키는 새우젓 보관법 3가지](https://youtube.com/shorts/a5e0TIpI2b0) | 우리집니네집 |
+| 280 | 1,015 | 53초 | 기타 | [배춧값은 내렸는데 김장이 사라지는 이유, 식당 김치 1kg은 850원 #shorts](https://youtube.com/shorts/sbmwRhgYKQU) | 정보가돈이다 |
+| 273 | 679 | 89초 | 질문 | [같은 김장 김치, 왜 2.3배? 직접 담그기 vs 완제품 #김장 #가격비교 #한국음식](https://youtube.com/shorts/KyHG38nYte8) | K-Food 맛집 요리 |
+| 168 | 1,171 | 44초 | 기타 | [최저시급으로 86시간, 1990년 엄마의 김장값 #김장 #shorts](https://youtube.com/shorts/L4QmeU0b6r0) | CPATOOL(WWW.CPATOOL. |
+| 80 | 136 | 85초 | 기타 | [EP.018 며느리가 떠난 김장날, 시어머니가 아들 밥상을 치웠다](https://youtube.com/shorts/Px4Antx5ez0) | 저녁 일곱시 극장 |
 
 ### 전기요금 절약
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 3,370 | 20,549 | 11초 | 기타 | [전기요금 폭탄 범인 전기 먹는 하마 14가지](https://youtube.com/shorts/tuWzofVyHqs) | 알면이득 |
-| 640 | 1,222 | 21초 | 기타 | [냉장고에 A4 종이 끼워 보세요! 쑥 빠지면 전기요금 줄줄 #쇼츠 #생활꿀팁](https://youtube.com/shorts/xObvuasHqK0) | K-ONE |
-| 529 | 1,009 | 35초 | 기타 | [김치냉장고 놓는 자리, 전기요금 2.6배 [신비한 공학사전 #45]](https://youtube.com/shorts/b6o_5Az91kc) | 오늘의 40초 |
-| 528 | 1,105 | 26초 | 기타 | [한 달 전기요금 '2만 원'… 한전이 검증까지 나왔다 ㅋㅋ #미운우리새끼](https://youtube.com/shorts/B4KiJQ6mv7Y) | 사는재미 |
-| 491 | 1,276 | 38초 | 기타 | [전기요금 12만 원 나온 자취방, 엄마가 3천 원짜리 하나 사 온 이유](https://youtube.com/shorts/gXyuUQpfqB4) | 스페셜라이프 |
+| 15,286 | 40,592 | 12초 | 기타 | [겨울 전기요금 줄이는 습관 9가지](https://youtube.com/shorts/BuO-feT-Xzw) | 귀띔수첩 |
+| 784 | 1,331 | 33초 | 기타 | [꺼 놨는데 전기세 새는 주범 3가지! 대기전력 꿀팁 #Shorts](https://youtube.com/shorts/9u4-79efj5s) | 1분 생활꿀팁 |
+| 685 | 1,195 | 50초 | 기타 | [냉장고·김치냉장고 전기요금 아끼는 정리 꿀팁 3가지 🧊 냉장 60%·냉동 90%·뒷면 청소 #Shorts #](https://youtube.com/shorts/bfACOuuBuFk) | 쭈니빠더 |
+| 664 | 1,405 | 57초 | 기타 | [옆집 전기요금이 석 달째 0원이었던 이유](https://youtube.com/shorts/lMZeCoJcHOg) | 사이다 한사발 |
+| 465 | 1,449 | 16초 | 기타 | [TV 꺼도 전기 새는 범인! 셋톱박스 최대 13.5W, TV의 10배 #shorts #전기요금절약 #대기전력](https://youtube.com/shorts/Pz1dpPHppSI) | 오늘의 정보 |
 
 ### 난방비 절약
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 93,287 | 244,913 | 22초 | 기타 | [겨울철 보일러 '외출' 버튼, 사실은 이럴 때만 누르는 겁니다. #난방비절약 #가스비절약 #겨울철보일러](https://youtube.com/shorts/HNeqhj2pqp4) | 수복수복건강상식 |
-| 3,266 | 9,699 | 6초 | 기타 | [겨울철 난방비 줄이는 실천법 5가지 (2편) #Shorts](https://youtube.com/shorts/iMGjkn7kTMI) | 삶의 좌표 |
-| 2,991 | 11,307 | 6초 | 반전·금지 | [추위에 떨면서 돈까지 낭비하지 마세요가스비 확 줄이는 난방 비법 10가지](https://youtube.com/shorts/Yls5p3OndMo) | 지혜로운 생활 |
-| 2,156 | 7,618 | 6초 | 기타 | [겨울철 난방비 아끼는 기본 습관 5가지 (1편) #Shorts](https://youtube.com/shorts/VIsX2FhKdlo) | 삶의 좌표 |
-| 1,895 | 13,086 | 10초 | 기타 | [겨울 난방비 아끼려다 관리비 폭탄 맞는 최악의 습관 #난방비절약 #살림꿀팁](https://youtube.com/shorts/tKB2SNz12ZE) | 1분지혜 |
+| 11,409 | 18,886 | 19초 | 기타 | [이서진, 이래서 부자 됐나..난방 안 켜고 버틴 비법ㅋㅋ](https://youtube.com/shorts/AY6FRNlCqJw) | 오늘도 요지경 |
+| 3,643 | 7,563 | 31초 | 기타 | [만원대로 잡는 겨울철 난방비](https://youtube.com/shorts/G0MdtIj1wLk) | Home Deco Lab |
+| 3,490 | 7,377 | 38초 | 기타 | [20년차 보일러 기사의 특급 노하우! 난방비 폭탄 피하는 방법! 🔥](https://youtube.com/shorts/_6EGZPH_Ark) | 요즘살림YoZM |
+| 3,002 | 4,850 | 137초 | 기타 | [전기세 수도세 난방비 줄이는 계절별 습관 9가지](https://youtube.com/shorts/KSKBodbDf3w) | 늙고보니 오디오북 |
+| 1,413 | 4,301 | 53초 | 기타 | [한파 때 보일러 이렇게 켜면 난방비 폭탄 맞습니다 (3가지)](https://youtube.com/shorts/rfQUFHlwo1w) | 프리망고 |
 
 ### 관리비 줄이기
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 1,259 | 1,130 | 42초 | 기타 | [관리비 급탕비, 샤워 줄이기 전에 수전 레버부터｜온수 사용량이 만드는 숫자](https://youtube.com/shorts/f9MNhoDOnRA) | 픽온유 |
-| 456 | 702 | 24초 | 반전·금지 | [나만 몰랐던 관리비 할인 #관리비절약 #아파트아이 #고정비줄이기](https://youtube.com/shorts/z_YwUfaRer8) | 데이터룸 |
-| 290 | 554 | 24초 | 기타 | [매달 나가는 관리비·공과금 줄이는 실전 꿀팁 3가지 💡 수도꼭지 냉수·물기 짜기·에너지 캐시백 #쇼츠 #생활](https://youtube.com/shorts/5OCyKxEroRo) | 하루 1분 생활꿀팁 |
-| 246 | 229 | 17초 | 기타 | [자취방 겨울 난방비 아끼는 꿀팁 3가지! 월세·관리비 줄이는 법](https://youtube.com/shorts/aLF3FWJV3nk) | 밍글살림꿀팁 |
-| 209 | 1,009 | 47초 | 기타 | [관리비 한 달 15만 원 아끼려고 집 줄였더니, 이삿날 하루에 6년 치가 나갔다 #노후준비 #집줄이기](https://youtube.com/shorts/OMoYth3HW9Q) | 은퇴후경제 |
+| 54 | 123 | 54초 | 기타 | [아파트 공용 전기요금·관리비 줄이는 아파트 태양광 / 옥상·주차장·베란다 유형과 입주민 동의·절차 가이드 (](https://youtube.com/shorts/ElHZ2tOETCg) | 무한긍정 손경효 |
+| 30 | 90 | 53초 | 기타 | [관리비·수리비 분쟁 줄이는 입주 전 체크 4가지 / 장기수선충당금·수선의무·관리비·옵션 / 생활꿀팁노트](https://youtube.com/shorts/UVvDWD1o09w) | 생활꿀팁노트 |
+| 19 | 52 | 42초 | 기타 | [혼자 사는 집 관리비·공과금 줄이는 생활 습관 4가지 #Shorts](https://youtube.com/shorts/YcOZVAM0EIg) | 제프의 생활백서 |
+| 12 | 45 | 57초 | 숫자 | [강남 오피스 관리비 50만원, 고정비 줄이는 해법?](https://youtube.com/shorts/fjEt-5kKSJE) | OFFICE.OrangeRealty |
+| 5 | 6 | 69초 | 기타 | [아파트 관리비 줄이는 법, 놓치면 손해인 핵심 3가지 #아파트관리비 #에너지바우처 #하파데일리](https://youtube.com/shorts/YyBQyD4VqVA) | 하파데일리 |
 
 ### 집밥 가격
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 28,432 | 194,491 | 42초 | 질문 | [수백억 자산가 장윤정 직접 추천한 이것의 가격?! #트로트 #시니어 #장윤정 #영웅시대 #임영웅](https://youtube.com/shorts/q8zuMtNYyuA) | 연예소식톡톡톡 |
-| 654 | 2,595 | 16초 | 기타 | [📌 12월 17일 (목) 오늘의 금·은 시세 │ 금센티브 금거래소](https://youtube.com/shorts/ys5N5fUxzmc) | 금센티브 |
-| 482 | 2,718 | 26초 | 기타 | [어묵퀄 5점, 국물 3점, 가격 5점](https://youtube.com/shorts/vQj-FL0FTvQ) | 은수네 |
-| 417 | 1,204 | 16초 | 질문 | [🔸️가격VS퀄리티 🔸️어느쪽을 선호 하시나요?최대한 일정한 사이즈로 포장을 하려 노력합니다](https://youtube.com/shorts/zmqNvHnSdMc) | 똘똘이건어물 |
-| 408 | 1,304 | 32초 | 기타 | [등갈비찜을 해야겠지 맛있고 쉽고 가격도 착하고](https://youtube.com/shorts/YM4L1KIoVhA) | 펭쿠 |
+| 1,609 | 2,312 | 34초 | 기타 | [마라샹궈 3분의 1 가격으로 해먹기!! 하이디라오 소스만 있으면 됨 #절약 #식비절약](https://youtube.com/shorts/d-qVix2ESN8) | 아끼고불리는 아블리 |
+| 758 | 1,147 | 18초 | 기타 | [이 가격 보여드렸더니… 사장님이 말없이 앞치마를 벗으셨습니다 😭 #Shorts](https://youtube.com/shorts/pkq7NYLeG4A) | 형성하다 |
+| 521 | 2,278 | 50초 | 기타 | [짠순이 엄마가 구매한 코스트코 꿀템 10가지 / 품번·가격 총정리 #shorts](https://youtube.com/shorts/Gu5ZMQDzqeM) | 오원맘 |
+| 335 | 1,986 | 130초 | 질문 | [미국 시애틀 원룸 가격은?￼](https://youtube.com/shorts/PSsd1LK3Z9c) | Black Jane |
+| 332 | 1,645 | 50초 | 기타 | [이번 주 코스트코 놓치면 손해 TOP 5｜12/27까지 이 가격!](https://youtube.com/shorts/gOWZ2j6ioag) | 코트 쇼핑픽 |
 
 ### 살림 꿀팁
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 212,223 | 236,593 | 22초 | 기타 | [겨울에 수도꼭지 레버 가운데 두지 마세요! #건강 #살림꿀팁](https://youtube.com/shorts/Hf-pdBuf8aQ) | 건강비결 |
-| 115,424 | 396,068 | 22초 | 숫자 | [5만 원 당근 세탁기의 정체 #세탁기 #살림꿀팁](https://youtube.com/shorts/7WjtO_Dtvtk) | 또봐숏 |
-| 97,502 | 204,475 | 104초 | 기타 | [센스 있는 사람들이 활용하는 생활 꿀팁  #생활꿀팁  #생활노하우  #생활아이디어  #살림꿀팁 #fyp #y](https://youtube.com/shorts/MyjSzBqJCOg) | Mcgill Rybak |
-| 87,058 | 224,012 | 116초 | 기타 | [집수리·차량 정비 고수들이 몰래 쓰는 11가지 꿀팁!](https://youtube.com/shorts/t3BtdH3Q3no) | ChoiRakuLife |
-| 45,519 | 217,971 | 31초 | 기타 | [전자레인지 안에 이것 넣으세요! 냄새와 찌든 때 제거하는 방법 #생활꿀팁 #살림꿀팁 #꿀팁](https://youtube.com/shorts/xZEFrw7ZOac) | 살림머니 |
+| 157,707 | 754,882 | 36초 | 기타 | [섬유유연제 이것 넣으면 화장실 청소 만능 세정제가 됩니다 #화장실청소 #욕실청소 #청소꿀팁](https://youtube.com/shorts/UDMmnN0yC4I) | 살림머니 |
+| 133,689 | 282,613 | 93초 | 기타 | [비싼 장비 전에 이것부터! 집에서 챙기는 비상 꿀팁 9가지](https://youtube.com/shorts/Z-Iz62v_JKA) | 꿀할매 살림팁🍯 |
+| 105,555 | 522,207 | 64초 | 기타 | [다 먹은 고추장 통, 제발 그냥 버리지 마세요 살림 고수들이. 무조건 주워다 쓰는 대박 수납 치트키! #고추](https://youtube.com/shorts/JyEqloQM1H8) | 해피 라이프 |
+| 79,756 | 215,106 | 22초 | 기타 | [식은 겨울 핫팩 다 썼다고 버리지 마세요! #건강 #살림꿀팁](https://youtube.com/shorts/fhJhIzpHx6U) | 건강비결 |
+| 78,718 | 221,310 | 6초 | 기타 | [줄 서는 반찬가게 꿀팁! 밑반찬이 유독 맛있는 이유 10가지](https://youtube.com/shorts/sbr5XkOpOOU) | 지혜人TV |
 
 ### 마트 장보기 꿀팁
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 32,162 | 67,351 | 19초 | 기타 | [마트 과일 고르는 꿀팁 🍍](https://youtube.com/shorts/PGYxcws9oYA) | 지식피식 |
-| 11,691 | 81,115 | 32초 | 기타 | [일본마트 가면 꼭 사야 할 정호영 쉐프 쇼핑꿀팁 #shorts](https://youtube.com/shorts/Ksn-m_HqmWs) | 뷰티리뷰 |
-| 7,831 | 44,620 | 36초 | 질문 | [설마 이거 모르고 이마트 가는거 아니죠? 돈아끼는꿀팁3가지](https://youtube.com/shorts/J2-oZfD7Kgo) | 먹고살고홈 |
-| 816 | 2,951 | 60초 | 기타 | [지금 전국적 비상입니다. 마트에서 파는 굴이라도 여기 안 보면 큰일납니다. 장보기 전 꼭 챙겨야 하는 꿀팁!](https://youtube.com/shorts/eVxcfE4JN24) | 먹킷리스트 |
-| 733 | 4,840 | 60초 | 반전·금지 | [줄 서는 정육점에서는 절대 매대에 안 올리는 소고기 3가지! 마트 장보기 전에 꼭 알아야 하는 소고기 고르는](https://youtube.com/shorts/WZlrLmGKKMU) | 살림남매 |
+| 27,111 | 42,626 | 61초 | 반전·금지 | [대부분 모르는 이마트 카트의 숨겨진 꿀팁! 이마트 장보기 전에 알아두면 무조건 돈 버는 장보기꿀팁 입니다.](https://youtube.com/shorts/xTq7eBSc9bk) | 살림남매 |
+| 18,073 | 67,581 | 88초 | 질문 | [노브랜드에 프랑스 제품이?](https://youtube.com/shorts/YET37tFaogM) | 살림구조대 |
+| 812 | 2,089 | 60초 | 기타 | [국내 마트 어디에도 없는 코스트코 간식 추천템 3가지! 코스트코 장보기 전 꼭 확인하셔서 연회비 뽕 뽑으세요](https://youtube.com/shorts/iRO95q4x2IU) | 살림남매 |
+| 691 | 3,912 | 60초 | 반전·금지 | [요즘 마트에 가면 다 한글로 적혀있어서 중국산 식별 절대 안됩니다. 장보기 전에 꼭 봐야할 꿀팁!](https://youtube.com/shorts/Ika3-SfljFw) | 먹킷리스트 |
+| 385 | 1,825 | 12초 | 기타 | [이마트 쇼핑할 때 무조건 챙겨야 할 필수 카드! #할인꿀팁](https://youtube.com/shorts/CTMMKrdY6ro) | 따라잡아경제 |
 
 ### 가스요금
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 1,268 | 1,173 | 44초 | 질문 | [수도꼭지 '온수 쪽'에 두고 잠그면 가스비 폭탄? 진짜 이유는 '트는 순간'! / 생활 지식](https://youtube.com/shorts/HD2F-kwcqrM) | 숏드공작소 |
-| 1,098 | 1,091 | 44초 | 기타 | [기초·차상위·한부모 통신비 최대 33,500원 감면…전기·가스 요금감면 신청 팁 #Shorts](https://youtube.com/shorts/YG3mdQFewlk) | 세상의 모든 복지 |
-| 434 | 1,590 | 22초 | 기타 | [겨울 가스요금 42만 원, 남편의 억지 논리에 아내가 날린 한 방 😂 #shorts](https://youtube.com/shorts/FmSLmV5FvPw) | 슬비로운 택의생활 |
-| 368 | 1,029 | 9초 | 기타 | [2026년 겨울 난방비 지원 에너지바우처·도시가스 경감 8가지 #생활정보 #절약꿀팁 #시니어정보](https://youtube.com/shorts/kibwLnAkeTM) | 나혼자시니어 |
-| 295 | 1,230 | 94초 | 기타 | [“누군가 제 집 보일러를 마음대로 켜고 있습니다” 가스비 고지서에 찍힌 이름을 보고 알았습니다](https://youtube.com/shorts/OjTkXoJJdhM) | 세월의향기 |
+| 2,300 | 5,054 | 35초 | 기타 | [가스요금을 도시 방구요금이라 우기다 터진 사람ㅋㅋㅋ](https://youtube.com/shorts/fiMkZ-7Pbbc) | ThinkerBox |
+| 1,087 | 1,704 | 66초 | 질문 | [우리 집 도시가스 1,056원, 미국 산지에선 164원인데 왜?](https://youtube.com/shorts/FmiReC4UMY8) | 문 앞까지 |
+| 847 | 1,800 | 122초 | 질문 | [[소액결제현금화] 전기 가스요금 한 달 밀리면 연체료 얼마나 붙나요](https://youtube.com/shorts/K20-zBPRims) | 전직은행원 손나은 A4 |
+| 748 | 1,176 | 49초 | 반전·금지 | [겨울 수도꼭지 레버 가운데 두지 마세요! 가스비 새는 진짜 이유 #Shorts](https://youtube.com/shorts/SwwqjOTVTQU) | 꿀팁냥이 |
+| 736 | 3,520 | 87초 | 기타 | [수급자·차상위라면 꼭 보세요! 올겨울 난방비 지원 나왔다! '3가지' 꼭 챙기세요! #도시가스할인 #난방비지](https://youtube.com/shorts/70eGEZxZUL8) | 복지중개사 |
 
 ## 5락실 (게임)
 
@@ -101,58 +101,58 @@
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 1,072 | 6,236 | 31초 | 숫자 | [웹 게임 90%가 쓰는 'AI 티 나는 UI' 피하는 법](https://youtube.com/shorts/nM_nEv983mU) | LJ_GAMES |
-| 315 | 1,259 | 27초 | 기타 | [혼자 접속해도 북적이는 웹게임 #shorts](https://youtube.com/shorts/IuA20t99P1s) | 이런겜있음 |
-| 278 | 1,704 | 27초 | 기타 | [광역기라 아꼈더니 보스에 다 꽂힌 게임 #shorts](https://youtube.com/shorts/v4kUFuqyfxU) | 이런겜있음 |
-| 252 | 1,437 | 27초 | 기타 | [독사진 찍으려다 단체 사진 된 게임 #shorts](https://youtube.com/shorts/TTJfFclLIg8) | 이런겜있음 |
-| 251 | 1,370 | 27초 | 기타 | [모두 거두기 했는데 손 떼게 된 게임 #shorts](https://youtube.com/shorts/npDjtCM2nsI) | 이런겜있음 |
+| 41,164 | 195,067 | 39초 | 기타 | [아무것도 안 해야 이길 수 있는 웹게임](https://youtube.com/shorts/Yibi8I5CiSI) | 사이트집 |
+| 1,618 | 1,061 | 25초 | 기타 | [절벽에서 떨어졌더니 휠체어 태우는 게임ㅋㅋ 3분 뒤가 더 웃김 #낚시게임 #웃긴게임](https://youtube.com/shorts/AaBr6tW49Bk) | 낚원 / 낚시를 원하는 이유 |
+| 670 | 1,298 | 11초 | 기타 | [집값 올리는 법, 집을 떨어뜨린다 (웹 게임) #shorts](https://youtube.com/shorts/YzS-t01tFf8) | 막힌개발자 |
+| 343 | 1,241 | 48초 | 기타 | [여객기 이착륙 시뮬레이션 ✈️ 직접 조작해보세요! #3d게임 #게임추천 #시뮬레이션](https://youtube.com/shorts/1aldROV4t4A) | 게임마당 |
+| 338 | 1,235 | 24초 | 기타 | [폭발하기 전에 다음 행성으로 점프! / 별똥별 점프 #shorts #웹게임](https://youtube.com/shorts/sQCwDbhwCpw) | ACE Games 에이스게임즈 |
 
 ### 밸런스 게임
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 188,982 | 372,415 | 44초 | 기타 | [생존게임! 이거 다 통과하면 진짜 집중력 천재 인정](https://youtube.com/shorts/E4bH54Y_MTM) | 젤칸님 |
-| 80,340 | 85,348 | 54초 | 비교 | [공유 이상형 밸런스게임 애교 vs 감성 #공유 #유인나](https://youtube.com/shorts/lIjPy0qBDnY) | 아무클립 |
-| 59,899 | 97,976 | 16초 | 기타 | [[ITZY]밸런스게임에 진심인 류진](https://youtube.com/shorts/MQkXMqNbIzI) | 최애또추가 |
-| 20,665 | 44,570 | 36초 | 질문 | [딱 하루 더 살겠단 효영 갑자기 그림 얘길 왜? #이태성 #류효영 #신랑수업2 #밸런스게임 #그림 #제부도 ](https://youtube.com/shorts/1h9C3OhsKqo) | 음악이머무는곳 |
-| 19,659 | 126,996 | 21초 | 기타 | [목숨 건 밸런스 게임](https://youtube.com/shorts/Y2ALR9_Ruo8) | 최장우입니다 |
+| 637,721 | 707,370 | 177초 | 기타 | [Would You Rather ❓](https://youtube.com/shorts/tw3DwjsXFFU) | Tyson |
+| 269,255 | 452,515 | 39초 | 질문 | [남대문스카프아저씨의 극한 밸런스 게임ㅋㅋ 차가운 만두 VS 뜨거운 박카스 / Would You Rather?](https://youtube.com/shorts/e5YEh3Vkvb8) | 도깨비언니(도깨비젤라또) |
+| 249,901 | 1,434,142 | 20초 | 비교 | [20억 vs 평생 혼자 살기! 🤣ㅋㅋㅋ 5글자로 답하는 밸런스 게임](https://youtube.com/shorts/kbvVzM1KVWI) | 버섯도리 |
+| 121,749 | 77,242 | 31초 | 기타 | [절친이 바퀴벌레로 변하는 대신 100억 받기 밸런스게ᄋ](https://youtube.com/shorts/eSD9RSxgxTI) | 백설기 |
+| 92,722 | 92,629 | 46초 | 기타 | [이거 한 번에 다 통과하면 천재 인정합니다. 생존게임!](https://youtube.com/shorts/4hP9TXXaZPA) | 젤칸님 |
 
 ### 반응속도 테스트
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 1,873,259 | 3,484,496 | 9초 | 기타 | [구마유시 반응속도 테스트](https://youtube.com/shorts/DgGZ3QUTU04) | 롤민녀 |
-| 271,488 | 1,094,606 | 19초 | 기타 | [티원 멤버들의 반응속도 테스트 ㅋㅋ](https://youtube.com/shorts/qvCUERDFdR4) | 불사대마왕 |
-| 9,034 | 42,593 | 34초 | 기타 | [오너의 에임 반응속도 테스트 ㄷㄷ #티원 #오너](https://youtube.com/shorts/eiQpC3BRqqA) | 롤왕굳 |
-| 7,300 | 19,394 | 10초 | 숫자 | [게이머 상위 1% 반응속도 테스트](https://youtube.com/shorts/8eMYC4CEMNs) | 뉴븀 |
-| 2,499 | 10,794 | 21초 | 기타 | [롤 프로게이머 오너의 반응속도 테스트⚡](https://youtube.com/shorts/HmxQn0wJtgI) | 킴닭 |
+| 74,870 | 210,869 | 55초 | 기타 | [롤 프로들의 반응속도 테스트](https://youtube.com/shorts/0zWWnU6IiEU) | 나는야꿀벌 |
+| 23,806 | 138,676 | 16초 | 기타 | [페이커가 반응 속도 테스트에서 당한 기습](https://youtube.com/shorts/QfyD3a6MBW4) | 롤기록보관소 |
+| 14,158 | 8,103 | 20초 | 기타 | [티원 반응속도 테스트에서 자 놓쳐버린 페이커ㅋㅋㅋ](https://youtube.com/shorts/dB3e2BK1oyE) | 티원앓이 |
+| 7,235 | 20,488 | 31초 | 기타 | [쵸비 데프트가 생각하는 반응속도 테스트](https://youtube.com/shorts/WF-mHhBwSqo) | 유쾌통쾌 |
+| 7,232 | 5,645 | 5초 | 기타 | [반응속도 테스트 19](https://youtube.com/shorts/Zd3ZGeNDKbY) | 브마장 |
 
 ### 캐주얼 게임
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 879,100 | 5,265,720 | 29초 | 질문 | [Can Tung Tung Complete His Mission? 😱🔥 #shorts #crazygamepla](https://youtube.com/shorts/ijgaIfHesuI) | HEER GAMAR |
-| 563,700 | 2,465,989 | 65초 | 기타 | [퇴근하다가 쥬라기로 떨어졌다 (2편)](https://youtube.com/shorts/2E_cqbAfUTw) | What If Lab |
-| 316,306 | 2,156,946 | 30초 | 질문 | [??? /block puzzle torture/ //#xyzbca #block #puzzle #fyp #fo](https://youtube.com/shorts/PPMvSlCiSmM) | ᯓ꧁𝓝𝓪𝓪𝓫𝓲 |
-| 290,442 | 1,026,679 | 5초 | 기타 | [iPhone 17 Pro Max Cosmic Orange Game IQ🎮🔥#noads #tiktok #usa](https://youtube.com/shorts/KDl3Zhaz7Lg) | Memes Goat |
-| 279,140 | 950,910 | 86초 | 기타 | [Last One Standing Wins!](https://youtube.com/shorts/RJt-FI4pbM4) | Blake & Kai |
+| 2,004,955 | 11,213,938 | 52초 | 기타 | [🐍 🔥 SLITHER RUNNER - THIS WAS INSANE! 😱 ⚡ #youtubeshorts](https://youtube.com/shorts/sYoGVDMTqlc) | Zemupro |
+| 515,532 | 2,495,399 | 32초 | 질문 | [점점 좁아지는 달팽이집, 끝까지 가는 건 누구? 마지막 반전 🤧수박 8%, 오렌지 28%… 100%는 누구일](https://youtube.com/shorts/bDViSwFlErs) | 어디까지될까 |
+| 484,591 | 1,236,357 | 49초 | 기타 | [#luckygameply](https://youtube.com/shorts/hZebBvZFK5k) | Play Vortex |
+| 372,092 | 2,460,883 | 58초 | 숫자 | [1000만개나 팔린 악마의 두뇌 퍼즐](https://youtube.com/shorts/n5BMZtrx4Uc) | 일분일초 |
+| 364,365 | 2,034,488 | 21초 | 기타 | [family🤯games to play at home #youtubeshorts](https://youtube.com/shorts/pE9kzCLcOpE) | THRONE X GAMING  |
 
 ### 브라우저 게임
 
 | 하루 조회 | 총 조회 | 길이 | 훅 | 제목 | 채널 |
 |---:|---:|---:|---|---|---|
-| 422,728 | 594,709 | 19초 | 기타 | [Geometry Dash Is Now Free In Your Browser! #geometrydash](https://youtube.com/shorts/zib-Z9Ee1S4) | Geo GD |
-| 261,726 | 406,680 | 14초 | 기타 | [play an endless driving simulator right in your browser #car](https://youtube.com/shorts/RA331JK5aA4) | SetupsAI |
-| 217,552 | 759,227 | 38초 | 기타 | [괴물이 타기 전에 문을 닫아야 하는 게임](https://youtube.com/shorts/SnV2xup_cNs) | 사이트집 |
-| 167,415 | 590,500 | 39초 | 기타 | [Ultra Realistic Browser Game 🤯](https://youtube.com/shorts/OkToD55t0iU) | Funfest Tech |
-| 99,616 | 234,553 | 26초 | 기타 | [When a Cute Pet Game Had the Darkest Twist](https://youtube.com/shorts/dg5FmwC7JU8) | April On Film |
+| 1,249,603 | 6,051,498 | 57초 | 기타 | [Ranking the BEST OG Gaming Encounters!](https://youtube.com/shorts/gPv2_slBYXs) | Mr.Pibble Ranks |
+| 409,511 | 1,215,351 | 43초 | 기타 | [FLASH 💀/ Steal An Egg](https://youtube.com/shorts/wFMCcm0WwEg) | BeetleRex |
+| 266,710 | 1,767,079 | 34초 | 질문 | [I Found Fireboy… But Where’s Watergirl? 💔](https://youtube.com/shorts/LXQ88cmXfi0) | You Said Tomorrow |
+| 244,421 | 952,886 | 65초 | 기타 | [Ranking the BEST OG Gaming Encounters!](https://youtube.com/shorts/9EViAqz06k8) | Fab'sRanks |
+| 222,927 | 502,769 | 46초 | 기타 | [I Went Inside Fireboy and Watergirl 😳🔥💧](https://youtube.com/shorts/Xwl7cGEJJFo) | Ai With Shahroz |
 
 ## 상위 영상 제목 훅 분포
 
-기타 52 · 질문 10 · 반전·금지 3 · 숫자 3 · 비교 2
+기타 53 · 질문 10 · 숫자 3 · 반전·금지 3 · 비교 1
 
 ## 구글 트렌드 오늘의 인기 검색어 (KR)
 
-저축, 우회전, 광주시, 청원경찰, 매일경제신문, klasemen deportivo vs real madrid, 영주시장, 적금, 옌스 카스트로프, 한국마사회
+수출규제, 지역화폐, 중동, 연세대학교, 장례, 구제역, 관광객, 투자, 삼성증권, 갑질
 
 살림·장보기·날씨·요금과 이어지는 것만 주제 후보로 쓴다. 사건·사고·인물 이슈는 쓰지 않는다.

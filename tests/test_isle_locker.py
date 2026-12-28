@@ -56,14 +56,36 @@ class LockerStatic(unittest.TestCase):
         prog = (APP / "island-prog.js").read_text(encoding="utf-8")
         isle = (APP / "island.js").read_text(encoding="utf-8")
         self.assertIn("window.__islePreview", isle)
-        self.assertEqual(len(re.findall(r'slot: "suit"', prog)), 13)   # 12/22 갈대밭·갯바위·귤밭 추가
+        self.assertEqual(len(re.findall(r'slot: "suit"', prog)), 18)   # 12/27 한 벌 무늬 다섯(단청·도깨비불·홀로그램·자개·불씨 숯) 더함
         # 12/27: 군복은 모두 그림 무늬, 그림 파일과 '오기 전 평균 색'이 실제로 있어야 함
         avg = re.search(r"const PAT_AVG = \{([^}]*)\}", isle).group(1)
         for line in re.findall(r'\{ id: "\w+", slot: "(?:suit|nade)".*', prog):
             n = re.search(r'tex: "(\w+)"', line)
+            if not n and re.search(r'fx: "(\w+)"', line):   # 도깨비불·홀로그램 군복은 그림 없이 셈으로만 그림
+                continue
             self.assertTrue(n, line[:60])
             self.assertTrue((APP / "tex" / "pat" / f"{n.group(1)}_512.jpg").exists(), n.group(1))
             self.assertIn(n.group(1) + ":", avg)
+
+    def test_five_sets_are_whole(self):   # 12/27 BK '헬멧, 군복을 단청, 도깨비불, 홀로그램, 자개, 불씨숯 세트를 만들어줘': 총 무늬마다 군복·헬멧이 짝으로 있고, 화면 셈과 설명이 다 있어야 함
+        prog, isle, helm, en = ((APP / f).read_text(encoding="utf-8") for f in ("island-prog.js", "island.js", "island-helm.js", "island-en.js"))
+        fxs = dict(re.findall(r"(\w+): (\d)", re.search(r"const SKFX = \{([^}]*)\}", isle).group(1)))
+        sets = {"dan": ("dansuit", "danhelm", "dancheonggun", "단청"), "flame": ("flamesuit", "flamehelm", "flamegun", "도깨비불"), "holo": ("holosuit", "holohelm", "hologun", "홀로그램"),
+                "jagae": ("jagaesuit", "jagaehelm", "jagaegun", "자개"), "ember": ("embersuit", "emberhelm", "embergun", "불씨 숯")}
+        self.assertEqual(sorted(fxs), sorted(sets))
+        names = re.search(r"const FX_NAME = \{([^}]*)\}", prog).group(1)
+        for fx, (suit, hat, gun, ko) in sets.items():
+            row = {i: re.search(r'\{ id: "' + i + r'", slot: "(\w+)", lv: (\d+),(?: coin: (\d+),)? name: "([^"]+)".*', prog) for i in (suit, hat, gun)}
+            for i, slot in ((suit, "suit"), (hat, "helmet"), (gun, "gun")):
+                self.assertTrue(row[i], i)
+                self.assertEqual(row[i].group(1), slot)
+                self.assertTrue(row[i].group(4).startswith(ko), row[i].group(4))
+                self.assertIn(f'"{row[i].group(4)}": "', en)   # 영어 화면에도 이름이 있음
+            self.assertIn(f'fx: "{fx}"', row[suit].group(0))
+            self.assertRegex(helm, hat + r': \{[^}]*fx: "' + fx + '"')
+            self.assertIn(fx + ': "', names)
+            self.assertIn(hat + ': "', re.search(r"const HELM_NAME = \{([^}]*)\}", prog).group(1))
+            self.assertEqual({bool(r.group(3)) for r in row.values()}, {fx in ("flame", "holo")}, "한 벌은 여는 길(코인/레벨)이 같아야 함")
 
     def test_rank_marks(self):
         prog = (APP / "island-prog.js").read_text(encoding="utf-8")

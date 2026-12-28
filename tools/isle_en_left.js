@@ -7,7 +7,7 @@ const FILES = ["island.html", "island.js", "island-sim.js", "island-net.js", "is
 // 화면에 안 나오거나(그림 셰이더·기록용) 일부러 한국어로 두는 것(섬의 간판)
 const KEEP = new Set(["천일염", "졸업해도 놀러 와", "소금상회", "갯마을 슈퍼", "바다 철물", "포구 식당", "등대 다방", "갈매기 이발", "파도 세탁", "물결 문구", "해초 약방", "조개 국수", "모래 사진관", "어부 수선", "소라 분식", "썰물 철공", "돛단배 여관", "해풍 정미소", "닻 전파사", "그물 공방", "새벽 빵집", "밀물 꽃집",
   "바닷바람 부는 우리 마을", "소금창고", "체육 창고", "온탕 · 냉탕 · 건식/습식 사우나", "건식 사우나", "습식 사우나", "온탕 41°C", "냉탕 18°C", "한국어", "한국어: 이 판이 끝나고 다시 열면", "과", "와", "꾸미기 3D"]);
-const SKIPLINE = /isleDiag|BB_STEP|BB\.hung|bbBeat|BB\.w\.postMessage|gz 길이|const lagText|인식표-|스스로 다시 엶|canvas\.id|\bdoc: "/;   // 버그 신고에 붙는 기록 · 시험하는 사람에게만 보이는 줄 · 경험치 표 설명(문서용)
+const SKIPLINE = /isleDiag|BB_STEP|BB\.hung|bbBeat|BB\.w\.postMessage|gz 길이|const lagText|인식표-|스스로 다시 엶|canvas\.id|\bdoc: "|\boops\(|cutWin: /;   // 버그 신고에 붙는 기록 · 시험하는 사람에게만 보이는 줄 · 경험치 표 설명(문서용)
 
 function strings(src, A) {   // 화면 글이 될 만한 가장 큰 문자열 식을 뽑아, 끼워 넣는 값은 "7" 로, 갈림은 두 갈래로 채움
   const out = [], K = n => KO.test(src.slice(n.start, n.end));

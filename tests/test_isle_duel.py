@@ -145,7 +145,10 @@ const lane = (map, z) => map === "bath" ? (z < -11.8 ? 0 : z < 9.5 ? 1 : 2) : (z
 const out = { ways: {}, blind: [] };
 for (const map of ["roof", "bath"]) {
   let idle = 0, hunt = 0; const cross = [0, 0, 0];
-  for (let g = 0; g < 8; g++) {
+  // 12/27 총 무게(느린 총을 든 봇)가 생긴 뒤 목욕탕 먼 쪽 길로 넘어가는 몫이 17% → 10%로 줄었고(20판 평균. 길은 여전히 고르게 뽑지만 싸움 소리를 먼저 듣고 그쪽으로 감),
+  //   판마다 0~27번으로 들쭉날쭉해 8판으로는 값이 흔들림 → 목욕탕은 16판을 봄
+  const G = map === "bath" ? 16 : 8;
+  for (let g = 0; g < G; g++) {
     const st = S.createMatch(g * 7919 + 5, { mode: "duel2", dmap: map }), p = st.fighters[0]; p.ai = S._newAI(S.rng(g + 9)); p.isBot = true;
     let H = st.fighters.map(() => []), X = H.map(() => null), lr = 0, n = 0;
     while (!st.over && n < 60 * 500) {
@@ -241,7 +244,7 @@ class IsleDuelTest(unittest.TestCase):
         for k, w in out["ways"].items():
             self.assertGreater(w["hunt"], 1000, k)
             self.assertLess(w["idle"], 0.008, k)
-            self.assertGreater(min(w["share"]), 0.08, (k, w["share"]))
+            self.assertGreater(min(w["share"]), 0.05, (k, w["share"]))   # 12/27: 0.08 → 0.05(총 무게 뒤 목욕탕 20판 평균 10% · 54% · 35%). 한 길에 몰리는지는 아래 0.72 가 봄
             self.assertLess(max(w["share"]), 0.72, (k, w["share"]))
         self.assertGreaterEqual(len(out["blind"]), 6)
         self.assertTrue(all(out["blind"]), out["blind"])   # 못 본 상대의 진짜 자리를 쓰지 않음

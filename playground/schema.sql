@@ -27,3 +27,7 @@ CREATE TABLE IF NOT EXISTS gplay (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT 
 CREATE TABLE IF NOT EXISTS game_daily (day TEXT NOT NULL, game TEXT NOT NULL, users INTEGER NOT NULL, players INTEGER NOT NULL, plays INTEGER NOT NULL, PRIMARY KEY (day, game)) WITHOUT ROWID;
 -- 아이디(프로필 별명)별 게임 기록(2026-12-05): 프로필 해시·게임·날짜별 판 수·최고 점수. 지우지 않음(프로필 삭제 때만 같이 삭제)
 CREATE TABLE IF NOT EXISTS pgame (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, n INTEGER NOT NULL, best INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (h, game, day)) WITHOUT ROWID;
+-- 빙글 탑 기록(2026-12-27, bgrun.js 가 처음 호출될 때 자동으로 만든다): 판(board)마다 사람마다 최고 한 줄 + 그 판의 입력(서버가 다시 돌려 확인한 것).
+-- board = d날짜(오늘의 탑) · w월요일(주간 리그) · e날짜(그날 끝없는 탑, 1위 따라 보기용) · all(끝없는 탑 전체 기간, 지우지 않음). h = 프로필 해시(anon 0) 또는 score.js 와 같은 익명 해시(anon 1, 오늘의 탑만)
+CREATE TABLE IF NOT EXISTS bgruns (board TEXT NOT NULL, h TEXT NOT NULL, anon INTEGER NOT NULL DEFAULT 0, nick TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, ih TEXT, seed INTEGER NOT NULL, own TEXT NOT NULL DEFAULT '', trace TEXT NOT NULL DEFAULT '[]', inputs TEXT NOT NULL, PRIMARY KEY (board, h));
+CREATE INDEX IF NOT EXISTS bgruns_top ON bgruns(board, score DESC, at);

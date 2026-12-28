@@ -343,7 +343,7 @@
     if (other) { const a = Math.atan2(-(other.x - cam.x), -(other.z - cam.z)) - camYaw; set("other", other, 0.05 / (1 + od / 12), -Math.sin(a) * 0.8); } else set("other", null);
   }
   // 타고 내릴 때 '덜컥'(문·자리)
-  V.clunk = (kind, dist = 0) => { const c = ctx(); if (!c || c.state !== "running" || dist > 40) return; const t = c.currentTime, v = 0.22 / (1 + dist / 5);
+  V.clunk = (kind, dist = 0) => { const A = window.FPS_AUDIO; if (A && A.rec && A.rec.door(kind, dist)) return; const c = ctx(); if (!c || c.state !== "running" || dist > 40) return; const t = c.currentTime, v = 0.22 / (1 + dist / 5);
     const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(kind === "moto" ? 260 : 150, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.09); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.15);
     const s = noiseSrc(c), f = c.createBiquadFilter(), g2 = c.createGain(); f.type = "bandpass"; f.frequency.value = kind === "moto" ? 1800 : 900; f.Q.value = 2; g2.gain.setValueAtTime(v * 0.9, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); s.connect(f); f.connect(g2); g2.connect(c.destination); s.stop(t + 0.1); };
   function stopEngine() { if (AC) silence(AC.currentTime); }
