@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), path = require('path');
   const base = process.argv[2] || 'http://localhost:8794', wait = +(process.argv[3] || 9000), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 })).newPage(); await p.goto(base + '/dollshop-app/index.html');
   await p.waitForFunction(() => document.getElementById('load') === null, { timeout: 90000 });
-  await p.addStyleTag({ content: '#title .go,#title #daily,#title #today,#title .trow,#title button{visibility:hidden!important}' }); await p.waitForTimeout(wait);
+  await p.addStyleTag({ content: '#title .nb,#title button{visibility:hidden!important}' }); await p.waitForTimeout(wait);
   const out = process.argv[4] || path.join(__dirname, '../../playground/static/img/dollshop-poster.jpg');
   await p.screenshot({ path: out, type: 'jpeg', quality: 88, scale: 'css' }); console.log(out); await b.close();
 })();

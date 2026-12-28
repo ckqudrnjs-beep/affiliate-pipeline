@@ -141,6 +141,17 @@ class DollshopTest(unittest.TestCase):
         g = (PG / "games" / "dollshop" / "game.js").read_text(encoding="utf-8")
         self.assertIn("window.__toastTop=true", g, "코인 알림이 결과 창 단추를 덮지 않게 오른쪽 위에 띄워요")
 
+    def test_dolls_are_not_one_recoloured_body(self):
+        # 12/28 BK: 색만 다른 인형 12종이 가장 'AI 티'가 났음. 몸매·목에 두른 것·표정이 종류마다 달라야 함
+        o = (APP / "models.js").read_text(encoding="utf-8")
+        kinds = set(re.findall(r"kind: '(\w+)'", o))
+        self.assertEqual(len(kinds), 11)
+        build = dict(re.findall(r"(\w+): (\[[\d., ]+\])", o[o.index("const BUILD = {"):o.index("function chestCloth(")]))
+        self.assertEqual(set(build), kinds, "종류마다 몸매 숫자")
+        self.assertEqual(len(set(build.values())), len(kinds), "같은 몸매가 둘 이상이면 안 돼요")
+        neck = o[o.index("function neckwear("):o.index("export function makeBearDoll(")]
+        self.assertGreaterEqual(len(set(re.findall(r"K === '(\w+)'", neck))), 9, "목에 두른 것도 저마다 달라야 해요")
+
     def test_aimed_moments_stay_visible(self):
         # 12/28 기획자 목표 확인에서 고친 것이 다시 빠지지 않게(사진으로 확인한 것을 글자로 지킴)
         t = (APP / "index.html").read_text(encoding="utf-8")
@@ -163,6 +174,8 @@ class DollshopTest(unittest.TestCase):
             self.assertGreaterEqual(len(a), 3, "장소마다 바닥 꾸밈 3가지 이상")
             for b in sets[i + 1:]:
                 self.assertLessEqual(len(a & b), 1, "장소끼리 바닥 꾸밈이 거의 겹치지 않아야 다른 곳으로 보여요(비평 3라운드)")
+        self.assertIn("got.length >= (w > 21 ? 2 : 1)", r, "큰 깔개는 방마다 한두 장만(무늬가 바닥을 덮으면 어수선해 보임, 12/28 BK '클로드로 만들었구나 라는 생각이 들게 하지 말아줘')")
+        self.assertIn("spot.length >= (w > 21 ? 2 : 1)", r, "바닥 작은 꾸밈도 한두 개만")
         for fn in ("function mallRug(", "function atticRug("):
             self.assertIn(fn, r, "백화점·다락방 깔개는 가게와 다른 무늬")
 
@@ -212,7 +225,7 @@ class DollshopTest(unittest.TestCase):
         for css, why in (
                 ("#susw{top:calc(60px + var(--st));left:auto;right:calc(12px + var(--sr))", "휴대폰 가로: 의심 막대는 오른쪽 둘째 줄(사탕 칸을 덮지 않게)"),
                 ("#tip.dn,.touch #tip.dn{top:auto;bottom:", "휴대폰 가로: 안내 글이 곰을 덮으면 아래로"),
-                ("#res .p{width:min(640px,94vw);columns:2", "휴대폰 가로: 결과 창은 두 단(단추가 화면 밖으로 안 나가게)"),
+                ("#res .p,#res.day .p{width:min(640px,94vw);columns:2", "휴대폰 가로: 결과 창은 두 단(단추가 화면 밖으로 안 나가게)"),
                 (".bub.side:after{display:none}", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
             self.assertIn(css, t, why)
 

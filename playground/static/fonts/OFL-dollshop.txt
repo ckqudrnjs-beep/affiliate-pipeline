@@ -1,0 +1,4 @@
+dollshop-dohyeon.woff2 = subset of "Do Hyeon", Copyright 2018 The Do Hyeon Project Authors (https://fonts.google.com/specimen/Do+Hyeon)
+dollshop-yeonsung.woff2 = subset of "Yeon Sung", Copyright 2018 The BM YEONSUNG Project Authors (https://fonts.google.com/specimen/Yeon+Sung)
+Both by Woowahan Brothers. Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org)
+Reserved Font Name: none. Subsets made with tools/dollshop/fonts.py for 얼음! 인형가게.

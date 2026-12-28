@@ -118,7 +118,7 @@ function build(n) {
   // 문 / 상자
   let door = null, boxM = null; if (G.door) { door = makeDoor(G.door.z - RM.zb + .9); door.position.set(G.door.x, 0, RM.zb + .1); world.add(door); const ex = sprite('#ffd27a', 2.6); ex.position.set(G.door.x, 1.15, RM.zb + .45); world.add(ex); const mk = floorMark('나가는 곳', '#ffd27a'); mk.position.set(G.door.x, .03, G.door.z + .2); world.add(mk); const mk2 = floorMark(`사탕 ${G.need}개면 열려요`, '#cfd8ff'); mk2.position.copy(mk.position); world.add(mk2); Object.assign(door.userData, { ex, mk, mk2 }); door.userData.stars.forEach(s => { const gl = sprite('#ffc83c', 1.3); gl.material.opacity = 0; gl.position.set(0, 0, .14); s.add(gl); s.userData = { gl, k: 0, pop: 0, dk: 0, on: 0, y0: s.position.y }; }); }
   if (G.box) { boxM = makeBox(SHOPA); boxM.position.set(G.box.x - .95, 0, G.box.z - .1); boxM.rotation.y = .5; world.add(boxM); const mk = floorMark('상자에 모으기', '#ffe28a'); mk.position.set(G.box.x, .03, G.box.z + .9); world.add(mk); }
-  const items = new Map(); const addItem = it => { const m = new THREE.Group(), a = makeCandy(it.id), b = makeCandy(it.id, true); b.visible = false; m.add(a, b); m.position.set(it.x, .35, it.z); const gl = sprite(candyColor(it.id), .82); m.add(gl); const fl = new THREE.Mesh(FLG, new THREE.MeshBasicMaterial({ map: glowTex, color: candyColor(it.id), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.renderOrder = 2; m.add(fl); /* 바닥 빛은 바닥에 눕힘: 세운 빛은 바닥에 가로로 잘려 보임 */ const g2 = sprite(candyColor(it.id), .75); g2.material.depthTest = false; g2.material.opacity = .32; g2.renderOrder = 8; m.add(g2); m.userData = { a, b, gl, fl, g2, gold: false }; world.add(m); items.set(it, m); }; // b = 금빛 모습(문이 열린 뒤)
+  const items = new Map(); const addItem = it => { const m = new THREE.Group(), a = makeCandy(it.id), b = makeCandy(it.id, true); b.visible = false; m.add(a, b); m.position.set(it.x, .35, it.z); const gl = sprite(candyColor(it.id), .82); m.add(gl); const fl = new THREE.Mesh(FLG, new THREE.MeshBasicMaterial({ map: glowTex, color: candyColor(it.id), transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.renderOrder = 2; m.add(fl); /* 바닥 빛은 바닥에 눕힘: 세운 빛은 바닥에 가로로 잘려 보임 */ const g2 = sprite(candyColor(it.id), .75); g2.material.depthFunc = THREE.GreaterDepth; g2.material.opacity = .4; /* 진열대에 가려졌을 때만 비쳐 보임 */ gl.visible = false; /* 번지는 빛은 금빛 사탕에만 */ g2.renderOrder = 8; m.add(g2); m.userData = { a, b, gl, fl, g2, gold: false }; world.add(m); items.set(it, m); }; // b = 금빛 모습(문이 열린 뒤)
   G.items.forEach(addItem);
   const ducks = G.sq.map(s => { const m = makeDuck(); m.position.set(s.x, 0, s.z); m.rotation.y = r() * TAU; world.add(m); return m; });
   const owners = G.guards.map((g, i) => { const m = OWNA ? makeOwnerRig(OWNA, i, SHOPA?.knit?.n) : makeOwner(i); world.add(m); const b = makeBeam(g.L, '#fff1c4', 2); world.add(b); return { m, b }; });
@@ -137,7 +137,7 @@ function build(n) {
   camTo(true);
 }
 const MARKT = {};
-function floorMark(t, c) { const tex = MARKT[t] || (MARKT[t] = canvasTex(512, 128, (x, w, h) => { x.font = '64px Jua5,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#00000088'; x.strokeText(t, w / 2, h / 2); x.fillStyle = c; x.fillText(t, w / 2, h / 2); })); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; }
+function floorMark(t, c) { const tex = MARKT[t] || (MARKT[t] = canvasTex(512, 128, (x, w, h) => { x.font = '66px Yeon5,Dohyeon5,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 10; x.strokeStyle = '#00000088'; x.strokeText(t, w / 2, h / 2); x.fillStyle = c; x.fillText(t, w / 2, h / 2); })); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; }
 
 // ---------- 카메라 ----------
 let TL = null, TLn = 0; // 첫 화면에서 로고 윗변(화면 높이 대비)·단추 기둥 오른쪽 끝(화면 너비 대비)
@@ -396,7 +396,7 @@ function draw(dt) {
     if (wu.wear === 'cape' && mode === 'play' && !(p.held > 0) && p.v > .6 && (V.glintT = (V.glintT || 0) - dt) <= 0) { V.glintT = .11; burst(p.x + (Math.random() - .5) * .3, .28 + Math.random() * .3, p.z + (Math.random() - .5) * .3, '#ffe08a', 1, .35, .13); } } }
   // 사탕
   { const gd = !!G.door && G.open && mode === 'play'; for (const [it, m] of V.items) { if (!G.items.includes(it)) { world.remove(m); killCandy(m); V.items.delete(it); continue; } m.position.set(it.x, .35 + Math.sin(G.t * 3 + it.id) * .06, it.z); m.rotation.y += dt * 1.5;
-    const iu = m.userData; iu.fl.position.y = .05 - m.position.y; if (iu.gold !== gd) { iu.gold = gd; iu.a.visible = !gd; iu.b.visible = gd; const c = gd ? GOLD : candyColor(it.id); iu.gl.material.color.set(c); iu.g2.material.color.set(c); iu.gl.scale.setScalar(gd ? 1.05 : .82); iu.fl.material.color.set(c); iu.fl.scale.setScalar(gd ? 1.5 : 1); iu.fl.material.opacity = gd ? .8 : .45; if (gd) burst(it.x, .5, it.z, '#ffe9a0', 6, 1.5, .24); }
+    const iu = m.userData; iu.fl.position.y = .05 - m.position.y; if (iu.gold !== gd) { iu.gold = gd; iu.a.visible = !gd; iu.b.visible = gd; const c = gd ? GOLD : candyColor(it.id); iu.gl.material.color.set(c); iu.g2.material.color.set(c); iu.gl.visible = gd; iu.gl.scale.setScalar(gd ? .95 : .82); iu.fl.material.color.set(c); iu.fl.scale.setScalar(gd ? 1.5 : 1); iu.fl.material.opacity = gd ? .8 : .3; if (gd) burst(it.x, .5, it.z, '#ffe9a0', 6, 1.5, .24); }
     if (gd && Math.random() < dt * 1.6) burst(it.x + (Math.random() - .5) * .3, .4 + Math.random() * .3, it.z + (Math.random() - .5) * .2, '#fff3c0', 1, .25, .11); } } // 문이 열리면 남은 사탕은 금빛(욕심 사탕)으로 바뀌어 반짝인다
   if (G.door && mode === 'play' && p.carry > G.need && !(p.held > 0) && (V.ggT = (V.ggT || 0) - dt) <= 0) { V.ggT = .2; const top = V.doll.userData.pile.children[p.carry - 1]; if (top) { top.getWorldPosition(v3); burst(v3.x + (Math.random() - .5) * .25, v3.y - Math.random() * .16 * (p.carry - G.need), v3.z + (Math.random() - .5) * .15, '#fff3c0', 1, .3, .12); } }
   for (const it of G.items) if (!V.items.has(it)) V.addItem(it);
@@ -429,7 +429,7 @@ function peepAt() {
 // ---------- HUD ----------
 const leftNow = () => G.left + (V && V.eatPend || 0); // 화면에 보이는 '남은 사탕 수': 규칙은 들킨 순간 금빛 사탕을 지우지만, 화면은 주인이 하나씩 삼킬 때마다 줄어듦
 function hudUpdate() {
-  const p = G.p, s = Math.max(G.sus, G.eff); $('cn').textContent = G.daily ? p.carry : p.carry + '/' + leftNow(); $('sus').firstElementChild.style.width = Math.min(100, s * 100) + '%';
+  const p = G.p, s = Math.max(G.sus, G.eff); $('cn').textContent = G.daily ? p.carry : p.carry + '/' + leftNow(); $('sus').firstElementChild.style.width = Math.min(100, s * 100) + '%'; $('sus').classList.toggle('nil', s < .02);
   $('joy').classList.toggle('hid', p.held > 0); $('susw').classList.toggle('hot', s > .6); $('vig').classList.toggle('hot', s > .6); { const fb = $('face').lastElementChild, t = s > .6 ? '!' : s > .25 ? '?' : ''; if (fb && fb.textContent !== t) fb.textContent = t; }
   if (G.door) { const lf = leftNow(), key = p.carry + ':' + lf; if (V.pipKey !== key) { V.pipKey = key; const pp = $('pips').children; if ($('pips').classList.contains('cp')) { const th = [G.need, G.star2, G.total], nx = th.findIndex(t => p.carry < t && lf >= t); for (let i = 0; i < 3; i++) { const c = pp[i].classList, f = p.carry >= th[i]; c.toggle('on', f && !i); c.toggle('gold', f && i > 0); c.toggle('gone', lf < th[i]); } pp[3].textContent = nx < 0 ? '' : (nx ? nx > 1 ? '별 셋까지 ' : '별 둘까지 ' : '문까지 ') + (th[nx] - p.carry); } else for (let i = 0; i < pp.length; i++) { const c = pp[i].classList, f = i < p.carry; c.toggle('on', f && i < G.need); c.toggle('gold', f && i >= G.need); c.toggle('gone', i >= lf); } } } // 사탕 칸: 분홍 = 문 여는 사탕, 금빛 = 욕심 사탕, 별 칸까지 채우면 그 별
   [...$('lives').children].forEach((e, i) => e.classList.toggle('off', i >= G.lives));
@@ -452,7 +452,7 @@ function tutOk() { if (!V.tut) return; V.tut = 0; LS.set('tut', tutN() + 1); tip
 // 금빛 사탕을 이고 들켰을 때 '들켰다!' 글 아래에 뜨는 큰 별 3칸: 들키기 직전에 켜져 있던 대로 뜨고, 주인이 하나 삼킬 때마다 못 받게 된 칸이 깨짐(왼쪽 위 작은 ✕만으로는 안 읽혀서. 12/28 기획자 목표 확인)
 function st3Html(e) { V.st3 = null; if (!e.eat || !G.door) return ''; const th = [G.need, G.star2, G.total], left = G.left + e.eat; V.st3 = { th, left }; return '<span class="st3">' + th.map(t => `<s class="${left < t ? 'dead' : e.n >= t ? 'on' : ''}"></s>`).join('') + '</span>'; }
 function st3Bite() { V.eatPend = Math.max(0, (V.eatPend || 0) - 1); const o = V.st3; if (!o) return; o.left--; const el = $('msg').querySelector('.st3'); if (el) o.th.forEach((t, i) => { if (o.left < t && !el.children[i].classList.contains('dead')) el.children[i].className = 'dead'; }); }
-const CAUGHT_LINES = ['요 녀석, 움직였지?', '인형이 걸어 다녀?', '어디서 꼼지락거려?', '제자리에 있어야지!'], EAT_LINES = ['금빛 사탕은 내가 먹지, 냠!', '욕심쟁이구나? 냠냠', '이건 내 간식이다, 냠!', '음~ 달다 달아'];
+const CAUGHT_LINES = ['요 녀석, 움직였지?', '인형이 걸어 다녀?', '어디서 꼼지락거려?', '제자리에 있어야지!'], EAT_LINES = ['금빛 사탕은 내가 먹지, 냠!', '욕심쟁이구나? 냠냠', '이건 내 간식이다, 냠!', '아이고 달다'];
 function events() {
   const p = G.p;
   for (const e of G.ev) {
@@ -467,7 +467,7 @@ function events() {
       case 'hear': Snd.rustle(); plus('바스락', e.x, .8, e.z, '#ffe9a8'); ring(e.x, e.z); ownerSay(e.i, '?', 'q', .9); tutHear(); if (G.n === 2 && !V.told) { V.told = 1; tipFor('사탕을 집으면 <b>바스락!</b> 주인이 돌아봐요', 4); } break;
       case 'track': ownerSay(e.i, '!', 'x', .9); break;
       case 'hmm': ownerSay(e.i, '흠…', 'say', 1); break;
-      case 'open': Snd.open(); Snd.star(0); if (G.items.length) { V.peek = { t: 0, dur: peekSeen.has(G.n) ? .9 : 1.5 }; peekSeen.add(G.n); } say('문이 열렸어요!', V.peek ? 'yel up' : 'yel', 1); if (G.n <= 3) tipFor('지금 나가도 통과! <b>금빛 사탕</b>을 더 집으면 별이 늘어요', 5.5); break;
+      case 'open': Snd.open(); Snd.star(0); if (G.items.length) { V.peek = { t: 0, dur: peekSeen.has(G.n) ? .9 : 1.5 }; peekSeen.add(G.n); } say('문 열렸다!', V.peek ? 'yel up' : 'yel', 1); if (G.n <= 3) tipFor('지금 나가도 통과! <b>금빛 사탕</b>을 더 집으면 별이 늘어요', 5.5); break;
       case 'phew': Snd.phew(); plus('휴!', p.x, 1.7, p.z, '#bfe8ff'); break;
       case 'seen': plus('앗!', p.x, 1.7, p.z, '#ffb0a0'); V.shake = .18; break;
       case 'markMove': plus('자국 옮김', p.x, 1.4, p.z, '#ffffff'); break;
@@ -476,12 +476,12 @@ function events() {
       case 'squeak': Snd.squeak(); break;
       case 'warn': Snd.warn(); ownerSay(e.i, '…!', 'x', 1.2); break;
       case 'turn': break;
-      case 'caught': Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) V.goldTip = 1; say(G.daily ? '들켰다!<small>−' + CFG.dailyLose + '초' + (e.n ? ` · 사탕 ${e.n}개를 놓쳤어요` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break;
+      case 'caught': Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) V.goldTip = 1; say(G.daily ? '들켰다!<small>' + CFG.dailyLose + '초 깎임' + (e.n ? `, 사탕 ${e.n}개 놓침` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break;
       case 'back': if (V.goldTip) { V.goldTip = 0; const k = +LS.get('gtip', 0) || 0; if (G.lives > 0 && k < 2) { LS.set('gtip', k + 1); tipFor('금빛 사탕을 이면 빛이 오기 <b>전에</b> 멈춰요', 6); } } break; /* 금빛을 이고 처음 들킨 두 번: 덜 봐준다는 것을 한 줄로(12/28 비평 4라운드) */
       case 'deliver': Snd.deliver(e.n); say(`+${e.add}<small>사탕 ${e.n}개 한 번에!</small>`, 'yel', 1.1); burst(V.boxM.position.x, .8, V.boxM.position.z, '#ffe28a', 16 + e.n * 3, 3, .4); break;
       case 'robo': tip('<b>태엽 로봇</b>이 나왔어요! 눈빛도 조심'); break;
       case 'fast': say('주인이 바빠졌어요!', 'yel', 1.2); break;
-      case 'door': Snd.win(); ghostOn(false); document.body.classList.add('leave'); /* 열린 문짝에 가린 몸이 회색 윤곽으로 그려지지 않게 */ V.exit = { t: 0, fx: p.x, fz: p.z, x: G.door.x, z: V.door ? V.door.position.z + .35 : G.door.z }; tip(''); say('탈출 성공!', 'yel', 1.2); burst(G.door.x, 1.7, V.exit.z - .25, '#ffe28a', 22, 3.6, .3); burst(G.door.x, 1.7, V.exit.z - .25, '#ffffff', 8, 2.6, .22); /* 인형 뒤에서 퍼짐(앞에서 겹치면 몸이 하얗게 바랬음) */ break;
+      case 'door': Snd.win(); ghostOn(false); document.body.classList.add('leave'); /* 열린 문짝에 가린 몸이 회색 윤곽으로 그려지지 않게 */ V.exit = { t: 0, fx: p.x, fz: p.z, x: G.door.x, z: V.door ? V.door.position.z + .35 : G.door.z }; tip(''); say('나왔다!', 'yel', 1.2); burst(G.door.x, 1.7, V.exit.z - .25, '#ffe28a', 22, 3.6, .3); burst(G.door.x, 1.7, V.exit.z - .25, '#ffffff', 8, 2.6, .22); /* 인형 뒤에서 퍼짐(앞에서 겹치면 몸이 하얗게 바랬음) */ break;
       case 'end': bank(); clearTimeout(resT); V.exitRes = G.why === 'door'; resT = setTimeout(showResult, G.why === 'caught' ? 1700 : G.why === 'door' ? 5000 : 500); break; /* 문으로 나갈 때는 뛰어 나가는 장면이 끝난 뒤에 결과 창(느린 기기에서 시계로만 재면 장면보다 창이 먼저 떴음). 5초는 화면이 멈춰 있을 때를 위한 안전줄 */
     }
   }
@@ -508,8 +508,8 @@ function start(n) {
   dropInput();
   clearTimeout(resT); applyDoll(n); lvN = n; build(n); G.day = kstDay(); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
   $('title').classList.add('off'); $('res').classList.add('off'); hud.classList.remove('off');
-  $('lvn').textContent = n ? n + '판 · ' + THEMES[G.lv.th].name : '오늘의 가게 · 순위'; $('lvt').textContent = n ? G.lv.name : '0점'; $('time').classList.toggle('off', !G.daily);
-  tipList = G.lv.hint ? (TIPS[G.lv.hint] || []) : G.daily ? [[0, '사탕을 모아 <b>상자</b>에 넣어요 · 90초'], [6, '사탕을 집으면 주인이 돌아봐요. <b>손 떼고 얼음!</b>'], [14, '들키면 <b>8초</b>가 줄어요']] : []; tipI = 0; tipHold = 0; tip('');
+  $('lvn').textContent = n ? THEMES[G.lv.th].name + ' ' + n + '판' : '오늘의 가게'; $('lvt').textContent = n ? G.lv.name : '0점'; $('time').classList.toggle('off', !G.daily);
+  tipList = G.lv.hint ? (TIPS[G.lv.hint] || []) : G.daily ? [[0, '사탕을 모아 <b>상자</b>에 넣어요. 90초예요'], [6, '사탕을 집으면 주인이 돌아봐요. <b>손 떼고 얼음!</b>'], [14, '들키면 <b>8초</b>가 줄어요']] : []; tipI = 0; tipHold = 0; tip('');
   $('lives').classList.toggle('off', !!G.daily); { const pe = $('pips'); pe.classList.toggle('off', !G.door); if (G.door) { pe.style.setProperty('--pw', Math.max(4, Math.min(11, Math.floor(104 / G.total) - 2)) + 'px'); const cp = G.total > 10; pe.classList.toggle('cp', cp); V.pipKey = null; pe.innerHTML = cp ? '<b class="st"></b><b class="st"></b><b class="st"></b><em></em>' : Array.from({ length: G.total }, (_, i) => `<b${i === G.need - 1 || i === G.star2 - 1 || i === G.total - 1 ? ' class="st"' : ''}></b>`).join(''); } } /* 사탕이 11개를 넘으면 칸이 막대기처럼 가늘어져서 별 세 칸과 '문까지 3' 글로 바꿈(12/28 비평 4라운드) */
   V.intro = G.door && introSeen !== n ? { t: 0, dur: 2.7 } : null; introSeen = n; if (V.intro) camTo(true);
   say(n ? n + '판<small>' + G.lv.name + '</small>' : '오늘의 가게<small>90초</small>', '', V.intro ? 2.3 : 1.2);
@@ -535,27 +535,27 @@ function showResult() {
   const P = $('resp'), st = G.stats; let h = '';
   if (G.daily) {
     const { s0, best, nb, ch, was, now, gain, sub, late, day } = G.bk;
-    h = `<h2>오늘의 가게</h2><div class="big">${G.score.toLocaleString()}</div>${nb ? '<span class="nb">오늘 내 최고!</span>' : `<div class="say">오늘 내 최고 ${best.toLocaleString()}</div>`}
-    <div class="r"><span>상자에 넣은 사탕</span><span>${st.delivered}개</span></div><div class="r"><span>한 번에 6개 이상</span><span>${st.bigDrop}번</span></div><div class="r"><span>아슬아슬 얼음!</span><span>${st.perfect}번 (최고 ${st.maxCombo}연속)</span></div><div class="r"><span>들킴 (한 번에 −${CFG.dailyLose}초)</span><span>${st.caught}번</span></div>
-    ${chHtml(ch, now, was)}${gain ? `<div class="say">오늘의 도전 ${gain}개 성공! <b style="color:#e0a000;font-weight:400">별 +${gain}</b></div>` : ''}${newDolls(s0, starSum())}
-    <ol class="rkl" id="rkr"><li class="mu">순위 불러오는 중…</li></ol><div class="goal" id="rkg"></div>
-    <div class="say">${G.why === 'quit' ? late ? '여기까지의 점수를 남겼어요.' : '여기까지의 점수를 올렸어요.' : '아침이 밝았어요!'} 내일은 가게 배치가 바뀌어요.</div>
-    <div class="row"><button class="go" data-a="again">다시 하기</button><button class="go sm" data-a="menu">처음으로</button></div>`;
+    h = `<h2>오늘의 가게</h2><div class="big">${G.score.toLocaleString()}점</div><div class="best">${nb ? '오늘 내 최고 기록' : `오늘 내 최고는 ${best.toLocaleString()}점`}</div>
+    <div class="r"><span>상자에 넣은 사탕</span><span>${st.delivered}개</span></div>${st.perfect ? `<div class="r"><span>코앞에서 얼음</span><span>${st.perfect}번</span></div>` : ''}${st.caught ? `<div class="r"><span>들킴</span><span>${st.caught}번, ${st.caught * CFG.dailyLose}초 깎임</span></div>` : ''}
+    ${chHtml(ch, now, was)}${gain ? `<div class="say">숙제를 ${gain}개 해서 <b>별 ${gain}개</b>를 받았어요</div>` : ''}${newDolls(s0, starSum())}
+    <ol class="rkl" id="rkr"><li class="mu">순위 불러오는 중</li></ol><div class="goal" id="rkg"></div>
+    ${G.why === 'quit' ? `<div class="say">여기까지 점수를 ${late ? '남겼어요' : '올렸어요'}</div>` : ''}
+    <button class="go" data-a="again">한 번 더</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
     { const my = Math.max(best, G.score), g0 = G; let k = 1; Promise.resolve(sub).then(v => { k = v; return rankLoad(true, day); }).then(list => { const el = $('rkr'); if (!el || G !== g0) return; const me = myNick(); const [od, os] = String(LS.get('rkok', '')).split('|'), sent = od === dayStr(day) && +os >= my || !!(me && list && list.some(x => x.nick === me && x.score >= my)); /* 서버가 받은 점수만 내 줄·내 등수로 */
         if (sub && sent && me && list && !list.some(x => x.nick === me && x.score >= my) && (list.length < 10 || my > list[list.length - 1].score)) list = list.filter(x => x.nick !== me).concat([{ nick: me, score: my }]).sort((a, b) => b.score - a.score).slice(0, 10); el.innerHTML = rankRows(list, 5); $('rkg').innerHTML = late ? '밤 12시가 지나 순위에는 못 올렸어요. 내 최고 기록에는 남겼어요.' : sent ? goalLine(list, my) : sub && k === 0 ? '순위 서버가 바빠요. 점수는 이 기기에 두었다가 다시 올릴게요.' : sub && k === 2 ? '이 점수는 순위에 못 올렸어요. 내 최고 기록에는 남겼어요.' : ''; }); }
   } else if (G.win) {
     const s0 = G.bk.s0;
     const next = G.n < LEVELS.length ? G.n + 1 : 0;
-    h = `<h2>${G.n}판 통과!</h2><div class="stars">${[0, 1, 2].map(i => `<i class="${i < G.stars ? 'on' : ''}" style="animation-delay:${i * .18}s">★</i>`).join('')}</div>
-    <div class="r"><span>가져간 사탕</span><span>${G.got}/${G.total}</span></div>${G.eaten ? `<div class="r"><span>주인이 먹은 금빛 사탕</span><span>${G.eaten}개</span></div>` : ''}<div class="r"><span>들킴</span><span>${st.caught}번</span></div><div class="r"><span>아슬아슬 얼음!</span><span>${st.perfect}번</span></div><div class="r"><span>걸린 시간</span><span>${G.t.toFixed(1)}초</span></div>
-    <div class="say">${G.stars === 3 ? '사탕을 <b>전부</b> 들고 나왔어요!' : G.stars === 2 ? `사탕 ${G.total}개를 <b>전부</b> 들고 나가면 <span class="nw">★★★</span>` : `사탕 <b>${G.star2}개</b>를 들고 나가면 ★★, 전부(${G.total}개)면 <span class="nw">★★★</span>`}</div>${newDolls(s0, starSum())}
-    <div class="row">${next ? `<button class="go" data-a="next">다음 판 ▶</button>` : `<button class="go" data-a="daily">오늘의 가게 ▶</button>`}<button class="go sm" data-a="again">다시</button><button class="go sm" data-a="menu">처음으로</button></div>`;
+    h = `<h2>${G.n}판 통과</h2><div class="stars">${[0, 1, 2].map(i => `<i class="${i < G.stars ? 'on' : ''}" style="animation-delay:${.35 + i * .18}s">★</i>`).join('')}</div>
+    <div class="r"><span>챙긴 사탕</span><span>${G.got}/${G.total}</span></div>${G.eaten ? `<div class="r"><span>주인이 먹은 금빛 사탕</span><span>${G.eaten}개</span></div>` : ''}${st.caught ? `<div class="r"><span>들킴</span><span>${st.caught}번</span></div>` : ''}<div class="r"><span>걸린 시간</span><span>${G.t.toFixed(1)}초</span></div>
+    <div class="say">${G.stars === 3 ? '하나도 안 남기고 싹 쓸어 왔어요' : G.stars === 2 ? `${G.total}개를 다 들고 나오면 <b>★★★</b>` : `<b>${G.star2}개</b> 들고 나오면 ★★, ${G.total}개 다면 <span class="nw">★★★</span>`}</div>${newDolls(s0, starSum())}
+    ${next ? '<button class="go" data-a="next">다음 판</button>' : '<button class="go" data-a="daily">오늘의 가게 하러 가기</button>'}<div class="row2"><button data-a="again">다시 하기</button><button data-a="menu">처음으로</button></div>`;
     [0, 1, 2].forEach(i => i < G.stars && setTimeout(() => Snd.star(i), 200 + i * 180));
   } else {
     Snd.lose();
-    h = `<h2>들켰어요!</h2><div class="say">주인이 인형을 진열대에 다시 꽂았어요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.'}</div><div class="row"><button class="go" data-a="again">다시 하기</button><button class="go sm" data-a="menu">처음으로</button></div>`;
+    h = `<h2>들켰어요</h2><div class="say">주인이 인형을 진열대에 다시 꽂았어요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.'}</div><button class="go" data-a="again">다시 하기</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
   }
-  P.innerHTML = h; $('res').classList.toggle('low', !G.daily && !G.win); $('res').classList.remove('off'); hud.classList.add('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
+  $('res').classList.toggle('day', !!G.daily); P.innerHTML = h; $('res').classList.toggle('low', !G.daily && !G.win); $('res').classList.remove('off'); hud.classList.add('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   P.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Snd.click(); const a = b.dataset.a; if (a === 'again') start(lvN); else if (a === 'next') start(lvN + 1); else if (a === 'daily') start(0); else menu(); });
 }
 // ---------- 오늘의 순위: 사이트 서버에 실제로 올라온 기록만 보여 줌(지어낸 기록 없음) ----------
@@ -569,37 +569,39 @@ async function rankLoad(force, day = kstDay()) {
 const myNick = () => { try { const PP = window.parent; return PP !== window && typeof PP.myNick === 'function' ? String(PP.myNick() || '') : ''; } catch (e) { return ''; } };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function rankRows(list, n) {
-  if (!list) return '<li class="mu">순위를 불러오지 못했어요. 게임은 그대로 할 수 있어요.</li>';
-  if (!list.length) return '<li class="mu">아직 기록이 없어요. 오늘의 첫 1등이 되어 보세요!</li>';
+  if (!list) return '<li class="mu">순위를 못 불러왔어요. 게임은 할 수 있어요.</li>';
+  if (!list.length) return '<li class="mu">오늘은 아직 아무도 안 왔어요</li>';
   const me = myNick(), row = (x, i) => `<li class="${x.nick === me ? 'me' : ''}"><b>${i + 1}</b><span>${esc(x.nick)}${x.nick === me ? ' (나)' : ''}</span><em>${(+x.score).toLocaleString()}점</em></li>`;
   let h = list.slice(0, n).map(row).join(''); const mi = me ? list.findIndex(x => x.nick === me) : -1; if (mi >= n) h += row(list[mi], mi); return h;
 }
 function goalLine(list, my) {
-  if (!list || !my) return ''; if (!list.length) return '오늘의 첫 기록이에요!';
+  if (!list || !my) return ''; if (!list.length) return '오늘 첫 손님이에요';
   const me = myNick(); let i = me ? list.findIndex(x => x.nick === me) : -1; if (i < 0) i = list.findIndex(x => x.score <= my); if (i < 0 && list.length < 10) i = list.length;
-  if (i === 0) return '지금 <b>오늘 1등</b>이에요! 자리를 지켜 보세요.';
+  if (i === 0) return '지금 <b>1등</b>이에요';
   if (i > 0) return `한 칸 위 ${esc(list[i - 1].nick)}까지 <b>${Math.max(1, list[i - 1].score - my + 1).toLocaleString()}점</b>`;
   return `10위까지 <b>${Math.max(1, list[list.length - 1].score - my + 1).toLocaleString()}점</b> 남았어요`;
 }
 // ---------- 오늘의 도전: 날마다 3개(쉬운 것·보통·어려운 것 하나씩, 모두 같은 도전). 하나 깰 때마다 별 1개 → 인형 모으기에 더해짐 ----------
 // 문턱은 자동 손 기록에 맞춤(12/27): 처음 하는 손 중앙 560~700점, 익숙한 손 800~1,120점, 고수 820~1,230점(위쪽 10%가 1,400~1,530점), 상자에 넣는 사탕 15~22개
 const CH_POOL = [
-  [{ t: '사탕 10개 상자에 넣기', ok: g => g.stats.delivered >= 10 }, { t: '아슬아슬 얼음! 3번', ok: g => g.stats.perfect >= 3 }, { t: '500점 넘기', ok: g => g.score >= 500 }],
+  [{ t: '사탕 10개 상자에 넣기', ok: g => g.stats.delivered >= 10 }, { t: '코앞에서 얼음 3번', ok: g => g.stats.perfect >= 3 }, { t: '500점 넘기', ok: g => g.score >= 500 }],
   [{ t: '한 번에 6개 이상 넣기', ok: g => g.stats.bigDrop >= 1 }, { t: '900점 넘기', ok: g => g.score >= 900 }, { t: '한 번도 안 들키고 600점', ok: g => g.stats.caught === 0 && g.score >= 600 }],
   [{ t: '1,300점 넘기', ok: g => g.score >= 1300 }, { t: '사탕 24개 상자에 넣기', ok: g => g.stats.delivered >= 24 }, { t: '한 번에 6개 이상 세 번', ok: g => g.stats.bigDrop >= 3 }],
 ];
 // 27가지 묶음이 날마다 하나씩 돈다(한국 날짜 기준)
 const dailyCh = (day = kstDay()) => { const d = Math.floor(Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100) / 864e5); return CH_POOL.map((p, i) => p[Math.floor(d / 3 ** i) % 3]); };
 const chState = (day = kstDay()) => { const o = LS.get('dch', null); return o && o.d === day && Array.isArray(o.done) ? o.done : [0, 0, 0]; };
-const chHtml = (ch, done, was) => `<div class="chl">${ch.map((c, i) => `<div class="${done[i] ? 'on' : ''}${was && done[i] && !was[i] ? ' new' : ''}"><i>${done[i] ? '★' : '☆'}</i>${c.t}</div>`).join('')}</div>`;
-function todayPanel() {
-  $('today').innerHTML = `<div class="th">오늘의 도전 <small>하나 깰 때마다 별 1개</small></div>${chHtml(dailyCh(), chState())}<div class="th">오늘의 순위 <small>모두 같은 가게 · 밤 12시에 새로 시작</small></div><ol class="rkl" id="rkl"><li class="mu">순위 불러오는 중…</li></ol>`;
-  rankLoad().then(list => { const el = $('rkl'); if (el) el.innerHTML = rankRows(list, 3); });
+const chHtml = (ch, done, was) => `<div class="chl">${ch.map((c, i) => `<div class="${done[i] ? 'on' : ''}${was && done[i] && !was[i] ? ' new' : ''}"><i></i>${c.t}</div>`).join('')}</div>`;
+const dayBest = () => LSn('daily_' + kstDay());
+function todayPanel() { // 첫 화면 공책 줄에는 지금 1등만, 자세한 것은 '오늘의 가게' 쪽에
+  const b = dayBest(); $('dbest').textContent = '90초';
+  $('today').innerHTML = `<h3>오늘 순위</h3><ol class="rkl" id="rkl"><li class="mu">순위 불러오는 중</li></ol>${b ? `<p>오늘 내 최고는 ${b.toLocaleString()}점</p>` : ''}<h3>오늘 숙제</h3><p>하나 할 때마다 별 1개를 받아요.</p>${chHtml(dailyCh(), chState())}`;
+  rankLoad().then(list => { const el = $('rkl'); if (el) el.innerHTML = rankRows(list, 5); if (list) $('dbest').textContent = list.length ? `1등 ${list[0].nick} ${(+list[0].score).toLocaleString()}점` : '아직 아무도 안 왔어요'; });
 }
 const iga = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 // 다음 인형까지 남은 별(모으는 재미가 판마다 보이게)
-const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0) return ''; const d = DOLL_LIST[i], a = i ? DOLL_LIST[i - 1].need : 0, k = Math.max(0, Math.min(1, (sum - a) / (d.need - a))); return `<div class="nx"><span>다음 인형까지 <b>별 ${d.need - sum}개</b></span><i><u style="width:${Math.round(k * 100)}%"></u></i></div>`; };
-const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.map(x => THUMB[x.id] ? `<img alt="" src="${THUMB[x.id]}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요!<br>첫 화면 '내 인형'에서 골라 보세요.</span></div>` : '') + nextDoll(s1); };
+const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0) return ''; const d = DOLL_LIST[i]; return `<div class="nx">별 <b>${d.need - sum}개</b> 더 모으면 새 인형이 와요</div>`; };
+const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.map(x => THUMB[x.id] ? `<img alt="" src="${THUMB[x.id]}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
 // ---------- 모으는 인형 ----------
 const CFG0 = { ...CFG };
 const starSum = () => Object.values(STARS).reduce((a, b) => a + (+b || 0), 0) + LSn('dstar');
@@ -611,7 +613,7 @@ function curDoll() { const id = LS.get('doll', 'som'), d = DOLL_LIST.find(x => x
 function applyDoll(n) { Object.assign(CFG, CFG0); if (!n) return; const m = curDoll().mod; for (const k in m) CFG[k] = CFG0[k] * m[k]; }
 // 인형 사진: 진짜 인형 모델을 작은 그림으로 찍어 둠(처음 열 때 한 번). 아직 못 모은 인형은 그림자 모양
 const THUMB = {};
-const LOCKM = new THREE.MeshBasicMaterial({ color: '#cbbda6' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
+const LOCKM = new THREE.MeshBasicMaterial({ color: '#8fa9a0' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
 function dollThumbs() {
   const wr = wearId(); if ((THUMB.som && THUMB._w === wr) || !SHOPA?.bear) return; THUMB._w = wr;
   const S = 176, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(26, 1, .1, 20), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = S;
@@ -620,38 +622,40 @@ function dollThumbs() {
   const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S, S, false);
   const snap = () => { renderer.render(sc, c2); x.drawImage(renderer.domElement, 0, 0, S, S); return cv.toDataURL('image/png'); };
-  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = .42; sc.add(m); renderer.setClearColor('#fff4de', 1); THUMB[d.id] = snap();
-    sc.overrideMaterial = LOCKM; renderer.setClearColor('#e7dcc8', 1); THUMB['L' + d.id] = snap(); sc.overrideMaterial = null;
+  DOLL_LIST.forEach((d, i) => { const m = makeBearDoll(d, SHOPA, wr); m.rotation.y = [.42, -.3, .3, .5, -.38, -.5, .16, .36, -.2, .28, -.42, .12][i % 12]; { const hd = m.userData.head, tl = [0, 7, -9, 12, -5, 10, -4, -12, 9, 5, -8, 0][i % 12] * Math.PI / 180; hd.rotation.z = tl; hd.rotation.x = [0, .1, -.06, 0, .14, -.08, 0, .06, -.1, .12, -.05, -.04][i % 12]; const up = [0, .5, 0, .9, 0, .3, .7, 0, 1, .25, 0, .4][i % 12]; m.userData.armL.rotation.z += up; if (i % 3) m.userData.armR.rotation.z -= up * .3; } sc.add(m); renderer.setClearColor('#b7cfc6', 1); THUMB[d.id] = snap();
+    sc.overrideMaterial = LOCKM; renderer.setClearColor('#b7cfc6', 1); THUMB['L' + d.id] = snap(); sc.overrideMaterial = null;
     sc.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData?.keep) o.geometry.dispose(); }); });
   renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al);
 }
 function dollUI() {
   const sum = starSum(), cur = curDoll(), got = DOLL_LIST.filter(d => sum >= d.need || DEBUG).length;
-  $('dolln').textContent = `${got}/${DOLL_LIST.length}`; $('dollsum').textContent = `${got}/${DOLL_LIST.length} · 별 ${sum}개`;
+  $('dolln').textContent = `${got}/${DOLL_LIST.length}`; $('dollsum').textContent = `★ ${sum}`;
   if ($('dollpick').classList.contains('off')) return;
   dollThumbs(); let h = '';
-  { const wl = $('wearline'), w = wearId(); wl.classList.toggle('off', !inSite() && !WEAR_DBG); wl.innerHTML = `지금 차림 <b>${WEARS[w] || '기본 목도리'}</b> · 옷은 게임 화면 아래 <b>이 게임 상점</b>에서 코인으로 바꿔요`; }
-  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><b>${o ? d.name : '?'}</b><small>${o ? d.what : `별 ${d.need}개를 모으면 와요`}</small></button>`; }
+  { const wl = $('wearline'), w = wearId(); wl.classList.toggle('off', !inSite() && !WEAR_DBG); wl.innerHTML = `지금 입은 옷은 <b>${WEARS[w] || '기본'}</b>. 게임 화면 아래 <b>이 게임 상점</b>에서 코인으로 바꿔요`; }
+  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><b>${o ? d.name : '?'}</b><small>${o ? d.what : `별 ${d.need}개 모으면`}</small></button>`; }
   $('dgrid').innerHTML = h; $('dgrid').querySelectorAll('.dc:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); LS.set('doll', b.dataset.id); build(-1); dollUI(); });
 }
 const LOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function menu() {
   clearTimeout(resT); mode = 'title'; build(-1); Snd.music(false); Snd.light(false, 0); hud.classList.add('off'); $('res').classList.add('off'); $('pause').classList.add('off'); $('pick').classList.add('off'); $('title').classList.remove('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
-  const grid = $('grid'); let h = '', th = ''; const open = n => n === 1 || (STARS[n - 1] || 0) > 0 || DEBUG;
-  LEVELS.forEach(L => { if (L.th !== th) { th = L.th; h += `<div class="thh">${THEMES[th].name}</div>`; } const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); h += `<button class="lv ${o ? '' : 'lock'}" data-n="${L.n}" ${o ? '' : 'disabled'}><em>${o ? L.n : LOCK}</em><small>${L.name}</small><span class="st">${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span></button>`; });
-  grid.innerHTML = h; grid.querySelectorAll('.lv:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); $('pick').classList.add('off'); start(+b.dataset.n); });
-  const tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); $('pickn').textContent = `${LEVELS.length}판 · ★${tot}/${LEVELS.length * 3}`;
-  let nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; $('play').textContent = nx === 1 && !STARS[1] ? '▶ 1판부터 하기' : `▶ ${nx}판 하기`; $('play').onclick = () => { Snd.init(); start(nx); };
-  { const b = LSn('daily_' + kstDay()); $('dbest').innerHTML = b ? `<small>오늘 내 최고</small>${b.toLocaleString()}점` : '도전 ▶'; } $('dollpick').classList.add('off'); dollUI(); todayPanel();
+  const open = n => n === 1 || (STARS[n - 1] || 0) > 0 || DEBUG;
+  let nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; $('play').textContent = `${nx}판 시작`; $('play').onclick = () => { Snd.init(); start(nx); };
+  { /* 건물 한 채: 위층부터 다락방·백화점·창고·가게. 깬 판은 창문에 불이 켜짐 */ const grid = $('grid'), F = [], tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); for (const L of LEVELS) { let f = F[F.length - 1]; if (!f || f.th !== L.th) F.push(f = { th: L.th, h: '' }); const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); f.h += `<button class="lv ${o ? '' : 'lock'} ${s ? 'lit' : ''} ${L.n === nx ? 'now' : ''}" data-n="${L.n}" title="${L.name}" aria-label="${L.n}판 ${L.name}${s ? ` 별 ${s}개` : ''}" ${o ? '' : 'disabled'}>${L.n}<small>${'★'.repeat(s)}</small></button>`; }
+    grid.innerHTML = '<div class="roof"></div>' + F.reverse().map(f => `<section class="fl ${f.th}"><h3>${THEMES[f.th].name}</h3><div>${f.h}</div></section>`).join(''); grid.querySelectorAll('.lv:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); $('pick').classList.add('off'); start(+b.dataset.n); });
+    $('pickn').textContent = $('picksum').textContent = `★ ${tot}`; }
+  $('day').classList.add('off'); $('dollpick').classList.add('off'); dollUI(); todayPanel();
 }
-$('daily').onclick = () => { Snd.init(); start(0); };
-$('pickbtn').onclick = () => { Snd.init(); Snd.click(); $('pick').classList.remove('off'); $('pick').scrollTop = 0; };
+$('daily').onclick = () => { Snd.init(); Snd.click(); $('day').classList.remove('off'); $('day').scrollTop = 0; };
+$('dayback').onclick = () => { Snd.click(); $('day').classList.add('off'); };
+$('dgo').onclick = () => { $('day').classList.add('off'); start(0); };
+$('pickbtn').onclick = () => { Snd.init(); Snd.click(); $('pick').classList.remove('off'); $('grid').querySelector('.now')?.scrollIntoView({ block: 'center' }); };
 $('pickback').onclick = () => { Snd.click(); $('pick').classList.add('off'); };
 $('dollbtn').onclick = () => { Snd.init(); Snd.click(); $('dollpick').classList.remove('off'); $('dollpick').scrollTop = 0; dollUI(); };
 $('dollback').onclick = () => { Snd.click(); $('dollpick').classList.add('off'); };
 function togglePause(force) { if (mode !== 'play') return; if (G && G.over) { showResult(); return; } /* 이미 끝난 판은 멈추지 않고 결과로 */ paused = force === true ? true : !paused; $('pause').classList.toggle('off', !paused); if (paused) { dropInput(); Snd.light(false, 0); Snd.music(false); } else { Snd.music(true); last = performance.now(); } }
 $('pz').onclick = () => togglePause(); $('resume').onclick = () => togglePause();
-function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더!'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; showResult(); } else go(); }; }
+function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더 누르기'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; showResult(); } else go(); }; }
 twoTap($('tomenu'), '처음으로', () => menu());
 twoTap($('redo'), '다시 하기', () => { $('pause').classList.add('off'); start(lvN); }); // 별 3개를 놓친 판을 멈춤 창에서 바로 다시(두 번 눌러야 함)
 // 사이트 안(같은 사이트 창)에서 열렸으면 멈춤 화면에 '5락실로 나가기'
