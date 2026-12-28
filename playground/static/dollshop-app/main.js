@@ -242,7 +242,7 @@ function arrows(dt = 1 / 60) {
       x = Math.max(hw, Math.min(W - hw, x)); y = under(x, y, hh, hw);
       { /* 사탕이나 주인 머리와 겹치면 자리는 그대로 두고 비쳐 보이게(자리가 곧 문 방향이라 옮기면 튀고 엉뚱한 쪽을 가리켰음, 12/28 감독관 2차). 풀리고 0.4초 뒤에 되돌림 */
         const hit = q => q.ok && Math.abs(q.x - x) < hw + 4 && q.y > y - hh - 16 && q.y < y + hh + 8, over = !V.peek && (G.items.some(it => hit(scr(it.x, .3, it.z))) || G.guards.some(g => hit(scr(g.x, 1.6, g.z))));
-        da._f = over ? .4 : Math.max(0, (da._f || 0) - dt); da.classList.toggle('thin', da._f > 0); }
+        da._f = over ? 1 : Math.max(0, (da._f || 0) - dt); da.classList.toggle('thin', da._f > 0); }
       /* 조금씩 움직일 때는 부드럽게 따라가고, 자리를 크게 옮길 때(위에서 아래로 등)는 인형 위를 지나가지 않게 바로 옮김 */
       if (da._on && Math.hypot(x - da._x, y - da._y) < 90) { const k = 1 - Math.pow(.7, Math.min(.1, dt) * 60); x = da._x += (x - da._x) * k; y = da._y += (y - da._y) * k; } else { da._x = x; da._y = y; }
       show = true; da.style.left = x + 'px'; da.style.top = y + 'px'; da.classList.toggle('on', G.open); const left = G.open ? '' : String(Math.max(0, G.need - p.carry)); if (da.lastElementChild.textContent !== left) da.lastElementChild.textContent = left;
@@ -391,7 +391,7 @@ function draw(dt) {
   const p = G.p;
   pose(dt);
   // 차림(사이트 상점 꾸미기)이 걸음에 맞춰 펄럭임. 빛 속에서 얼음하면 펄럭이던 모양 그대로 굳는다
-  { const bu = V.doll.userData; if (bu.brow) { const vis = p.held > 0 || !!V.exit || Math.cos(V.doll.rotation.y) > -.6; if (bu._bv !== vis) { bu._bv = vis; bu.brow.forEach(m => { m.visible = vis; }); } } } /* 뒷모습일 때 이마 너머로 눈·눈썹 끝만 삐죽 보이던 것을 가림 */
+  { const bu = V.doll.userData; if (bu.brow) { const vis = p.held > 0 || !!V.exit || Math.cos(V.doll.rotation.y) > -.8; if (bu._bv !== vis) { bu._bv = vis; bu.brow.forEach(m => { m.visible = vis; }); } } } /* 뒷모습일 때 이마 너머로 눈·눈썹 끝만 삐죽 보이던 것을 가림 */
   { const wu = V.doll.userData, mv = p.held > 0 ? .5 : V.exit ? 1 : mode === 'title' ? .3 : Math.min(1, p.v / 3); if (wu.shapeTick) wu.shapeTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy); if (wu.wearTick) { wu.wearTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy, p.held > 0 ? V.held : 0);
     if (wu.wear === 'cape' && mode === 'play' && !(p.held > 0) && p.v > .6 && (V.glintT = (V.glintT || 0) - dt) <= 0) { V.glintT = .11; burst(p.x + (Math.random() - .5) * .3, .28 + Math.random() * .3, p.z + (Math.random() - .5) * .3, '#ffe08a', 1, .35, .13); } } }
   // 사탕
