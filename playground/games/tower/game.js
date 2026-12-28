@@ -264,24 +264,33 @@ const SCN={
    strata('au3',0.43,120,34,'#02121b',(g,w)=>{const f=x=>6+wav(x,6,0.02,1,5.2);hill(g,w,f,lg(g,0,-22,0,14,'#0a3038','#02121b'));
     each(w,300,(x0)=>{const x=x0+147,y=-f(x)+3;if(Math.abs(x)>w+40)return;if(x0===0){glowAt(g,x,y-13,27,'255,170,80',0.75);g.fillStyle=lg(g,0,y-24,0,y,'#ff9c4a','#ffdf94');g.beginPath();g.moveTo(x-19,y);g.quadraticCurveTo(x-7,y-12,x-2,y-25);g.lineTo(x+2,y-25);g.quadraticCurveTo(x+7,y-12,x+19,y);g.closePath();g.fill();g.fillStyle='#8c3a22';g.beginPath();g.moveTo(x-5.4,y);g.lineTo(x,y-17);g.lineTo(x+5.4,y);g.closePath();g.fill();g.fillStyle='#fff1c0';g.beginPath();g.moveTo(x-3.4,y);g.lineTo(x,y-12);g.lineTo(x+1.6,y);g.closePath();g.fill();g.strokeStyle='rgba(120,50,20,.55)';g.lineWidth=0.8;g.beginPath();g.moveTo(x-1.6,y-25);g.lineTo(x-10,y);g.moveTo(x+1.6,y-25);g.lineTo(x+10,y);g.stroke();oval(g,x,y+1.6,24,2.4,'rgba(255,190,100,.4)')}
      fir(g,x0+178,-f(x0+178)+5,62,'#031a24');fir(g,x0+116,-f(x0+116)+4,38,'#031a24');fir(g,x0-128,-f(x0-128)+5,58,'#031a24');fir(g,x0-156,-f(x0-156)+5,74,'#031a24');fir(g,x0-182,-f(x0-182)+5,50,'#031a24');fir(g,x0-20,-f(x0-20)+5,56,'#031a24');fir(g,x0+36,-f(x0+36)+5,44,'#031a24')})})}}};
+// 별: 25층 위부터 서서히
+function stars(BASE,alt){
+ const sa=Math.min(1,Math.max(0,BASE?(alt-35)/45:(alt-14)/26))*(THM==='blossom'?0.6:1);if(sa>0||THM==='aurora'||THM==='lantern'){const a0=THM==='aurora'?Math.max(sa,0.5):THM==='lantern'?Math.max(sa,0.6):sa;cx.fillStyle='#fff';
+  const LM=THM==='lantern'&&alt<44;for(const s of STARS){const yy=((s.y*H+camY*S*0.05)%H+H)%H;if(LM&&Math.hypot(s.x*W-W*0.8,yy-H*0.17-sink(alt,4))<30*S0)continue;cx.globalAlpha=a0*(0.45+0.55*Math.abs(Math.sin(T*1.3+s.p)));cx.fillRect(s.x*W,yy,s.s,s.s)}cx.globalAlpha=1}}
+// 해·행성 자리에 그림(왼쪽 위 x,y 크기 z). 그 앞을 지나는 섬이 있으면 섬 모양만큼 오려 냄: 섬이 반투명이라 그냥 뒤에 깔면 속이 비쳐 보임
+const ISL=[],CUT=document.createElement('canvas');
+function behind(x,y,z,draw){const on=ISL.filter(q=>q[1]<x+z&&q[1]+q[3]>x&&q[2]<y+z&&q[2]+q[4]>y);if(!on.length){cx.save();cx.translate(x,y);draw(cx);cx.restore();return}
+ const n=Math.ceil(z*dpr),g=CUT.getContext('2d');if(CUT.width!==n)CUT.width=CUT.height=n;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,z+1,z+1);draw(g);
+ g.globalCompositeOperation='destination-out';for(const q of on){g.globalAlpha=q[5];g.drawImage(q[0],q[1]-x,q[2]-y,q[3],q[4])}g.globalAlpha=1;g.globalCompositeOperation='source-over';cx.drawImage(CUT,x,y,n/dpr,n/dpr)}
+function orb(SC,alt){
+ // 행성·달: 60층 위
+ const pa=Math.min(1,Math.max(0,(alt-50)/25));if(pa>0){const pr=Math.min(W,H)*0.09,z=pr*4.4;behind(W*0.78-z/2,H*0.22-z/2-(1-pa)*(H*0.22+z*0.55),z,g=>g.drawImage(planet(),0,0,z,z))}/* 흐릿하게 떠오르지 않고 올라갈수록 위에서 내려온다 */
+ else if(alt<20&&!SC&&THM!=='lantern'&&phase!=='over'){const mr=Math.min(W,H)*0.06;cx.globalAlpha=(1-alt/20)*0.9;behind(W*0.8-mr-1,H*0.17+(camY/BH)*4-mr-1,mr*2+2,g=>{g.fillStyle='#fff4d6';g.beginPath();g.arc(mr+1,mr+1,mr,0,7);g.fill()});cx.globalAlpha=1}}
 function drawBg(){const SC=SCN[THM],alt=Math.max(0,camY/BH),kk=Math.min(1,alt/110),hh=Math.round(skyH),BASE=!TH_HUE[THM]&&!(THM in SKY&&THM!=='base');
  // 기본 하늘: 지금 블록 색과 같은 계열(명도 낮춤)로 같이 흐름 → 한 장면 한 색. 높아질수록 밤하늘로
  const [top,bot]=BASE?baseSky(hh,kk):skyAt(alt);
  BOT=bot;const key=top+bot+H;{const B=GC.c||(GC.c=document.createElement('canvas'));if(GC.k!==key||B.height!==cv.height){B.width=256;B.height=cv.height;const q=B.getContext('2d',{alpha:false}),g=q.createLinearGradient(0,0,0,B.height);g.addColorStop(0,top);g.addColorStop(1,bot);q.fillStyle=g;q.fillRect(0,0,256,B.height);GC.k=key}for(let X=0;X<W;X+=256/dpr)cx.drawImage(B,X,0,256/dpr,B.height/dpr)}
+ ISL.length=0;if(!SC)stars(BASE,alt); // 기본 하늘은 별 → 섬 → 해·행성(섬 모양만큼 오려서) → 구름
  // 가장 먼 층(시차 0.2): 옅은 안개 구름 띠 + 떠 있는 작은 섬 실루엣(좌우 빈 하늘)
  if(THM!=='lantern'&&!SC)for(const c of FAR2){const yy=H-(c.a*BH-camY*0.2)*S*0.5,xx=W/2+c.x*S*0.75+Math.sin(T*0.03+c.a)*12*S,ww=c.w*S*0.55;if(yy<-80||yy>H+80||xx+ww<0||xx-ww>W)continue;
-  if(c.isl){const iw=ww*0.42*c.s,ia=(0.3+0.4*c.s)*(1-0.55*kk)*(phase==='over'?Math.max(0,1-overT*1.5):1);if(ia<=0.01)continue;cx.globalAlpha=ia;const n=(c.a/9)|0;putF(islPic(n%4+(n>>2&1)*2),'is'+n,xx-iw,yy-iw*0.62,iw*2,iw*1.3)}
+  if(c.isl){const iw=ww*0.42*c.s,ia=(0.3+0.4*c.s)*(1-0.55*kk)*(phase==='over'?Math.max(0,1-overT*1.5):1);if(ia<=0.01)continue;cx.globalAlpha=ia;const n=(c.a/9)|0,im=islPic(n%4+(n>>2&1)*2);putF(im,'is'+n,xx-iw,yy-iw*0.62,iw*2,iw*1.3);ISL.push([im,S===S0?pxr(xx-iw):xx-iw,S===S0?pxr(yy-iw*0.62):yy-iw*0.62,iw*2,iw*1.3,phase==='over'?Math.max(0,1-overT*1.5):1])}
   else{cx.globalAlpha=THM==='aurora'?0.03:0.06;cx.fillStyle='#fff';cx.beginPath();cx.ellipse(xx,yy,ww,ww*0.06,0,0,7);cx.ellipse(xx+ww*0.2,yy-ww*0.04,ww*0.45,ww*0.07,0,0,7);cx.fill()}}cx.globalAlpha=1;
+ if(!SC)orb(SC,alt);
  // 먼 구름 띠(좌우 빈 하늘 채움, 시차 0.35)
  const CC=SC?SC.cl:['#ffffff','#ffffff',0.42];
  if(THM!=='lantern'&&CC){const ka=CC[2]*(SC?1-Math.min(0.55,alt/90):1);for(let i=0;i<FAR.length;i++){const c=FAR[i],yy=H-(c.a*BH-camY*0.35)*S*0.6;if(yy<-120||yy>H+120)continue;const xx=W/2+(c.x+Math.sin(T*0.05*c.sp+c.a)*30)*S*0.8,ww=c.w*S*0.95;if(xx+ww<0||xx-ww>W)continue;cx.globalAlpha=ka*0.36;putF(cloudPic(i%4,CC[0],CC[1]),'f'+i+CC[0],xx-ww/2,yy-ww*0.17,ww,ww*0.3)}cx.globalAlpha=1}
- // 별: 25층 위부터 서서히
- const sa=Math.min(1,Math.max(0,BASE?(alt-35)/45:(alt-14)/26))*(THM==='blossom'?0.6:1);if(sa>0||THM==='aurora'||THM==='lantern'){const a0=THM==='aurora'?Math.max(sa,0.5):THM==='lantern'?Math.max(sa,0.6):sa;cx.fillStyle='#fff';
-  const LM=THM==='lantern'&&alt<44;for(const s of STARS){const yy=((s.y*H+camY*S*0.05)%H+H)%H;if(LM&&Math.hypot(s.x*W-W*0.8,yy-H*0.17-sink(alt,4))<30*S0)continue;cx.globalAlpha=a0*(0.45+0.55*Math.abs(Math.sin(T*1.3+s.p)));cx.fillRect(s.x*W,yy,s.s,s.s)}cx.globalAlpha=1}
- if(SC)SC.sky(alt);
- // 행성·달: 60층 위
- const pa=Math.min(1,Math.max(0,(alt-50)/25));if(pa>0){const pr=Math.min(W,H)*0.09,z=pr*4.4;cx.drawImage(planet(),W*0.78-z/2,H*0.22-z/2-(1-pa)*(H*0.22+z*0.55),z,z)}/* 흐릿하게 떠오르지 않고 올라갈수록 위에서 내려온다 */
- else if(alt<20&&!SC&&THM!=='lantern'&&phase!=='over'){const ma=1-alt/20;cx.globalAlpha=ma*0.9;cx.fillStyle='#fff4d6';const mr=Math.min(W,H)*0.06;cx.beginPath();cx.arc(W*0.8,H*0.17+(camY/BH)*4,mr,0,7);cx.fill();cx.globalAlpha=1}
+ if(SC){stars(BASE,alt);SC.sky(alt);orb(SC,alt)}
  // 구름: 10~50층 높이에 걸쳐(시차 0.7)
  if(THM!=='lantern'&&CC){const ka=CC[2]*(SC?1-Math.min(0.55,alt/90):1);for(let i=0;i<CLOUDS.length;i++){const c=CLOUDS[i],yy=H-(c.a*BH-camY*0.7)*S*0.9;if(yy<-60||yy>H+60)continue;const xx=W/2+(((c.x+T*c.sp)%900+900)%900-450)*S,ww=c.w*S*1.18;cx.globalAlpha=ka;putF(cloudPic(i%5,CC[0],CC[1]),'c'+i+CC[0],xx-ww/2,yy-ww*0.27,ww,ww*0.42)}cx.globalAlpha=1}
  // 도시 실루엣(시차 0.45)
