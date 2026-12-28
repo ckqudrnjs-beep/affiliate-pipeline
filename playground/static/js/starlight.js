@@ -1858,7 +1858,7 @@ function sidePanels() {
 /* ---------- 흐름 ---------- */
 function loop(t) {
   raf = requestAnimationFrame(loop);
-  let dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (dt > 0) { FT += (dt - FT) * .03; PMAX = FT > .022 ? 220 : 420; } if (window.__slDtMax) dt = Math.min(dt, window.__slDtMax);
+  let dt = Math.max(0, Math.min(.05, (t - last) / 1000 || 0)); last = t; if (dt > 0) { FT += (dt - FT) * .03; PMAX = FT > .022 ? 220 : 420; } if (window.__slDtMax) dt = Math.min(dt, window.__slDtMax);
   if (!paused && G.cd > 0) { G.cd -= dt; if (G.cd <= 0) { G.cd = 0; if (A.ctx) { A.ctx.resume(); A.next = 0; } } }
   else if (!paused) { const n = Math.ceil(dt / (1 / 90)); for (let i = 0; i < n; i++) update(dt / n); if (A.ctx) music(!!G.boss); }
   draw();

@@ -38,6 +38,10 @@ function size(){dpr=Math.min(2,window.devicePixelRatio||1);const iw=window.inner
  const maxH=Math.max(LAND?200:280,ih-hdr()-8);let w=maxW,h=w*WH/WW;if(h>maxH){h=maxH;w=h*WW/WH}
  cab.style.width=Math.round(w)+'px';CW=Math.round(w);CH=Math.round(h);cv.style.height=CH+'px';const pw=Math.round(CW*dpr),ph=Math.round(CH*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}S=CW/WW}
 function toGame(){const r=cab.getBoundingClientRect(),hd=hdr()+4;if(r.top<hd-1||r.bottom>innerHeight)window.scrollTo(0,Math.max(0,scrollY+r.top-hd))}
+// 판 도중 휴대폰을 돌리거나 창 크기를 바꾸면 병을 다시 화면 안으로. 병을 보고 있었을 때만(상점이나 순위를 보러 내려간 사람을 끌어올리지 않게), 높이만 바뀐 때(주소창이 접힘)는 병이 다 보이던 때만
+let VW=0,VH=0,SEE=true;
+const see=()=>{const r=cab.getBoundingClientRect();SEE=r.top>-r.height*.4&&r.bottom<innerHeight+r.height*.4;VW=innerWidth;VH=innerHeight};
+function refit(){const r=cab.getBoundingClientRect(),w=innerWidth!==VW,go=w?SEE:r.top>=0&&r.bottom<=VH+8;size();VW=innerWidth;VH=innerHeight;if(!go)return;toGame();if(w)setTimeout(()=>{if(run)toGame()},300)} // 돌린 뒤 브라우저가 스크롤을 한 번 더 맞추는 기기가 있어 0.3초 뒤 다시 확인
 // 시작 화면에서 스프라이트·배경 캐시를 미리 만들고 한 번씩 그려 둠(첫 판 긴 프레임 방지)
 function warm(){sprites();background();for(let t=0;t<11;t++){cx.drawImage(spr[t],0,0,1,1);cx.drawImage(gls[t],0,0,1,1);if(rims)for(const o of rims[t])cx.drawImage(o,0,0,1,1)}cx.drawImage(fg,0,0,1,1)}
 // ── 별사탕 그림(미리 그려 둔 스프라이트: 몸통은 굴러가며 돌고, 빛·반사광은 늘 왼쪽 위 고정)
@@ -167,7 +171,7 @@ function drawGloss(c,t,r,d){if(SHAPE[d])return glossOf(c,t,r,d);const P=Math.PI;
 const LEGF=6,LEGC=['#ff5d8f','#ffb347','#ffe66d','#5dffa0','#5dc8ff','#b18cff'];let rims=null,ORB=null;
 const mk=(p,f)=>{const o=document.createElement('canvas');o.width=o.height=p*2;const c=o.getContext('2d');c.translate(p,p);f(c);return o};
 function sprites(){const d=design(),key=d+'|'+S+'|'+dpr;if(key===sprKey)return;sprKey=key;spr={};gls={};rims=d==='galaxy'?{}:null;
- for(const p of PC){p.o.width=0;if(p.B)p.B.width=0}PC=[];MINI={};
+ for(const p of PC){p.k='';p.b=null;p.o.width=0;if(p.B)p.B.width=0}PC=[];MINI={}; // 비운 그림은 이름표(k)도 지운다: 남겨 두면 같은 모양을 다시 만들 때 별이 빈 그림을 그대로 쓴다
  for(let t=0;t<11;t++){const r=RAD[t]*S*dpr;spr[t]=mk(Math.ceil(r*1.45),c=>drawPiece(c,t,r,d));gls[t]=mk(Math.ceil(r*1.02),c=>drawGloss(c,t,r,d));
   if(rims){rims[t]=[];for(let f=0;f<LEGF;f++)rims[t].push(mk(Math.ceil(r*1.02),c=>{rim(c,t,r,f*Math.PI/LEGF);c.globalCompositeOperation='destination-out';bumps(c,r*.85,5+Math.min(6,t),.07);c.fill()}))}}
  if(rims)ORB=mk(Math.ceil(2.6*S*dpr),c=>{const q=2.6*S*dpr,g=c.createRadialGradient(0,0,0,0,0,q);g.addColorStop(0,'rgba(255,244,190,.95)');g.addColorStop(.25,'rgba(255,214,120,.45)');g.addColorStop(1,'rgba(255,190,240,0)');c.fillStyle=g;c.fillRect(-q,-q,q*2,q*2);twk(c,q*.86,'#fff')});NEB={}}
@@ -508,7 +512,7 @@ function blitB(b){if(!spr[b.t])return;let s=b.born>-9?spring(tm-b.born):1;if(s<=
  c.save();c.translate(wx(b.x),wy(b.y));if(sq){const u=e/.2,q=b.sqA*(1-u)*Math.cos(u*Math.PI*1.5);c.rotate(b.sqN);c.scale(1-q,1+q);c.rotate(-b.sqN)}
  if(s!==1)c.scale(s,s);c.drawImage(o,-h,-h);c.restore()}
 // ── 루프
-function frame(now){if(!run)return;const raw=Math.max(0,now-last),dt=Math.min(.05,raw/1000);last=now;if(!LOWQ){ft.push(Math.min(raw,100));if(ft.length>30)ft.shift();if(ft.length===30&&ft.reduce((a,v)=>a+v,0)/30>33)LOWQ=true}if(!over)update(dt);else endStep(dt);draw();requestAnimationFrame(frame)}
+function frame(now){if(!run)return;if(fno%15===0)see();const raw=Math.max(0,now-last),dt=Math.min(.05,raw/1000);last=now;if(!LOWQ){ft.push(Math.min(raw,100));if(ft.length>30)ft.shift();if(ft.length===30&&ft.reduce((a,v)=>a+v,0)/30>33)LOWQ=true}if(!over)update(dt);else endStep(dt);draw();requestAnimationFrame(frame)}
 function start(){size();warm();toGame();reset();run=true;over=false;last=performance.now();cab.classList.remove('done');$('sc-go').style.display='none';$('sc-ov').style.display='none';$('sc-msg').textContent='';requestAnimationFrame(frame);try{AC&&AC.resume()}catch(e){}}
 // 이 게임 오늘 최고는 sc_best_ 에 둔다(2026-12-25): 예전엔 nr_best_starcandy_ 에 먼저 적어서 submitScore 가 '최고 아님'으로 보고 순위 서버에 한 번도 안 보냈다
 function end(){if(over)return;over=true;endT=0;endBtn=false;tick=0;const s=score;if(s>best){best=s;try{localStorage.setItem('sc_best_'+KST,s)}catch(e){}}
@@ -530,7 +534,7 @@ cv.addEventListener('pointercancel',()=>drag=false);
 addEventListener('keydown',e=>{if(!run||over){if(e.key==='Enter'&&document.activeElement===document.body&&cab.getBoundingClientRect().top<innerHeight){start();e.preventDefault()}return}
  if(['ArrowLeft','ArrowRight','ArrowDown',' '].includes(e.key))e.preventDefault();keys[e.key]=1;if(e.key===' '||e.key==='ArrowDown'||e.key==='s')drop()});
 addEventListener('keyup',e=>keys[e.key]=0);
-addEventListener('resize',()=>{if(run){size()}else{size();draw()}});
+addEventListener('resize',()=>{if(run)refit();else{size();draw()}});
 document.addEventListener('visibilitychange',()=>{last=performance.now();acc=0});
 // 꾸미기(모양·병 배경)는 공용 '이 게임 상점'(#gshop)에서. 고르면 바로 다시 그림
 addEventListener('bonus-look',()=>{if(!run){sprKey='';bgKey='';draw()}});

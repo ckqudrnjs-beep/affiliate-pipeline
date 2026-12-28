@@ -686,8 +686,8 @@ function sCook() {
   card(16, 610, W - 32, 100);
   const r = cookSel.length ? matchRecipe(cookSel) : null, known = r && SV.dex.r[r.id];
   if (!cookSel.length) { txt('재료를 골라 냄비에 넣어 보세요', 32, 634, 16, '#4a3530'); txt('찾은 요리 ' + Object.keys(SV.dex.r).length + '/' + RECIPE.length + ' · 힌트는 도감에서', 32, 658, 12.5, '#9a7a6a'); }
-  else if (known) { A.dish(c, 58, 650, 0.9, r.d, T); txt(r.n, 100, 634, 17, '#4a3530'); txt(r.desc, 100, 658, 12, '#9a7a6a'); }
-  else { c.beginPath(); c.arc(58, 646, 22, 0, TAU); c.fillStyle = '#f3e3d3'; c.fill(); txt('?', 58, 647, 24, '#c7a58a', 'center'); txt('어떤 요리가 될까요?', 100, 634, 17, '#4a3530'); txt('처음 보는 조합이면 새 요리를 찾을지도!', 100, 658, 12, '#9a7a6a'); }
+  else if (known) { A.dish(c, 58, 650, 0.9, r.d, T); txt(r.n, 100, 634, 17, '#4a3530', 'left', '', 260); txt(r.desc, 100, 658, 12, '#9a7a6a', 'left', '', 260); }
+  else { c.beginPath(); c.arc(58, 646, 22, 0, TAU); c.fillStyle = '#f3e3d3'; c.fill(); txt('?', 58, 647, 24, '#c7a58a', 'center'); txt('어떤 요리가 될까요?', 100, 634, 17, '#4a3530'); txt('처음 보는 조합이면 새 요리를 찾을지도!', 100, 658, 12, '#9a7a6a', 'left', '', 260); }
   btn(32, 672, 80, 30, '비우기', '#c9b3a2', cookSel.length && !ck ? () => { cookSel = []; sfx('tap'); } : null, 14);
   btn(122, 672, 236, 30, ck ? '보글보글…' : '요리하기 (도토리 ' + COOK_COST + ')', '#f29a6b', cookSel.length && !ck ? cook : null, 15);
 }
@@ -986,7 +986,7 @@ function drawStamp() { // 오늘 돌보기 완료 도장 (4초 머문 뒤 0.4초
   c.restore();
   if (t > 2) { c.save(); c.globalAlpha = a * Math.min(1, (t - 2) * 3); const s2 = '내일 또 와요!', w2 = tw(s2, 18) + 40; pill(W / 2 - w2 / 2, H / 2 + 92, w2, 40, '#fffaf3', '#e0503f'); txt(s2, W / 2, H / 2 + 113, 18, '#c0402f', 'center'); c.restore(); }
 }
-function loop(now) { raf = requestAnimationFrame(loop); const r = (now - last) / 1000 || 0.016, dt = Math.min(0.05, r); last = now; bgm(); frame(dt, r); }
+function loop(now) { raf = requestAnimationFrame(loop); const r = Math.max(0, (now - last) / 1000) || 0.016, dt = Math.min(0.05, r); last = now; bgm(); frame(dt, r); }
 function fs() { const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) return; const r = ov.requestFullscreen || ov.webkitRequestFullscreen; if (!r) return; try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(layout).catch(() => {}); } catch (e) {} }
 function open() {
   load(); decay(); care(); ov.hidden = false; document.documentElement.style.overflow = 'hidden'; layout(); audioInit(); if (!DEBUG) fs();

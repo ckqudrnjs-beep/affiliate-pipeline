@@ -107,8 +107,10 @@ function ISLC(){if(IC.k===BOT)return IC.c;IC.k=BOT;let r=150,g=160,b=200;const m
 const tw=(h,k)=>{h=((h%360)+360)%360;const d=((245-h+540)%360)-180;return Math.round(h+d*k)}; // 높을수록 밤하늘 남색 쪽으로
 // ── 풍등 밤하늘: 산 능선·기와 마을·초승달·떠오르는 풍등. 그림은 크기별로 한 번만 만들어 두고 붙인다
 const PIC={q:0,m:{}};
-function pic(id,w,h,fn){const q=Math.max(1,Math.min(4,S0*dpr));if(PIC.q!==q){PIC.q=q;PIC.m={}}const o=PIC.m[id];if(o)return o;
+function pic(id,w,h,fn){const q=Math.max(1,Math.min(4,S0*dpr));if(PIC.q!==q){PIC.q=q;PIC.m={};FIT.clear()}const o=PIC.m[id];if(o)return o;
  const c=document.createElement('canvas');c.width=Math.ceil(w*q);c.height=Math.ceil(h*q);const g=c.getContext('2d');g.scale(c.width/w,c.height/h);fn(g,w,h);return PIC.m[id]=c}
+// 창 너비만큼 넓은 그림(땅 띠, 마을)은 지금 너비 것 한 장만 둔다. 열쇠에 너비를 넣고 모아 두면 PC에서 창을 끄는 동안 수백 장, 2GB까지 쌓인다
+function wide(id,h,fn){const w=W/S0+4,n=Math.round(W),o=PIC.m[id];if(o&&o.n!==n){o.width=0;delete PIC.m[id]}const c=pic(id,w,h,g=>fn(g,w));c.n=n;return c}
 // 붙이기: pic 은 제 크기라 화소에 딱 맞춰 붙인다(크기가 소수점만큼만 어긋나도 '늘려 붙이기'가 되어 GPU 없는 PC에서 한 겹에 2ms씩 더 든다)
 const pxr=v=>Math.round(v*dpr)/dpr,putP=(im,x,y,t0=0)=>{const e=S0/PIC.q;cx.drawImage(im,0,t0,im.width,im.height-t0,pxr(x),pxr(y)+t0*e,im.width*e,(im.height-t0)*e)};
 // 크기가 제각각인 구름은 그 크기로 한 장씩 만들어 두고 쓴다(최근 것 60장만. 한 화면에 보이는 수보다 작으면 매 장 새로 만들어 크게 느려진다). 판이 끝나 화면이 멀어지는 동안은 크기가 계속 바뀌니 그냥 늘려 붙임
@@ -151,8 +153,8 @@ function lanternBg(alt){
   const k=S0,mx=W*0.8,my=H*0.17+sink(alt,4);putP(m,mx-R*2.2*k,my-R*2.2*k);cx.globalAlpha=1}
  // 능선 셋은 단순한 모양이라 바로 칠하고, 집이 많은 마을 셋은 한 장씩 그려 두고 화소에 맞춰 붙임(판이 끝나 화면이 멀어져도 먼 산은 크기 그대로)
  const V=vil(),rd=v=>Math.round(v*dpr)/dpr;V.M.forEach((m,i)=>{const y=H+camY*S*(0.3+i*0.05)-34*S0;if(y-222*S0>H)return;cx.save();cx.translate(W/2,y);cx.scale(S0*0.8,S0*0.8);cx.fillStyle=m[1];cx.fill(m[0]);cx.restore()});
- V.rows.forEach((v,r)=>{const up=130,wu=W/S0+4,y=rd(H+camY*S*(0.39+r*0.03)-(36+up)*S0);if(y>H)return;
-  const im=pic('v'+r+'.'+Math.round(W),wu,up+14,g=>{g.translate(wu/2,up);g.scale(0.8,0.8);g.fillStyle=v[3];g.fill(v[0]);g.strokeStyle='rgba(170,160,240,.34)';g.lineWidth=1.3;g.stroke(v[2]);g.fillStyle=['#e09a5a','#ffb860','#ffcb78'][r];g.fill(v[1])}),iw=im.width*S0/PIC.q,ih=im.height*S0/PIC.q;if(im.t0===undefined){im.t0=0;try{const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let q=3;while(q<d.length&&!d[q])q+=4;im.t0=Math.floor((q>>2)/im.width)}catch(e){}}
+ V.rows.forEach((v,r)=>{const up=130,y=rd(H+camY*S*(0.39+r*0.03)-(36+up)*S0);if(y>H)return;
+  const im=wide('v'+r,up+14,(g,wu)=>{g.translate(wu/2,up);g.scale(0.8,0.8);g.fillStyle=v[3];g.fill(v[0]);g.strokeStyle='rgba(170,160,240,.34)';g.lineWidth=1.3;g.stroke(v[2]);g.fillStyle=['#e09a5a','#ffb860','#ffcb78'][r];g.fill(v[1])}),iw=im.width*S0/PIC.q,ih=im.height*S0/PIC.q;if(im.t0===undefined){im.t0=0;try{const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let q=3;while(q<d.length&&!d[q])q+=4;im.t0=Math.floor((q>>2)/im.width)}catch(e){}}
   putP(im,(W-iw)/2,y,im.t0);if(y+ih-1<H&&r===2){cx.fillStyle=v[3];cx.fillRect(0,y+ih-1,W,H-y-ih+1)}});
  // 풍등: 멀리 있는 작은 것부터. 화면이 넓으면 더 많이
  const nar=W/S0<520,HH=H+150*S0;let nb=0;
@@ -163,7 +165,7 @@ function cloudPic(v,a,b){return pic('cl'+v+a+b,200,84,g=>{const R=rs(v+71),P=[];
   g.globalCompositeOperation='source-atop';g.fillStyle=lg(g,0,12,0,70,a,a,b);g.fillRect(0,0,200,84);for(const [X,Y,r] of P){const l=g.createRadialGradient(X-r*0.3,Y-r*0.4,r*0.1,X,Y,r);l.addColorStop(0,'rgba(255,255,255,.24)');l.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=l;g.fillRect(X-r,Y-r,r*2,r*2)}
   g.globalCompositeOperation='destination-out';g.fillStyle=lg(g,0,52,0,74,'rgba(0,0,0,0)','rgba(0,0,0,1)');g.fillRect(0,52,200,32)})}
 // 땅 한 줄: 화면 폭만큼 그려 두고 카메라를 따라 천천히 내려간다. 빈 하늘은 잘라 내고 붙임
-function strata(id,par,up,off,fill,draw){const wu=W/S0+4,rd=v=>Math.round(v*dpr)/dpr,y=rd(H+camY*S*par-(off+up)*S0);if(y>H)return;const im=pic(id+'.'+Math.round(W),wu,up+14,g=>{g.translate(wu/2,up);draw(g,wu/2)}),iw=im.width*S0/PIC.q,ih=im.height*S0/PIC.q;
+function strata(id,par,up,off,fill,draw){const rd=v=>Math.round(v*dpr)/dpr,y=rd(H+camY*S*par-(off+up)*S0);if(y>H)return;const im=wide(id,up+14,(g,wu)=>{g.translate(wu/2,up);draw(g,wu/2)}),iw=im.width*S0/PIC.q,ih=im.height*S0/PIC.q;
  if(im.t0===undefined){im.t0=0;try{const d=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let q=3;while(q<d.length&&!d[q])q+=4;im.t0=Math.floor((q>>2)/im.width)}catch(e){}}
  putP(im,(W-iw)/2,y,im.t0);if(y+ih-1<H){cx.fillStyle=fill;cx.fillRect(0,y+ih-1,W,H-y-ih+1)}}
 const hill=(g,w,f,fill)=>{g.beginPath();g.moveTo(-w-4,30);for(let x=-w-4;x<=w+8;x+=6)g.lineTo(x,-f(x));g.lineTo(w+8,30);g.closePath();g.fillStyle=fill;g.fill()};
@@ -225,11 +227,15 @@ const SCN={
  // 오로라: 빛 커튼 세 겹이 흔들리고, 얼어붙은 호숫가에 불 켜진 텐트
  aurora:{gd:['#0c3a42','#010b12'],sky(){const Wn=360,Hn=190,HK=[1,1.15,0.9],bw=cv.width,bh=Math.round(H*0.62*dpr),tk=(T*60)|0,kk=bw+'.'+bh,all=this.k!==kk;
   /* 빛 커튼 그림을 세로 줄로 잘라 화면 크기 그림에 1:1 로 붙인다(늘리거나 거르지 않아 가볍고 또렷함). 한 번에 다 그리면 그 장만 튀어서 네 토막으로 나눠 돌아가며 새로 그림 */
-  const F=k=>pic('aur'+k,Wn+8,Hn*HK[k],g=>{const q=PIC.q,C=[['80,255,170','60,220,255','150,90,255'],['60,240,200','90,150,255','210,90,240'],['130,255,150','60,230,210','90,110,255']][k],P=(x,a,p)=>Math.sin(x/Wn*6.2832*a+p),R=rs(31+k*7),ray=[];g.scale(1,HK[k]);
+  const F=k=>pic('aur'+k,Wn+8,Hn*HK[k],g=>{const q=PIC.q,nw=g.canvas.width,nh=g.canvas.height,C=[[80,255,170,60,220,255,150,90,255],[60,240,200,90,150,255,210,90,240],[130,255,150,60,230,210,90,110,255]][k],P=(x,a,p)=>Math.sin(x/Wn*6.2832*a+p),R=rs(31+k*7),ray=[];
    for(let i=0;i<96;i++){const x=R()*Wn;if(P(x,5,k*1.7)+R()*1.2>0.35)ray.push([x,0.32+R()*R()*1.5,0.35+R()*0.9])}
    for(let i=0;i<150;i++)ray.push([R()*Wn,Math.max(0.55/q,0.16+R()*0.2),0.3+R()*R()*1.5]);/* 가는 빛줄기 */
-   for(let i=0;i<(Wn+8)*q;i++){const x=i/q;let b=0;for(const r of ray){let d=Math.abs(x%Wn-r[0]);d=Math.min(d,Wn-d);if(d<r[1]*3)b+=r[2]*Math.exp(-d*d/(r[1]*r[1]))}
-    const n=0.5+0.28*P(x,3,k)+0.22*P(x,7,k*2.1),m=0.55+0.25*P(x,19,k)+0.2*P(x,43,1+k),h=Hn*(0.42+0.5*n),a=Math.min(1,(0.2+0.62*n)*(0.45+0.55*m)*(1.08+b*1.02)),l=g.createLinearGradient(0,Hn,0,Hn-h);l.addColorStop(0,`rgba(${C[0]},0)`);l.addColorStop(0.07,`rgba(${C[0]},${a})`);l.addColorStop(0.3,`rgba(${C[0]},${a*0.62})`);l.addColorStop(0.6,`rgba(${C[1]},${a*0.34})`);l.addColorStop(0.85,`rgba(${C[2]},${a*0.2})`);l.addColorStop(1,`rgba(${C[2]},0)`);g.fillStyle=l;g.fillRect(x,Hn-h,1/q,h)}});F(0);
+   /* 화소로 바로 적는다: 세로줄 2,200개마다 그라데이션을 만들면 느린 휴대폰에서 시작이 0.4초 늦다. 빛줄기는 닿는 줄에만 더함 */
+   const B=new Float32Array(nw),I=g.createImageData(nw,nh),D=I.data,ST=[[0,0,0],[0.07,1,0],[0.3,0.62,0],[0.6,0.34,3],[0.85,0.2,6],[1,0,6]];/* 높이, 진하기, 색 자리 */
+   for(const r of ray)for(const c of[r[0]-Wn,r[0],r[0]+Wn])for(let i=Math.max(0,Math.ceil((c-r[1]*3)*q)),e=Math.min(nw-1,(c+r[1]*3)*q);i<=e;i++){const d=i/q-c;B[i]+=r[2]*Math.exp(-d*d/(r[1]*r[1]))}
+   for(let i=0;i<nw;i++){const x=i/q,n=0.5+0.28*P(x,3,k)+0.22*P(x,7,k*2.1),m=0.55+0.25*P(x,19,k)+0.2*P(x,43,1+k),h=0.42+0.5*n,a=Math.min(1,(0.2+0.62*n)*(0.45+0.55*m)*(1.08+B[i]*1.02))*255;let s=0;
+    for(let j=nh-1;j>=0;j--){const t=(1-(j+0.5)/nh)/h;if(t>=1)break;while(t>ST[s+1][0])s++;const A=ST[s],Z=ST[s+1],u=(t-A[0])/(Z[0]-A[0]),o=(j*nw+i)*4;D[o]=C[A[2]]+(C[Z[2]]-C[A[2]])*u;D[o+1]=C[A[2]+1]+(C[Z[2]+1]-C[A[2]+1])*u;D[o+2]=C[A[2]+2]+(C[Z[2]+2]-C[A[2]+2])*u;D[o+3]=a*(A[1]+(Z[1]-A[1])*u)}}
+   g.putImageData(I,0,0)});F(0);
   const q=PIC.q,e=S0*dpr/q,c=Math.max(2,Math.round(5*q)),n=Math.ceil(bw/(c*e)),X=i=>Math.min(bw,Math.round(i*c*e)),A=this.sl||(this.sl=[0,1,2,3].map(()=>document.createElement('canvas'))),I=p=>Math.floor(n*p/4);
   if(all||this.tk!==tk){this.tk=tk;this.k=kk;this.p=((this.p||0)+1)%4;for(let p=0;p<4;p++){if(!all&&p!==this.p)continue;const o=A[p],i0=I(p),i1=I(p+1),x0=X(i0);if(o.width!==X(i1)-x0||o.height!==bh){o.width=Math.max(1,X(i1)-x0);o.height=bh}const g=o.getContext('2d');g.globalCompositeOperation='copy';g.fillStyle='rgba(0,0,0,0)';g.fillRect(0,0,o.width,bh);g.globalCompositeOperation='lighter';
    for(let k=0;k<3;k++){const im=F(k),iw=Math.floor(Wn*q),yb=H*[0.2,0.36,0.5][k],tp=Math.floor(im.height*0.07),ih=im.height-tp,hh=Math.round(ih*e),so=Math.round((T*(5+k*3)+k*120)*q);g.globalAlpha=[0.95,0.75,0.6][k]*(0.82+0.18*Math.sin(T*0.7+k*2));
@@ -504,7 +510,7 @@ function step(dt){T+=dt;
  // 게임 끝: 무너지는 조각을 0.3초 보여 준 뒤 카메라를 뒤로 빼 탑 전체를 한 화면에
  if(phase==='over'&&overT>0.3){const GB=Math.max(H*0.07,92),av=Math.max(H*0.3,H-GB-(overBox().b+128+(IOS?70:0)));const tz=Math.max(0.12,Math.min(1,av/((n+2.5)*BH*S0)));Z+=(tz-Z)*Math.min(1,dt*3);S=S0*Z;camT=-GB/S;camY+=(camT-camY)*Math.min(1,dt*3.2);return}
  camT=(n+1)*BH-(H*0.6)/S;camT=Math.max(-BH*2.5,camT);camY+=(camT-camY)*Math.min(1,dt*5)}
-function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+function frame(now){const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;
  if(DEBUG&&DBG.bot&&phase==='play'){const top=stack[stack.length-1],e=DBG.err;if(Math.abs(cur.x-(top.x+cur.tgt))<=Math.max(2,cur.v*dt*0.6)){drop();if(cur)cur.tgt=(Math.random()*2-1)*e}else if(cur.tgt===undefined)cur.tgt=(Math.random()*2-1)*e}
  const k=DEBUG&&DBG.fast?DBG.fast:1;for(let i=0;i<k;i++)step(dt);
  if(!W)size();cx.setTransform(dpr,0,0,dpr,0,0);

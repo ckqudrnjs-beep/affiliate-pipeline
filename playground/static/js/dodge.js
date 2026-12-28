@@ -1052,7 +1052,7 @@ function draw(dt) {
 let FRZ = false; // 디버그: 실시간 진행 멈춤(사진용 __dg.tick)
 function loop(now) {
   raf = requestAnimationFrame(loop);
-  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; // 시작 준비가 길면 첫 장면은 음수가 된다
   if (!G || G.mode === 'poster' || FRZ) return;
   frame(dt);
 }

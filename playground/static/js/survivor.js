@@ -1670,7 +1670,7 @@ let THOLD = null; // 사이트 알림 미루기(build.py 의 window.__toastHold)
 function toastHold(b) { if (b === THOLD) return; THOLD = b; try { window.__toastHold = b; } catch (e) {} }
 function loop(now) {
   raf = requestAnimationFrame(loop);
-  let dt = Math.min(.1, (now - last) / 1000); last = now;
+  let dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; // 시작 준비가 길면 첫 장면은 음수가 된다
   if (!G) return;
   toastHold(G.mode !== 'over');
   const sp = G.fast || 1;

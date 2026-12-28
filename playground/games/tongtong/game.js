@@ -135,7 +135,15 @@ function hues(sec){let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;if(TH==='suns
 // 한옥 달밤의 시간: 구간이 바뀔 때마다 달밤 → 새벽 → 노을(하늘 4색, 산에 끼는 안개색)
 const HKTIME={230:{sky:['#080c26','#17225a','#4b5ea8','#6d7cc4'],fog:'92,110,206'},194:{sky:['#0c1a3e','#1f4a78','#7fb9c4','#f3c9b4'],fog:'150,214,214'},276:{sky:['#170c3a','#4a2272','#c9577f','#ff9d63'],fog:'255,132,92'}},hkT=h=>HKTIME[h]||HKTIME[230];
 // ── 새해 세트(2026-12-27): 배경 '한옥 달밤' + 스킨 '구름 양'. 집·산·구름·털은 한 번만 그려 두고(캔버스 캐시) 매 프레임에는 붙이기만 한다. 겉모습만, 판정·속도 동일
-let HK={k:''};function hkc(id,w,h,f){const key=T+'|'+DPR+'|'+W+'|'+H;if(HK.k!==key)HK={k:key};if(HK[id])return HK[id];const c=document.createElement('canvas'),k=DPR;c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));const g=c.getContext('2d');g.scale(k,k);g.lineCap='round';g.lineJoin='round';f(g,w,h);c._w=w;c._h=h;return HK[id]=c}
+// 그림 창고: 배경과 스킨 조각을 지금 화면 크기로 한 번만 그려 둔다. 화면 크기가 바뀌면(시작, 전체 화면, 돌리기, 창 끌기) 모두 다시 그려야 하는데, 한꺼번에 하면 느린 휴대폰은 1초까지 멈춘다.
+// 그래서 판 화면이 떠 있는 동안에는 옛 그림을 새 크기에 맞춰 잠깐 쓰고(_t, 모양이 찌그러지지 않게 넓으면 되풀이하고 좁으면 가운데만 자른다), 크기가 0.15초 그대로면 한 장면에 한 장씩 제대로 다시 그린다. 한 번 그리고 마는 첫 화면은 그 자리에서 바로 그린다. 출발 전 '준비' 때는 늘려 쓴 그림(HP)이 없어질 때까지 기다렸다 달린다
+let HK={k:''},HO={},HT=0,HN=0,HD=0,HP=0;
+function hkc(id,w,h,f,src){const key=T+'|'+DPR+'|'+W+'|'+H,on=()=>cab.classList.contains('on');
+ if(HK.k!==key){if(on()){for(const i in HK)if(i!=='k'&&(!HK[i]._t||!HO[i]))HO[i]=HK[i]}else HO={};HK={k:key};HT=performance.now()}
+ const q=HK[id];if(q&&!q._t)return q;const o=HO[id],wait=!HD&&((src&&src._t)||((q||o)&&(HN<=0||performance.now()-HT<150)))&&on();if(wait){HP++;if(q)return q}
+ const c=document.createElement('canvas'),k=DPR;c.width=Math.max(1,Math.ceil(w*k));c.height=Math.max(1,Math.ceil(h*k));c._w=w;c._h=h;const g=c.getContext('2d');
+ if(wait&&o){const r=c.width*o.height/(c.height*o.width),n=Math.max(1,Math.round(r)),s=o.width*Math.min(1,r);for(let i=0;i<n;i++)g.drawImage(o,(o.width-s)/2,0,s,o.height,c.width*i/n,0,c.width/n,c.height);c._t=1;return HK[id]=c}
+ g.scale(k,k);g.lineCap='round';g.lineJoin='round';HD++;/* 그림 안에서 쓰는 다른 그림은 늘린 것을 쓰면 흐린 채로 굳으니 꼭 제대로 그린 것으로 */try{f(g,w,h)}finally{HD--}if(wait)c._t=1;else{HN--;delete HO[id]}return HK[id]=c}
 const q2=(a,c,b,t)=>{const s=1-t;return s*s*a+2*s*t*c+t*t*b},mix=(a,b,t)=>a+(b-a)*t;
 // 기와지붕: 용마루에서 처마로 기와골이 내려오고 처마 끝이 살짝 들린다. (x,y) = 벽 왼쪽 위, w = 벽 너비, h = 지붕 높이, ov = 처마가 나온 만큼
 function hkRoof(g,x,y,w,h,ov,mw=1){const u=T,up=u*0.2,L=x-ov,Q=x+w+ov,rl=x+w*0.12,rr=x+w*0.88,ry=y-h,ey=t=>q2(y-up,y+up*0.7,y-up,t),ex=t=>mix(L,Q,t),tx=t=>mix(rl,rr,t),ty=t=>q2(ry-h*0.08,ry+h*0.05,ry-h*0.08,t);
@@ -206,7 +214,7 @@ const airT=h=>{const a=AIR[TH]||HKTIME;return a[h]||a[Object.keys(a)[0]]};
 const rdp=v=>Math.round(v*DPR)/DPR,putS=(c,X,Y,k=1)=>cx.drawImage(c,rdp(X),rdp(Y),c.width/DPR*k,c.height/DPR*k);
 const tileS=(c,off,Y,ov=0.5)=>{let X=-(((off%c._w)+c._w)%c._w);for(;X<W;X+=c._w-ov)putS(c,X,Y)};
 // GPU 없는 PC: 작은 빛 그림을 크게 늘려 붙이거나 화면 너비의 그라데이션을 매 프레임 칠하면 한 겹에 3ms씩 든다 → 제 크기로 한 번 그려 두고(fit·band) 1:1 로 붙인다. 큰 빛무리는 하늘 그림(skyCv)에 구워 두고(SCN 의 halo), 박자에 뛰는 몫만 작게 얹는다(beat)
-const fit=(id,c,w,h,al=1)=>hkc('ft'+id,w,h,g=>{g.imageSmoothingQuality='high';g.globalAlpha=al;g.drawImage(c,0,0,w,h)});
+const fit=(id,c,w,h,al=1)=>hkc('ft'+id,w,h,g=>{g.imageSmoothingQuality='high';g.globalAlpha=al;g.drawImage(c,0,0,w,h)},c);
 const beat=(r,X,Y,a)=>{if(a<0.02)return;const d=Math.round(r)*2;cx.globalAlpha=Math.min(1,a);putS(fit('bt',glowSpr(SCN[TH].halo[0]),d,d),X-d/2,Y-d/2);cx.globalAlpha=1};
 const band=(id,h,f)=>hkc('bd'+id,256/DPR,h,(g,w,h)=>{g.fillStyle=f(g,h);g.fillRect(-2,-2,w+4,h+4)});
 // h 를 주면 거기까지만(띠보다 길면 맨 아랫줄을 이어서) 그린다
@@ -793,11 +801,11 @@ function pause(auto){if(state!=='run'&&state!=='ready'&&state!=='count')return;i
 function padUI(){const b=$('tt-pa');if(!b)return;b.disabled=pauseUsed;b.style.opacity=pauseUsed?0.35:1;b.title=pauseUsed?'이번 판 일시정지를 이미 썼어요':'일시정지(한 판에 1번)'}
 let last=0,raf=0;
 const iosEl=$('tt-ios')||{style:{}};
-function frame(now){raf=requestAnimationFrame(frame);{const pl=state==='run'||state==='ready'||state==='count';window.__toastHold=pl||iosEl.style.display==='block';// 아이폰 안내가 떠 있는 동안은 알림을 쌓아 둠(한 번에 하나만, 비평 r3 지적 6)
- window.__toastBottom=pl?110:0}const rdt=Math.min(0.05,(now-last)/1000||0);last=now;
+function frame(now){raf=requestAnimationFrame(frame);const late=HP;HP=0;HN=1;if(HT&&now-HT>2000){HO={};HT=0}{const pl=state==='run'||state==='ready'||state==='count';window.__toastHold=pl||iosEl.style.display==='block';// 아이폰 안내가 떠 있는 동안은 알림을 쌓아 둠(한 번에 하나만, 비평 r3 지적 6)
+ window.__toastBottom=pl?110:0}const rdt=Math.max(0,Math.min(0.05,(now-last)/1000||0));last=now;/* 시작 준비가 길면 첫 장면의 now 가 last 보다 앞서 음수가 된다: 줄어들 섬광이 거꾸로 켜져 화면이 뿌옇게 번쩍였다 */
  if(state==='run'){acc+=rdt*kAt(px());let n=0;while(acc>=STEP&&n++<40){acc-=STEP;tick();if(state!=='run')break}music(px())}
  else if(state==='dead'){if(stopT>0){stopT-=rdt;if(stopT<=0)burst()}deadT-=rdt;if(deadT<=0)over()}
- else if(state==='ready'){readyT-=rdt;if(readyT<=0)state='run'}
+ else if(state==='ready'){readyT-=rdt;if(readyT<=0&&(!late||readyT<-2))state='run'}
  else if(state==='count'){readyT-=rdt;if(readyT<=0)state='run'}
  shake=Math.max(0,shake-rdt*2.2);secT=Math.max(0,secT-rdt);msT=Math.max(0,msT-rdt);if(stopT<=0)dsh=Math.max(0,dsh-rdt);wfl=Math.max(0,wfl-rdt);let pdt=stopT>0?0:rdt;if(hit>0){hit-=rdt;pdt=rdt*0.25}
  squash=Math.max(0,squash-rdt*10);jst=Math.max(0,jst-rdt*12.5);flash=Math.max(0,flash-rdt*3);

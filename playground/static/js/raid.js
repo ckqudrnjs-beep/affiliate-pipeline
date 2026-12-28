@@ -2662,7 +2662,7 @@ function update(dt) {
   G.ocX = lerp(G.ocX, touch.on ? clamp(G.P.x - VW * .36, 0, Math.max(0, G.L - VW) + VW * .2) : clamp(G.P.x - VW * .42, 0, Math.max(0, G.L - VW)), Math.min(1, dt * 8)); // 난이도 기준선(감독관 3차): 적이 공격·필살기를 쓸 수 있는 '화면 안' 판정은 예전 카메라 식 그대로 따로 계산한다. 그림용 카메라(G.camX)를 바꿔도 적이 때릴 수 있는 시간이 달라지지 않게(BK 가 정한 난이도 숫자)
 }
 function loop(now) {
-  raf = requestAnimationFrame(loop); let dt = Math.min(.05, (now - last) / 1000); last = now; if (!G) { drawIdle(); return; }
+  raf = requestAnimationFrame(loop); let dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; if (!G) { drawIdle(); return; }
   readMove(); if (G.fast) dt *= G.fast;
   if (G.cnt > 0 && !paused) { G.cnt -= dt; }
   else if (!paused && (G.mode === 'play' || G.mode === 'dying')) { acc += dt; let n = 0; while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n++; if (G.mode === 'over') { acc = 0; break; } } if (n >= 8) acc = 0; if (A.ctx) music(G.R && G.R.boss); }
