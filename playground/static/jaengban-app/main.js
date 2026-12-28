@@ -231,7 +231,7 @@ const CC = new Float64Array(8), CP = new Float64Array(8); let camSnap = true, bs
 // 가게나 길가 물건 속으로 들어가지 않게 길 안으로 당기는 거리(outX·outZ)
 function inLane(k, x, z) { let bi = k.idx, bd = 1e9; for (let q = -40; q <= 40; q += 2) { const i = (k.idx + q + T.N) % T.N, dx = x - T.x[i], dz = z - T.z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } } const nx = Math.cos(T.h[bi]), nz = -Math.sin(T.h[bi]), d = (x - T.x[bi]) * nx + (z - T.z[bi]) * nz, o0 = Math.sign(d) * Math.max(0, Math.abs(d) - T.w[bi] - .3); let o = o0; const s = bi * T.ds; for (const i of T.isl) if (s > i.s0 - 2.5 && s < i.s1 + 2.5 && d > i.d0 - 1.1 && d < i.d1 + 1.1) o = k.d > (i.d0 + i.d1) / 2 ? d - i.d1 - 1.1 : d - i.d0 + 1.1; // 중앙 섬 속으로도 안 들어간다
   outX = -nx * o; outZ = -nz * o; }
-function camTick(dt) {
+let rfC = 0; function camTick(dt) {
   const k = R.karts[0]; CP.set(CC); camG += (k.yg - camG) * ex(9, dt); if (world && world.line) world.line.visible = !(portrait && (state === 'title' || state === 'load'));
   if (state === 'title' || state === 'load') { const a = k.h + Math.sin(time * .22) * .34 + 2.72 + (portrait ? .2 : 0), r = portrait ? 8.6 : 6, side = portrait ? 0 : 3; CC[0] = k.x - Math.sin(a) * r; CC[1] = camG + (portrait ? 2.5 : 1.8); CC[2] = k.z - Math.cos(a) * r; CC[3] = k.x + Math.cos(a) * side; CC[4] = camG + (portrait ? .1 : 1.75); CC[5] = k.z - Math.sin(a) * side; CC[6] = portrait ? 58 : 46; CC[7] = 0; }
   else {
@@ -240,6 +240,7 @@ function camTick(dt) {
     const along = Math.abs(wrap(k.mh - T.h[k.idx])) < .9 && state === 'race', pt = along ? clamp(T.angle(k.s + 5, 8 + k.v * .7), -1.3, 1.3) * .13 : 0; pre += (pt - pre) * ex(3.2, dt);
     const on = k.boost > 0 && !k.fin, bt = on ? (k.vB > 35 ? 1.3 : .85) : 0; bst += (bt - bst) * ex(bt > bst ? 5 : 2.4, dt); hN += (Math.max(3, k.n) - hN) * ex(1.6, dt);
     let ang = camH, r = (portrait ? 8.4 : 6.9) + bst, y = (portrait ? 4.7 : 3.35) + hN * .16 + bst * .12, f = (portrait ? 74 : 60) + bst * 8.5; const la = camH + pre, ld = portrait ? 5.5 : 6.5; let lx = Math.sin(la) * ld, lz = Math.cos(la) * ld, ly = portrait ? .9 : 1.45, side = 0, u = 0;
+    { const s = ((k.s % T.L) + T.L) % T.L, on2 = portrait && state === 'race' && T.swell.some(w => w.k === 'raft' && s > w.s0 - 16 && s < w.s1 - 4) ? 1 : 0; rfC += (on2 - rfC) * ex(2.6, dt); y += rfC * 1.5; r += rfC * 1.9; f += rfC * 5; } // 휴대폰 세로: 뜬다리에서는 물러서서 양옆 강물이 보이게
     if (swoop > 0) { swoop = Math.max(0, swoop - dt / 2.1); u = ez(swoop); ang += u * (portrait ? 3.0 : 2.75); r += portrait ? u * .8 : -u; y = mix(y, 2.1, u); const e = portrait ? Math.pow(1 - u, 5) : 1 - u; lx *= e; lz *= e; ly = mix(ly, 2, u); }
     if (state === 'end') { // 들어온 뒤: 옆으로 돌아 앞모습으로
       const te = time - endT; u = ez(Math.min(1, te / 1.5)); ang += u * (2.5 + te * .2); r = mix(r, portrait ? 8 : 6.8, u); y = mix(y, portrait ? 3.4 : 2.7, u); f = mix(f, portrait ? 62 : 52, u); side = portrait ? 0 : H < 480 ? -3.3 : -2.1; lx = mix(lx, Math.cos(ang) * side, u); lz = mix(lz, -Math.sin(ang) * side, u); ly = mix(ly, portrait ? -1.3 : 1.7, u); }
