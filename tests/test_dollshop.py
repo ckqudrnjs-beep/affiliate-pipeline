@@ -246,6 +246,7 @@ class DollshopTest(unittest.TestCase):
             bonus = (d / "bonus.html").read_text(encoding="utf-8")
             self.assertNotIn('"g": "dollshop"', bonus, "테스터 전용 게임의 차림은 전체 상점에 안 나와요")
             self.assertNotIn("dollshop-d", bonus, "기본 그림 이름도 다른 페이지에는 안 나와요")
+            self.assertIn('"g": "dollshop"', (d / "admin.html").read_text(encoding="utf-8"), "관리자 화면에서는 테스터에게 줄 수 있어요")
             home = (d / "index.html").read_text(encoding="utf-8")
             box = home.find('id="trialbox" hidden')
             self.assertGreater(box, 0, "테스터 전용 칸은 기본으로 숨겨져 있어야 해요")

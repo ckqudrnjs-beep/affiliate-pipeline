@@ -1965,6 +1965,7 @@ if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(do
 DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
 # 테스터 전용(hidden) 게임 가운데 꾸미기가 있는 것(12/28 얼음! 인형가게): 그 게임 페이지의 '이 게임 상점'에서만 보이고,
 # 공개 상점(/bonus)과 다른 페이지에는 안 나온다(아직 못 하는 게임의 스킨이 보이지 않게). 공개하면(hidden 을 빼면) 저절로 모든 곳에 나온다.
+# 관리자 화면(/admin)에는 테스터에게 줄 수 있게 나온다.
 HIDDEN_SHOP: set[str] = set()
 _SHOP_JS: dict[frozenset, str] = {}
 
@@ -1972,7 +1973,7 @@ _SHOP_JS: dict[frozenset, str] = {}
 def shop_js(path: str) -> str:
     """이 페이지에 넣을 상점 자료+코드. 내린 게임과, 다른 페이지에서는 테스터 전용 게임의 꾸미기를 뺀다."""
     m = re.fullmatch(r"games/([\w-]+)", path)  # 게임 페이지 주소는 games/<slug>
-    skip = frozenset(DOWN_NOW | (HIDDEN_SHOP - {m.group(1) if m else ""}))
+    skip = frozenset(DOWN_NOW | (set() if path == "admin" else HIDDEN_SHOP - {m.group(1) if m else ""}))
     if not skip:
         return BONUS_JS
     if skip not in _SHOP_JS:
