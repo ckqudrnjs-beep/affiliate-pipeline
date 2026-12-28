@@ -132,7 +132,8 @@
     });
   }
   // 12/22 '6~12m 병사 다리·어깨에 흰 점 테두리': 흰빛을 더하지 않고 옷 색을 띤 은은한 빛으로 넓게, 빛 띠가 두 점보다 좁아지는 거리에서는 스스로 사라짐
-  const RIM_GLSL = "{ float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); float frn = pow(1.0 - nv, 2.2) * (1.0 - smoothstep(0.08, 0.30, fwidth(nv))); outgoingLight += (diffuseColor.rgb * 1.5 + 0.012) * uRimC * frn * 0.55 * uRim; }\n#include <opaque_fragment>";
+  const RIM_GLSL = "{ float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); float frn = pow(1.0 - nv, 2.2) * (1.0 - smoothstep(0.08, 0.30, fwidth(nv))); outgoingLight += (diffuseColor.rgb * 1.5 + 0.012) * uRimC * frn * 0.55 * uRim; float fl = 1.0 - smoothstep(0.0, 0.11, dot(outgoingLight, vec3(0.3, 0.5, 0.2))); outgoingLight += (diffuseColor.rgb * 0.30 + 0.002) * (uRimC / max(uRimC.g, 0.01)) * fl; }\n#include <opaque_fragment>";
+  // 12/28 '해를 등진 적이 새까만 형체': 그늘진 면에만 옷 색 바닥 빛을 채움(밝은 면은 그대로 → 해 쪽과 그늘 쪽 차이는 남음)
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
   const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
   let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
@@ -512,11 +513,11 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261228_look31"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261228_look31"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261228_look31"), ensureScript("island-tide2.js?v=20261228_look31"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261228_look31"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261228_look31"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261228_look32"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261228_look32"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261228_look32"), ensureScript("island-tide2.js?v=20261228_look32"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261228_look32"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261228_look32"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -546,7 +547,7 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
     requestAnimationFrame(() => setTimeout(() => {
       if (Q.ultra && !MOBILE) installUltraPCSS();
-      try { renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !(LIGHT || LEAN) || AA_PHONE, powerPreference: "high-performance" }); }   // 폰은 AA_PHONE 만 계단 방지(MSAA)
+      try { renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !(LIGHT || LEAN) || !!AA_PHONE, powerPreference: "high-performance" }); }   // 폰은 AA_PHONE 만 계단 방지(MSAA)
       catch (e) { gpuHelp(true); return; }
       if (SOFT_GPU) gpuHelp(false);
       setupContextRecovery($("c"));
@@ -755,14 +756,15 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (!MOBILE || Q.mode === "low" || Q.mode === "min" || Q.lv > 2) return false;
     const q = /[?&]aa=([01])/.exec(location.search); if (q) return q[1] === "1";
     if ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8) return true;
+    if (Q.mode === "high" && (navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 4) return 1;   // 12/28: 보통 폰도 손님이 설정에서 '높음'을 고르면 계단 방지(1 = 해상도는 보통 폰 상한 그대로)
     const ua = navigator.userAgent, ip = /iPhone OS (\d+)_/.exec(ua), v = /Version\/(\d+)/.exec(ua);
     if (ip) return +ip[1] >= 17;
     return /iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && !!v && +v[1] >= 26;
   })();
-  const RES_TOP = AA_PHONE ? 5 : 4;
+  const RES_TOP = AA_PHONE && AA_PHONE !== 1 ? 5 : 4;
   function resStart() {   // 지난 판에 버틴 해상도에서 시작(없으면 센 폰 1.2, 나머지는 예전과 같은 0.9)
     if (!MOBILE || Q.lv > 2 || Q.cap) return 0;
-    if (Q.mode === "high") return AA_PHONE ? 4 : 0;
+    if (Q.mode === "high") return AA_PHONE === 1 ? 2 : AA_PHONE ? 4 : 0;
     if (Q.mode === "low" || Q.mode === "min") return 0;
     let v = null; try { v = localStorage.getItem("isleRs"); } catch (e) {}
     return v == null || !(+v >= 0) ? (AA_PHONE ? 2 : 0) : Math.min(RES_TOP, +v | 0);
@@ -6758,7 +6760,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   const HANDGUN = { pistol: 1, revolver: 1, autopistol: 1, twin: 1 };
   // 뛰는 자세 [옮김 x·y·z(m), 돌림 x(-면 총구 아래)·y·z(rad), 발걸음 흔들림 옆·아래(m)] — 주무기, 권총
   // 12/26 BK '뛸 때 총을 왼쪽으로 아직 꺾는데': 남아 있던 옆 돌림 6도(권총 2도)를 없앰 → 뛰어도 총구의 좌우 자리는 서 있을 때와 같고, 아래로만 조금 내려감
-  const RUN_POSE = [[0.006, -0.026, 0.03, -0.06, -0.015, 0, 0.007, 0.012], [0.004, -0.024, 0.03, -0.055, -0.01, 0, 0.006, 0.012]];
+  const RUN_POSE = [[0.006, -0.05, 0.035, -0.06, -0.015, 0, 0.016, 0.024], [0.004, -0.04, 0.03, -0.055, -0.01, 0, 0.013, 0.02]];
   const GRIP_OFF = { revolver: [0, -0.012, 0.004] };
   const LEFT_AHEAD = { rifle: 0.2, carbine: 0.2, sniper: 0.26, shotgun: 0.3, smg: 0.13, battle: 0.22, marksman: 0.26, lmg: 0.28 };
   // 뒤 가늠자(ㄷ 모양 상자 3개) + 앞 가늠쇠 기둥 + 청록 빛나는 점. 조준하면 이 선이 화면 가운데에 옴
@@ -7577,16 +7579,16 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const sandy = gy < 2.2, dc = sandy ? [0.78, 0.68, 0.5] : [0.4, 0.33, 0.24], big = (MOBILE ? 1.3 : 1) / Math.sqrt(lo);   // 폰은 시야가 넓어 작아 보임 → 1.3배, 장 수가 적으면 조금 크게(모양은 같게)
     const wx = 0.45, wz = 0.2;   // 바람에 살짝 흘러감
     // 번쩍(아주 잠깐, 더하기 빛)
-    bPart({ k: 7, life: 0.07, x, y: y + 0.7, z, s0: 4, s1: 6.5, cell: 5, gy: gy - 5 });
+    bPart({ k: 7, life: 0.07, x, y: y + 0.7, z, s0: 5, s1: 8.5, cell: 5, gy: gy - 5 });
     // 불덩이: 속이 하얗게 타다 주황·빨강으로 식고 → 검은 그을음 연기가 되어 오르며 퍼짐
     /* 4차(감독 1): 크기·자리·속도를 흩어 원판 하나로 안 보이게(큰 것 몇·작은 것 여럿, 위아래로 길게) */
-    for (let i = 0, nf = cnt(kind ? 5 : 9); i < nf; i++) { const a = R() * 6.28, rr = 0.2 + R() * 0.9, sz = i < 2 ? 2.4 + R() * 0.8 : 1.1 + R() * 1.3, sp = 1.5 + R() * 3.5; bPart({ k: 1, life: 1.8 + R() * 1.2, x: x + Math.cos(a) * rr, y: y + 0.3 + R() * 1.3, z: z + Math.sin(a) * rr, vx: Math.cos(a) * sp, vy: 1.2 + R() * 3.5, vz: Math.sin(a) * sp, s0: 0.4 + R() * 0.4, s1: sz * big, g: 0, drag: 3.2, gy, heat: 0.66 + R() * 0.2, fire: kind ? 0.65 : 0.2 + R() * 0.14, cr: kind ? 0.3 + R() * 0.2 : 0.12 + R() * 0.1, asp: 0.8 + R() * 0.5 }); }
+    for (let i = 0, nf = cnt(kind ? 5 : 9); i < nf; i++) { const a = R() * 6.28, rr = 0.25 + R() * 1.25, sz = i < 2 ? 3.4 + R() * 1.1 : 1.5 + R() * 1.8, sp = 1.5 + R() * 3.5; bPart({ k: 1, life: 1.8 + R() * 1.2, x: x + Math.cos(a) * rr, y: y + 0.1 + R() * 1.2, z: z + Math.sin(a) * rr, vx: Math.cos(a) * sp, vy: 1.2 + R() * 3.5, vz: Math.sin(a) * sp, s0: 0.4 + R() * 0.4, s1: sz * big, g: 0, drag: 3.2, gy, heat: 0.66 + R() * 0.2, fire: kind ? 0.65 : 0.28 + R() * 0.18, cr: kind ? 0.3 + R() * 0.2 : 0.12 + R() * 0.1, asp: 0.8 + R() * 0.5 }); }
     // 연기 기둥: 진한 그을음색에서 회색으로 옅어지며 오르고 퍼짐, 4.5~7.5초
     for (let i = 0; i < cnt(kind ? 14 : 10); i++) { const a = R() * 6.28, rr = R() * 0.8, up = 1.5 + R() * 2.0; bPart({ k: 2, life: 4.5 + R() * 3, x: x + Math.cos(a) * rr, y: y + 0.5 + R() * 1.1, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 0.7 + wx, vy: up, vz: Math.sin(a) * 0.7 + wz, s0: 1.1, s1: (3.4 + R() * 1.8) * big, g: 0, drag: 0.55, gy, cc: kind ? null : dc }); }
     // 흙 분수: 땅에서 위로 솟았다 떨어지는 흙 덩이 연기
     if (y - gy < 1.5) for (let i = 0; i < cnt(kind ? 7 : 13); i++) { const a = R() * 6.28, h = 1.2 + R() * 3.4; bPart({ k: 5, life: 1.1 + R() * 0.9, x: x + Math.cos(a) * 0.3, y: gy + 0.3, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * h, vy: 7 + R() * 7, vz: Math.sin(a) * h, s0: 0.35, s1: (1.3 + R() * 0.9) * big, asp: 0.6 + R() * 0.25, rot: (R() - 0.5) * 0.7, spin: (R() - 0.5) * 0.3, g: -11, drag: 0.7, gy, cc: [dc[0] * (0.42 + R() * 0.25), dc[1] * (0.4 + R() * 0.25), dc[2] * (0.38 + R() * 0.25)], fall: 1 });   /* 4차(감독 4): 검은 연기 속 밝은 동그라미 = 흙 분수 → 어둡게 */ }
     // 먼지 고리: 땅을 타고 빠르게 퍼졌다 멈추며 옅어짐(납작)
-    for (let i = 0; i < cnt(12); i++) { const a = (i / cnt(12)) * 6.28 + R() * 0.4, sp = 7.5 + R() * 3.5; bPart({ k: 5, life: 1.6 + R() * 1.0, x: x + Math.cos(a) * 0.6, y: gy + 0.45, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * sp, vy: 0.4 + R() * 0.6, vz: Math.sin(a) * sp, s0: 0.7, s1: (2.6 + R() * 1.0) * big, g: 0, drag: 2.6, gy, cc: dc, asp: 1.5 }); }
+    for (let i = 0; i < cnt(12); i++) { const a = (i / cnt(12)) * 6.28 + R() * 0.4, sp = 7.5 + R() * 3.5; bPart({ k: 5, life: 1.6 + R() * 1.0, x: x + Math.cos(a) * 0.6, y: gy + 0.45, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * sp, vy: 0.4 + R() * 0.6, vz: Math.sin(a) * sp, s0: 0.8, s1: (3.6 + R() * 1.2) * big, g: 0, drag: 2.6, gy, cc: dc, asp: 1.5 }); }
     // 낮게 남는 먼지: 터진 자리 위에 옅게 몇 초 떠 있음
     for (let i = 0; i < cnt(5); i++) { const a = R() * 6.28, rr = 1 + R() * 2.5; bPart({ k: 6, life: 7 + R() * 3, x: x + Math.cos(a) * rr, y: gy + 0.6 + R() * 0.5, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 0.5 + wx * 0.6, vy: 0.12, vz: Math.sin(a) * 0.5 + wz * 0.6, s0: 2.2, s1: (5 + R() * 1.5) * big, g: 0, drag: 0.4, gy, cc: dc, asp: 1.6 }); }
     // 불티 줄: 빠르게 튀어 나가며 떨어지는 짧은 빛줄(동그란 점 아님)
@@ -8165,7 +8167,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   function centerMsg(html, t = 1.6, kind = "", prio = 2) {
     if (prio < msgPrioNow()) return;
     clearBanner();
-    const e = $("center-msg"); e.innerHTML = html; e.classList.add("on"); centerT = t; centerKind = kind; centerPrio = prio; }
+    const e = $("center-msg"); e.innerHTML = html; e.classList.add("on"); e.classList.toggle("kill", kind === "kill"); centerT = t; centerKind = kind; centerPrio = prio; }
   let bannerT = 0, bannerKind = "";
   function showBanner(a, b, t = 3.5, kind = "", prio = 2) {
     if (prio < msgPrioNow()) return;
@@ -8558,9 +8560,9 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
             camShake = Math.min(0.5, camShake + 0.08);
             if (st.duel) {
               const foeLeft = st.fighters.filter(o => o.alive && o.team !== player.team).length;
-              centerMsg(`처치! ${nameOf(e.tgt)}<small>${foeLeft > 0 ? "상대 " + foeLeft + "명 남음" : "라운드 종료!"}</small>`, 2);
+              centerMsg(`처치! ${nameOf(e.tgt)}<small>${foeLeft > 0 ? "상대 " + foeLeft + "명 남음" : "라운드 종료!"}</small>`, 1.3, "kill");
             } else if (st.range) { /* 사격장: 점수·맞은 곳은 따로 보여 줌 */ }
-            else centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
+            else centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 1.3, "kill");
           }
           if (e.tgt === ME) {
             myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false;
@@ -8646,7 +8648,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
           const fv = fighterVis[e.tgt], tg = st.fighters[e.tgt];
           if (tg) { tg.downed = true; if (fv && fv.rig) fv.rig.playHit(); }
           feed(e.how === "zone" ? `<b>${nameOf(e.tgt)}</b> 밀물에 쓰러짐` : `<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}</span><b>${nameOf(e.tgt)}</b> 쓰러뜨림`, e.att === ME ? "me" : (e.tgt === ME || (tg && tg._mate)) ? "dead" : "");
-          if (e.att === ME) { A && A.rec && A.rec.kill(true); hitMarker("kill"); centerMsg(`쓰러뜨림! ${nameOf(e.tgt)}<small>동료가 살리기 전에 마무리</small>`, 2); }
+          if (e.att === ME) { A && A.rec && A.rec.kill(true); hitMarker("kill"); centerMsg(`쓰러뜨림! ${nameOf(e.tgt)}<small>동료가 살리기 전에 마무리</small>`, 1.6, "kill"); }
           if (e.tgt === ME) { myDown = { att: e.att, w: e.w, how: e.how }; hurtFlash = 1; mouseDown = false; touch.fire = false; }   // 안내는 가운데 큰 알림(#downbig)이 맡음
           else if (tg && tg._mate && !(player && player.downed)) centerMsg(`${tg.name} 쓰러짐!<small>${MOBILE ? "옆에서 '살리기'를" : "옆에서 E 를"} ${S.REVIVE_T}초 누르고 있으면 일어나요</small>`, 2.5);
           break;
@@ -9658,7 +9660,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
         const show = p.ok && !hudZone && dist < 400;
         fv.tag.style.display = show ? "" : "none";
         if (show) {
-          tagList.push({ fv, x: p.x, y: p.y, d: dist });
+          tagList.push({ fv, x: p.x, y: p.y, d: dist, down: f.downed });
           const key = f.downed ? "d" + Math.round(f.reviveT * 10) + (f.revBy >= 0) : "u";
           if (fv.tagKey !== key) { fv.tagKey = key; fv.tag.classList.toggle("down", f.downed); fv.tagName.textContent = f.downed ? (f.revBy >= 0 ? `${f.name} · 살리는 중` : `${f.name} · 쓰러짐`) : f.name; }
           fv.tag.style.opacity = 1; fv.tagHpBox.style.display = "";
@@ -9677,18 +9679,25 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
         }
       }
     }
-    // 이름표 겹침: 가까운 사람 먼저, 이미 놓인 것과 60px 안이면 위로 16px씩 밀기
+    // 이름표 겹침: 가까운 사람 먼저, 이미 놓인 것과 88px 안이면 이름+체력 막대 높이(26px)만큼 위로
     tagList.sort((a, b) => a.d - b.d);
     const bnR = tagList.length && bannerT > 0 ? $("banner").getBoundingClientRect() : null;
     const cmR = tagList.length && centerT > 0 ? $("center-msg").getBoundingClientRect() : null;   // 12/22: '처치! 이름' 큰 글자와 이름표가 겹치지 않게
     for (let i = 0; i < tagList.length; i++) {
       const t = tagList[i];
-      for (let n = 0; n < 4; n++) { let hit = false; for (let j = 0; j < i; j++) { const o = tagList[j]; if (Math.abs(o.x - t.x) < 60 && Math.abs(o.y - t.y) < 16) { t.y -= 16; hit = true; } } if (!hit) break; }
-      if (bnR && t.y > bnR.top - 4 && t.y - 34 < bnR.bottom + 4 && Math.abs(t.x - (bnR.left + bnR.right) / 2) < (bnR.right - bnR.left) / 2 + 40) t.y = bnR.bottom + 40;   // 알림 띠와 겹치면 이름표를 띠 아래로
-      if (cmR && cmR.width > 0 && t.y > cmR.top - 6 && t.y - 34 < cmR.bottom + 6 && Math.abs(t.x - (cmR.left + cmR.right) / 2) < (cmR.right - cmR.left) / 2 + 50) {
-        if (t.d >= 1e3) { t.fv.tag.style.display = "none"; continue; }   // 방금 쓰러진 사람의 '이름 · 탈락'은 큰 글자가 이미 말해 줌 → 숨김
-        t.y = cmR.bottom + 40;
-      }
+      let dn = false, gone = false;   // 띠·큰 글자 피하기 먼저, 겹침 풀기는 그다음(띠 아래로 내려온 이름표끼리는 아래로 쌓음)
+      const avoid = () => {
+        if (bnR && t.y > bnR.top - 4 && t.y - 34 < bnR.bottom + 4 && Math.abs(t.x - (bnR.left + bnR.right) / 2) < (bnR.right - bnR.left) / 2 + 40) { t.y = bnR.bottom + 40; dn = true; }
+        if (cmR && cmR.width > 0 && t.y > cmR.top - 6 && t.y - 34 < cmR.bottom + 6 && Math.abs(t.x - (cmR.left + cmR.right) / 2) < (cmR.right - cmR.left) / 2 + 50) {
+          if (t.d >= 1e3) gone = true;   // 방금 쓰러진 사람의 '이름 · 탈락'은 큰 글자가 이미 말해 줌 → 숨김
+          t.y = cmR.bottom + 40; dn = true;
+        }
+      };
+      avoid();
+      if (gone) { t.fv.tag.style.display = "none"; t.y = -1e4; continue; }
+      for (let n = 0; n < 6; n++) { let hit = false; for (let j = 0; j < i; j++) { const o = tagList[j]; if (Math.abs(o.x - t.x) < 88 && Math.abs(o.y - t.y) < 26) { t.y = o.y + (dn ? 26 : -26); hit = true; } } if (!hit) break; avoid(); }
+      if (dn && !t.down && t.y > VH / 2 - 26 && Math.abs(t.x - VW / 2) < 90) { t.fv.tag.style.display = "none"; t.y = -1e4; continue; }   // 큰 글자에 밀려 조준점을 가리게 되면 먼 동료 이름은 그동안 숨김
+      if (!t.down && t.d < 1e3 && Math.abs(t.x - VW / 2) < 45 && t.y > VH / 2 - 14 && t.y - 30 < VH / 2 + 14) t.fv.tag.style.opacity = 0.2;   // 조준점 바로 위에 얹힌 이름은 흐리게(쓰러진 동료는 그대로)
       t.fv.tag.style.left = t.x.toFixed(0) + "px"; t.fv.tag.style.top = t.y.toFixed(0) + "px";
     }
     tagList.length = 0;
