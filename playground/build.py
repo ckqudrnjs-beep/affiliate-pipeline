@@ -626,7 +626,7 @@ bar.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if
 d.addEventListener('fullscreenchange',()=>{fbtn();setTimeout(()=>dispatchEvent(new Event('resize')),60)})})();"""
 
 COMMON_JS = (
-    "const KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
+    "let KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
     "function seeded(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}"
     "return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}"
     "function shareText(t){const m=t.match(/https?:\\/\\/\\S+$/);shareLink(t.split('\\n')[0],m?m[0]:location.href,t)}"
@@ -651,7 +651,7 @@ let W=0;document.querySelectorAll('#rankbox [data-w]').forEach(b=>b.onclick=()=>
 async function load(f){try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();const me=myNick();
 if(!Array.isArray(r)){$r('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+' 게임은 그대로 할 수 있어요.</li>';return}
 $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):(W?'<li class="muted">최근 7일 프로필 기록이 아직 없어요. 프로필을 만들고 도전해 보세요!</li>':'<li class="muted">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!</li>')}catch(e){$r('rk').innerHTML='<li class="muted">순위를 불러오지 못했어요.</li>'}}
-window.submitScore=async function(score){score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
+window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}
 // 서버가 받은 뒤에만 '오늘 최고'로 적는다(2026-12-06): 먼저 적어 두면 올리기가 실패했을 때 그 기록이 다시는 안 올라갔다
 const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}};

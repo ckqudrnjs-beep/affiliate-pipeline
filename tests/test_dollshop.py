@@ -166,6 +166,15 @@ class DollshopTest(unittest.TestCase):
         for fn in ("function mallRug(", "function atticRug("):
             self.assertIn(fn, r, "백화점·다락방 깔개는 가게와 다른 무늬")
 
+    def test_qa1_fixes_stay(self):
+        """시험관 1차(12/28): 끝난 순간 저장, 깨진 저장값, 그래픽 메모리, 자정, 누른 채 끝난 판."""
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        for want in ("case 'end': bank();", "if (G && G.over) { showResult(); return; }", "Math.min(3, v)", "o.shadow.dispose()", "o.skeleton.dispose()",
+                     "PP.submitScore(G.score, dayStr(D))", "!e.repeat && mode === 'res'", "if (joy) return;"):
+            self.assertIn(want, m)
+        b = (ROOT / "playground" / "build.py").read_text(encoding="utf-8")
+        self.assertIn("submitScore=async function(score,day)", b)  # 페이지를 연 채 자정을 넘긴 새 판은 새 날짜로
+
     def test_round6_fixes_stay(self):
         """비평 6라운드(12/28): 전체 보기가 바로 날아가지 않음, 나가는 인형이 보임, 말풍선·표시가 글과 칸을 피함."""
         m = (APP / "main.js").read_text(encoding="utf-8")
