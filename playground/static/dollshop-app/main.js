@@ -216,7 +216,7 @@ function arrows(dt = 1 / 60) {
   for (let i = n; i < arws.length; i++) arws[i].style.display = 'none';
   // 문 표시(문 그림 + 별 3칸): 문이 화면 밖이거나, 문은 보여도 문 위 별 간판이 화면 밖으로 잘리면 띄움. 닫혀 있으면 남은 사탕 수, 열리면 노란 테두리. 별 칸은 문 위 간판과 똑같이 켜지고 꺼짐(12/28 기획자 목표 확인)
   /* 낮은 가로 화면(휴대폰 가로): 위 가운데 안내 글이 곰이나 머리 위 사탕 탑을 덮으면 아래로 내림. 문 표시는 안내 글을 피해 그 밑으로 */
-  const low = !portrait && H < 520, under = (x, y, hh) => { if (low && x > W - 256 && y < 106 + hh) y = 106 + hh; for (const r of hudR()) if (x + hh > r[0] && x - hh < r[2] && y - hh < r[3] + 4) y = r[3] + 4 + hh; return y; }; /* 낮은 가로 화면에서는 의심 막대가 오른쪽 둘째 줄이라, 그 밑으로 내림 */
+  const low = !portrait && H < 520, under = (x, y, hh, hw = hh) => { if (low && x + hw > W - 256 && y < 106 + hh) y = 106 + hh; for (const r of hudR()) if (x + hw > r[0] && x - hw < r[2] && y - hh < r[3] + 4) y = r[3] + 4 + hh; return y; }; /* 낮은 가로 화면에서는 의심 막대가 오른쪽 둘째 줄이라, 그 밑으로 내림 */
   let tipR = null; { const te = $('tip'); if (low && play && te.classList.contains('on')) { const pl = V.doll.userData.pile, tc = pl && pl.children[pl.children.length - 1], f = scr(p.x, 0, p.z); let ty; if (tc) { tc.getWorldPosition(v3); ty = scr(v3.x, v3.y + .3, v3.z).y; } else ty = scr(p.x, 1.35, p.z).y; const dn = Math.abs(f.x - W / 2) < 200 && ty < 154 && f.y > 100 && f.y < H - 112; if (te._dn !== dn) { te._dn = dn; te.classList.toggle('dn', dn); } const r = te.getBoundingClientRect(); tipR = [r.left, r.top, r.right, r.bottom]; } else if (te._dn) { te._dn = false; te.classList.remove('dn'); } }
   const da = $('darw'); let show = false;
   if (play && G.door && !V.intro) {
@@ -237,7 +237,7 @@ function arrows(dt = 1 / 60) {
       if (tipR && x + hw > tipR[0] && x - hw < tipR[2] && y + hh > tipR[1] && y - hh < tipR[3]) y = tipR[3] + hh + 4 <= H - pad - 14 ? tipR[3] + hh + 4 : tipR[1] - hh - 4;
       for (const b of bubs) if (b && b.t > 0 && b.el.style.display !== 'none') { const bx = parseFloat(b.el.style.left), by = parseFloat(b.el.style.top), bw = b.hw || 40; if (Math.abs(x - bx) < hw + bw && y + hh > by - 50 && y - hh < by + 6) { const dn = by + hh + 12; y = dn < H - pad - 14 ? dn : by - 56 - hh; } } /* 주인 머리 위 말풍선(? !)을 덮지 않게 그 밑으로(12/28 비평 5라운드) */
       if (V.peek) { /* 전체 보기에서는 사탕 핀과 주인을 덮지 않는 자리로 */ const Q = G.items.map(i => scr(i.x, .3, i.z)).concat(G.guards.map(g => scr(g.x, .9, g.z))), bad = yy => Q.some(q => Math.abs(q.x - Math.max(hw, Math.min(W - hw, x))) < hw + 24 && q.y > yy - hh - 14 && q.y < yy + hh + 58); for (const o of [0, -50, 50, -100, 100, -150, 150, -200, 200]) if (y + o > top + hh && y + o < H - pad - 14 && !bad(y + o)) { y += o; break; } }
-      x = Math.max(hw, Math.min(W - hw, x)); y = under(x, y, hh);
+      x = Math.max(hw, Math.min(W - hw, x)); y = under(x, y, hh, hw);
       /* 조금씩 움직일 때는 부드럽게 따라가고, 자리를 크게 옮길 때(위에서 아래로 등)는 인형 위를 지나가지 않게 바로 옮김 */
       if (da._on && Math.hypot(x - da._x, y - da._y) < 90) { const k = 1 - Math.pow(.7, Math.min(.1, dt) * 60); x = da._x += (x - da._x) * k; y = da._y += (y - da._y) * k; } else { da._x = x; da._y = y; }
       show = true; da.style.left = x + 'px'; da.style.top = y + 'px'; da.classList.toggle('on', G.open); const left = G.open ? '' : String(Math.max(0, G.need - p.carry)); if (da.lastElementChild.textContent !== left) da.lastElementChild.textContent = left;
@@ -337,7 +337,7 @@ function holdSpot(g) {
 function pose(dt) {
   const p = G.p, d = V.doll, u = d.userData, S0 = V.ds;
   if (p.held > 0) { // 주인이 발을 잡아 거꾸로 들고 흔들어 본다: 이고 있던 사탕이 우수수 떨어지고 머리 둘레로 별이 빙글
-    const g = G.guards[V.holdI] || G.guards[0], T = (V.heldT = (V.heldT || 0) + dt), ct = (V.clock = (V.clock || 0) + dt); V.held = Math.min(1, V.held + dt * 3); d.scale.setScalar(S0);
+    const g = G.guards[V.holdI] || G.guards[0], T = (V.heldT = (V.heldT || 0) + dt), ct = (V.clock = (V.clock || 0) + dt); V.shadowBlob.visible = false; /* 집혀 올라간 자리에 고리·그림자가 남지 않게(이 갈래는 아래에서 return 하므로 여기서 끔) */ V.held = Math.min(1, V.held + dt * 3); d.scale.setScalar(S0);
     if (g) {
       const o = V.hold || (V.hold = holdSpot(g)), e = V.held * V.held * (3 - 2 * V.held), hx = o.x + .5, hz = o.z + .24, sw = Math.sin(ct * 10) * .32 * e; V.heldPos = { x: hx, z: hz }; ghostOn(false); // 주인이 카메라 쪽으로 돌아서서 왼손으로 들어 올림
       d.position.set(d.position.x + (hx - d.position.x) * e, .05 + 2.17 * e + Math.sin(V.held * Math.PI) * .45, d.position.z + (hz - d.position.z) * e);
@@ -376,7 +376,7 @@ function pose(dt) {
   // 짐(별사탕 탑)
   if (V.pileN !== p.carry) { while (u.pile.children.length > p.carry) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } while (u.pile.children.length < p.carry) { const n = u.pile.children.length, cm = markPile(makeCandy(n + 3, !!G.door && n >= G.need)); cm.scale.setScalar(.85); cm.position.set((n % 2 ? .04 : -.04), .02 + n * .2, 0); cm.rotation.y = n * .9; u.pile.add(cm); } V.pileN = p.carry; }
   { const nd = G.door ? G.need : 99, sw = Math.min(1, p.v); u.pile.children.forEach((cm, n) => { const gn = Math.max(0, n - nd + 1); cm.position.x = (n % 2 ? .04 : -.04) + Math.sin(G.t * 3 + n) * .01 * sw - lx * n * .35 + (gn ? .055 + (gn - 1) * .034 : 0); cm.position.z = -lz * n * .35; cm.rotation.z = gn ? -Math.min(.42, .15 + (gn - 1) * .05) : 0; }); } // 금빛(욕심) 사탕부터는 탑이 한쪽으로 기움. 기울기만 있고, 멈추면 그대로 멈춘다
-  V.shadowBlob.position.set(p.x, .015, p.z); if (V.shadowBlob.children[0]) { const rg = V.shadowBlob.children[0], s = p.held > 0 ? 0 : Math.min(1, Math.max(G.sus, G.eff)), k = s < .4 ? s / .4 : (s - .4) / .6; rg.visible = !demo && !(p.held > 0); if (s < .4) rg.material.color.setRGB(1, .914 - .114 * k, .659 - .499 * k, THREE.SRGBColorSpace); else rg.material.color.setRGB(1, .8 - .57 * k, .16 + .03 * k, THREE.SRGBColorSpace); rg.material.opacity = .55 + .4 * s; rg.scale.setScalar(1 + .14 * s + (s > .6 ? Math.sin(G.t * 16) * .05 : 0)); const gr = V.shadowBlob.children[1], gd = G.door && p.held <= 0 && !demo ? Math.max(0, p.carry - G.need) : 0; if (gr) { gr.visible = gd > 0; if (gd > 0) { gr.material.opacity = gd >= 2 ? (Math.sin(G.t * (gd >= 3 ? 22 : 13)) > 0 ? .95 : .22) : .85; gr.scale.setScalar(1 + .05 * Math.min(3, gd - 1)); } } } if (p.held > 0 && V.heldPos) { warm.position.set(V.heldPos.x - .7, 2.5, V.heldPos.z + 1.5); warm.intensity = 1.5 + 3.2 * (V.held || 0); } else { warm.position.set(p.x + 1.2, 1.55, p.z - 1.5); warm.intensity = 1.5; }
+  V.shadowBlob.visible = true; V.shadowBlob.position.set(p.x, .015, p.z); if (V.shadowBlob.children[0]) { const rg = V.shadowBlob.children[0], s = p.held > 0 ? 0 : Math.min(1, Math.max(G.sus, G.eff)), k = s < .4 ? s / .4 : (s - .4) / .6; rg.visible = !demo; if (s < .4) rg.material.color.setRGB(1, .914 - .114 * k, .659 - .499 * k, THREE.SRGBColorSpace); else rg.material.color.setRGB(1, .8 - .57 * k, .16 + .03 * k, THREE.SRGBColorSpace); rg.material.opacity = .55 + .4 * s; rg.scale.setScalar(1 + .14 * s + (s > .6 ? Math.sin(G.t * 16) * .05 : 0)); const gr = V.shadowBlob.children[1], gd = G.door && p.held <= 0 && !demo ? Math.max(0, p.carry - G.need) : 0; if (gr) { gr.visible = gd > 0; if (gd > 0) { gr.material.opacity = gd >= 2 ? (Math.sin(G.t * (gd >= 3 ? 22 : 13)) > 0 ? .95 : .22) : .85; gr.scale.setScalar(1 + .05 * Math.min(3, gd - 1)); } } } if (p.held > 0 && V.heldPos) { warm.position.set(V.heldPos.x - .7, 2.5, V.heldPos.z + 1.5); warm.intensity = 1.5 + 3.2 * (V.held || 0); } else { warm.position.set(p.x + 1.2, 1.55, p.z - 1.5); warm.intensity = 1.5; }
   { const g0 = demo && G.guards[0]; if (g0) { const dx = cam.position.x - g0.x, dz = cam.position.z - g0.z, dl = Math.hypot(dx, dz) || 1; faceL.position.set(g0.x + dx / dl * 1.7, 2.05, g0.z + dz / dl * 1.7); faceL.intensity = 3; } else faceL.intensity = 0; }
 }
 const SLOT_C = new THREE.Color('#5a4130'), SLOT_ON = new THREE.Color('#ffd23c'), SLOT_DEAD = new THREE.Color('#2c2a33');
@@ -459,7 +459,7 @@ function events() {
       case 'hear': Snd.rustle(); plus('바스락', e.x, .8, e.z, '#ffe9a8'); ring(e.x, e.z); ownerSay(e.i, '?', 'q', .9); tutHear(); if (G.n === 2 && !V.told) { V.told = 1; tipFor('사탕을 집으면 <b>바스락!</b> 주인이 돌아봐요', 4); } break;
       case 'track': ownerSay(e.i, '!', 'x', .9); break;
       case 'hmm': ownerSay(e.i, '흠…', 'say', 1); break;
-      case 'open': Snd.open(); Snd.star(0); if (G.items.length) { V.peek = { t: 0, dur: peekSeen.has(G.n) ? .5 : 1.5 }; peekSeen.add(G.n); } say('문이 열렸어요!', V.peek ? 'yel up' : 'yel', 1); if (G.n <= 3) tipFor('지금 나가도 통과! <b>금빛 사탕</b>을 더 집으면 별이 늘어요', 5.5); break;
+      case 'open': Snd.open(); Snd.star(0); if (G.items.length) { V.peek = { t: 0, dur: peekSeen.has(G.n) ? .9 : 1.5 }; peekSeen.add(G.n); } say('문이 열렸어요!', V.peek ? 'yel up' : 'yel', 1); if (G.n <= 3) tipFor('지금 나가도 통과! <b>금빛 사탕</b>을 더 집으면 별이 늘어요', 5.5); break;
       case 'phew': Snd.phew(); plus('휴!', p.x, 1.7, p.z, '#bfe8ff'); break;
       case 'seen': plus('앗!', p.x, 1.7, p.z, '#ffb0a0'); V.shake = .18; break;
       case 'markMove': plus('자국 옮김', p.x, 1.4, p.z, '#ffffff'); break;
@@ -534,7 +534,7 @@ function showResult() {
     try { const PP = window.parent; if (PP !== window && typeof PP.nrPlay === 'function' && !DEBUG) PP.nrPlay('dollshop', 0); } catch (e) { /* */ }
   } else {
     Snd.lose();
-    h = `<h2>들켰어요!</h2><div class="say">주인이 인형을 진열대에 다시 꽂았어요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요. 문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요. <b style="color:var(--red);font-weight:400">집자마자 손을 떼</b><span class="nw"> 보세요.</span>'}</div><div class="row"><button class="go" data-a="again">다시 하기</button><button class="go sm" data-a="menu">처음으로</button></div>`;
+    h = `<h2>들켰어요!</h2><div class="say">주인이 인형을 진열대에 다시 꽂았어요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.'}</div><div class="row"><button class="go" data-a="again">다시 하기</button><button class="go sm" data-a="menu">처음으로</button></div>`;
   }
   P.innerHTML = h; $('res').classList.toggle('low', !G.daily && !G.win); $('res').classList.remove('off'); hud.classList.add('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   P.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Snd.click(); const a = b.dataset.a; if (a === 'again') start(lvN); else if (a === 'next') start(lvN + 1); else if (a === 'daily') start(0); else menu(); });

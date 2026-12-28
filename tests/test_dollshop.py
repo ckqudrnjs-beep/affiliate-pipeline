@@ -169,7 +169,7 @@ class DollshopTest(unittest.TestCase):
     def test_round6_fixes_stay(self):
         """비평 6라운드(12/28): 전체 보기가 바로 날아가지 않음, 나가는 인형이 보임, 말풍선·표시가 글과 칸을 피함."""
         m = (APP / "main.js").read_text(encoding="utf-8")
-        for want in ("V.peek.t >= .75", "ghostOn(false); document.body.classList.add('leave')", "V.exit.t / .3", "for (const r of hudR()) fx.push("):
+        for want in ("V.peek.t >= .75", "ghostOn(false); document.body.classList.add('leave')", "V.exit.t / .3", "V.shadowBlob.visible = false;", "집자마자 손을 떼</b> 보세요.", "for (const r of hudR()) fx.push("):
             self.assertIn(want, m)
 
     def test_round4_fixes_stay(self):
