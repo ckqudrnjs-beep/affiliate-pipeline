@@ -166,6 +166,12 @@ class DollshopTest(unittest.TestCase):
         for fn in ("function mallRug(", "function atticRug("):
             self.assertIn(fn, r, "백화점·다락방 깔개는 가게와 다른 무늬")
 
+    def test_round6_fixes_stay(self):
+        """비평 6라운드(12/28): 전체 보기가 바로 날아가지 않음, 나가는 인형이 보임, 말풍선·표시가 글과 칸을 피함."""
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        for want in ("V.peek.t >= .75", "ghostOn(false); document.body.classList.add('leave')", "V.exit.t / .3", "for (const r of hudR()) fx.push("):
+            self.assertIn(want, m)
+
     def test_round4_fixes_stay(self):
         # 12/28 비평 4라운드에서 고쳐 화면으로 확인한 것이 다시 빠지지 않게 글자로 지킴
         t = (APP / "index.html").read_text(encoding="utf-8")
