@@ -1862,7 +1862,7 @@ window.ISLE_TOWN = (() => {
       const vis0 = inMeshes.map(q => q.grp.visible);
       for (const q of inMeshes.splice(0)) { root.remove(q.grp); q.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
       mkInner(buildTownMeshes(world, opts, M, new THREE.Group(), signTex, true).inner);
-      void vis0;
+      void vis0; camXZ.t = -1;   // 새로 구운 살림은 꺼진 채라 다음 검사(0.25초)까지 빈 방으로 보이던 것 → 바로 다시 봄
       if (window.__isleWarm) setTimeout(window.__isleWarm, 0);   // 12/16 초반 렉: 늦게 온 가구 셰이더도 미리 번역
     });
     if (!furn0) { if (FM.ready) reFurn(); else FM.cbs.push(reFurn); }

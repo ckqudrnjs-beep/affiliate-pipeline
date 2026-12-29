@@ -15,7 +15,7 @@ $('eb-list').onclick=e=>{const a=e.target.closest('[data-p]');if(!a||e.ctrlKey||
 const seen=()=>{try{return JSON.parse(LS('nr_bseen')||'{}')||{}}catch(e){return {}}},see=(id,t)=>{const s=seen();s[id]=t||new Date(Date.now()+9*36e5).toISOString().slice(0,19).replace('T',' ');const k=Object.keys(s);if(k.length>80)delete s[k[0]];LS('nr_bseen',JSON.stringify(s))};
 async function view(id,stay){const v=$('eb-view'),j=await post({a:'read',id,code:code()});v.hidden=false;if(!stay)url(id);
  if(!j.id){v.innerHTML=`<p>${esc(j.msg||'글을 볼 수 없어요.')}</p><div class="esb-row"><button type="button" class="esb-b" data-x="close">목록으로</button></div><p class="esb-msg"></p>`}
- else{const C=j.cms||[],adm=j.cat==='islenote';if(j.mine)see(id);
+ else{const C=j.cms||[],adm=j.cat==='islenote';if(j.mine){see(id,j.last);mine()}
  v.innerHTML=`<span class="esb-c ${CC[j.cat]||''}">${CAT[j.cat]||''}</span><h2>${j.secret?'비밀글 · ':''}${esc(j.title)}</h2><div class="esb-m">${j.done?'<i>해결됨</i>':''}<span>${esc(j.nick)}</span><span>${ago(j.created)}</span></div>
  <div class="esb-body">${esc(j.body)}</div>${j.info?`<p class="esb-info">같이 보낸 기기 정보(나와 운영자만 보여요): ${esc(j.info)}</p>`:''}
  ${j.reply?`<div class="esb-ans"><b>운영자 답변</b> <small>${ago(j.replied_at)}</small>\n${esc(j.reply)}</div>`:''}
@@ -30,8 +30,8 @@ async function view(id,stay){const v=$('eb-view'),j=await post({a:'read',id,code
   b.disabled=true;let r;
   if(x==='up'){r=await post({a:'up',id,code:code()});b.disabled=true;if(r.ok)b.textContent='나도 그래요 '+r.up;else say(r.msg);return}
   if(x==='rep'||x==='crep'){r=await post({a:x==='rep'?'report':'creport',id:x==='rep'?id:+b.dataset.c});say(r.msg);return}
-  if(x==='done'){r=await post({a:'done',id,code:code(),on:!j.done});fr();list();return view(id,1)}
-  if(x==='del'){r=await post({a:'del',id,code:code()});b.disabled=false;if(r.ok){v.hidden=true;url();fr();list()}else say(r.msg||'지우지 못했어요.');return}
+  if(x==='done'){r=await post({a:'done',id,code:code(),on:!j.done});if(!r.ok){b.disabled=false;say(r.msg||'바꾸지 못했어요. 잠시 뒤 다시 눌러 주세요.');return}fr();list();mine();return view(id,1)}
+  if(x==='del'){r=await post({a:'del',id,code:code()});b.disabled=false;if(r.ok){v.hidden=true;url();fr();list();mine()}else say(r.msg||'지우지 못했어요.');return}
   if(x==='cdel'){await post({a:'cdel',id:+b.dataset.c,code:code()});return view(id,1)}
   if(x==='cw'){r=await post({a:'cwrite',id,code:code(),body:$('eb-ct').value});b.disabled=false;if(r.ok){fr();list();return view(id,1)}say(r.msg||'올리지 못했어요.')}};
  if(!stay)v.scrollIntoView({block:'start',behavior:'smooth'})}
@@ -57,5 +57,5 @@ function write(){const f=$('eb-form');if(!code()){reg(write);return}f.hidden=fal
   if(!j.ok){f.querySelector('.esb-msg').textContent=j.msg||'올리지 못했어요. 잠시 뒤 다시 해 주세요.';return}f.hidden=true;see(j.id);fr();list();mine();view(j.id)}}
 $('eb-w').onclick=write;
 // 내 글에 새 답·댓글이 달렸는지
-async function mine(){if(!code())return;const j=await post({a:'mine',code:code()}),s=seen(),A=(j.list||[]).filter(p=>/^isle/.test(p.cat));$('eb-mine').hidden=!A.length;$('eb-my').innerHTML=A.map(p=>`<li><a href="?p=${p.id}" data-p="${p.id}"><span class="esb-t"><span class="esb-c ${CC[p.cat]||''}">${CAT[p.cat]||''}</span><b>${esc(p.title)}</b></span><span class="esb-m">${p.done?'<i>해결됨</i>':p.replied?'<i>운영자 답변</i>':''}${p.cn?`<span>댓글 ${p.cn}</span>`:''}<span>${ago(p.created)}</span></span></a></li>`).join('');$('eb-my').onclick=$('eb-list').onclick;const N=(j.list||[]).filter(p=>p.last&&(!s[p.id]||s[p.id]<p.last));if(!N.length)return;$('eb-new').hidden=false;$('eb-new').innerHTML=`<span>내 글에 새 답이 있어요: ${N.slice(0,3).map(p=>`<a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>`).join(', ')}</span>`;$('eb-new').onclick=e=>{const a=e.target.closest('[data-p]');if(!a)return;e.preventDefault();$('eb-new').hidden=true;view(+a.dataset.p)}}
+async function mine(){if(!code())return;const j=await post({a:'mine',code:code()}),s=seen(),A=(j.list||[]).filter(p=>/^isle/.test(p.cat));$('eb-mine').hidden=!A.length;$('eb-my').innerHTML=A.map(p=>`<li><a href="?p=${p.id}" data-p="${p.id}"><span class="esb-t"><span class="esb-c ${CC[p.cat]||''}">${CAT[p.cat]||''}</span><b>${esc(p.title)}</b></span><span class="esb-m">${p.done?'<i>해결됨</i>':p.replied?'<i>운영자 답변</i>':''}${p.cn?`<span>댓글 ${p.cn}</span>`:''}<span>${ago(p.created)}</span></span></a></li>`).join('');$('eb-my').onclick=$('eb-list').onclick;const N=A.filter(p=>p.last&&(!s[p.id]||s[p.id]<p.last));if(!N.length){$('eb-new').hidden=true;return}$('eb-new').hidden=false;$('eb-new').innerHTML=`<span>내 글에 새 답이 있어요: ${N.slice(0,3).map(p=>`<a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>`).join(', ')}</span>`;$('eb-new').onclick=e=>{const a=e.target.closest('[data-p]');if(!a)return;e.preventDefault();$('eb-new').hidden=true;view(+a.dataset.p)}}
 tabs();list();mine();const p=+Q.get('p');if(p)view(p);else if(Q.get('w'))setTimeout(write,60)})();

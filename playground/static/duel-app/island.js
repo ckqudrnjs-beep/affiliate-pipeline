@@ -57,11 +57,11 @@
   const DUEL_MAP_LIST = ["square", "roof", "bath", "rnd"];
   const DUEL_MAP_NAME = { square: "느티나무 마당", roof: "학교 옥상", bath: "목욕탕", rnd: "랜덤" };
   const DUEL_MAP_DESC = { square: "소금장터 마당 · 밸런스", roof: "물결중학교 4층 옥상 · 중거리 엄폐전", bath: "바닷바람 목욕탕 1층 · 근거리 + 30m 복도", rnd: "느티나무 마당·학교 옥상·목욕탕 중 무작위" };
-  let soloDuelMap = (() => { let d = QV("dmap"); try { if (!d) d = localStorage.getItem("isleDuelMap"); } catch (e) {} return DUEL_MAP_NAME[d] ? d : "square"; })();
+  let soloDuelMap = (() => { let d = QV("dmap"); try { if (!DUEL_MAP_NAME[d]) d = localStorage.getItem("isleDuelMap"); } catch (e) {} return DUEL_MAP_NAME[d] ? d : "square"; })();
   // 12/27 밀물전 4대4 맵(새 맵 셋): 결투장과 따로 기억
   const TIDE_MAP_LIST = S.TIDE_MAP_IDS.filter(i => S.DUEL_MAPS[i]).concat("rnd"), TIDE_MAP_NAME = { rnd: "랜덤" }, TIDE_MAP_DESC = { rnd: "밀물전 맵 중 무작위" };
   for (const i of S.TIDE_MAP_IDS) if (S.DUEL_MAPS[i]) { TIDE_MAP_NAME[i] = S.DUEL_MAPS[i].name; TIDE_MAP_DESC[i] = S.DUEL_MAPS[i].desc; }
-  let soloTideMap = (() => { let d = QV("dmap"); try { if (!d) d = localStorage.getItem("isleTideMap"); } catch (e) {} return TIDE_MAP_NAME[d] ? d : TIDE_MAP_LIST[0]; })();
+  let soloTideMap = (() => { let d = QV("dmap"); try { if (!TIDE_MAP_NAME[d]) d = localStorage.getItem("isleTideMap"); } catch (e) {} return TIDE_MAP_NAME[d] ? d : TIDE_MAP_LIST[0]; })();
   const dmPick = m => (m || soloMode) === "tide4" ? soloTideMap : soloDuelMap;
   let soloRule = (() => { let r = QV("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
@@ -513,11 +513,11 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261228_look32"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261228_look32"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261228_look32"), ensureScript("island-tide2.js?v=20261228_look32"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261228_look32"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261228_look32"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261229_look33"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261229_look33"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261229_look33"), ensureScript("island-tide2.js?v=20261229_look33"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261229_look33"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261229_look33"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -539,9 +539,9 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
       if (againT || startingMatch) return;   // 12/25 만드는 동안 또 누른 것은 버림: 두 번째 클릭이 막 시작한 판을 새 판(멈춤 상태)으로 갈아 끼워 그대로 서 버리던 것
       $("loading-go").classList.remove("hidden"); 
       if (RZ.every && RZ.n >= RZ.every && selfRestart("fresh", true)) return;
-      againT = setTimeout(() => { againT = 0; try { const D = dare(); if (!LEAN) newMatch(D ? D.seed : (Math.random() * 1e9) >>> 0); else st = null; startPlay(); } catch (e) { console.error(e); selfRestart("err", true); } }, 30); });   // 약한 기기는 startPlay 가 나눠서 만듦
+      againT = setTimeout(() => { againT = 0; try { const D = dare(); if (!LEAN) newMatch(D ? D.seed : (Math.random() * 1e9) >>> 0); else { flushAward(); st = null; } startPlay(); } catch (e) { console.error(e); selfRestart("err", true); } }, 30); });   // 약한 기기는 startPlay 가 나눠서 만듦
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
-    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { const dz = !!(st && st._daily); if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); st = null; if (dz && window.ISLE_DAILY) window.ISLE_DAILY.paint(); });   // 끝난 판은 버리고 다음 판은 '시작'을 누를 때 만듦(여기서 만들면 약한 기기가 굳음)
+    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { const dz = !!(st && st._daily); if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); dropChutes(); flushAward(); st = null; if (dz && window.ISLE_DAILY) window.ISLE_DAILY.paint(); });   // 끝난 판은 버리고 다음 판은 '시작'을 누를 때 만듦(여기서 만들면 약한 기기가 굳음)
     addEventListener("resize", onResize);
     setStartProg(18);
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
@@ -806,7 +806,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   function ultraWatch(dt) {
     if (Q.ultraLock) return;
     if (!inMatch || document.hidden) { Q.uft.length = 0; return; }
-    if (Q.grace > 0) { Q.uft.length = 0; return; }
+    if (Q.grace > 0) { if (Q.mode !== "auto" || Q.cap) Q.grace -= dt; Q.uft.length = 0; return; }   // 자동이 아닐 때는 autoQuality 가 줄여 주지 않아 여기서 줄임(전엔 '최상'이 끝까지 안 내려갔음)
+   
     Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
     const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
     if (fps < 45) {
@@ -973,7 +974,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   };
   // 12/19 BK '개인마다 키를 설정': 동작마다 누를 키를 바꿈(이 기기 localStorage isleKeys). 게임 안 코드는 그대로 '기본 키 이름'으로 읽고, 들어오는 키만 바꿔 넘김
   const KEY_ACT = [["KeyW", "앞으로"], ["KeyS", "뒤로"], ["KeyA", "왼쪽"], ["KeyD", "오른쪽"], ["ShiftLeft", "달리기"], ["KeyX", "조용히 걷기"], ["Space", "점프"], ["KeyC", "앉기"],
-    ["KeyQ", "왼쪽 기울이기"], ["KeyE", "줍기·문·타기·살리기 (길게: 오른쪽 기울이기)"], ["KeyR", "장전"], ["Digit1", "주무기"], ["Digit2", "보조무기"], ["Digit3", "수류탄"], ["Digit4", "연막탄"],
+    ["KeyQ", "왼쪽 기울이기"], ["KeyE", "줍기·문·타기·살리기 (길게: 오른쪽 기울이기)"], ["KeyR", "장전"], ["Digit1", "주무기"], ["Digit2", "보조무기"], ["Digit3", "수류탄"], ["Digit4", "연막탄"], ["Digit5", "섬광탄"],
     ["KeyH", "붕대"], ["KeyM", "큰 지도"], ["KeyF", "FPS 표시"], ["KeyV", "운전 시점"]];
   let keyBind = {}; try { keyBind = JSON.parse(localStorage.getItem("isleKeys") || "{}") || {}; } catch (e) { keyBind = {}; }
   let keyMap = null, keyWait = null;
@@ -1162,7 +1163,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (!st || st._net || st._daily || st.range || inMatch) return;
     const q = QS.get("fs") ? "" : QS.get("lv"), D = dare(), PG = window.ISLE_PROG;
     st.lv = /^[012]$/.test(q || "") ? +q : D && st.seed === D.seed ? D.lv : QS.get("autostart") === "1" || !PG || !PG.botPick ? 1 : PG.botPick();
-    st.easy = st.duel ? 0 : st.lv === 0 || st.lv === 1 && coachEasy() ? 1 : 0;
+    st.easy = st.duel ? 0 : st.lv === 0 || st.lv === 1 && (st.first || coachEasy()) ? 1 : 0;
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -1570,6 +1571,10 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     }).catch(e => { console.error(e); startingMatch = false; selfRestart("err", false); });
     return true;
   }
+  // 12/29 섬 주인(오늘의 섬 최근 7일 1등): 큰 지도의 '빈등대'와 무전탑 앞 표지판에 이름. 못 불러왔으면 원래 그대로
+  const islandOwner = () => { const D = window.ISLE_DAILY; return D && D.owner ? D.owner() : null; };
+  function ownerSign() { const o = islandOwner(); if (vis && vis.setOwner) vis.setOwner(o ? o.name : null); }
+  const lmName = lm => { if (!mapBig || lm.id !== "lighthouse") return lm.name; const o = islandOwner(); return o && o.name ? `${o.name}의 등대` : lm.name; };
   function enterMatch() {
     if (!st) return;
     applyLv();
@@ -1582,7 +1587,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (pvHold) { try { window.__islePreview.close(); } catch (e) {} pvHold = false; const eq = $("equip"); if (eq) eq.classList.add("hidden"); }   // 꾸미기 창을 연 채 판이 시작되면 섬이 안 그려지던 것
     started = true; inMatch = true; resultShown = false; clearKeys(); grabFocus(); showCanvas(); RZ.n++; if (!(st && st.range)) RZ.v = (RZ.v || 0) + 1; RZ.end = RZ.pz = 0; RZ.stl = 0; try { sessionStorage.setItem("isleNo", matchNo() + 1); } catch (e) {}
     if (!LEAN && warmHold) warmHold = Math.min(warmHold, performance.now() + 10000);   // 25초를 기다리고도 안 끝난 준비 때문에 첫 장면이 더 오래 서 있지 않게
-    wSwapT = 0; coachStart();
+    wSwapT = 0; coachStart(); ownerSign();
     if (!MOBILE) {
       let seen = false; try { seen = localStorage.getItem("isleKeyTipSeen") === "1"; if (!seen) localStorage.setItem("isleKeyTipSeen", "1"); } catch (e) {}
       const kh = $("keys-hint");
@@ -1677,12 +1682,12 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   function* matchSteps(seed, net, daily) {
     yield "섬 만드는 중…";
     const dz = !net && daily ? daily : null;   // 오늘의 섬 판
-    if (st && resultShown && !st._xpDone) tryAward(true);   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
+    flushAward();   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); disposeFighterMats(winRig.group); winRig = null; }
     if (vis) { scene.remove(vis.root); disposeTree(vis.root); vis = null; }
     _ultraRelief.length = 0;
     for (const fv of fighterVis) { if (scene && fv.rig) { scene.remove(fv.rig.group); disposeFighterMats(fv.rig.group); } fv.tag && fv.tag.remove(); if (fv.glint) scene.remove(fv.glint); }
-    fighterVis.length = 0; emptyRigBin();
+    fighterVis.length = 0; emptyRigBin(); dropChutes();
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx(); arrowsClear();
     st = dz ? S.createMatch(seed, { mode: "ffa", rule: "", map: "", touch: [MOBILE ? 1 : 0] }) : S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : dmPick(), loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
@@ -1690,6 +1695,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     st._net = !!net; st._var = net || dz ? "" : soloVar; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : dmPick();
     if (dz) st._daily = dz;
     else if (!net) applyLv();
+    st.fk = -1; if (!net && !dz && !st.duel && !st.teamMode && !st.range && !st.rule && firstOn()) { S.firstMatch(st); applyLv(); }
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG;
@@ -1763,8 +1769,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       else showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + `${dm.name} · 먼저 4라운드 승리 · 30초 후 밀물 축소`, MOBILE ? 2.5 : 4);
     } else {
       if (st.range) showBanner("사격장", "탁자에서 총을 바꿔 들고 쏴 보세요 · 징을 쏘면 45초 도전", 5);
-      else if (dz) showBanner("에잇섬 · 오늘의 섬", (dz.scored ? `오늘 ${dz.n}번째 도전 · ` : "연습 판(순위에 안 올라가요) · ") + "모두 같은 섬 · 여덟 명 중 마지막 한 사람", 30, "start");
-      else showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+      else if (dz) showBanner("에잇섬 · 오늘의 섬", dz.scored && dz.rv && dz.rv.nick ? `맞수 ${dz.rv.nick} · ${dz.rv.what}` : (dz.scored ? `오늘 ${dz.n}번째 도전 · ` : "연습 판(순위에 안 올라가요) · ") + "모두 같은 섬 · 여덟 명 중 마지막 한 사람", 30, "start");
+      else showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : st.first ? "가까운 총부터 주우세요 · 마지막까지 남으면 이겨요" : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     }
     duelTickN = 0; duelGoT = 0;
     st.fighters.forEach(f => { f._mate = isMate(f); });
@@ -1847,7 +1853,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (f.id !== ME) {   // 봇 + (같이 하기) 다른 사람
       const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot");
       if (rig) {
-        const outfit = new THREE.Color(OUTFIT[(f.id - 1) % 7]), acc = new THREE.Color(ACCENT[(f.id - 1) % 7]);
+        const outfit = new THREE.Color(OUTFIT[(f.id + 6) % 7]), acc = new THREE.Color(ACCENT[(f.id + 6) % 7]);
         rig.group.traverse(o => {
           if (!o.isMesh) return;
           if (o.geometry && o.geometry.type === "RingGeometry") { o.visible = false; return; }
@@ -1870,7 +1876,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
         fv.rig = rig;
       } else {
         const g = new THREE.Group();
-        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: OUTFIT[(f.id - 1) % 7] }));
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: OUTFIT[(f.id + 6) % 7] }));
         body.position.y = 0.9; body.castShadow = true; g.add(body);
         scene.add(g);
         fv.rig = { group: g, mixer: null, actions: null, postAnimate() {}, playHit() {}, playDeath() { return false; }, weaponAnchor: new THREE.Group(), muzzleFlash: null };
@@ -3228,7 +3234,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     const head = model.getObjectByName("DEF-head"), chest = model.getObjectByName("DEF-spine003");
     if (!head || !chest) return;
     model.updateMatrixWorld(true);
-    const base = new THREE.Color(OUTFIT[(id - 1) % 7]);
+    const base = new THREE.Color(OUTFIT[(id + 6) % 7]);
     const dark = base.clone().multiplyScalar(0.55), mid = base.clone().lerp(new THREE.Color("#ffffff"), 0.25);
     const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, metalness: 0 });
     const cp = chest.getWorldPosition(new THREE.Vector3());
@@ -3251,7 +3257,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     // 머리(섬 탐험가): 0 챙 넓은 모자+스카프 / 1 두건+고글+스카프 / 2 둥근 천모자+고글
     const hat = Math.floor(R() * 3);
     const hatM = M(new THREE.Color(["#c9b27e", "#6f8f86", "#a8714f"][Math.floor(R() * 3)])); hatM.roughness = 0.95;
-    const scarfM = M(jacketOf(OUTFIT[(id - 1) % 7]).multiplyScalar(0.8)); scarfM.roughness = 0.95;
+    const scarfM = M(jacketOf(OUTFIT[(id + 6) % 7]).multiplyScalar(0.8)); scarfM.roughness = 0.95;
     const goggleM = new THREE.MeshStandardMaterial({ color: "#2a3b40", roughness: 0.35, metalness: 0.2 }), lensM = new THREE.MeshStandardMaterial({ color: "#7fd8d0", roughness: 0.15, metalness: 0.3, emissive: "#1b4f4a", emissiveIntensity: 0.4 });
     const HX = 0, HY = 1.69, HZ = -0.005;
     if (hat === 0) {
@@ -3351,6 +3357,21 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
         pointBone(T[sd + "Arm"], G, w * sx, -0.5, 0.82);
         pointBone(T[sd + "ForeArm"], G, (mode === "moto" ? 0.08 : -0.12) * sx, -0.12, 1);
       }
+    }
+  }
+  // 낙하산에 매달린 자세(12/29): 몸을 세우고 다리를 모아 늘어뜨림. 두 손은 어깨 위 줄 묶음을 잡음. w = 자세가 든 정도(내려서면 0.25초에 풀림)
+  let _hgq = null, _hgA = null;
+  function hangBones(G, T, w, t, L1, L2, grip) {
+    const q = _hgq || (_hgq = new THREE.Quaternion()), to = (b, x, y, z) => { if (!b) return; q.copy(b.quaternion); pointBone(b, G, x, y, z); if (w < 1) b.quaternion.slerpQuaternions(q, b.quaternion.clone(), w); };
+    to(T.Spine, 0, 1, 0.02); to(T.Spine1, 0, 1, 0.0); to(T.Spine2, 0, 1, 0.02); to(T.Neck, 0, 1, 0.14); to(T.Head, 0, 1, 0.06);
+    for (const [sd, sx, i] of [["Left", 1, 0], ["Right", -1, 1]]) {
+      const s = Math.sin(t * 1.6 + i * 0.9) * 0.05;
+      to(T[sd + "UpLeg"], 0.06 * sx, -1, (i ? 0.26 : 0.16) + s); to(T[sd + "Leg"], 0.0, -1, (i ? -0.3 : -0.2) + s); to(T[sd + "Foot"], 0.05 * sx, -0.75, 0.66);
+      const ar = T[sd + "Arm"], fo = T[sd + "ForeArm"]; if (!ar || !fo) continue;
+      const qa = (_hgA || (_hgA = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3()]))[0].copy(ar.quaternion), qf = _hgA[1].copy(fo.quaternion);
+      armReach(G, ar, fo, L1, L2, _hgA[2].set(0.3 * sx, 1.63, 0.18), 0.85 * sx, -0.7, 0.25);
+      if (w < 1) { ar.quaternion.slerpQuaternions(qa, ar.quaternion.clone(), w); fo.quaternion.slerpQuaternions(qf, fo.quaternion.clone(), w); }
+      if (w > 0.6) grip(sd, sx);   // 손가락이 끈을 바깥에서 안으로 감쌈
     }
   }
   // 12/22 3차 총 쥐기: 손이 총 몸통 한가운데를 잡고 손잡이는 비어 있던 것 → 총을 어깨에 대고(개머리판 끝 = 오른 어깨) 두 손을 손잡이·앞손잡이로 보냄(두 마디 팔 계산).
@@ -4751,6 +4772,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       }
       if (rig.strap) rig.strap.visible = !!rig.sling && !rig.lodFar;
       if (rig.pack) { if (rig.sit) rig.pack.visible = false; else if (!rig.pack.visible && !rig.lodFar) rig.pack.visible = true; }   // 12/22 2차: 차에 앉으면 등짐이 등받이·뒷사람을 뚫어 숨김(내리면 다시)
+      if (rig.hang > 0 && !rig.sit) hangBones(G, T, rig.hang, rig.hangT || 0, L1, L2, (sd, sx) => { const h = T[sd + "Hand"]; if (!h || !restH[sd]) return; handBasis(_y.set(-0.5 * sx, 0.35, -0.8), _t.set(0, 1, 0.45), _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq)); });
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.045; for (const m of mats) { m.emissive.setHex(0xffd8c8); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
@@ -5185,7 +5207,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // r3(비평 '빛기둥이 천장을 뚫음'): 방 안 물건은 빛기둥을 천장 아래까지만(모든 지도, 그림만)
     if (u.beam) { const ri = S.roomAt(st.world, p.x, p.z, 0.05); if (ri >= 0) { const r = st.world.rooms[ri], ceil = r.up && p.y > r.ceil - 0.3 ? r.up.ceil : r.ceil; if (p.y < ceil) u.beam.scale.y = Math.max(0.3, Math.min(u.beam.scale.y, ceil - 0.2 - p.y - u.beam.position.y)); } }   // 12/16 비평 r4: 천장 − 0.2m 까지
     // 12/16 비평 r4 '2층 계단 위 빛기둥 둘(흰·파랑)이 겹침': 1m 안에 빛기둥이 이미 있으면(총 옆 탄약 등) 하나만 — 먼저 놓인 것이 주워지면 되살림
-    if (u.beam) { u.beamY = u.beam.scale.y; pickupVis.forEach((o, id) => { const v = o.userData; if (!u.beamOff && v.beam && !v.beamOff && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1.0 && Math.abs(o.position.y - p.y) < 0.6) { u.beamOff = id; u.beam.scale.y = 0.0001; } }); }
+    if (u.beam) { u.beamY = u.beam.scale.y; pickupVis.forEach((o, id) => { const v = o.userData; if (u.beamOff == null && v.beam && v.beamOff == null && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1.0 && Math.abs(o.position.y - p.y) < 0.6) { u.beamOff = id; u.beam.scale.y = 0.0001; } }); }
     // 12/21: 물건 모양은 종류별 본을 복사(본을 만들 때 재질마다 이미 합침) — 물건마다 합치기·기하 만들기 없음
     u.ico = p.bench ? -1 : ICO_KEYS.indexOf(p.kind === "weapon" ? p.w : p.kind);   // 12/22: 종류 그림 딱지 칸(없으면 -1 = 안 띄움)
     scene.add(m);
@@ -5387,7 +5409,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (p.bench) { u.bench = 1; it.scale.setScalar(0.8); u.beam.material.opacity = 0; u.beam.visible = false; if (u.ring) u.ring.visible = false; u.ped.visible = false; }   // 사격장 탁자 위 총: 빛기둥·딱지 없이 그대로
     if (u.ring) u.ring.quaternion.copy(q);
   }
-  function removePickupVis(p) { const m = pickupVis.get(p.id); if (m) { scene.remove(m); pickupVis.delete(p.id); let back = false; pickupVis.forEach(o => { const v = o.userData; if (!back && v.beamOff === p.id) { v.beamOff = 0; v.beam.scale.y = v.beamY; back = true; } }); } }
+  function removePickupVis(p) { const m = pickupVis.get(p.id); if (m) { scene.remove(m); pickupVis.delete(p.id); let up = null; pickupVis.forEach((o, id) => { const v = o.userData; if (v.beamOff !== p.id) return; if (up == null) { v.beamOff = null; v.beam.scale.y = v.beamY; up = id; } else v.beamOff = up; });   /* 하나만 되살리고 나머지는 그 뒤에 숨음 */ } }
 
   // ───────── 손에 든 총(1인칭) ─────────
   let shotsFired = 0, frozen = false, noDraw = false, vmFlashFresh = false, punchT = 0;
@@ -6390,7 +6412,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const v3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
   function actStart(e) {   // 장전 사건(내 것)
     const f = player, sl = f && f.slots[f.cur], W = sl && S.WEAPONS[sl.w];
-    ACT.relOn = true; ACT.relT = 0; ACT.relDur = e.dur || 1; ACT.relW = e.w; ACT.cue = 0; ACT.relFade = 1; RS_P.fill(0); RS_V.fill(0);
+    ACT.relOn = true; ACT.relT = 0; ACT.relDur = e.dur || 1; ACT.relW = e.w; ACT.cue = 0; ACT.cueShell = -1; ACT.relFade = 1; RS_P.fill(0); RS_V.fill(0);
     ACT.relNeed = W ? Math.max(1, Math.min(W.mag - sl.mag, f.ammo[W.ammo] || 0)) : 1; ACT.empty = !sl || sl.mag <= 0; ACT.mR = null;
     const A = AUD(); if (!(A && A.foley) && A && A.reload) A.reload();
   }
@@ -6561,7 +6583,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       if (E) {
         const rp = trk(u, [[0, R0], [0.09, K], [0.12, KU], [0.19, KB], [0.72, KB], [0.79, KU], [0.83, K], [0.94, R0]]), RAL = [-0.3, -0.5, -1], RPL = [-0.6, -0.8, 0];
         mkSet(R, rp, trk(u, [[0, Ral], [0.08, RAL], [0.85, RAL], [0.94, Ral]]), trk(u, [[0, Rpl], [0.08, RPL], [0.85, RPL], [0.94, Rpl]]), w);
-        { const k = trk(u, [[0, [0]], [0.08, [1]], [0.84, [1]], [0.94, [0]]])[0] * w; R.wr = BOLT_WR; R.wrK = k; ACT.elb = BOLT_ELB * k; if (k > 0.5) R.pose = "bolt"; }
+        { const k = trk(u, [[0, [0]], [0.08, [1]], [0.84, [1]], [0.94, [0]]])[0] * w; if (R) { R.wr = BOLT_WR; R.wrK = k; ACT.elb = BOLT_ELB * k; if (k > 0.5) R.pose = "bolt"; } }
         if (bolt) { const bz = (rp[2] - K[2]), by_ = (rp[1] - K[1]); bolt.position.set(0, u > 0.07 && u < 0.86 ? Math.max(0, by_) * w : 0, u > 0.11 && u < 0.84 ? Math.max(0, bz) * w : 0); }
       }
       if (mi) {
@@ -6718,7 +6740,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const aiming = !!fragAim;
     if (aiming) { if (ACT.aimT < 0) ACT.aimT = 0; ACT.aimT += dt; } else if (ACT.throwT <= 0) ACT.aimT = -1;
     let rp = [0, 0, 0, 0, 0, 0];
-    if (ACT.aimT >= 0 && ACT.throwT <= 0) {
+    if (ACT.aimT >= 0 && ACT.throwT <= 0 && ik.L) {
       const t = ACT.aimT;
       if (!ACT.pinDone && t > 0.16) { ACT.pinDone = true; folSnd("pin"); }
       const PIN = [-0.16, 0.22, -0.26], lp = trk(t, [[0, ik.L.o.userData.rest.toArray()], [0.15, PIN], [0.3, [-0.2, 0.06, -0.02]], [0.5, [-0.26, 0.1, -0.2]]]);
@@ -7903,7 +7925,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       addEventListener("touchend", e => {
         if (!mapBig || e.target === mm || e.touches.length > 0) return;
         const now = performance.now(); if (now - tapAt < 400 || now - pinchAt < 350) return;
-        if (e.cancelable) e.preventDefault(); e.stopPropagation(); tapAt = now; setMapBig(false);
+        if (e.cancelable) e.preventDefault(); mapTapAt = 0; tapAt = now; setMapBig(false);   // 뗀 신호를 막으면 쏘기·이동 손가락이 눌린 채 남음 → 흘려 보내고, 바로 다시 열리지만 않게
       }, { capture: true, passive: false });
     }
     $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
@@ -8240,8 +8262,18 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     $("dr-rows").innerHTML = `<div class="dr-item"><span>누가</span><b>${who}</b></div><div class="dr-item"><span>어디서</span><b>${where}</b></div><div class="dr-item"><span>무기</span><b>${gunStr}</b></div><div class="dr-item"><span>맞힌 발수</span><b>${hitStr}</b></div>`;
     $("dr-sec").textContent = "3.0초";
     $("dr-fill").style.width = "100%";
+    let sk = $("dr-skip"); if (!sk) { sk = document.createElement("div"); sk.id = "dr-skip"; sk.textContent = MOBILE ? "화면을 누르면 결과로" : "클릭하면 결과로"; box.appendChild(sk); }
+    sk.className = "";
     box.classList.remove("hidden");
   }
+  // 12/29 혼자 하는 8명 판: 탈락 1초 뒤부터 새로 누르면 바로 결과(쏘던 손가락은 세지 않음). 안 누르면 예전처럼 3.2초
+  const canSkip = () => !!(started && st && !st.paused && !resultShown && player && !player.alive && !st.duel && !st.teamMode && !st.range && !(window.ISLE_NET && window.ISLE_NET.active) && deathT > 1 && deathT <= 3.2);
+  // 손을 뗀 뒤에 결과로 넘어감. 결과가 뜨기 전에 누른 손가락이나 뜨고 0.6초 안의 누름은 결과 단추로 치지 않음(넘기려던 톡이 '한 판 더'까지 누르던 것)
+  let skipId = null, downT = 0, resT = 0;
+  addEventListener("pointerdown", e => { downT = performance.now(); skipId = canSkip() && !(e.target && e.target.closest && e.target.closest("button, #sens-panel, #minimap")) ? e.pointerId : null; }, true);
+  addEventListener("pointerup", e => { if (skipId != null && e.pointerId === skipId && canSkip()) deathT = 3.21; skipId = null; }, true);
+  addEventListener("pointercancel", () => { skipId = null; }, true);
+  $("result").addEventListener("click", e => { if (e.isTrusted && e.detail > 0 && (downT < resT || performance.now() - resT < 600)) { e.stopPropagation(); e.preventDefault(); } }, true);
   let duelTickN = 0, duelGoT = 0;
   function duelResetRoundVis() {
     inMatch = true; deathT = 0; spectating(false); clearKeys(); grabFocus(); if (vis && vis.door) vis.door.clear();
@@ -8562,8 +8594,10 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
               const foeLeft = st.fighters.filter(o => o.alive && o.team !== player.team).length;
               centerMsg(`처치! ${nameOf(e.tgt)}<small>${foeLeft > 0 ? "상대 " + foeLeft + "명 남음" : "라운드 종료!"}</small>`, 1.3, "kill");
             } else if (st.range) { /* 사격장: 점수·맞은 곳은 따로 보여 줌 */ }
+            else if (st.first && st.fk < 0 && !st.over) centerMsg(`첫 처치!<small>이제 ${st.aliveCount}명 남았어요</small>`, 2, "kill");
             else centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 1.3, "kill");
           }
+          if (e.att === ME && e.tgt !== ME && st.fk < 0) st.fk = st.time;
           if (e.tgt === ME) {
             myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false;
             if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); }
@@ -9047,20 +9081,20 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const boxes = [], nBox = one ? [W / 2 - fpx * 1.1, 3, W / 2 + fpx * 1.1, 8 + fpx] : [W / 2 - 13, 3, W / 2 + 13, 18], order = one ? [near1] : LM.slice().sort((a, b) => Math.hypot(a.x - px0, a.z - pz0) - Math.hypot(b.x - px0, b.z - pz0));
     if (mapBig) { const bf = Math.max(9, Math.round(fpx * 0.82)); g.font = `600 ${bf}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`; }
     for (const lm of order) {
-      if (!lm) continue;
+      if (!lm) continue; const nm = lmName(lm);
       let x = toX(lm.x), y = toY(lm.z);
       if (x < -20 || y < -10 || x > W + 20 || y > W + 10) continue;
-      if (one) { const tw = g.measureText(lm.name).width / 2 + 2; x = Math.min(W - tw, Math.max(tw, x)); y = Math.min(W - 4, Math.max(fpx + 2, y)); }
+      if (one) { const tw = g.measureText(nm).width / 2 + 2; x = Math.min(W - tw, Math.max(tw, x)); y = Math.min(W - 4, Math.max(fpx + 2, y)); }
       else {   // 12/22: 가장자리에서 '갈매…' 처럼 잘린 이름 없게 — 지점이 지도 밖이면 건너뛰고, 안이면 글자가 다 들어오게 안쪽으로 당김
         if (x < 0 || y < 0 || x > W || y > W) continue;
-        const tw = g.measureText(lm.name).width / 2 + 5; x = Math.min(W - tw, Math.max(tw, x)); y = Math.max(fpx + 8, y); }
-      const hw = g.measureText(lm.name).width / 2 + 1.5, fh = parseFloat(g.font.split("px")[0].split(" ").pop()) || fpx; if (x - hw < nBox[2] && x + hw > nBox[0] && y - 4 - fh < nBox[3]) y = nBox[3] + fh + 6;   // 12/23: 위 가운데 '북' 표시와 겹치면 그 아래로
+        const tw = g.measureText(nm).width / 2 + 5; x = Math.min(W - tw, Math.max(tw, x)); y = Math.max(fpx + 8, y); }
+      const hw = g.measureText(nm).width / 2 + 1.5, fh = parseFloat(g.font.split("px")[0].split(" ").pop()) || fpx; if (x - hw < nBox[2] && x + hw > nBox[0] && y - 4 - fh < nBox[3]) y = nBox[3] + fh + 6;   // 12/23: 위 가운데 '북' 표시와 겹치면 그 아래로
       if (!one && !mapBig && !MOBILE && y > W - 24 && x + hw > W - 16 - (viewR > 60 ? 50 : 20) * sc) y = W - 24;   // 오른쪽 아래 거리 막대와도 겹치지 않게
       { const ax = toX(player.x), ay = toY(player.z), ar = mapBig ? 11 : 9; if (x - hw < ax + ar && x + hw > ax - ar && y - 4 - fh < ay + ar && y - 2 > ay - ar) y = y - 4 - fh / 2 < ay && ay - ar - fh > nBox[3] + 4 ? ay - ar + 1 : ay + ar + fh + 5; }   // 12/23: 이름이 내 화살표를 덮지 않게 위나 아래로 비킴
       const bx = [x - hw, y - 4 - fh, x + hw, y - 2];
       if (boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) { g.fillStyle = "rgba(251,246,232,.9)"; g.beginPath(); g.arc(toX(lm.x), toY(lm.z), 1.6, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fbf6e8"; continue; }
       boxes.push(bx);
-      g.strokeText(lm.name, x, y - 4); g.fillText(lm.name, x, y - 4);
+      g.strokeText(nm, x, y - 4); g.fillText(nm, x, y - 4);
     }
     // 탈것: 가까운(150m) 것만 작은 네모(지프 넓게, 오토바이 좁게), 부서지면 회색
     if (st.vehicles) for (const v of st.vehicles) {
@@ -9136,11 +9170,14 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   // 처음 온 사람은 폰에서 아무 안내도 못 보고 시작했음 → 지금 필요한 것 하나만 한 줄로 보여 주고, 해 보면 바로 사라짐(다시 안 나옴). 세 판까지만.
   // 판 규칙은 안 건드림(화면 글자만). 시험·녹화용 autostart 판에는 안 나옴(&coach=1 이면 나옴)
   let coach = null;
-  function coachLoad() { let c = null; try { c = JSON.parse(localStorage.getItem("isleCoach") || "null"); } catch (e) {} return c && c.d ? c : { n: 0, d: {} }; }
+  function coachLoad() { let c = null; try { c = JSON.parse(localStorage.getItem("isleCoach") || "null"); } catch (e) {} if (!c || !c.d) return { n: 0, s: 0, d: {} }; if (c.s == null) c.s = c.n | 0; return c; }   // n 모든 판, s 도움을 받은 보통 판(혼자 8명)
   function coachEasy() { if (QS.get("easy") === "1") return true; return QS.get("autostart") !== "1" && coachLoad().n < 2; }   // 첫 두 판(혼자·배틀로얄)만: 봇이 총 없는 사람을 먼저 노리지 않음
+  function firstOn() { const D = dare(); return QS.get("easy") === "1" || QS.get("autostart") !== "1" && (D && st.seed === D.seed ? !!D.g : coachLoad().s < 2); }   // 12/29 첫 두 판: 총알 넉넉한 첫 총
   function coachReady() { if (QS.get("coach") === "1") return true; return QS.get("autostart") !== "1" && coachLoad().n < 3; }
   function coachStart() {
     $("coach").classList.add("hidden"); coach = null;
+    const D = dare();
+    if (st && st.first && !st._fn && !(D && D.g && st.seed === D.seed)) { const h = coachLoad(); st._fn = ++h.s; try { localStorage.setItem("isleCoach", JSON.stringify(h)); } catch (e) {} }
     if (!coachReady() || (st && st.range)) return;
     const c = coachLoad(); c.n++; coach = { c, id: "", t: 0, wait: 0, cd: 0, seen: {}, mx: null, mz: 0, dist: 0 }; coachSave();
   }
@@ -9453,6 +9490,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
         const rem = Math.max(0, 3 - deathT);
         $("dr-sec").textContent = rem.toFixed(1) + "초";
         $("dr-fill").style.width = (rem / 3 * 100).toFixed(1) + "%";
+        const sk = $("dr-skip"); if (sk && !sk.className && canSkip()) sk.className = "on";
       }
     }
   }
@@ -9560,7 +9598,63 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     if (rig.weaponAnchor) { rig.weaponAnchor.visible = !useProxy; if (!useProxy) gunLod(rig.weaponAnchor, far); }
     if (useProxy || rig.proxy) botProxy(rig).visible = useProxy;
   }
+  // ───────── 낙하산(시작할 때 하늘에서 내려오는 사람) ─────────
+  // 모두에게 똑같이: 넓은 천 + 줄. 내려서면 뒤로 접히며 주저앉고 1.4초 뒤 사라짐. 모양은 하나를 같이 쓰고 천 빛깔만 사람마다(바랜 천 색)
+  let _chG = null, _chL = null, _chR = null, _chRM = null; const chutes = new Map(), CH_COL = ["#a9a58c", "#7f8b78", "#9a8468", "#8b949a", "#8a6f5c", "#6f7f86", "#a39a7c"];
+  function chuteGeo() {
+    if (_chG) return;
+    const G = MOBILE ? 10 : 14, N = G * 2, M = MOBILE ? 4 : 6, P = [], C = [], I = [], c = new THREE.Color(), pt = (a, k, dent) => { const f = 0.12 + 0.88 * k, r = 2.35 * Math.sin(f * 1.42) * (1 - dent * (0.035 + 0.075 * k)), y = 1.62 * Math.cos(f * 1.42) + dent * -0.05 * k; return [Math.cos(a) * r, 3.55 + y, Math.sin(a) * r]; };
+    for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {   // 천 조각마다 가운데가 부풀고 이음매가 들어감
+      const dent = i % 2 ? 0 : 1, k = j / M; P.push(...pt(i / N * 6.2832, k, dent));
+      const g = Math.floor((i % N) / 2) % 2, v = (dent ? 0.62 : g ? 0.9 : 1) * (0.78 + 0.22 * (1 - k)) * (j === M ? 0.6 : 1); c.setRGB(v, v, v); C.push(c.r, c.g, c.b);
+    }
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, d = a + N + 1, e = d + 1; I.push(a, b, d, b, e, d); }
+    _chG = new THREE.BufferGeometry(); _chG.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); _chG.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); _chG.setIndex(I); _chG.computeVertexNormals();
+    const L = []; for (let g = 0; g < G; g++) { const q = pt(g / G * 6.2832, 1, 1), s = q[0] > 0 ? 0.17 : -0.17; L.push(q[0], q[1], q[2], Math.sign(s) * 0.25, 2.0, 0.09); }   // 줄은 어깨끈 두 곳으로 모임
+    const strap = (s, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.BoxGeometry(0.028, d.length() + 0.012, 0.01); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return g; };
+    _chR = (window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils).mergeGeometries([1, -1].flatMap(s => [strap(s, [s * 0.135, 1.42, 0.04], [s * 0.255, 1.7, 0.1]), strap(s, [s * 0.255, 1.7, 0.1], [s * 0.25, 2.0, 0.09])]));   // 어깨끈: 어깨 → 손 → 줄 묶음
+    _chL = new THREE.BufferGeometry(); _chL.setAttribute("position", new THREE.Float32BufferAttribute(L, 3));
+  }
+  let _chuQ = null;
+  function updateChutes(dt) {
+    if (!st || st.duel || st.range) { if (chutes.size) dropChutes(); return; }
+    for (const f of st.fighters) {
+      let h = chutes.get(f.id);
+      if (f.alive && f.fallT > 0) {
+        if (!h) {
+          chuteGeo();
+          const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: CH_COL[(f.id + 7) % 7], vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide, emissive: CH_COL[(f.id + 7) % 7], emissiveIntensity: 0.1, transparent: true }), l = new THREE.LineBasicMaterial({ color: 0x57564c, transparent: true, opacity: 0.75 });
+          const top = new THREE.Mesh(_chG, m), ln = new THREE.LineSegments(_chL, l), rs = new THREE.Mesh(_chR, _chRM || (_chRM = new THREE.MeshStandardMaterial({ color: 0x4b4a3a, roughness: 0.95 }))); top.castShadow = !MOBILE && !isLowDev(); g.add(top, ln, rs); g.rotation.order = "YXZ"; scene.add(g);
+          h = { g, top, ln, rs, m, l, t: -1, a: f.id * 1.7 }; chutes.set(f.id, h);
+        }
+        const t = st.time; h.g.position.set(f.x, f.y, f.z); h.g.rotation.set(Math.sin(t * 1.3 + h.a) * 0.05, f.yaw + Math.PI, Math.sin(t * 1.7 + h.a) * 0.07); h.top.scale.setScalar(1 + 0.012 * Math.sin(t * 9 + h.a));
+        h.rs.visible = h.ln.visible = f.id !== ME || spectate != null;   // 내 줄은 눈 바로 앞을 가로질러 안 그림(위를 보면 천이 보임)
+      } else if (h) {
+        const w = st.world, HX = (x, z) => S.heightAt(w, x, z), gx = h.g.position;
+        if (h.t < 0) {   // 내려선 순간: 천이 몸에서 떨어져 뒤로 밀려 가며 처짐(가까운 카메라 쪽이면 그 반대쪽으로). 사람 키 높이로 내려오기 전에 몸 밖으로 다 빠짐
+          h.t = 0; h.top.castShadow = false; gx.set(f.x, f.y, f.z);
+          let dx = Math.sin(f.yaw), dz = Math.cos(f.yaw); const c = camera.position, cx = f.x - c.x, cz = f.z - c.z, L = Math.hypot(cx, cz);
+          if (f.id !== ME && L > 0.5 && L < 14 && (dx * cx + dz * cz) / L < 0.3) { dx = cx / L; dz = cz / L; }
+          h.dx = dx; h.dz = dz; const ex = f.x + dx * 3.7, ez = f.z + dz * 3.7, q = [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([a, b]) => Math.max(w.town ? S.groundAt(w, ex + a, ez + b, f.y + 0.9) : HX(ex + a, ez + b), HX(ex + a, ez + b)));
+          const sx = (q[1] - q[2]) / 3.2, sz = (q[3] - q[4]) / 3.2; h.gy = Math.max(q[0], (q[1] + q[2]) / 2, (q[3] + q[4]) / 2) - f.y; h.nq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-sx, 1, -sz).normalize());
+          h.gq = h.g.quaternion.clone(); h.iq = h.gq.clone().invert(); h.v = new THREE.Vector3(); h.tq = new THREE.Quaternion(); h.ln.matrixAutoUpdate = false;
+        }
+        h.t += dt; const k = Math.min(1, h.t / 0.9), b = 3.7 * (1 - (1 - k) * (1 - k)), lo = 3.79 + (h.gy + 0.1 - 3.79) * Math.pow(k, 2.3), sy = 1 - 0.9 * k * k, rx = 1 - 0.16 * k, tip = 0.38 * Math.sin(Math.min(1, k * 1.15) * 3.1416);
+        h.tq.identity().slerp(h.nq, k); (_chuQ || (_chuQ = new THREE.Quaternion())).setFromAxisAngle(h.v.set(-h.dz, 0, h.dx), -tip); h.tq.premultiply(_chuQ);   // 뒤로 젖혀지다가 땅 기울기에 맞춰 눕음
+        h.v.set(0, 3.79 * sy, 0).applyQuaternion(h.tq); const px = h.dx * b - h.v.x, py = lo + 2.3 * rx * Math.abs(Math.sin(tip)) - h.v.y, pz = h.dz * b - h.v.z;
+        h.top.position.set(px, py, pz).applyQuaternion(h.iq); h.top.quaternion.copy(h.iq).multiply(h.tq).multiply(h.gq); h.top.scale.set(rx, sy, rx * (1 - 0.12 * k));
+        h.rs.visible = false; h.l.opacity = 0.75 * Math.max(0, 1 - h.t / 0.3); if (h.t > 0.3) h.ln.visible = false;
+        else { h.v.set(h.dx * b, 0, h.dz * b).applyQuaternion(h.iq); const e = 1 / 1.79, ky = Math.max(0.2, (lo - 2) / 1.79); h.ln.matrix.set(1, h.v.x * e, 0, -2 * h.v.x * e, 0, ky, 0, 2 - 2 * ky, 0, h.v.z * e, 1, -2 * h.v.z * e, 0, 0, 0, 1); h.ln.matrixWorldNeedsUpdate = true; }   // 줄은 천을 따라 비스듬히 끌려가며 옅어짐
+        const near = Math.hypot(gx.x + h.dx * b - camera.position.x, gx.z + h.dz * b - camera.position.z);
+        h.m.opacity = (h.t < 1.05 ? 1 : Math.max(0, 1 - (h.t - 1.05) / 0.5)) * Math.max(0, Math.min(1, (near - 1.7) / 1.2 + (f.id === ME && h.t < 0.3 ? 1 : 0)));
+        if (h.t > 1.55) { dropChute(f.id, h); }
+      }
+    }
+  }
+  function dropChute(id, h) { scene.remove(h.g); h.m.dispose(); h.l.dispose(); chutes.delete(id); }
+  function dropChutes() { for (const [id, h] of [...chutes]) dropChute(id, h); }
   function updateFighters(dt) {
+    updateChutes(dt);
     if (vis && vis.range) vis.range.update(dt, st, camera);   // 사격장: 허수아비·장독·쇠판·징
     // r3: 가림 확인 0.2 → 0.1초(벽 뒤로 숨은 적의 이름표·점이 늦게 사라지지 않게). 12/25: 모두를 같은 장면에 몰아서 하던 것 → 사람마다 0.1초씩, 시작만 엇갈리게
     const camPos = camera.position;
@@ -9617,7 +9711,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       let anim = "idle";
       if (f.downed) anim = spd > 0.3 ? "crouchWalk" : "crouch";
       else if (!f.onGround && f.fallT <= 0) anim = "jump";
-      else if (f.fallT > 0) anim = "jump";
+      else if (f.fallT > 0) anim = "idle";   // 매달린 자세는 hangBones
       else if (f.veh >= 0) anim = f.crouch && !rig.canSit ? "crouch" : "idle";   // 차에 앉음: 앉은 자세는 sitBones(지프 뒤는 서 있음)
       else if (f.crouch) anim = spd > 0.5 ? "crouchWalk" : "crouch";
       else if (spd > (fv.anim === "run" ? 2.45 : 2.8)) anim = "run";
@@ -9638,7 +9732,9 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
         if (rig.mixer && (dist < 80 || Math.random() < 0.3)) rig.mixer.update(dist < 80 ? dt : dt / 0.3);
-        { const w = f.slots[f.cur], on = !!(w && w.w === "sniper" && slingOk(f)); fv.slT = on ? Math.min(0.3, (fv.slT || 0) + dt) : 0; rig.sling = fv.slT >= 0.3; }   // 뛰는 저격수는 총을 등에(다른 사람 눈에도)
+        { const w = f.slots[f.cur], on = !!(w && w.w === "sniper" && slingOk(f)); fv.slT = on ? Math.min(0.3, (fv.slT || 0) + dt) : 0; rig.sling = fv.slT >= 0.3;   // 뛰는 저격수는 총을 등에(다른 사람 눈에도)
+          const hg = f.fallT > 0 && !st.duel && !st.range; rig.hang = hg ? 1 : Math.max(0, (rig.hang || 0) - dt / 0.25);   // 내려오는 동안: 총은 등에, 손은 줄에. 몸도 천과 같이 흔들림
+          if (rig.hang > 0) { rig.hangT = st.time + f.id * 1.7; if (hg && w && !W.melee || rig.hang > 0.5 && rig.sling0) rig.sling = rig.sling0 = true; const h = chutes.get(f.id); if (hg && h) { rig.group.rotation.x = h.g.rotation.x; rig.group.rotation.z = h.g.rotation.z; } } else rig.sling0 = false; }
         rig.postAnimate(dt, (!W.melee || W.wind > 0) && !rig.sling, 0);
       }
       if (fv.flashT > 0 && (fv.flashT -= dt) <= 0 && fv.mfS) fv.mfS.visible = false;
@@ -10728,7 +10824,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     diagNote();
     { const T = lagText(); let el = $("r-lag"); if (T && !el) { el = document.createElement("div"); el.id = "r-lag"; el.style.cssText = "font-size:11px;opacity:.6;margin-top:6px"; $("result").querySelector(".card").appendChild(el); } if (el) el.textContent = T; }
     pfSend("r");
-    resultShown = true;
+    resultShown = true; resT = performance.now(); if (mapBig) setMapBig(false);
     const f = player, D = st.duel, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
     const tp = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : 0;
     const nTeams = TM ? st.fighters.length / st.teamSize : st.fighters.length;
@@ -10777,16 +10873,17 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       $("r-by").textContent = by;
       if (by2) { const e = document.createElement("span"); e.className = "by2"; e.append(by ? " · " : "", by2); $("r-by").appendChild(e); }
       const ag = $("btn-again");
-      if (ag && !(window.ISLE_NET && window.ISLE_NET.active)) { ag.disabled = false; ag.textContent = "다시 하기"; }
+      if (ag && !(window.ISLE_NET && window.ISLE_NET.active)) { ag.disabled = false; ag.textContent = st.first ? "한 판 더" : "다시 하기"; }
       $("btn-watch").classList.toggle("hidden", st.over || f.alive);
       if ($("btn-exit")) $("btn-exit").classList.toggle("hidden", !!(window.ISLE_NET && window.ISLE_NET.active));   // 12/23 혼자 한 판 뒤에도 첫 화면으로
     }
+    firstLine(win);
     if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
     // 12/21 오늘의 섬: 판이 끝났을 때(1위 또는 탈락)만 점수를 내고 한 번 올림. 보통 판이면 오늘의 섬 칸을 치움
     if (window.ISLE_DAILY) window.ISLE_DAILY.result(st._daily && !D && !TM ? { run: st._daily, done: st.over || !f.alive, win: !!win, place: f.alive ? (st.over ? 1 : st.aliveCount) : f.placement, kills: f.kills | 0, secs: f.alive ? st.time : f.deathT, hp: f.alive ? f.hp : 0 } : null);
     // 12/25 친구 도전장: 보통 판(오늘의 섬·같이 하기 아님)이 끝나면 같은 섬 링크를 보낼 수 있고, 받은 판이면 친구 기록과 견줌
     if (window.ISLE_DAILY && window.ISLE_DAILY.dareResult) window.ISLE_DAILY.dareResult(st._daily || (window.ISLE_NET && window.ISLE_NET.active) || !(st.over || (TM ? st.teamPlace[f.team] != null : !f.alive)) ? null
-      : { key: st, lv: st.lv == null ? 1 : st.lv, seed: st.seed, m: st.mode, map: st.map || "", rule: st.rule || "", dmap: D ? st._dmap : "", v: (vis && vis.variant) || "", duel: !!D, a: D ? D.score[f.team] : win ? 1 : Math.max(2, TM ? tp : f.placement || 2), b: D ? D.score[1 - f.team] : f.kills | 0 });
+      : { key: st, g: st.first ? 1 : 0, lv: st.lv == null ? 1 : st.lv, seed: st.seed, m: st.mode, map: st.map || "", rule: st.rule || "", dmap: D ? st._dmap : "", v: (vis && vis.variant) || "", duel: !!D, a: D ? D.score[f.team] : win ? 1 : Math.max(2, TM ? tp : f.placement || 2), b: D ? D.score[1 - f.team] : f.kills | 0 });
     fitWatch();
     { const ds = !varBack && window.ISLE_DAILY && window.ISLE_DAILY.dareState && window.ISLE_DAILY.dareState(); if (ds && ds.done) { varBack = true; if (soloVar === QS.get("v")) { let v = null; try { v = localStorage.getItem("isleVar"); } catch (e) {} soloVar = VAR_NAME[v] ? v : "rnd"; if (varDraw) varDraw(); } } }
     $("result").classList.remove("hidden");
@@ -10797,6 +10894,17 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     if (win && f.alive) { winOrbitT = 1; makeWinRig(); }
     $("touch").classList.add("hidden");
     { const r = REC(); if (win && r) r.drum(2); }
+  }
+  // 첫 두 판의 결과 한 줄: 첫 처치까지 걸린 시간(둘째 판은 첫 판과 나란히). 이름 없이 '몇 번째 판 · 첫 처치 시간 구간'만 셈
+  function firstLine(win) {
+    let el = $("r-first"); if (!el) { el = document.createElement("div"); el.id = "r-first"; const b = $("btn-again"); b.parentNode.insertAdjacentElement("beforebegin", el); }
+    let t = "";
+    if (st.first && !st.duel && !st.teamMode) {
+      const c = coach ? coach.c : coachLoad(), n = st._fn | 0, k = st.fk >= 0 ? Math.max(1, Math.round(st.fk)) : 0;
+      if (n && !st._fl && (st.over || !player.alive)) { st._fl = 1; if (n < 3) pfEvent("f" + n, !k ? "none" : k <= 60 ? "60" : k <= 120 ? "120" : "late"); c.f = c.f || {}; c.f[n] = k; try { localStorage.setItem("isleCoach", JSON.stringify(c)); } catch (e) {} }
+      const a = c.f && c.f[1]; if (!win) t = k ? (n === 2 && a ? `첫 처치 ${a}초 → ${k}초` : `${k}초 만에 첫 처치를 했어요`) : player.dmgDone >= 1 ? `피해 ${Math.round(player.dmgDone)}를 줬어요 · 상대 체력은 100이에요` : "";
+    }
+    el.textContent = t; el.classList.toggle("hidden", !t);
   }
   // ───────── 경험치 정산(island-prog.js) ─────────
   let xpLastHit = {}, xpAssists = 0, xpRevives = 0, xpGk = {}, lastEnd = null;   // lastEnd: 5락실 쪽(games/eightsome/game.js)이 읽는 마지막 판 결과
@@ -10818,6 +10926,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     }
     return st._xpRes;
   }
+  const flushAward = () => { try { if (st && resultShown && !st._xpDone) tryAward(true); } catch (e) { console.error(e); } };   // 결과를 보다 나가거나 다시 할 때: 팀 결과를 기다리느라 못 준 경험치를 판을 버리기 전에 줌
   function xpTick() { if (resultShown && st && !st._xpDone && xpReady() && tryAward(false) && !$("result").classList.contains("hidden")) window.ISLE_PROG.showResult(st._xpRes, $("r-by")); }
   // 1위 장면: 1인칭이라 몸이 없으니, 이길 때만 내 몸(청록 옷)을 세워 사진기가 돈다
   let winRig = null;
@@ -11025,7 +11134,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       bbMark("body"); part("사건 줄", processEvents);
       if (st.duel) {
         if (!player.alive && !st.over && deathT > 1.0 && !spectate && st.fighters.some(o => o._mate && o.alive)) spectating(true);
-      } else if (!player.alive && !resultShown && deathT > 3.2) {
+      } else if (!player.alive && !resultShown && deathT > 3.2 && !($("sens-panel") && !$("sens-panel").classList.contains("hidden"))) {   // 설정을 열어 둔 동안은 결과를 미룸
         // 팀전: 동료가 살아 있으면 결과 대신 동료를 따라 봄(팀이 다 탈락하거나 판이 끝나면 결과)
         if (st.teamMode && !st.over && st.fighters.some(o => o._mate && o.alive)) { if (!spectate) { spectating(true); showBanner("동료 시점으로 보는 중", "우리 팀이 남아 있어요", 3); } }
         else part("결과", showResult);

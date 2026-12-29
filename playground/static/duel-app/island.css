@@ -156,18 +156,18 @@ body.mob #speedo i { width: 84px; margin: 4px 0 0; }
 #t-stick { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(243, 226, 184, .55); }
 .tb { position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .78); background: rgba(7, 14, 18, .42); box-shadow: 0 0 0 1px rgba(0, 0, 0, .22); text-shadow: 0 1px 3px rgba(0, 0, 0, .9); color: #fff; font-weight: 700; font-size: 12px; line-height: 1; font-family: inherit; padding: 0; }
 .tb.on { background: rgba(63, 208, 196, .5); }
-#tb-fire { right: 96px; bottom: 66px; width: 78px; height: 78px; font-size: 15px; border: 2px solid rgba(255, 176, 140, .9); background: rgba(24, 12, 8, .44); box-shadow: 0 0 0 1px rgba(0, 0, 0, .22), inset 0 0 0 5px rgba(255, 150, 110, .14); }   /* 12/22 BK: 주황 단색 칠 → 어두운 반투명 + 따뜻한 가는 고리. 밝은 하늘 위에서 볼록한 회색 구슬처럼 보이던 위쪽 밝은 번짐은 뺌 */
+#tb-fire { right: 82px; bottom: 74px; width: 78px; height: 78px; font-size: 15px; border: 2px solid rgba(255, 176, 140, .9); background: rgba(24, 12, 8, .44); box-shadow: 0 0 0 1px rgba(0, 0, 0, .22), inset 0 0 0 5px rgba(255, 150, 110, .14); }   /* 12/22 BK: 주황 단색 칠 → 어두운 반투명 + 따뜻한 가는 고리. 밝은 하늘 위에서 볼록한 회색 구슬처럼 보이던 위쪽 밝은 번짐은 뺌 */
 #tb-fire.on, #tb-fire2.on { background: radial-gradient(circle at 50% 40%, rgba(255, 190, 150, .5), rgba(120, 50, 30, .55) 72%); }
 #tb-fire2 { left: 14px; top: 104px; width: 56px; height: 56px; border-color: rgba(255, 176, 140, .8); background: rgba(24, 12, 8, .42); }
 #tb-heal { left: 78px; top: 108px; width: 48px; height: 48px; }
 #tb-frag { left: 132px; top: 108px; width: 48px; height: 48px; }
 #tb-smoke { left: 186px; top: 108px; width: 48px; height: 48px; background: rgba(60, 72, 80, .5); }   /* 12/16 연막탄: 던지기 바로 옆(가진 동안만 보임). 겨누는 동안 '취소'는 그 옆으로 */
-#tb-ads { right: 14px; bottom: 116px; width: 56px; height: 56px; }
-#tb-jump { right: 14px; bottom: 44px; width: 56px; height: 56px; }
-#tb-swap { right: 108px; bottom: 150px; width: 50px; height: 50px; }
-#tb-reload { right: 186px; bottom: 120px; width: 50px; height: 50px; }
-#tb-crouch { right: 82px; bottom: 9px; width: 50px; height: 50px; }   /* 12/25 총 몸통 한가운데 있던 것을 쏘기 아래 빈 자리로(총은 화면 오른쪽 끝에서 150px 안으로 안 들어옴) */
-#tb-use { right: 180px; bottom: 178px; width: 60px; height: 60px; background: rgba(243, 226, 184, .55); color: var(--ink); }
+#tb-ads { right: 12px; bottom: 136px; width: 56px; height: 56px; }
+#tb-jump { right: 12px; bottom: 72px; width: 56px; height: 56px; }
+#tb-swap { right: 88px; bottom: 157px; width: 50px; height: 50px; }
+#tb-reload { right: 162px; bottom: 134px; width: 50px; height: 50px; }
+#tb-crouch { right: 15px; bottom: 14px; width: 50px; height: 50px; }   /* 12/29 오른쪽 끝 세로 한 줄(조준·점프·앉기)로: 쏘기·장전·앉기가 손에 든 총 몸통을 안 가림 */
+#tb-use { right: 158px; bottom: 186px; width: 60px; height: 60px; background: rgba(243, 226, 184, .55); color: var(--ink); }
 /* 12/15 운전(폰): 오른쪽 아래 '가속'(누르고 있기)·'멈춤'(누르고 있기), '내리기'는 엄지 자리에서 떨어진 오른쪽 위(잘못 눌러 내리지 않게) */
 #tb-gas { display: none; }
 body.driving #tb-gas { display: block; right: 92px; bottom: 30px; width: 88px; height: 88px; font-size: 17px; background: rgba(120, 220, 110, .45); }
@@ -273,6 +273,8 @@ body.mob #out-warn { top: 70px; left: 49%; font-size: 14px; padding: 4px 36px; }
 #daily-go small { font-size: 13px; line-height: 1.3; text-align: right; color: rgba(238, 240, 234, .8); word-break: keep-all; }
 #daily-go:disabled { opacity: .55; cursor: default; }
 #daily-card .dc-top { margin-top: 10px; font-size: 13.5px; color: rgba(238, 240, 234, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#daily-card .dc-rv { margin-top: 3px; font-size: 13.5px; font-weight: 700; color: #ffd9a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#daily-card .dc-rv.hidden { display: none; }
 #daily-card .dc-r { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 #daily-card .dc-my { font-size: 13.5px; font-weight: 700; }
 #daily-rank { min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -353,6 +355,7 @@ body.touchdev #start .keys .pc, body.mob #start .keys .pc { display: none; }
   #daily-go b { font-size: 16px; }
   #daily-go small { font-size: 12px; }
   #daily-card .dc-top { margin-top: 5px; font-size: 12.5px; }
+  #daily-card .dc-rv { margin-top: 0; font-size: 12.5px; }
   #daily-card .dc-my, #daily-rank { font-size: 12.5px; }
   #s-foot, #q-seg { gap: 22px; }
   #s-foot { min-height: 44px; }
@@ -928,7 +931,7 @@ body.mob.mapbig #map-x { display: flex; align-items: center; justify-content: ce
 .dz-list li.none { display: block; opacity: .75; font-size: 13px; text-align: center; padding: 14px 8px; background: none; }
 .dz-me { margin-top: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(63, 224, 197, .24); box-shadow: 0 0 0 1px rgba(63, 224, 197, .7) inset; font-size: 13px; font-weight: 800; text-align: center; }
 .dz-note { margin-top: 6px; font-size: 12px; opacity: .8; line-height: 1.45; text-align: center; word-break: keep-all; }
-.dz-note .dz-keep { display: block; min-height: 44px; margin: 4px auto 0; padding: 4px 14px; border-radius: 3px; border: 0; background: var(--hot); color: #12181a; font-weight: 800; font-size: 13px; font-family: inherit; cursor: pointer; }
+.dz-note .dz-keep, .rd-own .dz-keep { display: block; min-height: 44px; margin: 4px auto 0; padding: 4px 14px; border-radius: 3px; border: 0; background: var(--hot); color: #12181a; font-weight: 800; font-size: 13px; font-family: inherit; cursor: pointer; }
 #daily-panel { position: fixed; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; background: rgba(3, 14, 18, .72); }
 #daily-panel .dp { width: min(420px, 92vw); max-height: 94vh; max-height: 94dvh; overflow-y: auto; box-sizing: border-box; background: #10191c; border: 1px solid rgba(255, 255, 255, .16); border-radius: 4px; padding: 14px 18px; color: #fff; }
 #daily-panel .dp-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -953,6 +956,14 @@ body.mob.mapbig #map-x { display: flex; align-items: center; justify-content: ce
 #r-daily .rd-rank { font-size: 15px; font-weight: 800; padding: 2px 10px; border-radius: 12px; background: rgba(255, 255, 255, .14); }
 #rd-share, #rr-share { min-height: 44px; padding: 4px 18px; border-radius: 3px; border: 0; background: var(--hot); color: #12181a; font-weight: 800; font-size: 15px; font-family: inherit; cursor: pointer; }
 #rr-share { display: none; }
+#r-daily .rd-rv { margin-top: 3px; font-size: 15px; font-weight: 800; color: #ffd9a8; }
+#r-daily .rd-own { margin-top: 6px; font-size: 13px; }
+#r-daily .rd-own b { display: block; font-size: 18px; color: #f4f1e8; }
+#r-daily .rd-own canvas { display: block; width: min(230px, 70%); height: auto; margin: 6px auto 2px; }
+#r-first { margin: 4px 0 8px; font-size: 16px; font-weight: 800; color: #ffd9a8; text-align: center; word-break: keep-all; }
+#r-first.hidden { display: none; }
+#dr-skip { margin-top: 7px; font-size: 12px; font-weight: 700; text-align: center; color: rgba(244, 241, 232, .9); opacity: 0; transition: opacity .2s; }
+#dr-skip.on { opacity: 1; }
 #r-daily .rd-msg { margin-top: 4px; font-size: 13px; opacity: .9; line-height: 1.4; word-break: keep-all; }
 #result.daily .btns { gap: 8px; }
 #result.daily .btns button { min-width: 0; flex: 1 1 0; padding: 0 8px; font-size: 16px; white-space: nowrap; }
@@ -971,6 +982,11 @@ body.mob.mapbig #map-x { display: flex; align-items: center; justify-content: ce
   #rd-share { display: none; }
   #rr-share { display: block; width: 100%; margin-top: 6px; font-size: 14px; }
   #r-daily .rd-msg { font-size: 12px; margin-top: 1px; }
+  #r-daily .rd-rv { font-size: 13px; margin-top: 0; }
+  #r-daily .rd-own { margin-top: 2px; font-size: 12px; }
+  #r-daily .rd-own b { font-size: 15px; }
+  #r-daily .rd-own canvas { width: 120px; margin: 2px auto; }
+  #r-first { margin: 1px 0 4px; font-size: 13.5px; }
   /* 낮은 화면: 제목·순위 한 줄, 단추는 카드 아래에 붙여 늘 보이게(내용이 길면 그 위에서 넘김) */
   #result.daily #r-title, #result.daily #r-place { display: inline; vertical-align: baseline; }
   #result.daily #r-title { font-size: 20px; margin-right: 8px; }
@@ -1506,3 +1522,5 @@ body.specon #status, body.specon #weapons { visibility: hidden; }   /* 동료를
 #bow-draw { position: absolute; left: 50%; top: calc(50% + 30px); width: 46px; height: 2px; margin-left: -23px; background: rgba(0, 0, 0, .4); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); opacity: 0; transition: opacity .12s; pointer-events: none; }
 #bow-draw i { display: block; width: 100%; height: 100%; background: #f2ede0; transform-origin: 50% 50%; transform: scaleX(0); }
 #bow-draw.full i { background: #ffd58a; }
+@media (max-height: 337px) { body.mob:not(.mapbig) #minimap { width: 104px; height: 104px; } }   /* 세로가 낮은 휴대폰: 조준·무기 단추가 작은 지도를 덮지 않게 */
+@media (max-height: 316px) { body.mob:not(.mapbig) #minimap { width: 84px; height: 84px; } }

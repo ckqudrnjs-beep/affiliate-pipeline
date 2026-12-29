@@ -55,10 +55,11 @@ export async function onRequestPost({ request, env }) {
     return none();
   }
   // 2026-12-24 에잇섬 공개 뒤 '열 판쯤 하다 멈춤' 확인: 멈춤이 났다는 사실만 센다. x rz 스스로 다시 엶(b 까닭)·gl 그래픽 끊김·dead 판을 하던 창이 인사 없이 끝남(b now 3분 안에 다시 옴·old 나중에),
+  // f1·f2 처음 온 사람의 첫·둘째 판(b 첫 처치 60초 안·120초 안·그 뒤 late·없음 none, 12/29),
   // e 는 그 방문에서 몇 판째였는지 구간(1·2~5·6~10·11 이상)
   if (k === "iev") {
     const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", q = u.get("q") || "", e = u.get("e") || "", x = u.get("x") || "", b = u.get("b") || "";
-    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^(1|2|6|11)$/.test(e) || !/^(rz-(gl|load|raf|err|stall)|gl-1|dead-(now|old))$/.test(x + "-" + b)) return none();
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^(1|2|6|11)$/.test(e) || !/^(rz-(gl|load|raf|err|stall)|gl-1|dead-(now|old)|f[12]-(60|120|late|none))$/.test(x + "-" + b)) return none();
     await ensureFunnel(env.DB);
     await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, x, b).run();
     return none();

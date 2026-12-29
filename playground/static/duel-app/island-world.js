@@ -2648,7 +2648,7 @@ ${SEA_GLSL}
       // 표지판: 섬 안쪽에서 들어오는 길목
       for (let t = 0; t < 8; t++) {
         const d = lm.id === "pier" ? 5 + t : lm.r * 0.95 + t, sx = lm.x - ox * d + px * (3 + t * 0.7), sz = lm.z - oz * d + pz * (3 + t * 0.7);
-        if (S.heightAt(world, sx, sz) > 0.8 && clear(sx, sz, 0.6) && !plan.inHouse(sx, sz, 0.5)) { D.signs.push({ x: sx, y: S.heightAt(world, sx, sz), z: sz, rot: Math.atan2(-ox, -oz), name: lm.name }); taken.push([sx, sz, 0.6]); D.blobs.push([sx, sz, 0.5, 0.5, 0, 1]); break; }
+        if (S.heightAt(world, sx, sz) > 0.8 && clear(sx, sz, 0.6) && !plan.inHouse(sx, sz, 0.5)) { D.signs.push({ x: sx, y: S.heightAt(world, sx, sz), z: sz, rot: Math.atan2(-ox, -oz), name: lm.name, id: lm.id }); taken.push([sx, sz, 0.6]); D.blobs.push([sx, sz, 0.5, 0.5, 0, 1]); break; }
       }
       if (lm.id === "lighthouse") {
         const hut = nearHut(lm);
@@ -2736,11 +2736,17 @@ ${SEA_GLSL}
         for (let t = 0; t < 60 && k < (lm.id === "village" ? 6 : 3); t++) { const a = LR() * 6.283, d = lm.r * (0.45 + LR() * 0.6), x = lm.x + Math.cos(a) * d, z = lm.z + Math.sin(a) * d, h = S.heightAt(world, x, z), sc = 0.95 + LR() * 0.5, ti = k === 0 ? AUT[Math.floor(LR() * 3)] : Math.floor(LR() * TINT.length), ro = LR() * 6.283;
           if (h < 1.6 || S.slopeAt(world, x, z) > 0.4 || plan.path(x, z) > 0.15 || plan.inHouse(x, z, 2.2) || !clear(x, z, 2.0)) continue;
           const it = { x, y: h, z, rot: ro, s: sc, tint: TINT[ti], c: colCyl(world, x, z, 0.34 * sc, h - 0.5, h + 3.6 * sc, "tree") };
-          shotShape("tree", it); D.inst.tree.push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); k++; } }
+          shotShape("tree", it); (D.inst.tree || (D.inst.tree = [])).push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); k++; } }
     }
     // 섬 둘레 바닷가: 떠밀려온 나무·부표
     let nd = 0;
     for (let t = 0; t < 1800 && nd < 150; t++) { const a = R() * 6.283, d = world.ISLAND_R * (0.8 + R() * 0.3), x = Math.cos(a) * d, z = Math.sin(a) * d, h = S.heightAt(world, x, z); if (h < 0.15 || h > 1.5) continue; if (put(nd % 9 === 8 ? "buoy" : "drift", x, z, { water: true, s: 0.7 + R() * 0.8, tint: BUOY[nd % 3] })) nd++; }
+    // 섬 주인 표지판 자리(12/29): 다 놓은 뒤 무전탑 앞 빈자리(놓인 것·난수는 그대로, 부딪힘 없음 = 다른 표지판과 같음)
+    { const lm = world.landmarks.find(l => l.id === "radio"), s = lm && D.signs.find(q => q.id === "radio");
+      if (s) { const out = Math.atan2(lm.z, lm.x); let ok = false;
+        for (let d = 7; d < 15 && !ok; d += 1) for (const da of [0.5, -0.5, 0.25, -0.25, 0.8, -0.8, 1.1, -1.1]) { const a = out + Math.PI + da, x = lm.x + Math.cos(a) * d, z = lm.z + Math.sin(a) * d;
+          if (Math.hypot(x - s.x, z - s.z) < 2.6 || S.slopeAt(world, x, z) > 0.5 || !clear(x, z, 1.3) || plan.path(x, z) > 0.5) continue;
+          s.o = { x, y: S.heightAt(world, x, z) - 0.08, z, rot: Math.atan2(x - lm.x, z - lm.z) }; ok = true; break; } } }
     return (world.__decor = D);
   }
   // 넓은잎 나무: 굽은 줄기 + 가지 셋 + 잎 덩어리(잎은 밝게 두고 개체 색으로 초록·누런·붉은 기를 입힘)
@@ -2819,8 +2825,9 @@ ${SEA_GLSL}
   // 표지판: 장소 이름(우리 이름만)을 한 장 무늬에 모아 한 번에 그림
   function signMesh(signs) {
     if (!signs.length) return null;
-    const n = signs.length, tex = canvasTex(512, (c, s) => {
-      c.fillStyle = "#5c4632"; c.fillRect(0, 0, s, s);
+    const n = signs.length, H = Math.max(512, n * 100 + 12) > 512 ? 1024 : 512, tex = canvasTex(H, (c, h) => { const s = 512; c.scale(h / s, 1);   // 표지판이 여섯 개를 넘으면 세로가 모자라 아래쪽 이름이 잘리던 것 → 두 배 장
+     
+      c.fillStyle = "#5c4632"; c.fillRect(0, 0, s, H);
       signs.forEach((sg, k) => {
         const y = k * 100;
         c.fillStyle = "#e9dfc6"; c.fillRect(4, y + 4, s - 8, 92);
@@ -2832,7 +2839,7 @@ ${SEA_GLSL}
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
     const parts = [];
     signs.forEach((sg, k) => {
-      const v0 = 1 - (k * 100 + 100) / 512, v1 = 1 - (k * 100) / 512, m = new THREE.Matrix4().makeRotationY(sg.rot).setPosition(sg.x, sg.y, sg.z);
+      const v0 = 1 - (k * 100 + 100) / H, v1 = 1 - (k * 100) / H, m = new THREE.Matrix4().makeRotationY(sg.rot).setPosition(sg.x, sg.y, sg.z);
       const solid = g => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.005); return g; };
       for (const sd of [1, -1]) { const b = new THREE.PlaneGeometry(2.1, 0.55); const uv = b.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, v0 + uv.getY(i) * (v1 - v0)); if (sd < 0) b.rotateY(Math.PI); b.translate(0, 1.75, sd * 0.035); parts.push(b.toNonIndexed().applyMatrix4(m)); }
       parts.push(solid(new THREE.BoxGeometry(2.14, 0.59, 0.06).translate(0, 1.75, 0)).toNonIndexed().applyMatrix4(m));
@@ -2841,6 +2848,27 @@ ${SEA_GLSL}
     const mesh = new THREE.Mesh(join(parts), lit(stdMat(0xffffff, 0.85, { map: tex })));
     mesh.castShadow = true; mesh.receiveShadow = true;
     return mesh;
+  }
+  // 섬 주인 표지판(12/29): 무전탑 앞 두 줄. 결과 화면의 그림도 이 함수로 그림
+  function drawOwner(c, w, h, name) {
+    c.fillStyle = "#5c4632"; c.fillRect(0, 0, w, h); c.fillStyle = "#e9dfc6"; c.fillRect(w * 0.012, h * 0.03, w * 0.976, h * 0.94);
+    for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(90,70,40,${0.04 + (i * 37 % 10) / 110})`; c.fillRect((i * 131) % w, h * 0.04 + (i * 53) % (h * 0.9), 50 + (i * 17) % 120, 1); }
+    c.strokeStyle = "#2b4a5a"; c.lineWidth = h * 0.028; c.strokeRect(w * 0.028, h * 0.075, w * 0.944, h * 0.85);
+    c.fillStyle = "#2b4a5a"; c.textAlign = "center"; c.textBaseline = "middle"; const F = '"Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+    c.font = `700 ${h * 0.17}px ${F}`; c.fillText(document.documentElement.lang === "en" ? "ISLAND KEEPER" : "섬 주인", w / 2, h * 0.29);
+    let px = h * 0.36; do { c.font = `900 ${px}px ${F}`; px *= 0.94; } while (c.measureText(name).width > w * 0.88 && px > 8);
+    c.fillText(name, w / 2, h * 0.63);
+  }
+  function ownerSignMesh(at, name) {
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 208; drawOwner(cv.getContext("2d"), 512, 208, name);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const parts = [], W0 = 2.5, H0 = 1.015, Y = 1.72;
+    for (const sd of [1, -1]) { const b = new THREE.PlaneGeometry(W0, H0); if (sd < 0) b.rotateY(Math.PI); b.translate(0, Y, sd * 0.04); parts.push(b.toNonIndexed()); }
+    const solid = g => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.004, 0.5); return g.toNonIndexed(); };
+    parts.push(solid(new THREE.BoxGeometry(W0 + 0.04, H0 + 0.04, 0.07).translate(0, Y, 0)));
+    for (const sx of [-1, 1]) parts.push(solid(new THREE.BoxGeometry(0.12, 2.9, 0.12).translate(sx * (W0 / 2 + 0.075), 0.95, 0)));   // 기둥은 판 양옆(앞뒤 어디서도 테두리를 안 가림)
+    const m = new THREE.Mesh(join(parts), lit(stdMat(0xffffff, 0.85, { map: tex }))); m.position.set(at.x, at.y, at.z); m.rotation.y = at.rot; m.castShadow = m.receiveShadow = true; m.name = "owner-sign";
+    return m;
   }
   // 움직이지 않는 건물들을 재질별로 한 덩어리로 합침(그리는 횟수 줄이기)
   // 같은 모양으로 그려지는 재질은 하나로 셈(따로 만든 같은 색 재질이 각각 그리기 호출이 되던 것, 12/13 폰 렉)
@@ -3128,6 +3156,12 @@ ${SEA_GLSL}
     }
     for (const sd of D.solid) { if (sd.type === "tree" && treeWhere) { const w = treeWhere.get(sd.it); if (w) hide.push({ mesh: w[0], i: w[1], far: w[2], it: sd.it, r: sd.r }); } else if (meshOf[sd.type]) hide.push({ mesh: meshOf[sd.type], i: idxOf.get(sd.it), it: sd.it, r: sd.r }); }
     if (!QL0) { const sg = signMesh(D.signs); if (sg) root.add(sg); }
+    const oAt = QL0 ? null : D.signs.find(s => s.id === "radio"); let oMesh = null;
+    const setOwner = name => {   // name: 글자 = 그 이름 · "" = 빈자리 · null = 표지판 없음
+      if (oMesh) { root.remove(oMesh); oMesh.geometry.dispose(); oMesh.material.map.dispose(); oMesh.material.dispose(); oMesh = null; }
+      if (name == null || !oAt || !oAt.o) return;
+      oMesh = ownerSignMesh(oAt.o, name || (document.documentElement.lang === "en" ? "Vacant" : "빈자리")); root.add(oMesh); oMesh.updateWorldMatrix(true, false);   // 섬은 자리 계산을 멈춰 둔 묶음이라 직접
+    };
     // 장소(재질별로 합쳐서 그림)
     const blinkers = [], groups = [], kitAdds = [];
     for (const p of P) {
@@ -3251,7 +3285,7 @@ ${SEA_GLSL}
     function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
     const bodies = () => BODIES.value;   // 덤불 잎을 비켜 그릴 병사 자리(island.js 가 매 장면 채움)
     setTimeout(() => { root.userData.making = false; }, 0);
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, bodies, variant: vid, look: V.light, rain, mapShot };
+    return { root, setOwner, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, bodies, variant: vid, look: V.light, rain, mapShot };
   }
   // 12/15 비안개 빗줄기: 선 한 묶음(그리기 1회). 위치는 꼭짓점 셰이더가 시간·사진기로 계산(매 장면 CPU 0, 새로 만드는 것 없음).
   // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)
@@ -3281,5 +3315,5 @@ ${SEA_GLSL}
     return m;
   }
 
-  return { build, buildSteps, pickupMesh, paintGun, addRifleParts, mergeByMat, trimM, trimBox, VARIANTS, VARIANT_IDS };
+  return { build, buildSteps, drawOwner, pickupMesh, paintGun, addRifleParts, mergeByMat, trimM, trimBox, VARIANTS, VARIANT_IDS };
 })();
