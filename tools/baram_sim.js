@@ -11,11 +11,12 @@ function load(file) {
   const src = fs.readFileSync(file, 'utf8'), a = src.indexOf('/* ==== ENGINE BEGIN'), b = src.indexOf('/* ==== ENGINE END ==== */');
   if (a < 0 || b < 0) throw new Error('엔진 표시를 못 찾음: ' + file);
   const code = src.slice(a, b) + `
-;return { RULE, MAPS, FORM, KIND, LV, BOTS, VAL, applyBoard, newGame, clone, keyOf, legal, allLegal, act, evalS, rate, botPick, shot, shots, victims, leaderRisk, leaderDuty, count, leader, ringOf, solid, at, foe, sinkPly, exitDist, movesLeft,
+;return { RULE, MAPS, FORM, KIND, LV, BOTS, VAL, applyBoard, newGame, clone, keyOf, legal, allLegal, act, evalS, rate, botPick, shot, shots, victims, leaderRisk, leaderDuty, count, leader, ringOf, solid, at, foe, sinkPly, exitDist, movesLeft, forceWin, holdOut, TL,
   setMod: m => { MOD = m; applyBoard(); }, get N() { return N; }, get MASK() { return MASK; } };`;
   return new Function(code)();
 }
 const E = load(APP);
+if (require.main !== module) { module.exports = { E, load }; return; }
 /* 규칙 확인: node tools/baram_sim.js check */
 function check() {
   const ok = (c, t) => { if (!c) { console.error('실패: ' + t); process.exitCode = 1; } else console.log('맞음: ' + t); };
@@ -23,8 +24,8 @@ function check() {
   ok(s0.turn === 'b' && s0.ply === 0, '파랑이 먼저');
   const reach = {}; for (const m of E.allLegal(s0, 'b')) { const p = s0.by[m.id]; const d = Math.abs(m.x - p.x) + Math.abs(m.y - p.y); ok(m.x === p.x || m.y === p.y || false, '가로·세로로만: ' + m.id) ; reach[p.k] = Math.max(reach[p.k] || 0, d); }
   ok(Object.keys(reach).every(k => k === 'D' ? reach[k] <= 3 : reach[k] === 1), '검객만 세 칸, 나머지는 한 칸');
-  ok(JSON.stringify(E.RULE.sink) === '[12,22,31]' && E.RULE.end === 40, '무너짐 12·22·31수, 40수 끝');
-  for (let g = 0; g < 60; g++) { const s = E.newGame(); let bad = ''; while (!s.over) { const ms = E.allLegal(s, s.turn), n = s.ply; if (!ms.length) { bad = '둘 수 없음'; break; } E.act(s, ms[Math.random() * ms.length | 0]); if (s.ply !== n + 1) { bad = '한 번에 한 수가 아님'; break; } if (s.ply > E.RULE.end) { bad = '40수 넘김'; break; } } if (bad) { ok(false, bad); return; } }
+  ok(JSON.stringify(E.RULE.sink) === '[10,19,27]' && E.RULE.end === 36, '무너짐 10·19·27수, 36수 끝');
+  for (let g = 0; g < 60; g++) { const s = E.newGame(); let bad = ''; while (!s.over) { const ms = E.allLegal(s, s.turn), n = s.ply; if (!ms.length) { bad = '둘 수 없음'; break; } E.act(s, ms[Math.random() * ms.length | 0]); if (s.ply !== n + 1) { bad = '한 번에 한 수가 아님'; break; } if (s.ply > E.RULE.end + E.RULE.extra) { bad = '정한 수 넘김'; break; } } if (bad) { ok(false, bad); return; } }
   ok(true, '아무렇게나 60판: 늘 끝나고 한 번에 한 수');
 }
 const [, , G = '40', B = 'nov2', R = 'i1', MAP = 'moss', RJ = ''] = process.argv;
