@@ -513,12 +513,12 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261229_look34"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261229_look34"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261229_look34"), ensureScript("island-tide2.js?v=20261229_look34"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261229_look34"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20261229_look34"));   // 쓰러지는 몸 셈
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261229_look34"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261230_look35"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261230_look35"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261230_look35"), ensureScript("island-tide2.js?v=20261230_look35"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261230_look35"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20261230_look35"));   // 쓰러지는 몸 셈
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261230_look35"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -634,7 +634,7 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   // 0~2단계에서만 쓰고(3·4단계·아주 낮음·30fps 고정은 예전과 똑같음), 느려지면 가장 먼저 되돌려 줌. phoneRes 참고
   const RES = [0, 1.05, 1.2, 1.4, 1.6, 1.75];
   Object.assign(Q, { rs: 0, rBad: 0, ban: 99, banT: 0, banN: 0, chT: 99, tri: "", m0: 0 });
-  const PF = { h: null, n: 0, sum: 0, sent: false, skip: true };   // 12/22 기기별 속도 기록(아래 '기기별 속도 기록' 참고). 판 시작 때 pfReset 이 먼저 불리므로 여기서 만든다
+  const PF = { h: null, sl: 0, cp: 0, js: 0, n: 0, sum: 0, sent: false, skip: true };   // 12/22 기기별 속도 기록(아래 '기기별 속도 기록' 참고). 판 시작 때 pfReset 이 먼저 불리므로 여기서 만든다
   (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; if (m === "ultra" && MOBILE) m = "auto"; /* 폰은 최상을 못 씀 → 기본(자동) */ Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (m === "ultra") { Q.mode = "high"; Q.ultra = true; Q.ultraSh = true; Q.ultraPref = true; } /* 12/17 PC 최상: 보이는 것만 더함(안개·시야·계산은 높음과 같음). 폰은 높음 */ if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 2; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
     // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
     if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8;
@@ -7957,6 +7957,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       if ((code === "Space" || code === "Enter") && !started && assetsReady && !$("start").classList.contains("hidden")) { e.preventDefault(); startPlay(); return; }
       if (code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); if (!(st && st._daily)) $("btn-again").click(); return; }   // 오늘의 섬 결과: Enter 로 남은 도전을 실수로 쓰지 않게
       if (e.repeat) return;
+      if (code === "Enter" && qaOn && canQuick()) { e.preventDefault(); quickAgain(); return; }
       if ((code === "ArrowRight" || code === "KeyD" || code === "ArrowLeft" || code === "KeyA") && specStep(code === "ArrowRight" || code === "KeyD" ? 1 : -1)) return;
       keys[code] = true;
       if (code === "KeyE") { usePress = true; eDownAt = performance.now(); }
@@ -8368,6 +8369,43 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     return DIR8[Math.round(rel / (Math.PI / 4)) & 7];
   }
+  // 12/29 왜 졌나 한 줄: 그 순간에 실제로 있었던 일만 말함. 아깝게 졌으면 그 말을 먼저(다음 판을 하고 싶은 까닭), 짐작은 적지 않음
+  function loseNote(e) {
+    const ki = player.killInfo || {}, w = e.w || ki.w, dist = e.dist != null ? e.dist : ki.dist || 0, o = e.att >= 0 && e.att !== ME ? st.fighters[e.att] : null, how = e.how || "";
+    const N = (t, near) => ({ t: t || "", near: !!near });
+    if (how === "zone" || w === "zone") return N("지도의 흰 선 안쪽에는 물이 안 들어와요");
+    if (how === "bleed" || !o) return N("");
+    const gave = o.hitLog && o.hitLog[ME] && st.time - o.hitLog[ME].t < 20 ? o.hitLog[ME].dmg : 0, left = Math.ceil(o.hp + (o.armor || 0));
+    if (gave > 0 && o.alive && left <= 40 && !(window.ISLE_NET && window.ISLE_NET.active)) return N(`아까워요! 피해를 ${left} 더 줬으면 이겼어요`, true);   // 같이 하기에서는 상대 체력을 알려 주지 않음
+    if (how === "frag") return N("수류탄이 구르는 소리가 나면 바로 멀리 뛰세요");
+    if (how === "veh") return N("엔진 소리가 가까워지면 나무나 바위 뒤로 비켜서세요");
+    if (player.reloadT > 0) return N("장전하던 중이었어요. 가려진 곳에서 갈아 끼우세요");
+    const ax = e.ax != null ? e.ax : ki.ax, az = e.az != null ? e.az : ki.az; let rel = 0;
+    if (ax != null && az != null) { rel = yaw - Math.atan2(-(ax - player.x), -(az - player.z)); rel = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))); }
+    if (!gave && rel > 2.1) return N("등 뒤에서 맞았어요. 발소리가 나는 쪽을 먼저 보세요");
+    if (dist >= 60) return N(e.head ? "멀리서 머리를 맞았어요. 트인 곳에선 멈추지 마세요" : "멀리서 맞았어요. 되쏘기 전에 가까운 엄폐물부터");
+    const k = S.WEAPONS[w] && S.WEAPONS[w].kind || "";
+    if (/산탄/.test(k) && dist <= 12) return N("산탄총은 바로 앞에서 가장 세요. 떨어져서 쏘세요");
+    if (gave > 0) return N(`피해를 ${Math.round(gave)} 주고 졌어요. ${left} 더 줘야 했어요`);
+    return N("");
+  }
+  // 12/29 바로 새 판: 탈락하면 결과를 거치지 않고, 팀전에서는 동료가 끝나기를 기다리지 않고 새 판으로. 혼자 하는 보통 판만(같이 하기·결투·오늘의 섬·도전장·사격장 제외)
+  let qaEl = null, qaOn = false;
+  const setOpen = () => { const p = $("sens-panel"); return !!p && !p.classList.contains("hidden"); };
+  const canQuick = () => !!(started && st && !st.paused && !resultShown && player && !player.alive && !player.downed && !st.over && !st.duel && !st.range && !st._daily && deathT > 0.8 && !againT && !startingMatch && !(window.ISLE_NET && window.ISLE_NET.active) && !dare() && !setOpen());
+  function quickAgain() {
+    if (!canQuick()) return;
+    try { rememberWeak(); pfSend("r"); firstLine(false); tryAward(true); } catch (e) { console.error(e); }   // 결과 화면을 안 거쳐도 경험치·전적은 그대로 들어감
+    resultShown = true; const b = $("btn-again"); b.disabled = false; b.click();   // 같이 하기에서 꺼 둔 채로 돌아왔을 수 있음(꺼진 단추는 눌러도 아무 일이 없음)
+  }
+  function quickTick() {
+    const on = canQuick(); if (on === qaOn) return; qaOn = on;
+    if (!qaEl) {
+      qaEl = document.createElement("button"); qaEl.type = "button"; qaEl.id = "dr-again"; qaEl.innerHTML = `<b>바로 새 판</b>${MOBILE ? "" : "<small>Enter</small>"}`; $("death-recap").insertAdjacentElement("afterend", qaEl);
+      let dn = 0; qaEl.addEventListener("pointerdown", e => { dn = 1; e.stopPropagation(); }); qaEl.addEventListener("click", e => { e.stopPropagation(); if (dn || !e.detail) quickAgain(); dn = 0; });   // 단추가 뜨기 전부터 누르고 있던 손가락은 세지 않음
+    }
+    qaEl.classList.toggle("hidden", !on);
+  }
   function showDeathRecap(e) {
     const box = $("death-recap"); if (!box) return;
     const ki = player.killInfo || {};
@@ -8381,15 +8419,17 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const where = isZone ? "안전 구역 밖" : (ax != null && az != null ? `${relDirText(ax, az)} · ${dist || 0}m` : dist ? `${dist}m` : "근처");
     const wid = e.w || ki.w || (myDown && myDown.w);
     const wd = wid && S.WEAPONS[wid];
-    const gun = isZone ? "밀물" : wd ? `${wd.name} (${wd.kind})` : wid ? wName(wid) : (isBleed ? "출혈" : "-");
+    const gun = isZone ? "밀물" : wd ? (MOBILE ? wd.name : `${wd.name} (${wd.kind})`) : wid ? wName(wid) : (isBleed ? "출혈" : "-");
     const gunStr = gun + (e.pen || ki.pen ? " · 관통" : "");
     const hits = e.hits || ki.hits || 0, heads = e.heads || ki.heads || 0, legs = e.legs || ki.legs || 0;
-    const hitStr = isZone ? "지속 피해" : hits > 0 ? `${hits}발 맞음${heads > 0 && legs > 0 ? ` (머리 ${heads} · 다리 ${legs})` : heads > 0 ? ` (머리 ${heads})` : legs > 0 ? ` (다리 ${legs})` : ""}` : (e.head ? "머리 명중" : "1발 맞음");
-    $("dr-rows").innerHTML = `<div class="dr-item"><span>누가</span><b>${who}</b></div><div class="dr-item"><span>어디서</span><b>${where}</b></div><div class="dr-item"><span>무기</span><b>${gunStr}</b></div><div class="dr-item"><span>맞힌 발수</span><b>${hitStr}</b></div>`;
+    const hitStr = isZone ? "지속 피해" : hits > 0 ? `${hits}발${heads > 0 && legs > 0 ? ` (머리 ${heads} · 다리 ${legs})` : heads > 0 ? ` (머리 ${heads})` : legs > 0 ? ` (다리 ${legs})` : ""}` : (e.head ? "1발 (머리 1)" : "1발");
+    $("dr-rows").innerHTML = `<div class="dr-item"><span>누가</span><b>${who}</b></div><div class="dr-item"><span>어디서</span><b>${where}</b></div><div class="dr-item"><span>무기</span><b>${gunStr}</b></div><div class="dr-item"><span>맞은 총알</span><b>${hitStr}</b></div>`;
+    const why = loseNote(e); st._why = why.t;
+    { let w = $("dr-why"); if (!w) { w = document.createElement("div"); w.id = "dr-why"; $("dr-rows").insertAdjacentElement("afterend", w); } w.textContent = why.t; w.classList.toggle("near", why.near); w.classList.toggle("hidden", !why.t); }
     $("dr-sec").textContent = "3.0초";
     $("dr-fill").style.width = "100%";
     let sk = $("dr-skip"); if (!sk) { sk = document.createElement("div"); sk.id = "dr-skip"; sk.textContent = MOBILE ? "화면을 누르면 결과로" : "클릭하면 결과로"; box.appendChild(sk); }
-    sk.className = "";
+    sk.className = ""; sk.style.display = st.teamMode ? "none" : "";
     box.classList.remove("hidden");
   }
   // 12/29 혼자 하는 8명 판: 탈락 1초 뒤부터 새로 누르면 바로 결과(쏘던 손가락은 세지 않음). 안 누르면 예전처럼 3.2초
@@ -10866,12 +10906,13 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   // ───────── 기기별 속도 기록(12/22 BK '보급형 폰은 어렵겠지') ─────────
   // 한 판에 한 번, 숫자 구간만 보낸다: 기기 종류·기기 급(메모리·코어 구간)·맵·끝난 화질 단계·평균과 느린 1% 프레임 구간. 이름·IP·기기 이름 등 사람을 알아볼 값은 없음.
   // 판 중간에 나간 경우(e=q)도 보낸다(느려서 그만둔 기기가 빠지지 않게). 자동 시험 브라우저·다른 주소에서는 보내지 않음. 게임 계산과 그림에는 영향 없음.
-  function pfReset() { if (PF.h) PF.h.fill(0); PF.mx = 0; PF.n = 0; PF.sum = 0; PF.sent = false; PF.skip = true; }
+  function pfReset() { if (PF.h) PF.h.fill(0); PF.mx = 0; PF.sl = PF.cp = 0; PF.n = 0; PF.sum = 0; PF.sent = false; PF.skip = true; }
   function pfTick(dt) {
     if (!inMatch || frozen || resultShown || document.hidden) { PF.skip = true; return; }
     if (PF.skip) { PF.skip = false; return; }   // 멈췄다 돌아온 첫 장은 길게 재지므로 버림
     if (!PF.h) PF.h = new Uint32Array(126);   // 4ms 칸, 마지막 칸 = 0.5초 이상
     if (goFrames >= 30) PF.mx = Math.max(PF.mx || 0, lagRaw || dt); PF.n++; PF.sum += dt; PF.h[Math.min(125, Math.floor(dt * 250))]++;
+    if (dt > 0.0335) { PF.sl++; if (PF.js > dt * 500) PF.cp++; }   // 느린 장(초당 30장 아래): 바로 앞 장의 계산이 그 시간의 절반을 넘었으면 계산 탓, 아니면 그리기(그래픽) 탓
   }
   function pfBk(f) { return f < 20 ? "lt20" : f < 30 ? "20" : f < 45 ? "30" : f < 55 ? "45" : "55"; }
   function pfClass() {
@@ -10886,7 +10927,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   }
   function pfUrl(end) {
     const s = pfStat(); if (!s || !st || st.range) return null;   // 사격장은 경기 통계에서 뺌
-    return "/api/skyfunnel?k=iperf" + pfWho(pfMap()) + "&e=" + (end === "q" ? "q" : "r") + "&fa=" + pfBk(s.fps) + "&fl=" + pfBk(s.low) + "&fm=" + pfHit(PF.mx);
+    return "/api/skyfunnel?k=iperf" + pfWho(pfMap()) + "&e=" + (end === "q" ? "q" : "r") + "&fa=" + pfBk(s.fps) + "&fl=" + pfBk(s.low) + "&fm=" + pfHit(PF.mx) + "&fy=" + (PF.sl < 20 ? "ok" : PF.cp > PF.sl * 0.6 ? "cpu" : PF.cp < PF.sl * 0.3 ? "gpu" : "mix");
   }
   const pfMap = () => st && st.world && st.world.tide ? "w" : st && st.duel ? "d" : st && st.map === "town" ? "t" : "i";   // w 밀물전 · d 결투장 · t 소금장터 · i 섬
   const pfWho = gm => "&dv=" + (MOBILE ? "m" : "d") + "&cl=" + pfClass() + "&gm=" + gm + "&q=" + (Q.ultra ? "u" : Q.mode === "auto" ? "a" : "m") + Q.lv + (Q.cap ? "c" : "");
@@ -10997,12 +11038,13 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
           const d = myDown, who = d && d.att >= 0 && d.att !== ME ? d.att : f.killedBy;
           by = d && d.how === "zone" ? "밀물에 쓰러진 뒤 출혈로 탈락했습니다"
             : who != null ? `출혈로 탈락 · ${nameOf(who)}${d && d.w ? ` (${wName(d.w)})` : ""}에게 쓰러졌습니다` : "출혈로 탈락했습니다";
-        } else by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
+        } else by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ");
       }
       if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
       const by2 = TM && st.over && !win ? `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}` : "";
       $("r-by").textContent = by;
       if (by2) { const e = document.createElement("span"); e.className = "by2"; e.append(by ? " · " : "", by2); $("r-by").appendChild(e); }
+      if (st._why && !f.alive && !win) { const e = document.createElement("b"); e.className = "why"; e.textContent = st._why; $("r-by").appendChild(e); }   // 진 까닭 한 줄(탈락 카드에서 본 것과 같은 말)
       const ag = $("btn-again");
       if (ag && !(window.ISLE_NET && window.ISLE_NET.active)) { ag.disabled = false; ag.textContent = st.first ? "한 판 더" : "다시 하기"; }
       $("btn-watch").classList.toggle("hidden", st.over || f.alive);
@@ -11211,9 +11253,10 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     requestAnimationFrame(loop); rafNo++;
     // 판을 못 할 만큼 큰 칸(계산·카메라·병사·그리기)이 40장 연달아 고장이면 다시 엶. 건너뛴 장(30장 고정 등)은 성공으로 치지 않음
     OOPS.bad = false; let whole = false;
+    const t0 = performance.now();
     try { whole = frame(now) === true; } catch (e) { oops("장", e, true); riRestore(); }
     if (OOPS.bad) { if (++RZ.err === 40) selfRestart("err", !(st && st._daily)); } else if (whole) RZ.err = 0;
-    bbMark("rest");
+    bbMark("rest"); PF.js = performance.now() - t0;
   }
   function simStep() { S.step(st, 1 / 60); }
   function frame(now) {
@@ -11270,7 +11313,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
         if (st.teamMode && !st.over && st.fighters.some(o => o._mate && o.alive)) { if (!spectate) { spectating(true); showBanner("동료 시점으로 보는 중", "우리 팀이 남아 있어요", 3); } }
         else part("결과", showResult);
       }
-      part("관전 칸", specBar);
+      part("관전 칸", specBar); part("바로 새 판", quickTick);
       part("내 몸", stepSelfRig, realDt);
       if (st.over && !resultShown && (player.alive || st.duel)) { resultTimer += realDt; if (resultTimer > (st.duel ? 0.6 : 1.2)) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); part("결과", showResult); } }
       part("경험치", xpTick);

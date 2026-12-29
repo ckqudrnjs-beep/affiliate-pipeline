@@ -2536,17 +2536,21 @@ window.ISLE_SIM = (() => {
   }
   function tideGo(st, f, gx, gz, gy) {   // 봇: 층계·비탈·뛰어내리기를 아는 다음 점 [x, z, 길 있음]
     const w = st.world, ai = f.ai, nv = w.nav;
-    if (!ai.navD || st.time - ai.navD.t > 0.3 || Math.hypot(ai.navD.gx - gx, ai.navD.gz - gz) > 1) { const y = Math.hypot(gx - f.x, gz - f.z) < 14 ? stepWalk(w, f.x, f.z, f.y, gx, gz, 0.4, 1.2) : null; ai.navD = { t: st.time, gx, gz, ok: y != null && (gy == null || Math.abs(y - gy) < 0.7) }; }
+    // 길을 새로 재는 일은 한 단계에 두 명까지(일곱 명이 같은 순간에 재면 약한 폰에서 화면이 멈칫). 차례를 못 받은 봇은 하던 대로 가고, 길게 잡아도 0.07초 안에 받음
+    if (st._ngT !== st.time) { st._ngT = st.time; st._ngN = 0; }
+    const room = st._ngN < 2 || !ai.navD || st.time - ai.navD.t > 0.45;
+    if (!ai.navD || (room && (st.time - ai.navD.t > 0.3 || Math.hypot(ai.navD.gx - gx, ai.navD.gz - gz) > 1))) { st._ngN++; const y = Math.hypot(gx - f.x, gz - f.z) < 14 ? stepWalk(w, f.x, f.z, f.y, gx, gz, 0.4, 1.2) : null; ai.navD = { t: st.time, gx, gz, ok: y != null && (gy == null || Math.abs(y - gy) < 0.7) }; }
     if (ai.navD.ok) { ai.nav = null; return [gx, gz, 1]; }
     let P = ai.nav;
-    if (!P || P.bad || Math.hypot(P.gx - gx, P.gz - gz) > 2 || st.time - P.t > 7) {
+    if (!P || P.bad || ((Math.hypot(P.gx - gx, P.gz - gz) > 2 || st.time - P.t > 7) && (st._ngN < 4 || st.time - P.t > 8))) {
+      st._ngN += 2;
       const sea = tideLevel(duelMapOf(st), st.duel.rt + 10), s = navFrom(w, f), e = navNear3(w, gx, gz, gy != null ? gy : f.y), path = s >= 0 && e >= 0 ? navPath3(w, s, e, sea) : null;
       if (!path) { ai.nav = null; return [gx, gz, 0]; }
       P = ai.nav = { gx, gz, t: st.time, path, k: 0, ct: -9 };
     }
     const X = nv.x, Z = nv.z, Y = nv.y, last = P.path.length - 1;
     while (P.k < last && Math.hypot(X[P.path[P.k]] - f.x, Z[P.path[P.k]] - f.z) < 0.6) P.k++;
-    if (P.k < last && st.time - P.ct > 0.2) { P.ct = st.time; let hit = false; for (let j = Math.min(last, P.k + 5); j >= P.k; j--) { const i = P.path[j], y = stepWalk(w, f.x, f.z, f.y, X[i], Z[i], 0.42, 4.7); if (y != null && Math.abs(y - Y[i]) < 0.4) { P.k = j; hit = true; break; } } P.miss = hit ? 0 : (P.miss || 0) + 1; if (P.miss > 2) P.bad = true; }   // 옆으로 밀려나 길에서 벗어났으면 다시 찾음
+    if (P.k < last && st.time - P.ct > 0.2 && (st._ngN < 2 || st.time - P.ct > 0.35)) { st._ngN++; P.ct = st.time; let hit = false; for (let j = Math.min(last, P.k + 5); j >= P.k; j--) { const i = P.path[j], y = stepWalk(w, f.x, f.z, f.y, X[i], Z[i], 0.42, 4.7); if (y != null && Math.abs(y - Y[i]) < 0.4) { P.k = j; hit = true; break; } } P.miss = hit ? 0 : (P.miss || 0) + 1; if (P.miss > 2) P.bad = true; }   // 옆으로 밀려나 길에서 벗어났으면 다시 찾음
     const i = P.path[P.k];
     if (P.k === last && Math.hypot(X[i] - f.x, Z[i] - f.z) < 0.7) { ai.nav = null; return [gx, gz, 0]; }
     return [X[i], Z[i], 1];
