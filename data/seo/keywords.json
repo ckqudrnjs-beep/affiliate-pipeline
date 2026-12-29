@@ -1,5 +1,5 @@
 {
- "date": "2026-12-21",
+ "date": "2026-12-28",
  "source": "네이버 검색광고 키워드 도구(최근 한 달 PC+모바일 검색 수) × 계절 달력",
  "rows": [
   {
@@ -8,7 +8,7 @@
    "season": 1.0,
    "covered": "",
    "source": "위택스(지방세) 자동차세 안내",
-   "volume": 37300,
+   "volume": 44720,
    "comp": "중간",
    "score": 1.511
   },
@@ -18,7 +18,7 @@
    "season": 0.8,
    "covered": "",
    "source": "홈택스·국세청 연말정산 안내",
-   "volume": 55500,
+   "volume": 75000,
    "comp": "중간",
    "score": 1.41
   },
@@ -28,54 +28,45 @@
    "season": 0.8,
    "covered": "",
    "source": "홈택스·국세청 연말정산 안내",
-   "volume": 13280,
+   "volume": 16940,
    "comp": "중간",
-   "score": 1.299
+   "score": 1.332
   },
   {
    "q": "보조배터리 기내 반입",
    "order": 52,
    "season": 1.0,
    "covered": "",
-   "volume": 9140,
+   "volume": 8670,
    "comp": "높음",
-   "score": 1.04
+   "score": 1.034
   },
   {
    "q": "겨울 타이어 공기압",
    "order": 46,
    "season": 1.0,
    "covered": "",
-   "volume": 6500,
+   "volume": 7600,
    "comp": "높음",
-   "score": 1.001
+   "score": 1.019
   },
   {
    "q": "자동차 배터리 방전",
    "order": 47,
    "season": 1.0,
    "covered": "",
-   "volume": 1820,
+   "volume": 2110,
    "comp": "높음",
-   "score": 0.856
+   "score": 0.873
   },
   {
    "q": "이사 비용",
    "order": 16,
    "season": 0.4,
    "covered": "",
-   "volume": 4260,
+   "volume": 4030,
    "comp": "높음",
-   "score": 0.762
-  },
-  {
-   "q": "가계부 쓰는 법",
-   "order": 21,
-   "season": 1.0,
-   "covered": "",
-   "volume": 370,
-   "comp": "높음",
-   "score": 0.674
+   "score": 0.757
   },
   {
    "q": "연말정산 환급",
@@ -83,54 +74,27 @@
    "season": 0.4,
    "covered": "",
    "source": "홈택스·국세청 연말정산 안내",
-   "volume": 1120,
+   "volume": 1270,
    "comp": "높음",
-   "score": 0.64
+   "score": 0.652
   },
   {
    "q": "신학기 준비물",
    "order": 14,
    "season": 0.4,
    "covered": "",
-   "volume": 160,
+   "volume": 180,
    "comp": "중간",
-   "score": 0.595
-  },
-  {
-   "q": "뽁뽁이 단열",
-   "order": 39,
-   "season": 1.0,
-   "covered": "",
-   "volume": 170,
-   "comp": "높음",
-   "score": 0.585
-  },
-  {
-   "q": "건조기 전기세",
-   "order": 56,
-   "season": 0.0,
-   "covered": "",
-   "volume": 1630,
-   "comp": "높음",
-   "score": 0.562
-  },
-  {
-   "q": "김장 비용",
-   "order": 41,
-   "season": 0.0,
-   "covered": "",
-   "volume": 1360,
-   "comp": "높음",
-   "score": 0.548
+   "score": 0.609
   },
   {
    "q": "차박 준비물",
    "order": 45,
    "season": 0.0,
    "covered": "",
-   "volume": 1210,
+   "volume": 1320,
    "comp": "높음",
-   "score": 0.539
+   "score": 0.546
   },
   {
    "q": "종합소득세 신고 방법",
@@ -147,9 +111,18 @@
    "order": 18,
    "season": 0.0,
    "covered": "",
-   "volume": 790,
+   "volume": 920,
    "comp": "높음",
-   "score": 0.507
+   "score": 0.519
+  },
+  {
+   "q": "김장 비용",
+   "order": 41,
+   "season": 0.0,
+   "covered": "",
+   "volume": 830,
+   "comp": "높음",
+   "score": 0.511
   },
   {
    "q": "건강보험료 정산",
@@ -157,36 +130,36 @@
    "season": 0.0,
    "covered": "",
    "source": "국민건강보험공단 안내",
-   "volume": 600,
+   "volume": 570,
    "comp": "높음",
-   "score": 0.486
+   "score": 0.482
   },
   {
    "q": "캠핑 전기",
    "order": 44,
    "season": 0.0,
    "covered": "",
-   "volume": 310,
+   "volume": 300,
    "comp": "높음",
-   "score": 0.436
+   "score": 0.433
   },
   {
    "q": "명절 용돈",
    "order": 11,
    "season": 0.8,
    "covered": "",
-   "volume": 40,
+   "volume": 50,
    "comp": "높음",
-   "score": 0.393
+   "score": 0.416
   },
   {
    "q": "로봇청소기 전기세",
    "order": 55,
    "season": 0.0,
    "covered": "",
-   "volume": 170,
+   "volume": 160,
    "comp": "높음",
-   "score": 0.39
+   "score": 0.386
   },
   {
    "q": "근로장려금 지급일",
@@ -245,15 +218,6 @@
    "score": 0.35
   },
   {
-   "q": "해외여행 전압 플러그",
-   "order": 53,
-   "season": 0.8,
-   "covered": "",
-   "volume": 10,
-   "comp": "낮음",
-   "score": 0.35
-  },
-  {
    "q": "대기전력 줄이기",
    "order": 54,
    "season": 0.8,
@@ -267,36 +231,18 @@
    "order": 28,
    "season": 0.0,
    "covered": "",
-   "volume": 35,
+   "volume": 25,
    "comp": "중간",
-   "score": 0.347
+   "score": 0.315
   },
   {
    "q": "통신비 줄이기",
    "order": 24,
    "season": 0.8,
    "covered": "",
-   "volume": 25,
+   "volume": 15,
    "comp": "높음",
-   "score": 0.342
-  },
-  {
-   "q": "여름 전기요금",
-   "order": 26,
-   "season": 0.0,
-   "covered": "",
-   "volume": 15,
-   "comp": "낮음",
-   "score": 0.294
-  },
-  {
-   "q": "에어컨 전기요금",
-   "order": 27,
-   "season": 0.0,
-   "covered": "",
-   "volume": 15,
-   "comp": "낮음",
-   "score": 0.294
+   "score": 0.288
   },
   {
    "q": "가스비 아끼기",
@@ -327,8 +273,8 @@
    "score": 0.25
   },
   {
-   "q": "가정의 달 용돈",
-   "order": 19,
+   "q": "에어컨 전기요금",
+   "order": 27,
    "season": 0.0,
    "covered": "",
    "volume": 10,
@@ -354,40 +300,58 @@
    "score": 0.25
   },
   {
+   "q": "여름 전기요금",
+   "order": 26,
+   "season": 0.0,
+   "covered": "",
+   "volume": 15,
+   "comp": "높음",
+   "score": 0.206
+  },
+  {
+   "q": "가정의 달 용돈",
+   "order": 19,
+   "season": 0.0,
+   "covered": "",
+   "volume": 10,
+   "comp": "높음",
+   "score": 0.175
+  },
+  {
    "q": "보일러 외출모드",
    "order": 33,
    "season": 1.0,
    "covered": "boiler-away-mode-vs-off",
-   "volume": 5150,
+   "volume": 6660,
    "comp": "낮음",
-   "score": 1.392
+   "score": 1.434
   },
   {
    "q": "전입신고",
    "order": 17,
    "season": 0.4,
    "covered": "move-in-report-14-days-online",
-   "volume": 60900,
+   "volume": 60400,
    "comp": "중간",
    "score": 1.209
-  },
-  {
-   "q": "난방비 아끼는 법",
-   "order": 31,
-   "season": 1.0,
-   "covered": "winter-heating-bill-saving-habits",
-   "volume": 2570,
-   "comp": "중간",
-   "score": 1.151
   },
   {
    "q": "숨은 돈 찾기",
    "order": 57,
    "season": 1.0,
    "covered": "hidden-money-find-order-five-steps",
-   "volume": 1790,
+   "volume": 1690,
    "comp": "중간",
-   "score": 1.098
+   "score": 1.089
+  },
+  {
+   "q": "난방비 아끼는 법",
+   "order": 31,
+   "season": 1.0,
+   "covered": "winter-heating-bill-saving-habits",
+   "volume": 1150,
+   "comp": "중간",
+   "score": 1.033
   },
   {
    "q": "기름값 계산",
@@ -403,27 +367,36 @@
    "order": 35,
    "season": 1.0,
    "covered": "heater-electric-bill",
-   "volume": 3010,
+   "volume": 2590,
    "comp": "높음",
-   "score": 0.913
+   "score": 0.896
+  },
+  {
+   "q": "수도 동파",
+   "order": 40,
+   "season": 1.0,
+   "covered": "frozen-water-pipe-trickle-how-much",
+   "volume": 1910,
+   "comp": "높음",
+   "score": 0.861
   },
   {
    "q": "해외직구 관세",
    "order": 50,
    "season": 1.0,
    "covered": "overseas-direct-purchase-vat-calculation",
-   "volume": 1380,
+   "volume": 1190,
    "comp": "높음",
-   "score": 0.824
+   "score": 0.807
   },
   {
    "q": "전기장판 전기세",
    "order": 34,
    "season": 1.0,
    "covered": "hot-water-mat-vs-electric-mat-bill",
-   "volume": 1260,
+   "volume": 1160,
    "comp": "높음",
-   "score": 0.814
+   "score": 0.804
   },
   {
    "q": "연말정산 카드 공제",
@@ -436,49 +409,67 @@
    "score": 0.783
   },
   {
-   "q": "수도 동파",
-   "order": 40,
+   "q": "가계부 쓰는 법",
+   "order": 21,
    "season": 1.0,
-   "covered": "frozen-water-pipe-trickle-how-much",
-   "volume": 470,
+   "covered": "household-budget-book-how-to-keep-weekly",
+   "volume": 240,
    "comp": "높음",
-   "score": 0.701
-  },
-  {
-   "q": "결로 없애는 법",
-   "order": 38,
-   "season": 1.0,
-   "covered": "veranda-condensation-diary",
-   "volume": 55,
-   "comp": "중간",
-   "score": 0.587
+   "score": 0.625
   },
   {
    "q": "겨울 전기요금",
    "order": 30,
    "season": 1.0,
    "covered": "electric-bill-over-400kwh-monthly-simulation",
-   "volume": 45,
+   "volume": 55,
    "comp": "중간",
-   "score": 0.558
+   "score": 0.587
+  },
+  {
+   "q": "뽁뽁이 단열",
+   "order": 39,
+   "season": 1.0,
+   "covered": "window-bubble-wrap-insulation-single-vs-double",
+   "volume": 160,
+   "comp": "높음",
+   "score": 0.579
+  },
+  {
+   "q": "건조기 전기세",
+   "order": 56,
+   "season": 0.0,
+   "covered": "clothes-dryer-electric-bill-three-homes",
+   "volume": 1580,
+   "comp": "높음",
+   "score": 0.56
   },
   {
    "q": "제습기 전기세",
    "order": 29,
    "season": 0.0,
    "covered": "dehumidifier-electric-bill-month",
-   "volume": 1460,
+   "volume": 1400,
    "comp": "높음",
-   "score": 0.554
+   "score": 0.551
   },
   {
    "q": "가습기 고르는 법",
    "order": 37,
    "season": 1.0,
    "covered": "winter-humidity-humidifier-types",
-   "volume": 120,
+   "volume": 110,
    "comp": "높음",
-   "score": 0.546
+   "score": 0.536
+  },
+  {
+   "q": "결로 없애는 법",
+   "order": 38,
+   "season": 1.0,
+   "covered": "veranda-condensation-diary",
+   "volume": 65,
+   "comp": "높음",
+   "score": 0.476
   },
   {
    "q": "52주 저금",
@@ -526,175 +517,184 @@
    "score": 0.35
   },
   {
+   "q": "해외여행 전압 플러그",
+   "order": 53,
+   "season": 0.8,
+   "covered": "overseas-travel-voltage-plug-adapter-check",
+   "volume": 10,
+   "comp": "낮음",
+   "score": 0.35
+  },
+  {
    "q": "아이 용돈",
    "order": 20,
    "season": 0.0,
    "covered": "kids-allowance-book-how-to-start",
    "volume": 25,
-   "comp": "중간",
-   "score": 0.315
+   "comp": "높음",
+   "score": 0.245
   }
  ],
  "related": [
   {
    "q": "연봉계산기",
-   "volume": 320600
+   "volume": 315200
   },
   {
    "q": "퇴직금계산기",
-   "volume": 264400
-  },
-  {
-   "q": "위하고",
-   "volume": 160100
+   "volume": 262400
   },
   {
    "q": "연말정산",
-   "volume": 156900
+   "volume": 191200
+  },
+  {
+   "q": "위하고",
+   "volume": 153600
   },
   {
    "q": "실업급여계산기",
-   "volume": 104900
-  },
-  {
-   "q": "전기히터",
-   "volume": 96100
+   "volume": 101800
   },
   {
    "q": "제습기",
-   "volume": 92000
+   "volume": 91800
   },
   {
    "q": "부가세계산기",
-   "volume": 90300
-  },
-  {
-   "q": "세탁기",
-   "volume": 86400
-  },
-  {
-   "q": "손없는날",
-   "volume": 84700
+   "volume": 87300
   },
   {
    "q": "실수령액계산기",
-   "volume": 83800
+   "volume": 83400
   },
   {
-   "q": "온풍기",
-   "volume": 81600
+   "q": "손없는날",
+   "volume": 83100
+  },
+  {
+   "q": "세탁기",
+   "volume": 81400
+  },
+  {
+   "q": "전기히터",
+   "volume": 79600
   },
   {
    "q": "고용보험",
-   "volume": 78700
+   "volume": 76500
   },
   {
-   "q": "건조기",
-   "volume": 71600
-  },
-  {
-   "q": "주휴수당계산기",
-   "volume": 67200
-  },
-  {
-   "q": "4대보험",
-   "volume": 66400
-  },
-  {
-   "q": "욕실온풍기",
-   "volume": 62700
+   "q": "온풍기",
+   "volume": 67900
   },
   {
    "q": "보드게임",
-   "volume": 62200
+   "volume": 67300
+  },
+  {
+   "q": "주휴수당계산기",
+   "volume": 66400
+  },
+  {
+   "q": "건조기",
+   "volume": 65400
+  },
+  {
+   "q": "4대보험",
+   "volume": 64700
   },
   {
    "q": "급여계산기",
-   "volume": 59200
+   "volume": 58500
+  },
+  {
+   "q": "욕실온풍기",
+   "volume": 52290
   },
   {
    "q": "라디에이터",
-   "volume": 46300
-  },
-  {
-   "q": "가정용온풍기",
-   "volume": 45340
-  },
-  {
-   "q": "노무사",
-   "volume": 43490
-  },
-  {
-   "q": "대법원전자소송",
-   "volume": 39440
-  },
-  {
-   "q": "캠핑카",
-   "volume": 38580
-  },
-  {
-   "q": "통돌이세탁기",
-   "volume": 35820
+   "volume": 43900
   },
   {
    "q": "연금저축",
-   "volume": 35600
+   "volume": 37710
   },
   {
-   "q": "세무사",
-   "volume": 35510
+   "q": "노무사",
+   "volume": 37300
   },
   {
-   "q": "드럼세탁기",
-   "volume": 35460
+   "q": "캠핑카",
+   "volume": 37000
+  },
+  {
+   "q": "대법원전자소송",
+   "volume": 36850
   },
   {
    "q": "저압냄비",
-   "volume": 34070
+   "volume": 35270
   },
   {
-   "q": "전기난로",
-   "volume": 33830
-  },
-  {
-   "q": "퇴직금계산",
-   "volume": 33700
-  },
-  {
-   "q": "종합소득세",
-   "volume": 33490
-  },
-  {
-   "q": "양도세계산기",
-   "volume": 32910
-  },
-  {
-   "q": "퇴직금지급기준",
-   "volume": 32840
+   "q": "가정용온풍기",
+   "volume": 34730
   },
   {
    "q": "경리",
-   "volume": 32710
+   "volume": 34440
   },
   {
-   "q": "히터",
-   "volume": 31020
+   "q": "드럼세탁기",
+   "volume": 34250
   },
   {
-   "q": "오방난로",
-   "volume": 29650
+   "q": "통돌이세탁기",
+   "volume": 33410
   },
   {
-   "q": "화장실온풍기",
-   "volume": 29560
+   "q": "퇴직금지급기준",
+   "volume": 32490
   },
   {
-   "q": "캠핑의자",
-   "volume": 28860
+   "q": "양도세계산기",
+   "volume": 31730
+  },
+  {
+   "q": "퇴직금계산",
+   "volume": 31200
   },
   {
    "q": "가계부",
-   "volume": 28670
+   "volume": 29920
+  },
+  {
+   "q": "종합소득세",
+   "volume": 29910
+  },
+  {
+   "q": "전산회계1급",
+   "volume": 29700
+  },
+  {
+   "q": "무전기",
+   "volume": 28810
+  },
+  {
+   "q": "전기난로",
+   "volume": 28120
+  },
+  {
+   "q": "세무사",
+   "volume": 27460
+  },
+  {
+   "q": "캠핑의자",
+   "volume": 26730
+  },
+  {
+   "q": "월세세액공제",
+   "volume": 26500
   }
  ]
 }

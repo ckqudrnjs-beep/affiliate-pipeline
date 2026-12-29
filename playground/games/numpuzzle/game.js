@@ -50,11 +50,11 @@ const tn=(f,d,a,t,dl)=>{if(!AU)return;const z=AU.currentTime+(dl||0),o=AU.create
 const SFX={tap:()=>tn(880,.05,.06,'square'),join:r=>tn(440*Math.pow(2,(Math.min(24,Math.log2(r+1)*3))/12),.16,.12),bad:()=>tn(150,.25,.12,'sawtooth'),ok:()=>[523,659,784,1047].forEach((f,k)=>tn(f,.22,.12,'triangle',k*.07)),end:()=>[523,659,784,1047,1319,1568].forEach((f,k)=>tn(f,.28,.12,'triangle',k*.09))};
 function npBurst(el,n,cols){if(!el)return;const b=el.getBoundingClientRect(),w=root.getBoundingClientRect();for(let k=0;k<n;k++){const e=document.createElement('i');e.className='np-cf';e.style.left=(b.left-w.left+b.width/2)+'px';e.style.top=(b.top-w.top+b.height/2)+'px';e.style.background=cols[k%cols.length];e.style.setProperty('--dx',(Math.random()*240-120)+'px');e.style.setProperty('--dy',(Math.random()*-160-10)+'px');e.style.setProperty('--r',(Math.random()*720-360)+'deg');root.appendChild(e);setTimeout(()=>e.remove(),820)}}
 // 타일 그림자 하나가 a 에서 b 로 날아가 겹친다(보이기만, 규칙·상태와 무관)
-function fly(a,b,ms,txt){if(!a||!b)return;const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),W=root.getBoundingClientRect(),g=document.createElement('div');g.className='np-tile np-fly';g.textContent=txt;
+function fly(a,b,ms,txt){if(!a||!b)return;const A=a.getBoundingClientRect(),B=b.getBoundingClientRect(),W=root.getBoundingClientRect(),g=document.createElement('div');g.className='np-tile np-fly';g.innerHTML='<span>'+txt+'</span>';if(a.dataset.i)g.dataset.t=a.dataset.i;g.dataset.n=String(txt).length;
  g.style.cssText='left:'+(A.left-W.left-root.clientLeft)+'px;top:'+(A.top-W.top-root.clientTop)+'px;width:'+A.width+'px;height:'+A.height+'px';root.appendChild(g);
  const end={transform:'translate('+(B.left+B.width/2-A.left-A.width/2)+'px,'+(B.top+B.height/2-A.top-A.height/2)+'px) scale(.72)',opacity:.35};
  if(g.animate)g.animate([{transform:'none',opacity:1},end],{duration:ms,easing:'ease-in',fill:'forwards'});setTimeout(()=>g.remove(),ms)}
-function draw(pop){$('np-tiles').innerHTML=tiles.map((t,i)=>'<button type="button" class="np-tile'+(t.gone?' gone':'')+(i===sel?' sel':'')+(i===pop?' pop':'')+'" data-i="'+i+'"'+(t.gone?' disabled aria-hidden="true">':' data-k="'+(i+1)+'">'+t.v)+'</button>').join('');$('np-tg').classList.remove('no');
+function draw(pop){$('np-tiles').innerHTML=tiles.map((t,i)=>'<button type="button" class="np-tile'+(t.gone?' gone':'')+(i===sel?' sel':'')+(i===pop?' pop':'')+'" data-i="'+i+'"'+(t.gone?' disabled aria-hidden="true">':' data-k="'+(i+1)+'" data-n="'+String(t.v).length+'"><span>'+t.v+'</span>')+'</button>').join('');$('np-tg').classList.remove('no');
  document.querySelectorAll('.np-op').forEach(b=>b.classList.toggle('sel',b.dataset.op===op));$('np-log').innerHTML=log.map(x=>'<li>'+x+'</li>').join('')}
 function live(){return tiles.map((t,i)=>t.gone?-1:i).filter(i=>i>=0)}
 function tapTile(i){if(busy||!tiles[i]||tiles[i].gone)return;clearHint();ac();
@@ -115,8 +115,9 @@ function canKeyStart(e){if(S().on||$('np-start').hidden||$('np-board').hidden||e
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&canKeyStart(e)){e.preventDefault();begin();return}if(!S().on||S().done||$('np-play').hidden||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key===' '&&!/^(A|BUTTON|SUMMARY|SELECT)$/.test((e.target||{}).tagName||'')){const r=$('np-board').getBoundingClientRect();if(Math.min(r.bottom,innerHeight)-Math.max(r.top,0)>=r.height*.5)e.preventDefault()}/* 플레이 중 판이 보일 때 Space 로 페이지가 내려가 판이 사라지지 않게 */const k={'+':'+','-':'−','*':'×','x':'×','/':'÷'}[e.key];
  if(k){if(busy)return;op=k;msg('');draw();e.preventDefault()}else if(e.key==='Backspace'){undo();e.preventDefault()}else if(e.key==='Escape'){if(!busy){sel=-1;op='';msg('');clearHint();draw()}}else if(/^[1-4]$/.test(e.key)){const i=+e.key-1;if(!busy&&tiles[i]&&tiles[i].gone)msg('빈 칸이에요 · 남은 숫자를 고르세요');else tapTile(i)}});
 // 타일 테마(꾸미기만): 사고 고르기는 공용 '이 게임 상점'(#gshop), 고르면 바로 반영
-function applyTheme(){const id=window.Bonus?Bonus.theme(G):'base';root.className='np'+(id!=='base'?' np-t-'+id:'')}
-applyTheme();const gsx=$('gshop');if(gsx)gsx.addEventListener('click',()=>setTimeout(applyTheme,30));
+// 그림(static/js/np-tiles.js)은 테마를 고른 사람에게만 불러오고, 다 그려지기 전에는 위 색만 바뀐 모습으로 논다
+function applyTheme(){const id=window.Bonus?Bonus.theme(G):'base';if(window.NPTiles){NPTiles.set(root,id);return}root.className='np'+(id!=='base'?' np-t-'+id:'');if(id!=='base'&&!applyTheme.l){applyTheme.l=1;const t=document.createElement('script');t.src='/js/np-tiles.js';t.onload=applyTheme;t.onerror=()=>{applyTheme.l=0};document.head.appendChild(t)}}
+applyTheme();addEventListener('load',applyTheme);addEventListener('bonus-look',applyTheme);
 // 시작 화면/이어 하기
 const st0=streak();$('np-sday').innerHTML='<b>'+DAY+' 숫자 퍼즐</b>';$('np-streak').textContent=st0.n?'🔥 '+st0.n+'일 연속 중 · 오늘도 이어 가요!':'매일 풀면 🔥 연속 기록이 쌓여요';
 if(D.done){$('np-start').hidden=true;result()}else if(D.on){$('np-start').hidden=true;if(D.r>=5)finish();else{run();startRound()}}else{dots();$('np-target').textContent='?';$('np-tiles').innerHTML='<button class="np-tile" type="button">?</button>'.repeat(4)}

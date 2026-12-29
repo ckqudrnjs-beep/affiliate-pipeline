@@ -17,7 +17,7 @@ class JaengbanNetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with tempfile.TemporaryDirectory() as d:
-            for f in ("sim.js", "net.js"):
+            for f in ("sim.js", "net.js", "maps.js"):
                 shutil.copy(APP / f, d)
             (Path(d) / "package.json").write_text('{"type":"module"}', encoding="utf-8")
             r = subprocess.run([NODE, str(ROOT / "tests" / "jaengban_net_sim.mjs"), d], capture_output=True, text=True, encoding="utf-8", timeout=180)
@@ -67,6 +67,16 @@ class JaengbanNetTest(unittest.TestCase):
         self.assertTrue(o["on"] and o["ok"] and o["same"], o)
         self.assertFalse(o["fin"], o)
         self.assertNotRegex(o["name"], r"[<>\"'&]")
+
+    def test_maps_do_not_fold(self):
+        """굽이 점을 바꾸면 길이 접힐 수 있다. 접힌 맵은 buildTrack 이 오류를 낸다."""
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("sim.js", "maps.js"):
+                shutil.copy(APP / f, d)
+            (Path(d) / "package.json").write_text('{"type":"module"}', encoding="utf-8")
+            (Path(d) / "t.mjs").write_text("import{COURSES,buildTrack}from './sim.js';console.log(COURSES.map(c=>buildTrack(c)).filter(T=>T.x.every((v,i)=>{const j=(i+1)%T.N;return Math.hypot(T.x[j]-v,T.z[j]-T.z[i])<T.ds*1.5&&Math.sin(T.h[i])*(T.x[j]-v)+Math.cos(T.h[i])*(T.z[j]-T.z[i])>0})).length)", encoding="utf-8")
+            r = subprocess.run([NODE, str(Path(d) / "t.mjs")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.stdout.strip(), "10", r.stderr[-600:])
 
     def test_server_contract(self):
         net, srv = (APP / "net.js").read_text(encoding="utf-8"), (ROOT / "coop" / "src" / "index.js").read_text(encoding="utf-8")

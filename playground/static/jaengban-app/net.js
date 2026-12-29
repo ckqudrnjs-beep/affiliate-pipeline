@@ -1,9 +1,10 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 쟁반 드리프트 '같이 하기' 통신(화면 없음, Node 에서도 돈다). 서버(/api/coop)는 메시지만 전달한다.
 // 내 카트는 내 기기가 계산하고, AI 카트와 자리를 비운 사람의 카트는 '이끄는 사람'(방에 먼저 온 사람) 기기가 계산한다. 남의 카트는 받은 상태를 조금 늦춰 이어 그린다.
-import { CFG, RACERS, COURSES, buildTrack, clamp, wrap } from './sim.js';
+import { CFG, RACERS, COURSES, buildTrack, clamp, wrap, fly } from './sim.js';
+import { RULE } from './maps.js';
 
-export const VER = 'jb2'; // 방 서버에 알리는 이름 겸 통신 약속 번호. 주고받는 모양을 바꾸면 올린다(다르면 같은 방에 안 섞인다)
+export const VER = 'jb4'; // 방 서버에 알리는 이름 겸 통신 약속 번호. 주고받는 모양을 바꾸면 올린다(다르면 같은 방에 안 섞인다)
 const SEND = .098, BUF = .1, MAXD = .32, SILENT = 5, TAIL = 20, LEAD = 2.4, NAIL = 1e4;
 const AIR = [{ name: '방앗간 삼촌', lane: 0, skill: .96, risk: .8 }, RACERS[1], RACERS[2], RACERS[3]], SLOT = [1, 0, 2, 3];
 const num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
@@ -21,10 +22,10 @@ export function unpack(a, T) {
   if (!Array.isArray(a) || a.length !== F.length + 1 || !int(a[0], 0, 3)) return null; const o = { seat: a[0] };
   for (let i = 0; i < F.length; i++) { const [n, m, l] = F[i]; if (!num(a[i + 1], -l * m - 1, l * m + 1)) return null; o[n] = a[i + 1] / m; }
   if (!Number.isInteger(o.n) || o.n < 0 || !Number.isInteger(o.lap) || o.lap < 0 || !Number.isInteger(o.drift) || !Number.isInteger(o.bst) || o.v < 0 || o.prog < -60 || o.prog > T.L * 4.2) return null;
-  const p = T.pt(o.prog, 0); if (Math.hypot(p.x - o.x, p.z - o.z) > 14) return null; // 길에서 벗어난 자리는 버린다
-  const lx = Math.cos(p.h), lz = -Math.sin(p.h); o.d = clamp((o.x - p.x) * lx + (o.z - p.z) * lz, -T.HW, T.HW); return o;
+  const p = T.pt(o.prog, 0); const hw = T.w[T.at(o.prog)]; if (Math.hypot(p.x - o.x, p.z - o.z) > hw + 4) return null; // 길에서 벗어난 자리는 버린다
+  const lx = Math.cos(p.h), lz = -Math.sin(p.h); o.d = clamp((o.x - p.x) * lx + (o.z - p.z) * lz, -hw, hw); return o;
 }
-const DF = [['type', 1, 0, 4], ['x', 100, -400, 400], ['y', 100, -1, 12], ['z', 100, -400, 400], ['vx', 100, -70, 70], ['vy', 100, -30, 30], ['vz', 100, -70, 70], ['a', 100, -900, 900], ['b', 100, -900, 900], ['wa', 100, -40, 40], ['wb', 100, -40, 40], ['life', 100, 0, 12]];
+const DF = [['type', 1, 0, 4], ['x', 100, -400, 400], ['y', 100, -4, 30], ['z', 100, -400, 400], ['vx', 100, -70, 70], ['vy', 100, -30, 30], ['vz', 100, -70, 70], ['a', 100, -900, 900], ['b', 100, -900, 900], ['wa', 100, -40, 40], ['wb', 100, -40, 40], ['life', 100, 0, 12]];
 const packD = (D, R) => [D.nid, D.aim >= 0 ? R.karts[D.aim].seat : -1, D.aim >= 0 ? Math.round(D.tt * 1000) : 0, ...DF.map(([n, m]) => Math.round(D[n] * m))];
 function unpackD(a) { if (!Array.isArray(a) || a.length !== DF.length + 3 || !int(a[0], 0, 4 * NAIL) || !int(a[1], -1, 3) || !num(a[2], 0, 4000) || (a[1] >= 0 && a[2] < 100) || !int(a[3], 0, 4)) return null; const D = { nid: a[0], aim: a[1], tt: a[2] / 1000 }; for (let i = 0; i < DF.length; i++) { const [n, m, lo, hi] = DF[i]; if (!num(a[i + 3], lo * m - 1, hi * m + 1)) return null; D[n] = a[i + 3] / m; } return D; }
 
@@ -51,7 +52,7 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
   const N = { on: false, id: null, host: null, code: '', nick: '', pub: false, peers: new Map(), rtt: .08, seats: null, final: null, lost: false, sent: 0, got: 0, bytes: 0, stat: { sampled: 0, over: 0 } };
   const sticky = new Map(); let ws = null, pingT = 0, pings = 0, rts = [], tried = 0;
   // 코스: 방장이 고르고 출발 메시지에 실어 보낸다. 자리 셈은 모두 이 코스의 길로 한다
-  const TR = []; let goal = 0; N.course = T ? Math.max(0, COURSES.indexOf(T.co)) : 1; const setC = c => { N.course = c; T = TR[c] || (TR[c] = buildTrack(COURSES[c])); goal = CFG.LAPS * T.L; }; setC(N.course); N.track = () => T; N.next = null;
+  const TR = []; let goal = 0; N.course = T ? Math.max(0, COURSES.indexOf(T.co)) : 0; const setC = c => { N.course = c; T = TR[c] || (TR[c] = buildTrack(COURSES[c])); goal = CFG.LAPS * T.L; }; setC(N.course); N.track = () => T; N.next = null;
   N.pick = c => { if (!int(c, 0, COURSES.length - 1) || N.on && !N.final || (N.id && !N.isHost())) return false; if (N.on) N.next = c; else setC(c); if (N.id) send({ k: 'c', c }); return true; };
   const send = o => { if (!ws || ws.readyState !== 1) return false; const s = JSON.stringify(o); if (s.length > 5900) return false; ws.send(s); N.sent++; N.bytes += s.length; return true; };
   N.send = send; N.isHost = () => !!N.id && N.host === N.id; N.count = () => N.peers.size + 1;
@@ -147,18 +148,17 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
   function glide(k, s, dt) {
     const q = S(k.B.src || drv(s) || 0); if (q.stamp !== clk) { q.stamp = clk; if (q.D !== null) { const w = clamp(q.base + BUF + q.jit * 1.25, 0, q.base + MAXD), e = w - q.D; q.D += clamp(e, -dt * .06, dt * (e > .08 ? .25 : .08)); } }
     const f = Math.exp(-dt * Math.min(5, 9 / (Math.hypot(k.ox, k.oz) + .01))); /* 어긋난 거리는 조금씩 메운다(뒤로 끌리지 않는 빠르기까지만) */ k.ox *= f; k.oz *= f; k.oh *= f; if (k.spin > 0) k.spin = Math.max(0, k.spin - dt); if (k.pot > 0) k.pot = Math.max(0, k.pot - dt); k.safe = 9; k.stum = 0; k.shed = 0;
-    if (k.y > 0 || k.vy > 0) { k.vy -= 19 * dt; k.y += k.vy * dt; if (k.y <= 0) { k.y = 0; k.vy = 0; evs.push({ s: k.seat, t: -9, e: ['l'] }); } }
-    if (!k.B.length) { if (!s.fin && clk > 0) { const p = { ...k, d: k.d || 0, w: k.w || 0 }; const o = ahead(T, p, dt, {}); k.x = o.x; k.z = o.z; k.mh = o.mh; k.h = wrap(k.mh + k.slip); k.prog += k.v * dt; } return; }
+    if (!k.B.length) { if (!s.fin && clk > 0) { const p = { ...k, d: k.d || 0, w: k.w || 0 }; const o = ahead(T, p, dt, {}); k.x = o.x; k.z = o.z; k.mh = o.mh; k.h = wrap(k.mh + k.slip); k.prog += k.v * dt; } fly(R, k, dt); return; }
     const t = show(q), z = k.B[k.B.length - 1], v1 = sample(T, k.B, t, tmp).v; k.va = k.va === undefined ? v1 : k.va + clamp(v1 - k.va, -dt * 28, dt * 28); /* 쏟거나 박아 확 느려져도 뒤로 당겨지지 않게 앞당김은 천천히 줄인다 */ const o = look(k.B, t, tmp, k.va); if (t > z.t) N.stat.over++; N.stat.sampled++; while (k.B.length > 3 && k.B[1].t < t - .2) k.B.shift();
     for (const n of ['v', 'lat', 'w', 'st', 'th', 'om', 'pitch', 'slip', 'n', 'lap', 'spilled', 'd']) k[n] = o[n];
     k.x = o.x + k.ox; k.z = o.z + k.oz; k.mh = wrap(o.mh + k.oh); k.h = wrap(k.mh + k.slip); k.s = ((o.prog % T.L) + T.L) % T.L; k.idx = T.at(k.s);
-    k.prog = o.prog;
+    k.prog = o.prog; fly(R, k, dt); // 언덕·뜀틀 높이는 자리에서 바로 나오므로 보내지 않는다
     if (o.drift) { k.dT = k.drift === o.drift ? k.dT + dt : 0; if (!k.drift) k.peak = 0; k.peak = Math.max(k.peak, Math.min(1, Math.abs(k.th))); } k.drift = o.drift; k.boost = o.bst ? .3 : 0; if (o.bst) k.vB = o.bst > 1 ? CFG.vSuper : CFG.vBoost;
   }
   // 이어 받기: 보이던 자리 그대로 내 기기가 몰기 시작한다. 돌아온 내 카트는 가장 새 자리에서
   function take(k, s) {
     const z = k.B.length ? k.B[k.B.length - 1] : null; if (k.me && z) { const o = sample(T, k.B, clk, tmp); for (const n of ['x', 'z', 'mh', 'slip', 'v', 'lat', 'w', 'th', 'pitch', 'n', 'lap', 'spilled', 'd', 'prog']) k[n] = o[n]; } 
-    k.net = 0; k.safe = 1; k.drift = 0; k.boost = 0; k.c = clamp(k.th, -.4, .4); k.th = k.c; k.om = k.vs = k.a = k.shed = k.stum = k.pot = 0; k.cool = .8; k.pace = 1; k.s = ((k.prog % T.L) + T.L) % T.L; k.idx = T.at(k.s); k.offs = clamp(k.d || 0, -4, 4); k.tgt = T.co.tiers[clamp(k.lap, 1, 3) - 1]; k.B.length = 0; k.B.src = null; k.lock = false;
+    k.net = 0; k.safe = 1; k.drift = 0; k.boost = 0; k.c = clamp(k.th, -.4, .4); k.th = k.c; k.om = k.vs = k.a = k.shed = k.stum = k.pot = 0; k.cool = .8; k.pace = 1; k.s = ((k.prog % T.L) + T.L) % T.L; k.idx = T.at(k.s); k.offs = clamp(k.d || 0, -4, 4); k.tgt = RULE.tiers[clamp(k.lap, 1, 3) - 1]; k.B.length = 0; k.B.src = null; k.lock = false;
     while (k.laps.length < k.lap - 1) k.laps.push(R.t); if (s.fin && !k.fin) { k.fin = s.fin.t; k.keep = s.fin.keep; if (k.me) R.ev.push({ e: 'finish', k }); }
   }
   let hidLag = null;
@@ -177,8 +177,9 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
     for (const e of [...R.ev]) {
       const k = e.k; if (!k || k.net || N.final) continue;
       if (e.e === 'spill') { const l = []; for (const D of R.deb) if (D.nid === undefined && D.own === k.id) { D.nid = my * NAIL + (nid++ % NAIL); l.push(packD(D, R)); } out.push(['s', k.seat, ms, e.dir, l]); }
-      else if (e.e === 'boost') out.push(['b', k.seat, ms, e.best ? 2 : e.sup ? 1 : 0]); else if (e.e === 'bump') out.push(['j', k.seat, ms]); else if (e.e === 'wall') { if (e.vn > 3) out.push(['w', k.seat, ms, e.sd, Math.round(clamp(e.vn, 0, 30) * 10)]); }
+      else if (e.e === 'boost') { if (!e.weak) out.push(['b', k.seat, ms, e.best ? 2 : e.sup ? 1 : 0]); } else if (e.e === 'bump') out.push(['j', k.seat, ms]); else if (e.e === 'wall') { if (e.vn > 3) out.push(['w', k.seat, ms, e.sd, Math.round(clamp(e.vn, 0, 30) * 10)]); }
       else if (e.e === 'slip') { let b = null, bd = 9; for (const D of R.deb) { if (D.told || !(D.used || (D.dead && D.t < D.life))) continue; const g = Math.hypot(D.x - k.x, D.z - k.z); if (g < bd) { bd = g; b = D; } } if (b) b.told = 1; out.push(['p', k.seat, ms, e.by.seat, b && b.nid !== undefined ? b.nid : -1]); }
+      else if (e.e === 'crash') out.push(['x', k.seat, ms]);
       else if (e.e === 'pot') out.push(['o', k.seat, ms, e.by.seat]);
       else if (e.e === 'finish') { const s = N.seats[k.seat]; if (!s.fin) { setFin(s, k.fin, k.keep, k.spilled); out.push(['f', k.seat, ms, Math.round(k.fin * 1000), k.keep, k.spilled]); } }
     }
@@ -187,14 +188,14 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
   };
   function happen(e, k, t) {
     const me = R.karts[0], by = s => int(s, 0, 3) ? N.kart(s) : null; if (!k) return;
-    if (e[0] === 'l') R.ev.push({ e: 'land', k });
-    else if (e[0] === 'b') R.ev.push({ e: 'boost', k, sup: !!e[3], best: e[3] === 2, q: 1, dur: 1 }); else if (e[0] === 'j') { if (k.net) { k.vy = 4.6; k.y += .01; } } else if (e[0] === 'w') { if (num(e[4], 0, 301)) R.ev.push({ e: 'wall', k, sd: e[3] < 0 ? -1 : 1, vn: e[4] / 10 }); }
+    if (e[0] === 'b') R.ev.push({ e: 'boost', k, sup: !!e[3], best: e[3] === 2, q: 1, dur: 1 }); else if (e[0] === 'j') { if (k.net) { k.vy = 4.6; k.y += .01; } } else if (e[0] === 'w') { if (num(e[4], 0, 301)) R.ev.push({ e: 'wall', k, sd: e[3] < 0 ? -1 : 1, vn: e[4] / 10 }); }
     else if (e[0] === 'p') { const b = by(e[3]); if (!b) return; const D = R.deb.find(d => d.nid === e[4]); if (D) { D.told = 1; if (D.q) { D.used = 1; D.life = Math.min(D.life, D.t + 1.1); } else if (!D.dead) D.dead = .001; } k.spin = .62; if (b === me && k !== me) me.hits++; R.ev.push({ e: 'slip', k, by: b, type: D ? D.type : 1 }); }
+    else if (e[0] === 'x') k.spin = .62;
     else if (e[0] === 'o') { const b = by(e[3]); if (!b) return; if (!k.hum || N.seats[k.seat].gone) k.pot = 2.4; if (b === me && k !== me) me.hits++; R.ev.push({ e: 'pot', k, by: b }); }
     else if (e[0] === 'f') { if (k.net && !k.fin && N.seats[k.seat].fin) { k.fin = N.seats[k.seat].fin.t; k.keep = N.seats[k.seat].fin.keep; if (k.me) R.ev.push({ e: 'finish', k }); } }
     else if (e[0] === 's') { const dir = e[3] < 0 ? -1 : 1; R.ev.push({ e: 'spill', k, n: k.n, dir, by: '' });
       if (Array.isArray(e[4])) for (const a of e[4].slice(0, 6)) { const D = unpackD(a); if (!D || R.deb.some(d => d.nid === D.nid)) continue; D.own = k.id; D.t = 0; D.rest = D.dead = 0; if (D.aim >= 0) { const o = N.kart(D.aim); D.aim = o.id; D.x0 = D.x; D.y0 = D.y; D.z0 = D.z; D.t = clamp(clk - t, 0, D.tt - .3); }
-        else { const g = clamp(clk - t, 0, .5), y = D.y + D.vy * g - 10 * g * g; D.x += D.vx * g; D.z += D.vz * g; D.y = Math.max(.2, y); D.vy -= 20 * g; D.t = g; } // 카트를 앞당겨 그린 만큼 그릇도 날아간 자리에서
+        else { const g = clamp(clk - t, 0, .5), y = D.y + D.vy * g - 10 * g * g; D.x += D.vx * g; D.z += D.vz * g; D.gi = N.kart(k.seat).idx; D.y = Math.max(T.gy(D) + .2, y); D.vy -= 20 * g; D.t = g; } // 카트를 앞당겨 그린 만큼 그릇도 날아간 자리에서
         R.deb.push(D); } if (R.deb.length > 72) R.deb.splice(0, R.deb.length - 72); }
   }
   // 한 사람이 1초에 열 통: 내가 모는 카트 상태와 그 사이의 일을 한 통에 묶는다. 출발 전엔 1초에 두 통

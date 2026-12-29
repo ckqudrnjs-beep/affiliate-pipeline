@@ -519,17 +519,17 @@ body.mob #wname { max-width: 150px; }
 #progress.team { width: 320px; white-space: nowrap; }
    /* 폰 가로: 방식 고르기 자리를 위해 소개 한 줄은 숨김 */
 
-/* 콩알탄 겨누기 */
+/* 투척물 겨누기: 12/27 BK '가이드 라인 없애줘' → 날아갈 길·떨어질 자리·거리 숫자 없음. 콩알탄을 오래 쥘 때만 조준점 아래 남은 초, 쓰는 법은 처음 세 번만 */
 #fragaim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
-#fragaim b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); font-size: 24px; font-weight: 900; color: #ffe27a; white-space: nowrap; }   /* 떨어질 곳 바로 위(JS가 옮김) */
-#fragaim span { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); white-space: nowrap; background: rgba(0, 0, 0, .35); padding: 3px 10px; border-radius: 10px; }
-#fragaim span { font-size: 13px; opacity: .9; }
-#fragaim .mob { display: none; }
-body.cooking #fragaim b { color: #ff8a5c; animation: cookPulse .4s steps(2) infinite; }   /* 12/21 콩알탄 익히는 중: 남은 초가 붉게 깜빡 */
+#fragaim b { position: absolute; left: 50%; top: calc(50% + 30px); transform: translateX(-50%); font-size: 17px; font-weight: 800; color: #ffd2bd; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#fragaim span { display: none; position: absolute; left: 50%; top: 74%; transform: translateX(-50%); white-space: nowrap; background: rgba(0, 0, 0, .35); padding: 3px 10px; border-radius: 10px; font-size: 13px; opacity: .9; }
+body.nadetip:not(.mob) #fragaim .pc, body.nadetip.mob #fragaim .mob { display: inline; }
+body.cooking #fragaim b { animation: cookPulse .4s steps(2) infinite; }   /* 12/21 콩알탄 익히는 중: 남은 초가 깜빡 */
 @keyframes cookPulse { 50% { opacity: .72; } }
-body.mob #fragaim .pc { display: none; }
-body.mob #fragaim .mob { display: inline; }
 body.mob #fragaim span { top: 13%; font-size: 12px; }
+@media (max-width: 820px) { body.mob #fragaim span { left: auto; right: 242px; transform: none; max-width: calc(100vw - 302px); box-sizing: border-box; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.35; } }   /* 12/28 좁은 화면: 오른쪽 위 생존·처치 칸(오른쪽에서 234px)을 덮지 않게 그 왼쪽에 */
+body.mob #banner:not(.hidden) ~ #fragaim span { top: 76px; }   /* 12/27 알림 띠(40~68px)가 떠 있으면 그 아래로(글이 겹쳐 둘 다 안 읽히던 것) */
+body.mob #banner.start:not(.hidden) ~ #fragaim span { display: none; }   /* 판 첫 알림은 두 줄이라 자리가 없음 */
 #tb-fragx { display: none; left: 240px; top: 108px; width: 52px; height: 48px; border-radius: 14px; background: rgba(200, 60, 50, .55); }
 body.fragaim #tb-fragx { display: block; }
 body.fragaim #tb-frag { background: rgba(255, 211, 107, .55); }
@@ -807,6 +807,17 @@ body.mob #duel-bar { top: 36px; left: 42%; padding: 4px 12px; font-size: 13px; g
 body.mob #duel-bar .ds { font-size: 17px; }
 body.mob #duel-count { font-size: 54px; top: 38%; }
 body.mob #duel-count.go { font-size: 38px; }
+/* 12/27 낮은 창(높이 660px 아래)에서 시작 숫자가 알림 띠 글자를 가리던 것: 띠를 얇게, 숫자는 띠와 조준점 사이에 */
+body.mob #duel-count, body.mob #duel-count.go { top: max(38%, 130px); }
+@media (max-height: 345px) { body.mob #duel-count { font-size: 44px; } }   /* 가장 낮은 휴대폰: 숫자 아래가 조준점에 닿지 않게 */
+@media (max-width: 600px) { body.mob:has(#duel-count:not(.hidden)) #tb-flash { opacity: .16; } }   /* 가장 좁은 휴대폰: 시작 숫자가 도는 동안 겹치는 '섬광' 단추를 흐리게 */
+@media (max-height: 660px) {
+  body.duelm:not(.mob) #banner { padding: 5px 30px; }
+  body.duelm:not(.mob) #banner .b1 { font-size: 19px; line-height: 24px; }
+  body.duelm:not(.mob) #banner .b2 { font-size: 13px; line-height: 17px; margin-top: 0; }
+  body:not(.mob) #duel-count { font-size: 46px; top: calc(50% - 50px); }
+  body:not(.mob) #duel-count.go { font-size: 38px; }
+}
 #result.duel #btn-again { min-width: 196px; font-size: 21px; }
 #result .btns button.hidden { display: none; }
 
@@ -1169,6 +1180,7 @@ body.driving #tb-jump.on { background: rgba(243, 240, 230, .35); }
 /* 12/23 가운데 알림: 밝은 하늘·해 위에서도 읽히게 옆으로 스러지는 어두운 띠 */
 #center-msg { padding: 7px 64px 8px; background: linear-gradient(90deg, rgba(9, 14, 17, 0), rgba(9, 14, 17, .56) 24%, rgba(9, 14, 17, .56) 76%, rgba(9, 14, 17, 0)); white-space: nowrap; }
 #center-msg small { opacity: 1; }
+#center-msg.kill { background: none; text-shadow: 0 0 3px rgba(0, 0, 0, .85), 0 1px 7px rgba(0, 0, 0, .7); }   /* 12/28 처치 글씨: 어두운 띠가 다음 적이 나올 자리를 가리던 것 */
 body.scoping #center-msg { padding: 3px 34px; }
 /* 12/23 장전 글자: 밝은 풀·모래 위에서도 읽히게 얇은 어두운 바탕 */
 #progress .lbl { display: inline-block; padding: 2px 12px; background: rgba(9, 14, 17, .5); }
@@ -1185,6 +1197,7 @@ body.mob #mode-box.team:not(.duel) #opt-row .opt { padding-left: 8px; padding-ri
 /* 12/23 9차 채점: 폰에서 '처치! 이름' 판이 조준점 바로 위를 덮어 다음 적을 가림 → 나침반 밑 한 줄로 얇게. '타기' 단추는 권총 위에서 장전 단추 위로 */
 body.mob #center-msg { top: 62px; font-size: 16px; padding: 3px 34px 4px; }
 body.mob #center-msg small { display: inline; margin: 0 0 0 9px; font-size: 13px; }
+body.mob #center-msg.kill small { margin-left: 6px; font-size: 12px; }
 body.mob.scoping #center-msg { top: 1.4vh; }
 body.mob.duelm #center-msg { top: 74px; }
 

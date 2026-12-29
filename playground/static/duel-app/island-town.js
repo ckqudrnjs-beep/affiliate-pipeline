@@ -165,7 +165,7 @@ window.ISLE_TOWN = (() => {
     M.awning = H.lit(new THREE.MeshStandardMaterial({ map: awningTex(), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), 0.1, 0.2);
     M.sign = H.lit(new THREE.MeshStandardMaterial({ map: null, roughness: 0.6, vertexColors: true }), 0.12, 0.1);
     M.plaque = H.lit(new THREE.MeshStandardMaterial({ map: null, roughness: 0.8, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), 0.12, 0.1);   // 4차: 표지석 새긴 글자(바탕 투명)
-    M.puddle = new THREE.MeshStandardMaterial({ color: "#3a4046", roughness: 0.04, metalness: 0.6, alphaMap: puddleTex(), transparent: true, opacity: 0.82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });   // r2: 물웅덩이(하늘 비침)
+    M.puddle = new THREE.MeshStandardMaterial({ color: "#2b2d2e", roughness: 0.10, metalness: 0.25, alphaMap: puddleTex(), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });   // r2: 물웅덩이(하늘 비침)
     return M;
   }
   // r2(12/16 비평 '같은 무늬가 끝없이 되풀이'): 무늬 자리(월드 좌표)를 크게 늘린 두 겹 값 잡음으로 얼룩·때를 곱함 → 같은 무늬 칸이 같아 보이지 않음(그리기 호출·그림 파일 없음)
@@ -246,7 +246,8 @@ window.ISLE_TOWN = (() => {
     for (const s of T.streets) put(s, G - 0.04, [0, 0, 1, 3, 3, 4], Math.min(16, Math.round(area(s) / 45)));
     return g;
   }
-  function puddleTex() { const c = cvs(128, 128, (g) => { const R = ISLE_SIM.rng(808); g.clearRect(0, 0, 128, 128); for (let k = 0; k < 7; k++) { const x = 34 + R() * 60, y = 40 + R() * 48, rx = 16 + R() * 22, ry = 10 + R() * 14; const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry)); gr.addColorStop(0, "rgba(255,255,255,0.95)"); gr.addColorStop(0.7, "rgba(255,255,255,0.8)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2); g.fill(); } }); return new THREE.CanvasTexture(c); }
+  function puddleTex() { const c = cvs(128, 128, (g) => { const R = ISLE_SIM.rng(808), im = g.createImageData(128, 128), nz = ISLE_SIM.makeNoise(51); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const u = x / 64 - 1, v = y / 64 - 1, n = nz.n2(u * 1.7 + 4, v * 1.7) * 0.55 + nz.n2(u * 4.6, v * 4.6 + 9) * 0.28 + nz.n2(u * 13, v * 13) * 0.09, f = 0.42 - Math.hypot(u, v) * 0.8 + n, a = Math.max(0, Math.min(1, f / 0.13)) * Math.max(0, Math.min(1, (1 - Math.max(Math.abs(u), Math.abs(v))) * 8)), q = (y * 128 + x) * 4; im.data[q] = im.data[q + 1] = im.data[q + 2] = 255 * a * a * (3 - 2 * a); im.data[q + 3] = 255; } g.putImageData(im, 0, 0); });   // 12/28 매끈한 타원 → 낮은 데로 번진 들쭉날쭉한 물 자리(alphaMap 은 초록 칸을 씀)
+    return new THREE.CanvasTexture(c); }
   // r1 그림판(캔버스로 그림, 바깥 파일 없음)
   function cvs(w, h, f) { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); return c; }
   function winAtlas() {   // 2×2: 커튼 · 블라인드 · 비치는 커튼 · 반쯤 내린 롤 블라인드
@@ -843,10 +844,7 @@ window.ISLE_TOWN = (() => {
         const t = L(b, 0, hd + 0.04); box(fr, t[0], rm.fy + rm.DH + 0.08, t[1], rm.DW / 2 + 0.18, 0.1, 0.06, b.rot, TILE.paintwood, fcol, { skip: "-z" });
         const s = L(b, 0, hd + 0.24); box(B.get("concrete", b.x, b.z), s[0], G + 0.075, s[1], rm.DW / 2 + 0.34, 0.08, 0.26, b.rot, TILE.concrete, hex("#ece8de"), { skip: "-y" });
         const s2 = L(b, 0, hd + 0.62); box(B.get("concrete", b.x, b.z), s2[0], G + 0.035, s2[1], rm.DW / 2 + 0.24, 0.04, 0.14, b.rot, TILE.concrete, hex("#ddd8cc"), { skip: "-y" });
-        // 문짝: 경첩(문 오른쪽 끝)에서 바깥으로 150° 열려 벽에 비스듬히 붙음(총알·움직임은 안 막는 그림)
-        { const hx0 = rm.DW / 2 + 0.03, hz0 = hd + 0.05, th = 150 * Math.PI / 180, dx = -Math.cos(th), dz = Math.sin(th), lw = rm.DW / 2 - 0.02;
-          const cq = L(b, hx0 + dx * lw / 2, hz0 + dz * lw / 2), cb = Math.cos(b.rot), sb = Math.sin(b.rot), wx = dx * cb + dz * sb, wz = -dx * sb + dz * cb;
-          box(B.get("paintwood", b.x, b.z), cq[0], rm.fy + (rm.DH - 0.06) / 2, cq[1], lw / 2, (rm.DH - 0.06) / 2, 0.025, Math.atan2(-wz, wx), TILE.paintwood, hex(["#2f5a8a", "#7a2e24", "#3c6a4a", "#b88a50"][b.tint % 4]), {}); }
+        // 문짝은 여닫히고 부서짐 → island-door.js 가 그림(12/28)
         // 문 위 등 + 벽에 번진 빛
         { const lx = b.shop && b.sign ? Math.min(b.w - 0.8, 4.2) / 2 + 0.26 : 0, lq = L(b, lx, hd + 0.13); box(glowG, lq[0], rm.fy + rm.DH + 0.36, lq[1], 0.13, 0.07, 0.07, b.rot, 1, hex("#fff2cc", 2.2), { skip: "-z" });
           const bq = L(b, lx, hd + 0.04); box(B.get("metal", b.x, b.z, "trim"), bq[0], rm.fy + rm.DH + 0.36, bq[1], 0.05, 0.05, 0.06, b.rot, 1, hex("#3a3c3e"), {});
