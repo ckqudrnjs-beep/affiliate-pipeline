@@ -132,7 +132,7 @@ window.ISLE_TIDE = (() => {
   function build(world, opts, H) {
     THREE = window.THREE; T = window.ISLE_ARENA.kit(THREE); mobile = !!opts.mobile; tier = opts.tex || (mobile ? 512 : 1024);
     if (window.ISLE_TIDE2) window.ISLE_TIDE2.init(THREE, T, mobile, world.tide, pillow);
-    const S = window.ISLE_SIM, A = world.arena, id = world.tide, L = LOOK[id] || LOOK.dune, root = new THREE.Group(), hx = T.hex, tint = T.tint, def = S.DUEL_MAPS[id];
+    const S = window.ISLE_SIM, A = world.arena, id = world.tide, L = LOOK[id] || LOOK.dune, root = (A._shW = null, new THREE.Group()), hx = T.hex, tint = T.tint, def = S.DUEL_MAPS[id];
     let vid = H.VARIANTS[opts.variant] ? opts.variant : "day"; if (vid === "rain" && !L.rain) vid = "day";
     const V0 = H.VARIANTS[vid], X = L[vid] || {}, V = Object.assign({}, V0, X, { sky: Object.assign({}, V0.sky, X.sky), light: Object.assign({}, V0.light, X.light), water: Object.assign({}, V0.water, X.water) });
     H.WET_U.value = 0; H.ZONE_U.value = new THREE.Vector3(0, 0, 9999); H.WEATHER_U.uHt.value = H.heightTexture(world); H.WEATHER_U.uHtMap.value = world.MAP;
@@ -261,7 +261,7 @@ window.ISLE_TIDE = (() => {
           diffuseColor.rgb *= mix(s, Bc.rgb * uTb, tB);
           float ed = uSeaY + 0.14 + n1 * 0.18; tWet = 1.0 - smoothstep(ed - 0.10, ed + 0.14, vTp.y);
           ${mk ? D2.glsl(id, mobile) : ""}
-          ${GA ? `{ vec2 p = vTp.xz; float e = tN(p * 0.45) * 0.5 + n1 * 0.3 + n2 * 0.2; gG = smoothstep(0.42, 0.60, vG + (e - 0.5) * 0.75 * step(0.01, vG));   // 풀밭: 가장자리는 들쭉날쭉, 군데군데 마른 풀과 흙
+          ${GA && mk ? `{ vec2 p = vTp.xz; float e = tN(p * 0.45) * 0.5 + n1 * 0.3 + n2 * 0.2; gG = smoothstep(0.42, 0.60, vG + (e - 0.5) * 0.75 * step(0.01, vG));   // 풀밭: 가장자리는 들쭉날쭉, 군데군데 마른 풀과 흙
             vec3 t1 = texture2D(uGr, p * 0.42).rgb, t2 = texture2D(uGr, p.yx * 0.131 + 0.3).rgb; float dry = smoothstep(0.35, 0.8, tN(p * 0.16 + 21.0) * 0.7 + n1 * 0.3), bare = smoothstep(0.70, 0.84, tN(p * 0.38 + 63.0) * 0.8 + n2 * 0.2);
             vec3 gc = mix(mix(vec3(0.150, 0.205, 0.062), vec3(0.290, 0.265, 0.110), dry), vec3(0.205, 0.198, 0.092), bare) * t1 * (0.45 + 1.15 * t2) * 1.9;
             diffuseColor.rgb = mix(diffuseColor.rgb, gc * mix(1.0, 0.55, smoothstep(0.02, 0.62, mk.r)), gG); gRough = mix(gRough, 0.96, step(0.5, gG)); gBump *= 1.0 - gG; }` : ""}

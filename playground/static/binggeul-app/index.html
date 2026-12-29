@@ -32,7 +32,8 @@ window.__load={set:function(v){if(v>p&&!end){p=v;b.style.setProperty('--p',Math.
 done:function(){if(end)return;this.set(1);end=true;clearTimeout(slow);b.className='out';setTimeout(function(){b.remove()},420)},
 fail:function(s,old){if(end)return;end=true;clearTimeout(slow);b.className='bad'+(old?' old':'');t.textContent=s}};
 slow=setTimeout(function(){t.textContent='처음 한 번만 조금 걸려요. 다음부터는 금방 열려요.'},8000);
-addEventListener('error',function(e){var s=e.target&&e.target.tagName==='SCRIPT';if(s||e.message)window.__load.fail('불러오다가 멈췄어요. 인터넷을 확인하고 다시 열어 주세요.')},true);
+/* 우리 파일이 못 열렸을 때만 멈춤으로 봄: 광고 차단기가 막는 통계 스크립트나 확장 프로그램 오류로 게임을 가리지 않게 */
+addEventListener('error',function(e){var x=e.target,o=location.origin+'/',u=x&&x.tagName==='SCRIPT'?x.src:e.message?e.filename||'':'';if(u.indexOf(o)===0)window.__load.fail('불러오다가 멈췄어요. 인터넷을 확인하고 다시 열어 주세요.')},true);
 if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))window.__load.fail('이 브라우저는 오래된 버전이라 3D 화면을 열 수 없어요. 브라우저를 업데이트하거나 크롬으로 열어 주세요.',true);
 })();
 </script>

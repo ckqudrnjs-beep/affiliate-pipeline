@@ -464,7 +464,7 @@ window.FPS_AUDIO = (() => {
       if (!FOL.b) { folWarm(); recOld().stepSurf(surf, dist, range, pan, back, thru); return; }
       const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime;
       if (dist) { stepLive = stepLive.filter(x => x.e > t); if (stepLive.length >= 6) { const far = stepLive.reduce((a, b) => (b.d > a.d ? b : a)); if (far.d <= dist) return; far.e = 0; } stepLive.push({ e: t + 0.25, d: dist }); }   // 약한 폰: 남의 발소리는 한꺼번에 6개까지
-      const k = (dist ? Math.max(0, 1 - dist / range) * 0.9 : 0.8) * v, dest = dist ? dirOut(c, pan, back, thru) : masterGain, n = surf === "water" ? "wet" : surf === "wood" || surf === "stone" ? surf : "soft";
+      const k = (dist ? Math.max(0, 1 - dist / range) * 0.9 : 0.8) * v, dest = dist ? dirOut(c, pan, back, thru) : masterGain, n = surf === "water" ? "wet" : surf === "wood" || surf === "stone" ? surf : "soft"; if (!(k > 0.0005)) return;
       fol(n, (n === "wood" ? 0.27 : n === "soft" ? 0.18 : n === "stone" ? 0.195 : 0.22) * k, { dest, r: 0.96 + Math.random() * 0.08, lp: dist ? 1400 + 9000 * Math.max(0, 1 - dist / range) : 0 });
       tone(c, dest, t, 92, 44, 0.055, "sine", (n === "soft" ? 0.09 : 0.07) * k * (thru ? 1.6 : 1));   // 몸무게(위층에서는 이것이 '쿵쿵')
     },

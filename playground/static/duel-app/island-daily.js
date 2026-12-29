@@ -57,10 +57,10 @@
       const q = new URLSearchParams(search || ""), seed = Number(q.get("fs")), r = /^(\d{1,2})\.(\d{1,2})$/.exec(q.get("r") || ""), n = cleanNick(q.get("n")), m = q.get("mode") || "ffa";
       if (!Number.isInteger(seed) || seed < 1 || seed > 4294967295 || !r || !n || !/^[a-z0-9]{2,10}$/.test(m)) return null;
       const duel = /^(duel|tide)/.test(m), a = +r[1], b = +r[2]; if (duel ? a > 9 || b > 9 : a < 1 || a > 8 || b > 7) return null;
-      return { seed, lv: /^[02]$/.test(q.get("lv") || "") ? +q.get("lv") : 1, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || (m === "tide4" ? "dune" : "square") : "", duel, a, b, nick: n, n: 0, done: false };
+      return { seed, lv: /^[02]$/.test(q.get("lv") || "") ? +q.get("lv") : 1, m, map: q.get("map") || "", rule: q.get("rule") || "", dmap: duel ? q.get("dmap") || (m === "tide4" ? "dune" : "square") : "", duel, g: q.get("g") === "1" ? 1 : 0, a, b, nick: n, n: 0, done: false };
     } catch (e) { return null; }
   }
-  const dareQuery = (f, nick) => "?fs=" + f.seed + "&mode=" + f.m + "&map=" + f.map + "&rule=" + f.rule + (f.duel ? "&dmap=" + f.dmap : "") + (VARS.includes(f.v) ? "&v=" + f.v : "") + (f.lv === 0 || f.lv === 2 ? "&lv=" + f.lv : "") + "&r=" + f.a + "." + f.b + "&n=" + encodeURIComponent(nick);
+  const dareQuery = (f, nick) => "?fs=" + f.seed + "&mode=" + f.m + "&map=" + f.map + "&rule=" + f.rule + (f.duel ? "&dmap=" + f.dmap : "") + (VARS.includes(f.v) ? "&v=" + f.v : "") + (f.lv === 0 || f.lv === 2 ? "&lv=" + f.lv : "") + (f.g ? "&g=1" : "") + "&r=" + f.a + "." + f.b + "&n=" + encodeURIComponent(nick);
   // 나(me)와 친구(fr): 결투 = 점수 차이, 그 밖 = 등수 먼저, 같으면 처치. 1 이김 · 0 비김 · -1 짐
   const dareCmp = (me, fr) => Math.sign(fr.duel ? (me.a - me.b) - (fr.a - fr.b) : fr.a - me.a || me.b - fr.b);
   const dareText = f => f.duel ? `${f.a} 대 ${f.b}` : `${f.a}위, 처치 ${f.b}명`;
@@ -68,7 +68,28 @@
   const dayLabel = d => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
   const num = n => Number(n || 0).toLocaleString("ko-KR");
 
-  const API = { GAME, TRIES, MAX_SCORE, ADJ, ANI, VARS, kstDay, seedOf, varOf, scoreOf, fieldsOf, cleanNick, parseChallenge, parseDare, dareQuery, dareCmp };
+  // ───────── 섬 주인·맞수(12/29) ─────────
+  // 섬 주인 = 최근 7일 순위 1등(프로필 있는 사람만). 맞수 = 내 바로 위 사람, 순위에 내가 없으면 맨 아래 사람, 위에 아무도 없으면 내 7일 최고 기록. 실제 기록만(봇·꾸며 낸 이름 없음), 이득 없음
+  const plainName = n => cleanNick(n).replace(/[^\p{L}\p{N} ]/gu, "").trim().slice(0, 12) || "섬사람";
+  function whatOf(score) {   // 점수 → "3위, 처치 2명"(scoreOf 를 거꾸로)
+    const s = Math.max(0, Math.floor(+score) || 0), p = s >= 7000 ? 1 : 8 - Math.floor(s / 1000), k = p === 1 ? Math.min(7, Math.floor((s - 7000) / 300)) : Math.floor(s % 1000 / 100);
+    return `${p}위, 처치 ${k}명`;
+  }
+  const isMe = (x, me) => !!me && x.nick === me;
+  function ownerOf(list, me) { if (!Array.isArray(list)) return null; const x = list[0]; return x ? { name: plainName(x.nick), score: +x.score || 0, me: isMe(x, me) } : { name: "", score: 0, me: false }; }
+  function rivalOf(list, me) {
+    if (!Array.isArray(list) || !list.length) return null;
+    const i = list.findIndex(x => isMe(x, me)), x = i < 0 ? list[list.length - 1] : i > 0 ? list[i - 1] : list[0];
+    return i === 0 ? { own: true, nick: "", score: +x.score || 0, what: "최고 " + whatOf(x.score) } : { own: false, nick: plainName(x.nick), score: +x.score || 0, what: "최고 " + whatOf(x.score) };
+  }
+  function rivalLine(rv, score) {   // 결과 한 줄
+    if (!rv) return "";
+    if (rv.own) return score > rv.score ? "내 최고 기록을 넘었어요" : "";
+    return score > rv.score ? `맞수 ${rv.nick}의 기록을 넘었어요` : score === rv.score ? `맞수 ${rv.nick}님과 같은 점수예요` : `맞수까지 ${num(rv.score - score)}점`;
+  }
+
+  const cut = s => { const a = [...s]; return a.length > 9 ? a.slice(0, 8).join("") + "…" : s; };   // 카드 한 줄: 긴 이름을 줄여 점수가 보이게
+  const API = { plainName, whatOf, ownerOf, rivalOf, rivalLine, GAME, TRIES, MAX_SCORE, ADJ, ANI, VARS, kstDay, seedOf, varOf, scoreOf, fieldsOf, cleanNick, parseChallenge, parseDare, dareQuery, dareCmp };
   window.ISLE_DAILY = API;
   if (typeof document === "undefined") return;   // 시험(node)에서는 계산만
 
@@ -92,6 +113,9 @@
     return n;
   }
   const hasProfile = () => !!(LS("nr_pcode") && LS("nr_nick"));
+  const meNick = () => hasProfile() ? LS("nr_nick") : "";
+  let week = null, weekDay = "", weekT = 0;   // 최근 7일 순위(못 불러왔으면 null)
+  API.owner = () => ownerOf(week, meNick());
   const core = () => window.__isleCore;
   const CH = parseChallenge(location.search);
 
@@ -174,12 +198,12 @@
   function keep() { const k = $("prog-keep"); if (k) k.click(); else { try { (window.top || window).location.href = "/profile"; } catch (e) { location.href = "/profile"; } } }
 
   // ───────── 시작 화면: 오늘의 섬 카드 ─────────
-  let card = null, top1 = null, top1Day = "";
+  let card = null;
   function buildCard() {
     const st = $("start"); if (!st || card) return;
     card = document.createElement("div"); card.id = "daily-card";
     card.innerHTML = '<div class="dc-h"><b>오늘의 섬</b><span class="dc-d"></span></div><div class="dc-s">오늘은 모두 같은 섬 · 혼자 + 봇 7명</div><div class="dc-ch hidden"></div>'
-      + '<button type="button" id="daily-go" disabled><b>준비 중…</b><small></small></button><div class="dc-top"></div><div class="dc-r"><span class="dc-my"></span><button type="button" id="daily-rank">오늘 순위</button></div>';
+      + '<button type="button" id="daily-go" disabled><b>준비 중…</b><small></small></button><div class="dc-top"></div><div class="dc-rv"></div><div class="dc-r"><span class="dc-my"></span><button type="button" id="daily-rank">오늘 순위</button></div>';
     ($("s-side") || st).appendChild(card);
     card.addEventListener("click", e => {
       e.stopPropagation();
@@ -204,18 +228,21 @@
       ch.classList.remove("hidden"); card.classList.add("chal");
     }
     const tp = card.querySelector(".dc-top");
-    tp.textContent = top1Day === s.d && top1 ? `오늘 1위 ${String(top1.nick || "").slice(0, 14)} · ${num(top1.score)}점` : "";
+    const ow = ownerOf(week, meNick()), rv = rivalOf(week, meNick()), rl = card.querySelector(".dc-rv");
+    tp.textContent = !ow ? "" : ow.me ? `지금 섬 주인은 나예요 · ${num(ow.score)}점` : ow.name ? `섬 주인 ${cut(ow.name)} · ${num(ow.score)}점` : "섬 주인 자리가 비어 있어요";
+    rl.textContent = !rv || CH ? "" : rv.own ? `넘을 기록 · 내 ${rv.what}` : `맞수 ${cut(rv.nick)} · ${rv.what}`; rl.classList.toggle("hidden", !rl.textContent);
     tp.classList.toggle("hidden", !tp.textContent);
     dareMenu();
-    if (ok && top1Day !== s.d) { top1Day = s.d; top1 = null; fetchList(0, false).then(v => { if (Array.isArray(v) && v[0]) { top1 = v[0]; paint(); } }); }
+    if (ok && (weekDay !== s.d || Date.now() - weekT > 600000)) loadWeek(false);
   }
+  async function loadWeek(fresh) { weekDay = kstDay(); weekT = Date.now(); const v = await fetchList(1, fresh); if (Array.isArray(v)) { week = v; paint(); } return week; }
   function note(t) { if (!card) return; const sm = $("daily-go").querySelector("small"); sm.textContent = t; clearTimeout(note.t); note.t = setTimeout(paint, 3500); }
   // 시작: 남은 도전이 있으면 1번을 쓰고 기록 판, 없으면 연습 판(순위에 안 올라감)
   function begin() {
     const C = core(); if (!C || !C.ready || !C.ready() || !C.startDaily) return false;
     if (window.ISLE_NET && window.ISLE_NET.active) { note("방에서 나온 뒤 눌러 주세요"); return false; }
     const day = kstDay(), seed = seedOf(day), s = state(), scored = s.n < TRIES;
-    const run = { day, seed, v: varOf(seed), scored, n: scored ? s.n + 1 : 0 };
+    const run = { day, seed, v: varOf(seed), scored, n: scored ? s.n + 1 : 0, rv: scored ? rivalOf(week, meNick()) : null, ow: ownerOf(week, meNick()) };
     if (!C.startDaily(run)) return false;
     if (scored) setState({ n: s.n + 1 });
     closePanel(); closeShare();
@@ -243,13 +270,14 @@
     const R = $("result"); if (!R || rBox) return !!rBox;
     const stats = R.querySelector(".stats"); if (!stats) return false;
     rBox = document.createElement("div"); rBox.id = "r-daily";
-    rBox.innerHTML = '<div class="rd-top"><span class="rd-tag"></span><b class="rd-score"></b><span class="rd-rank"></span><button type="button" id="rd-share">자랑하기</button></div><div class="rd-msg"></div>';
+    rBox.innerHTML = '<div class="rd-top"><span class="rd-tag"></span><b class="rd-score"></b><span class="rd-rank"></span><button type="button" id="rd-share">자랑하기</button></div><div class="rd-msg"></div><div class="rd-rv hidden"></div><div class="rd-own hidden"></div>';
     stats.insertAdjacentElement("afterend", rBox);
     rSide = document.createElement("div"); rSide.id = "r-rank";
     rSide.innerHTML = '<div class="rr-h"><b>오늘의 섬 순위</b><span></span></div><div class="dz-board"></div><button type="button" id="rr-share">자랑하기</button>';   // 자랑하기: 넓은 화면은 점수 옆(#rd-share), 휴대폰 가로는 순위 칸 아래(#rr-share)
     R.appendChild(rSide);
     rBoard = board(rSide.querySelector(".dz-board"));
     const share = e => { e.stopPropagation(); if (e.target.closest("#rd-share, #rr-share") && cur && cur.f) openShare(cur); };
+    rBox.addEventListener("click", e => { if (e.target.closest(".dz-keep")) { e.stopPropagation(); keep(); } });
     rBox.addEventListener("click", share); rSide.addEventListener("click", share);
     return true;
   }
@@ -274,6 +302,13 @@
     rBox.querySelector(".rd-msg").textContent = !run.f ? MSG.live : !run.scored ? MSG.free
       : run.sent === "ok" ? (run.score >= s.best ? "오늘 내 최고 기록이에요" : `기록을 올렸어요 · 오늘 내 최고 ${num(s.best)}점`) + ` · 남은 도전 ${left}/${TRIES}`
       : MSG[run.sent] || MSG.send;
+    const rv = rBox.querySelector(".rd-rv"), ob = rBox.querySelector(".rd-own"), W3 = window.ISLE_WORLD;
+    rv.textContent = run.f && run.scored ? rivalLine(run.rv, run.score) : ""; rv.classList.toggle("hidden", !rv.textContent);
+    ob.classList.toggle("hidden", !run.own);
+    if (run.own && run.own !== run.ownShown) {
+      run.ownShown = run.own; ob.innerHTML = run.own === "me" ? "<b>이제 내가 섬 주인이에요</b>" : '<span>별명을 등록하면 다음 1등부터 섬 표지판에 이름이 걸려요</span> <button type="button" class="dz-keep">별명·기록 지키기</button>';
+      if (run.own === "me" && W3 && W3.drawOwner) { const cv = document.createElement("canvas"); cv.width = 512; cv.height = 208; W3.drawOwner(cv.getContext("2d"), 512, 208, plainName(meNick())); ob.appendChild(cv); }
+    }
     rSide.querySelector(".rr-h span").textContent = dayLabel(run.day);
     const ag = $("btn-again");
     if (ag) { ag.disabled = false; ag.textContent = left > 0 ? `다시 도전 (${left}번)` : "연습으로 한 번 더"; }
@@ -282,12 +317,19 @@
   async function submit(run) {
     run.sent = "send";
     const r = await post(run.day, run.f);
-    if (r.k === 1) { run.sent = "ok"; took(r.j); for (const k in memo) delete memo[k]; top1Day = ""; }
+    if (r.k === 1) { run.sent = "ok"; took(r.j); for (const k in memo) delete memo[k]; await ownCheck(run); }
     else if (r.k === 3) { run.sent = "limit"; setState({ n: TRIES }); }
     else if (r.k === 2) run.sent = run.day !== kstDay() ? "old" : "bad";
     else { run.sent = "wait"; pend(run.day, run.f); }
     if (cur === run) { paintResult(); if (rBoard && r.k === 1) await rBoard.load(true); }
     paint();
+  }
+  // 기록이 저장된 뒤 7일 순위를 새로 불러 1등이 나일 때만 '섬 주인'. 프로필 없이 1등 점수면 등록 안내
+  async function ownCheck(run) {
+    const was = run.ow, v = await fetchList(1, true); if (!Array.isArray(v)) return;
+    week = v; weekDay = kstDay(); weekT = Date.now(); const o = ownerOf(v, meNick());
+    if (o.me) { if (!(was && was.me) && run.score >= o.score) run.own = "me"; }
+    else if (!hasProfile() && run.score > o.score) run.own = "reg";
   }
   // island.js showResult 가 부름. info = null(보통 판) 또는 { run, done, win, place, kills, secs, hp }
   function result(info) {

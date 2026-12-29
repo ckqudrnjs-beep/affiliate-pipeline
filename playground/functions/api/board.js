@@ -146,7 +146,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     if (!p) return json({ error: "none", msg: "글이 없거나 숨겨졌어요." }, 404);
     const me = b.code ? await profileOf(env, b.code) : null, mine = !!(me && me.h === p.h);
     if (p.secret && !mine) return json({ error: "secret", msg: "비밀글은 쓴 사람과 관리자만 볼 수 있어요." }, 403);
-    return json({ ...pub(p), title: p.title, body: p.body, reply: p.reply || null, replied_at: p.replied || null, mine, ...(ISLE.includes(p.cat) ? { info: mine ? p.info || null : null, can: !p.secret || mine,
+    return json({ ...pub(p), title: p.title, body: p.body, reply: p.reply || null, replied_at: p.replied || null, mine, ...(mine ? { last: p.last || null } : {}), ...(ISLE.includes(p.cat) ? { info: mine ? p.info || null : null, can: !p.secret || mine,
       cms: ((await env.DB.prepare("SELECT id, h, nick, body, created FROM comments WHERE pid = ? AND hidden = 0 ORDER BY id LIMIT 200").bind(id).all()).results || []).map((x) => ({ id: x.id, nick: x.nick, body: x.body, created: x.created, op: x.h === p.h, mine: !!(me && me.h === x.h) })) } : {}) });
   }
   if (a === "up") {

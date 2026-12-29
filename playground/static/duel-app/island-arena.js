@@ -922,7 +922,7 @@ window.ISLE_ARENA = (() => {
         g.fillStyle = "#d4d4d4"; g.fillRect(0.58 * w, 0.58 * h, 0.30 * w, 0.30 * h);
         g.strokeStyle = "#f4f4f4"; g.lineWidth = 4;
         for (const p of [0, w / 2]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
-      }, false);
+      }, 1, 1, false);
       extraM.rooffloor = H.lit(new THREE.MeshStandardMaterial({
         map: roofColTex,
         normalMap: heightToNormal(roofH, 2.0),
