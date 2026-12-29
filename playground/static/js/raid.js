@@ -628,7 +628,7 @@ const STORY = [
 const A = { ctx: null, master: null, muted: false, last: {}, nb: null, next: 0, step: 0 };
 try { A.muted = localStorage.getItem('raid_mute') === '1'; } catch (e) {}
 function audioInit() {
-  if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+  if (A.ctx) { if (A.ctx.state!=='running') A.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try {
     A.ctx = new AC(); A.master = A.ctx.createGain(); A.master.gain.value = A.muted ? 0 : .5;
@@ -1033,11 +1033,11 @@ function kill(e, dir) {
   if (Math.random() < .35) dr('jelly', 1); if (Math.random() < .15) dr('stone', 1);
   const gp = isB(e) ? 1 : e.t === 'elite' ? .6 : .05; if (Math.random() < gp) dr('gear', 1); if (isB(e)) { dr('gear', 1); dr('jelly', 4); dr('stone', 3); }
 }
-function bossHit(b, px, f, h) {
-  if (b.t !== 'boss') return boss2Hit(b, px, f, h);
+function bossHit(b, px, f, h, py = G.P.y) { // py = 맞히는 것의 세로 자리(근접은 나, 투사체는 그 탄)
+  if (b.t !== 'boss') return boss2Hit(b, px, f, h, py);
   // 머리 + 드러난 코어만 맞음
-  const hx = b.x - b.f * 20; const rx = (hx - px) * f; if (rx > h.x0 - 90 && rx < h.x1 + 90 && Math.abs(b.y - G.P.y) < h.dy + 30) return true;
-  if (b.core > 0) { const c = b.segs[2]; if (c) { const r2 = (c.x - px) * f; if (r2 > h.x0 - 50 && r2 < h.x1 + 50 && Math.abs(c.y - G.P.y) < h.dy + 30) return true; } }
+  const hx = b.x - b.f * 20; const rx = (hx - px) * f; if (rx > h.x0 - 90 && rx < h.x1 + 90 && Math.abs(b.y - py) < h.dy + 30) return true;
+  if (b.core > 0) { const c = b.segs[2]; if (c) { const r2 = (c.x - px) * f; if (r2 > h.x0 - 50 && r2 < h.x1 + 50 && Math.abs(c.y - py) < h.dy + 30) return true; } }
   return false;
 }
 /* =================== 적 =================== */
@@ -1193,7 +1193,7 @@ function projUpdate(dt) {
     for (const e of G.en) {
       if (e.dead || e.spawnT > 0 || p.hit.has(e)) continue;
       const h = H({ d: p.p.d, kb: p.p.kb, lift: p.p.lift || 0, st: .35, stop: p.p.stop || (p.k === 'wave' ? .07 : .04), sh: p.p.d >= 2 ? 4 : 1.5, s: p.k === 'arrow' || p.k === 'pierce' || p.k === 'needle' ? 'slash' : p.k === 'wave' ? 'heavy' : 'blunt' });
-      let ok = false; if (isB(e)) ok = bossHit(e, p.x - p.f * 20, p.f, H({ x0: -10, x1: 20, dy: 14 }));
+      let ok = false; if (isB(e)) ok = bossHit(e, p.x - p.f * 20, p.f, H({ x0: -10, x1: 20, dy: 14 }), p.y);
       else ok = Math.abs(e.x - p.x) < e.w + p.p.r && Math.abs(e.y - p.y) < 22 + p.p.r * .4 && p.z > e.z - 10 && p.z < e.z + e.h + 10 || (p.k === 'wave' && Math.abs(e.x - p.x) < e.w + 26 && Math.abs(e.y - p.y) < 30 && e.z < 40);
       if (!ok) continue; p.hit.add(e); hit(e, h, p.f, p.x);
       if (p.p.ex) { p.boomed = 1; boom(p.x, p.y, p.p.ex, p.f); p.life = 0; break; }
@@ -1541,10 +1541,10 @@ function echoAI(b, dt, P, A) {
   if (b.st === 'tired') { b.z = lerp(b.z, 4, .1); if (b.tm <= 0) { b.st = 'idle'; b.tm = .8; } return; }
   if (b.tm <= 0) { b.st = 'idle'; b.tm = b.ph2 ? .8 : 1.1; }
 }
-function boss2Hit(b, px, f, h) {
+function boss2Hit(b, px, f, h, py = G.P.y) {
   if (b.st === 'enter' || (b.t === 'spider' && b.z > 90) || (b.t === 'echo' && b.st === 'blink')) return false;
   const hy = b.t === 'hydra', cx = hy ? b.x - 70 : b.x, hw = hy ? 150 : ET[b.t].w, rx = (cx - px) * f;
-  return rx > h.x0 - hw && rx < h.x1 + hw && Math.abs(b.y - G.P.y) < h.dy + (hy ? 70 : 34);
+  return rx > h.x0 - hw && rx < h.x1 + hw && Math.abs(b.y - py) < h.dy + (hy ? 70 : 34);
 }
 /* ---------- 이야기 대화 ---------- */
 function talk(ch, part, then, free) {

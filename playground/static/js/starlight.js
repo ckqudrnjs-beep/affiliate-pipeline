@@ -838,7 +838,7 @@ function bgDraw() {
 const A = { ctx: null, muted: false, next: 0, step: 0, lastShot: 0 };
 try { A.muted = localStorage.getItem('sl_mute') === '1'; } catch (e) {}
 function audioInit() {
-  if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+  if (A.ctx) { if (A.ctx.state!=='running') A.ctx.resume(); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = A.ctx = new AC(); A.master = c.createGain(); A.master.gain.value = A.muted ? 0 : .5; A.master.connect(c.destination);
@@ -1202,7 +1202,7 @@ function startDive(e, tx0, delay) {
 }
 function addScore(p) {
   G.score += p;
-  if (G.score >= G.nextLife) { G.nextLife = G.nextLife < 250000 ? 250000 : G.nextLife < 500000 ? 500000 : G.nextLife + 500000; if (G.lives < 5) { G.lives++; SFX.life(); G.texts.push({ x: W / 2, y: H * .45, t: 0, s: '1UP!', col: C.gr, big: 1 }); } }
+  if (G.score >= G.nextLife) { G.nextLife = G.nextLife < 250000 ? 250000 : G.nextLife < 500000 ? 500000 : G.nextLife + 500000; if (G.lives < 5 && G.lives > 0) { G.lives++; SFX.life(); G.texts.push({ x: W / 2, y: H * .45, t: 0, s: '1UP!', col: C.gr, big: 1 }); } }
 }
 // 같은 숫자가 0.2초 안 가까운 자리에 또 뜨면 새로 띄우지 않고 기존 것을 다시 튀게(겹쳐 두 번 보임 방지)
 // r4: 연쇄 격추 점수는 0.3초 안 가까운 것끼리 위로 18px씩 쌓고, 3개가 넘으면 가장 최근 것에 합계로 합침
@@ -1351,7 +1351,7 @@ function takeCap(c) {
   else if (k === 'L' || k === 'M') { if (G.wpn === k) { if (G.power < 4) G.power++; else addScore(1000); } G.wpn = k; txt = k === 'L' ? 'LASER' : 'MISSILE'; SFX.power(); }
   else if (k === 'S') { G.shield = true; SFX.shield(); txt = 'SHIELD'; }
   else if (k === 'B') { if (G.bombs < 3) { G.bombs++; txt = 'BOMB +1'; } else { addScore(1000); txt = '+1000'; } SFX.charge(); }
-  else if (k === 'O') { if (G.pods < 2) { G.pods++; G.podPos[G.pods - 1] = [G.px, G.py]; } else addScore(1000); SFX.power(); txt = 'OPTION'; }
+  else if (k === 'O') { if (G.pods < 2) { G.pods++; G.podPos[G.pods - 1] = [G.px, G.py]; txt = 'OPTION'; } else { addScore(1000); txt = '+1000'; } SFX.power(); }
   popText({ x: c.x, y: c.y, t: 0, s: txt, col: CAPS[k][0] });
 }
 function update(dt) {
@@ -1424,7 +1424,7 @@ function update(dt) {
         else { if (e.st === 'dive') { e.x = slotPos(e)[0]; e.y = -30; } e.st = 'join'; }
       }
     } else if (e.st === 'hover') {
-      diving++; e.ht -= dt; e.x += Math.sin(G.t * 3) * .4;
+      diving++; e.ht -= dt; e.x += Math.sin(G.t * 3) * 24 * dt;
       if (!e.hf && e.ht < .8) { e.hf = 1; ring(e.x, e.y, D.ringN, Math.min(230, 110 + G.stage * 4), G.t); }
       if (e.ht <= 0) { const m = e.x < W / 2 ? 1 : -1; e.path = mkPath([[[e.x, e.y], [e.x, e.y + 60], [e.x + m * 90, H * .7], [e.x + m * 120, H + 40]]]); e.d = 0; e.pi = 0; e.st = 'dive'; e.kind = 'std'; e.shots = []; }
     } else if (e.st === 'join') {
@@ -1520,6 +1520,7 @@ function updElite(e, dt) {
 function updBoss(dt) {
   const B = G.boss, n = G.stage, D = G.D, T = B.tier; B.t += dt; B.hitT = Math.max(0, B.hitT - dt);
   if (B.hp <= 0) return;
+  if (B.que && B.que.length) { const go = B.que.filter(q => B.t >= q[0]); B.que = B.que.filter(q => B.t < q[0]); go.forEach(q => q[1]()); } // 연사 예약은 게임 시간으로(멈춘 동안 터지지 않게)
   B.spin += dt * (B.rage ? 1.6 : .9);
   if (B.enter) { B.y += 130 * dt; if (B.y >= 130) B.enter = false; return; }
   if (!B.rage && B.hp < B.max / 2) { // 2페이즈 변신
@@ -1539,6 +1540,7 @@ function updBoss(dt) {
   if (T >= 1 && B.ph % 4 === 3) { for (const dx of [-60, 0, 60]) G.beams.push({ x: clamp(G.px + dx, 20, W - 20), y0: B.y + 20, w: 16, t: 0, warn: .85 + Math.abs(dx) / 300, dur: .45 }); B.pt += .6; return; } // 2바퀴째부터: 레이저 3줄
   const fan = (k, y0) => { for (let i = 0; i < k; i++) aimShot(B.x, B.y + (y0 || 30), D.bullet, (i - (k - 1) / 2) * .17); };
   const launch = (type, k) => { for (let i = 0; i < k; i++) { const s = i % 2 ? 1 : -1; const e = { type, hp: TYPES[type].hp, col: 0, row: 0, st: 'dive', x: B.x + s * 40, y: B.y + 10, rot: 0, hitT: 0, ph: 0, oneShot: true }; G.en.push(e); startDive(e, clamp(G.px + s * (20 + i * 15), 20, W - 20), i * 30); } };
+  const later = (s, f) => (B.que = B.que || []).push([B.t + s, f]);
   if (B.kind === 0) { // 마더 헥스: 부채꼴 → 원형 → 드론 출격 (+2페이즈 나선)
     const p = B.ph % (B.rage ? 4 : 3);
     if (p === 0) fan((n >= 10 ? 7 : 5) + T * 2);
@@ -1547,14 +1549,14 @@ function updBoss(dt) {
     else { B.spiral = 1.6; B.pt += .6; }
   } else if (B.kind === 1) { // 트윈 캐논: 양쪽 포대 연사 → 레이저 낙하 → 쌍 레이저
     const p = B.ph % 3;
-    if (p === 0) { for (const s of [-1, 1]) for (let i = 0; i < 3 + T; i++) setTimeout(() => { if (G && G.boss === B && B.hp > 0) aimShot(B.x + s * 52, B.y + 24, D.bullet * 1.1, 0, 1); }, i * 110); }
+    if (p === 0) { for (const s of [-1, 1]) for (let i = 0; i < 3 + T; i++) later(i * .11, () => aimShot(B.x + s * 52, B.y + 24, D.bullet * 1.1, 0, 1)); }
     else if (p === 1) { G.beams.push({ x: clamp(G.px, 20, W - 20), y0: B.y + 30, w: 22, t: 0, warn: .9, dur: .7 }); if (B.rage) G.beams.push({ x: clamp(G.px + (G.px < W / 2 ? 90 : -90), 20, W - 20), y0: B.y + 30, w: 22, t: 0, warn: .9, dur: .7 }); }
     else { fan(5 + T * 2, 20); if (B.rage) launch('split', 2); }
   } else { // 오비트 코어: 나선 → 해파리 소환 → 3방향 조준
     const p = B.ph % 3;
     if (p === 0) { B.spiral = 2; B.pt += .8; }
     else if (p === 1) launch('jelly', 3 + (B.rage ? 1 : 0));
-    else { for (let i = 0; i < (B.rage ? 3 : 2); i++) setTimeout(() => { if (G && G.boss === B && B.hp > 0) fan(3 + T); }, i * 260); }
+    else { for (let i = 0; i < (B.rage ? 3 : 2); i++) later(i * .26, () => fan(3 + T)); }
   }
 }
 function bossDown() {
@@ -1829,7 +1831,7 @@ function sideBig() {
   const rx = cw - ox / 2, r0 = Math.max(lay.ff + 30, ch * .3);
   put('TODAY', rx, r0, 12, C.ye, FONT_N); put(Math.max(G.best, G.score).toLocaleString(), rx, r0 + 30, 13, '#fff', FONT_N);
   put('오늘 내 최고 점수', rx, r0 + 56, 14, '#ffffffcc'); put('매일 0시 새 판', rx, r0 + 78, 14, '#ffffffcc');
-  const nb = 5 - (G.stage % 5 || 5); put(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '다음 단계 모선', rx, r0 + 130, 18, G.boss ? C.rd : C.pu, FONT_K);
+  const nb = 5 - (G.stage % 5 || 5); put(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '모선까지 5단계', rx, r0 + 130, 18, G.boss ? C.rd : C.pu, FONT_K);
 }
 /* 가로로 넓은 화면에서 작은 화면(세로 판)을 골라 판이 아주 작을 때(lay.tiny, 휴대폰 가로 등): 판 안 글씨는 12px 을 지키려다 서로 겹치므로, 점수·무기·단계·콤보를 왼쪽 빈 곳에 화면 글씨 크기로 */
 function hudSide() {
@@ -1856,7 +1858,7 @@ function sidePanels() {
   const rx = cw - ox / 2; neon('TODAY', rx, ch * .3, 12, C.ye);
   x.fillStyle = '#fff'; x.font = '14px ' + FONT_N; x.fillText(Math.max(G.best, G.score).toLocaleString(), rx, ch * .3 + 34);
   x.fillStyle = '#ffffffcc'; x.font = '16px ' + FONT_K; x.fillText('오늘 내 최고 점수', rx, ch * .3 + 62); x.fillText('매일 0시 새 판', rx, ch * .3 + 88);
-  const nb = 5 - (G.stage % 5 || 5); neon(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '다음 단계 모선', rx, ch * .3 + 150, 20, G.boss ? C.rd : C.pu, FONT_K);
+  const nb = 5 - (G.stage % 5 || 5); neon(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '모선까지 5단계', rx, ch * .3 + 150, 20, G.boss ? C.rd : C.pu, FONT_K);
   if (G.ev && !G.boss) neon(EVN[G.ev][0], rx, ch * .3 + 186, 18, EVN[G.ev][2], FONT_K);
   if (G.combo >= 3) { neon(G.combo + ' COMBO', rx, ch * .3 + 232, 16, C.cy); if (G.cmul > 1) neon('점수 ×' + G.cmul.toFixed(1), rx, ch * .3 + 262, 20, C.ye, FONT_K); }
 }
@@ -1875,7 +1877,7 @@ function pause(p, auto) {
   if (p) {
     if (paused || G.cd > 0) return;
     if (!auto) { if (G.pauseLeft <= 0) { G.texts.push({ x: W / 2, y: H * .3, t: 0, s: '멈춤은 한 판에 1번!', col: C.rd, k: 1 }); return; } G.pauseLeft--; }
-    paused = true; G.autoP = !!auto; if (A.ctx) A.ctx.suspend(); window.__toastHold = false;
+    paused = true; G.autoP = !!auto; if (auto && ptr && !ptr.mouse) ptr = null; /* 떠난 사이 손을 떼면 pointerup 이 안 옴 */ if (A.ctx) A.ctx.suspend(); window.__toastHold = false;
   } else { if (!paused) return; paused = false; G.cd = 3; window.__toastHold = true; }
   last = performance.now();
 }

@@ -79,11 +79,11 @@ export async function onRequestGet({ request, env }) {
     await ensure(env.DB);
     const from = ago(kst(), 6);
     let r;
-    try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, CASE WHEN t.h IS NULL THEN 0 ELSE 1 END AS t, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h LEFT JOIN testers t ON t.h = s.h WHERE s.game = ? AND s.day >= ? AND COALESCE(t.hide, 0) = 0 GROUP BY s.h ORDER BY score DESC, MIN(COALESCE(s.at, 0)) LIMIT 10").bind(game, from).all(); }
+    try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, CASE WHEN t.h IS NULL THEN 0 ELSE 1 END AS t, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h LEFT JOIN testers t ON t.h = s.h WHERE s.game = ? AND s.day >= ? AND COALESCE(t.hide, 0) = 0 GROUP BY s.h ORDER BY score DESC, COALESCE(s.at, 0) LIMIT 10").bind(game, from).all(); }
     catch {
       // testers 표가 아직 없으면(관리자 페이지를 안 열었으면) 테스터 표시 없이. 칭호(ti)는 프로필 data 에서
-      try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, MIN(COALESCE(s.at, 0)) LIMIT 10").bind(game, from).all(); }
-      catch { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, MIN(COALESCE(s.at, 0)) LIMIT 10").bind(game, from).all(); }
+      try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, COALESCE(s.at, 0) LIMIT 10").bind(game, from).all(); }
+      catch { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, COALESCE(s.at, 0) LIMIT 10").bind(game, from).all(); }
     }
     return json(r.results || []);
   }
@@ -137,7 +137,6 @@ export async function onRequestPost({ request, env, verified }) {
     const t = await env.DB.prepare("SELECT n FROM stries WHERE day = ? AND game = ? AND h = ?").bind(day, game, h).first();
     const used = (t && t.n) || 0;
     if (used >= ISLE_TRIES) return json({ error: "limit", left: 0 }, 429);
-    await env.DB.prepare("INSERT INTO stries (day, game, h, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, game, h) DO UPDATE SET n = n + 1 WHERE n < ?").bind(day, game, h, ISLE_TRIES).run();
     left = Math.max(0, ISLE_TRIES - used - 1);
     if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM stries WHERE day < ?").bind(day).run();
   }
@@ -152,10 +151,11 @@ export async function onRequestPost({ request, env, verified }) {
     }
     if (!(r0.meta && r0.meta.changes) && !mine) {
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE day = ? AND game = ? AND ih = ? AND h NOT LIKE 'p%'").bind(day, game, ih).first();
-      if (n && n.n >= IPCAP) return json(isle ? { ok: true, score, left } : { ok: true });
+      if (n && n.n >= IPCAP) return json(isle ? { ok: true, score, left: left + 1 } : { ok: true });
     }
   }
   await env.DB.prepare("INSERT INTO scores (day, game, h, nick, score, at, ih) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(day, game, h) DO UPDATE SET at = CASE WHEN excluded.score > score THEN excluded.at ELSE at END, score = MAX(score, excluded.score), nick = excluded.nick, ih = excluded.ih").bind(day, game, h, nick, score, Date.now(), ih).run();
+  if (isle) await env.DB.prepare("INSERT INTO stries (day, game, h, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, game, h) DO UPDATE SET n = n + 1 WHERE n < ?").bind(day, game, h, ISLE_TRIES).run();   // 기록이 저장된 뒤에 횟수를 센다
   // 오래된 기록 삭제는 매번 대신 가끔만(기록 50번에 한 번쯤)
   if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM scores WHERE day < date(?, '-7 day')").bind(day).run();
   // 프로필 기록(7일 보관): 복구 코드가 맞고 별명이 그 프로필 별명일 때만

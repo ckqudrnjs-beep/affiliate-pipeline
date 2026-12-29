@@ -11,7 +11,7 @@ let W=0,H=0,d=1,st='idle',t0=0,tm=0,goPend=false,rs=[],fx=[],shake=0,last=0,msg=
 try{best=+localStorage.getItem('rx_best')||0}catch(e){}
 function size(){d=Math.min(devicePixelRatio||1,2);W=cab.clientWidth;H=cab.clientHeight;c.width=W*d;c.height=H*d}
 /* 소리 */
-let A=null;function mkA(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}}function ac(){mkA();if(A&&A.state==='suspended')A.resume()}
+let A=null;function mkA(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}}function ac(){mkA();if(A&&A.state!=='running')A.resume()}
 function tone(f,dur,a,type,f2,dl){if(!A)return;const t=A.currentTime+(dl||0),o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+dur+.02)}
 const S={best:()=>[1568,2093].forEach((f,i)=>tone(f,.3,.12,'triangle',null,.75+i*.1)),arm:()=>tone(220,.25,.08,'triangle',330),go:()=>tone(1320,.12,.16,'square'),hit:ms=>{tone(ms<220?1568:ms<300?1175:880,.18,.14,'triangle')},foul:()=>{tone(140,.35,.18,'sawtooth',70)},done:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,.12,'triangle',null,i*.08))};
 function rate(ms){return ms<180?['번개 손','#ffd23f']:ms<220?['치타급','#2bff88']:ms<260?['고양이급','#22d3ee']:ms<320?['사람 평균','#b06bff']:['느긋한 거북이','#ff8a3d']}

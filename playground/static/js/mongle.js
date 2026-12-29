@@ -123,7 +123,7 @@ const AU = { ctx: null, on: true, bgm: null, step: 0, next: 0 };
 function audioInit() {
   try { AU.on = localStorage.getItem('mg_snd') !== '0'; } catch (e) {}
   if (!AU.ctx) { try { AU.ctx = new (window.AudioContext || window.webkitAudioContext)(); AU.mg = AU.ctx.createGain(); AU.mg.gain.value = 0.5; AU.mg.connect(AU.ctx.destination); } catch (e) { return; } }
-  if (AU.ctx.state === 'suspended') AU.ctx.resume();
+  if (AU.ctx.state!=='running') AU.ctx.resume();
 }
 function tone(f, d, type, vol, when, slide) {
   if (!AU.ctx || !AU.on) return; const t0 = AU.ctx.currentTime + (when || 0), o = AU.ctx.createOscillator(), g = AU.ctx.createGain();
@@ -369,15 +369,15 @@ function mkDom() {
     let pk = null; for (let i = hs.length - 1; i >= 0 && !pk; i--) if (!hs[i].bg && inn(hs[i], 0, 0)) pk = hs[i];
     if (!pk) { let bd = 1e9; for (const h of hs) if (!h.bg && inn(h, h.ex, h.ey)) { const d = Math.hypot(px - h.X - h.Wd / 2, py - h.Y - h.Hd / 2); if (d < bd) { bd = d; pk = h; } } } // 작은 단추는 넓힌 영역에서 가장 가까운 것
     if (!pk) pk = hs.find(h => h.bg && inn(h, 0, 0));
-    drag = null; if (pk) pk.fn((px - pk.m.e) / pk.m.a, (py - pk.m.f) / pk.m.d); if (drag && !drag.m && pk) drag.m = pk.m;
+    drag = null; if (pk) pk.fn((px - pk.m.e) / pk.m.a, (py - pk.m.f) / pk.m.d); if (drag && !drag.m && pk) { drag.m = pk.m; drag.id = e.pointerId; }
   });
   cv.addEventListener('pointermove', e => { // 몽글이를 누른 채 끌면 40px마다 쓰다듬기 + 손가락 따라 몸 기울임
-    if (!drag || !drag.m || modal || peek) return; const m = drag.m, x = (e.clientX * dpr - m.e) / m.a, y = (e.clientY * dpr - m.f) / m.d;
+    if (!drag || !drag.m || modal || peek || (drag.id != null && drag.id !== e.pointerId)) return; const m = drag.m, x = (e.clientX * dpr - m.e) / m.a, y = (e.clientY * dpr - m.f) / m.d;
     drag.acc += Math.hypot(x - drag.x, y - drag.y); drag.vx = (drag.vx || 0) * 0.5 + (x - drag.x) * 0.5; drag.x = x; drag.y = y;
     leanT = Math.max(-1, Math.min(1, (x - drag.x0) / 50 * 0.7 + drag.vx / 6 * 0.3)) * 0.21; // 끈 방향 dx에 비례해 최대 ±12° 기울기
     if (drag.acc >= 40) { drag.acc %= 40; pat(x, y, true); }
   });
-  const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
+  const up = e => { if (drag && drag.id != null && drag.id !== e.pointerId) return; drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
   addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!ov.hidden) layout(); });
   const cookFlush = () => { if (cookT >= 0 && cookRes) cookDone(); }; /* 끓는 중에 나가도 요리 결과는 받게(재료만 빠지지 않게) */
   addEventListener('pagehide', cookFlush); document.addEventListener('visibilitychange', () => { if (document.hidden) cookFlush(); });
@@ -603,7 +603,7 @@ function sHome() {
   const cx0 = Math.max(132, 36 + tw('오늘의 돌보기', 15)), cxw = W - 36 - (cx0 + tw(n + '/5', 12) + 14), cn = cr.done ? ['내일 또 만나요', '내일 또'] : ['다 하면 도토리 +50', '다 하면 +50'];
   card(16, 654, W - 32, 100); txt('오늘의 돌보기', 30, 672, 15, '#6a4a40'); tag(cx0, 662, n + '/5', cr.done ? '#e0a030' : '#7cc3a8'); txt(tw(cn[0], 13) <= cxw ? cn[0] : cn[1], W - 30, 672, 13, cr.done ? '#c7895a' : '#a58a7a', 'right'); // 글씨가 커지는 휴대폰 가로에서도 제목·딱지·오른쪽 글이 안 겹치게
   // 돌보기 단추 5개(바로 하기): 아이콘 + 글씨, 화면 기준 44px 이상. 한 것은 초록 + 오른쪽 위 체크(글씨와 안 겹침)
-  const go = { pat: () => { if (SV.walk) { say('산책에서 돌아오면 쓰다듬어 줘요'); return; } pat(PX, PY - petH() * 0.5); }, feed: () => { if (SV.walk) { say('산책 중이에요'); return; } feed(); }, walk: () => { tab = 'walk'; sfx('tap'); }, cook: () => { tab = 'cook'; sfx('tap'); }, deco: () => { modal = { k: 'deco', t: 0 }; sfx('tap'); } };
+  const go = { pat: () => { if (SV.walk) { if (!walkLeft()) { claimWalk(); return; } say('산책에서 돌아오면 쓰다듬어 줘요'); return; } pat(PX, PY - petH() * 0.5); }, feed: () => { if (SV.walk) { if (!walkLeft()) { claimWalk(); return; } say('산책 중이에요'); return; } feed(); }, walk: () => { tab = 'walk'; sfx('tap'); }, cook: () => { tab = 'cook'; sfx('tap'); }, deco: () => { modal = { k: 'deco', t: 0 }; sfx('tap'); } };
   [['쓰다듬기', 'pat'], ['밥 주기', 'feed'], ['산책', 'walk'], ['요리', 'cook'], ['꾸미기', 'deco']].forEach((p, i) => { const k = p[1], x = 26 + i * 69 + (k === 'feed' ? shk('feed') : 0), y = 686, w = 62, h = 52, on = cr[k], off = k === 'feed' && SV.walk;
     A.rr(c, x, y + 4, w, h, 16); c.fillStyle = on ? '#5fb894' : '#d99a6c'; c.fill(); A.rr(c, x, y, w, h, 16); c.fillStyle = on ? '#d9f5e6' : off ? '#f1e8e0' : '#fff6ec'; c.fill(); c.strokeStyle = on ? '#8fd3b4' : '#f0c9a6'; c.lineWidth = 2; c.stroke();
     const ix = x + w / 2, iy = y + 17, col = on ? '#2f7d68' : '#a0553a';

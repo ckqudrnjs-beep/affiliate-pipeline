@@ -643,18 +643,18 @@ function bulletsStep(dt) {
     if (b.dead) continue; b.life -= dt; if (b.life <= 0) { b.dead = true; continue; }
     if (b.k === 'pulse') {
       b.x += b.vx * dt; b.y += b.vy * dt;
-      near(b.x, b.y, 30, e => { if (b.dead) return false; if (b.hit && b.hit.has(e)) return; if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + b.r) ** 2) { hurtEnemy(e, b.d, b.vx, b.vy, 60); if (b.e && !b.bl) { b.bl = 1; blast(b.x, b.y, 46, b.d * .5, e); } if (b.pierce > 0) { b.pierce--; (b.hit = b.hit || new Set()).add(e); } else { b.dead = true; return false; } } });
+      near(b.x, b.y, 30, e => { if (b.dead) return false; if (e.grace > G.t || (b.hit && b.hit.has(e))) return; if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + b.r) ** 2) { hurtEnemy(e, b.d, b.vx, b.vy, 60); if (b.e && !b.bl) { b.bl = 1; blast(b.x, b.y, 46, b.d * .5, e); } if (b.pierce > 0) { b.pierce--; (b.hit = b.hit || new Set()).add(e); } else { b.dead = true; return false; } } });
     } else if (b.k === 'disc') {
       b.t += dt; let vx, vy;
       if (b.t < b.out) { vx = Math.cos(b.a) * b.sp; vy = Math.sin(b.a) * b.sp; } else { const dx = G.px - b.x, dy = G.py - b.y, l = Math.hypot(dx, dy) || 1; if (l < 20) { b.dead = true; continue; } vx = dx / l * b.sp * 1.15; vy = dy / l * b.sp * 1.15; }
       b.x += vx * dt; b.y += vy * dt; b.rot = (b.rot || 0) + dt * (b.e ? 24 : 14); b.vx = vx; b.vy = vy;
-      near(b.x, b.y, 40, e => { if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + b.r) ** 2) { const t = b.hitT.get(e) || -9; if (G.t - t > (b.hg || .35)) { b.hitT.set(e, G.t); hurtEnemy(e, b.d, vx, vy, 90); } } });
+      near(b.x, b.y, 40, e => { if (e.grace > G.t) return; if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + b.r) ** 2) { const t = b.hitT.get(e) || -9; if (G.t - t > (b.hg || .35)) { b.hitT.set(e, G.t); hurtEnemy(e, b.d, vx, vy, 90); } } });
     }
   }
   G.bul = G.bul.filter(b => !b.dead);
   for (const r of G.rings) {
     r.t += dt; if (r.t < 0) continue; const rr = r.R * Math.min(1, r.t / .35);
-    near(r.x, r.y, rr + 20, e => { if (r.hit.has(e)) return; const d = Math.hypot(e.x - r.x, e.y - r.y); if (d < rr + e.r) { r.hit.add(e); hurtEnemy(e, r.d, e.x - r.x, e.y - r.y, r.e ? 290 : 220); } });
+    near(r.x, r.y, rr + 20, e => { if (e.grace > G.t || r.hit.has(e)) return; const d = Math.hypot(e.x - r.x, e.y - r.y); if (d < rr + e.r) { r.hit.add(e); hurtEnemy(e, r.d, e.x - r.x, e.y - r.y, r.e ? 290 : 220); } });
   }
   G.rings = G.rings.filter(r => r.t < .5);
   for (const b of G.bolts) b.t += dt; G.bolts = G.bolts.filter(b => b.t < .18);
@@ -1364,11 +1364,11 @@ function drawBg(S) {
   // 테마 입자(화면 기준, 연출만)
   if (TH.p) {
     if (!parts.length) for (let i = 0; i < 46; i++) parts.push({ x: Math.random(), y: Math.random(), s: .5 + Math.random(), p: Math.random() * 6.28 });
-    const T = performance.now() / 1000, W = cv.width, H = cv.height;
+    const T = performance.now() / 1000, W = cv.width, H = cv.height, kt = Math.min(3, Math.max(0, (T - (parts.T || T)) * 60)); parts.T = T; // 화면 빠르기와 무관하게 같은 속도
     for (const p of parts) {
-      if (TH.p === 'sand') { p.x += .0016 * p.s; p.y += Math.sin(T + p.p) * .0003; const X = ((p.x % 1) + 1) % 1 * (W + 60 * S) - 40 * S, Y = p.y * H + Math.sin(X / S * .02 + p.p) * 6 * S, l = (12 + 16 * p.s) * S; x.fillStyle = '#ffdca6'; x.globalAlpha = .1 + .07 * p.s; x.fillRect(X, Y, l, .9 * S); x.globalAlpha = .34; x.fillRect(X + l * .6, Y, l * .4, 1.2 * S); } // 모래바람
-      else if (TH.p === 'ember') { p.y -= .0006 * p.s; p.x += Math.sin(T * .9 + p.p) * .0004; if (p.y < -.03) p.y = 1.03; const X = ((p.x % 1) + 1) % 1 * W, Y = p.y * H, z = 1.5 * S * p.s; x.globalAlpha = .5 + .38 * Math.sin(T * 3 + p.p); x.drawImage(BGT.ps.emb.cv, X - z * 3, Y - z * 3, z * 6, z * 6); }
-      else if (TH.p === 'bubble') { p.y -= .0008 * p.s; if (p.y < -.05) p.y = 1.05; if (!BGT.bub) BGT.bub = bubblePic(); const z = 5 * S * p.s * p.s; x.globalAlpha = .62; x.drawImage(BGT.bub.cv, (p.x + Math.sin(T * .8 + p.p) * .012) * W - z, p.y * H - z, z * 2, z * 2); }
+      if (TH.p === 'sand') { p.x += .0016 * p.s * kt; p.y += Math.sin(T + p.p) * .0003 * kt; const X = ((p.x % 1) + 1) % 1 * (W + 60 * S) - 40 * S, Y = p.y * H + Math.sin(X / S * .02 + p.p) * 6 * S, l = (12 + 16 * p.s) * S; x.fillStyle = '#ffdca6'; x.globalAlpha = .1 + .07 * p.s; x.fillRect(X, Y, l, .9 * S); x.globalAlpha = .34; x.fillRect(X + l * .6, Y, l * .4, 1.2 * S); } // 모래바람
+      else if (TH.p === 'ember') { p.y -= .0006 * p.s * kt; p.x += Math.sin(T * .9 + p.p) * .0004 * kt; if (p.y < -.03) p.y = 1.03; const X = ((p.x % 1) + 1) % 1 * W, Y = p.y * H, z = 1.5 * S * p.s; x.globalAlpha = .5 + .38 * Math.sin(T * 3 + p.p); x.drawImage(BGT.ps.emb.cv, X - z * 3, Y - z * 3, z * 6, z * 6); }
+      else if (TH.p === 'bubble') { p.y -= .0008 * p.s * kt; if (p.y < -.05) p.y = 1.05; if (!BGT.bub) BGT.bub = bubblePic(); const z = 5 * S * p.s * p.s; x.globalAlpha = .62; x.drawImage(BGT.bub.cv, (p.x + Math.sin(T * .8 + p.p) * .012) * W - z, p.y * H - z, z * 2, z * 2); }
       else { p.y += .0007 * p.s; p.x += Math.sin(T + p.p) * .0005; if (p.y > 1.05) p.y = -.05; if (!BGT.pet) BGT.pet = petalPic(); const z = 6.4 * S * p.s; x.globalAlpha = .8; x.save(); x.translate(((p.x % 1) + 1) % 1 * W, p.y * H); x.rotate(T * p.s * .8 + p.p); x.scale(1, .45 + .55 * Math.abs(Math.sin(T * 1.7 * p.s + p.p * 3))); x.drawImage(BGT.pet[p.s > 1 ? 0 : 1].cv, -z, -z, z * 2, z * 2); x.restore(); }
     }
     x.globalAlpha = 1;
@@ -1432,7 +1432,7 @@ function hud(S) {
   const ol = (s2, X2, Y2, col) => { x.strokeText(s2, X2, Y2); x.fillStyle = col; x.fillText(s2, X2, Y2); };
   ol('Lv.' + G.lv, 10 * sc, 16 * u, '#fff'); ol(G.score.toLocaleString(), 10 * sc, 36 * u, C.ye);
   // 시간(가운데)
-  const left = G.endless ? G.t : Math.max(0, CLEAR_T - G.t), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
+  const left = G.endless ? G.t : Math.ceil(Math.max(0, CLEAR_T - G.t)), mm = Math.floor(left / 60), ss = Math.floor(left % 60);
   x.textAlign = 'center'; x.font = `${18 * u}px ${FONT_N}`; ol((G.endless ? '+' : '') + mm + ':' + String(ss).padStart(2, '0'), mx, ty0, G.endless ? C.pk : (left < 30 ? C.ye : '#fff'));
   x.font = `${12 * u}px ${FONT_N}`; x.fillStyle = '#b9b0e6'; if (!V.cel) x.fillText(G.endless ? (narrow && !tiny ? 'ENDLESS' : 'ENDLESS x1.5') : 'SURVIVE', mx, ty0 + 26 * u);
   // 체력(주인공 아래)

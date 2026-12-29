@@ -6,7 +6,7 @@ const cats=Object.keys(WORDS);const set=[];const used=new Set();while(set.length
 const $=id=>document.getElementById(id);$('day').textContent=key.slice(5).replace('-','월 ')+'일 문제 · 모두 같은 문제를 풀어요';
 // 2026-12-13 비평 1라운드: 키캡 타일·입력 중 손맛·눌렸다 켜지는 공개·낱말 5개 결과. 오늘 문제(시드)·채점·저장 값은 그대로.
 const kstKey=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10),MD=(+key.slice(5,7))+'월 '+(+key.slice(8))+'일';
-let A=null;const ac=()=>{if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state==='suspended')A.resume()};
+let A=null;const ac=()=>{if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state!=='running')A.resume()};
 const tone=(f,d,a,t,dl)=>{if(!A)return;const s=A.currentTime+(dl||0),o=A.createOscillator(),g=A.createGain();o.type=t||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(a,s+.005);g.gain.exponentialRampToValueAtTime(.0005,s+d);o.connect(g);g.connect(A.destination);o.start(s);o.stop(s+d+.02)};
 let i=0,res=[],busy=false,fresh=false;const SK='bn_cho_'+key;try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(Array.isArray(s)&&s.length){res=s.slice(0,5);i=res.length}}catch(e){} // 푼 데까지 이어서(새로 고침해도 앞 답 유지)
 const ans=$('ans'),coarse=matchMedia('(pointer: coarse)').matches;let touched=false,lit=[],ovr=0,frozen='',comp=false,carry=false;

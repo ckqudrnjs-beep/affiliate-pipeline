@@ -29,11 +29,11 @@ export async function banUntil(env, hs) {
   return null;
 }
 export async function ipKey(env, ip) { return "ip:" + (await sha(`${ip}|ipban|${env.VOTE_SALT || ""}`)).slice(0, 24); }
-async function hit(env, key, limit) {
+async function hit(env, key, limit, add = true) {
   const day = kst(), h = (await sha(`${key}|${day}|${env.VOTE_SALT || ""}`)).slice(0, 32);
   const r = await env.DB.prepare("SELECT n FROM ptries WHERE h = ?").bind(h).first();
   if (r && r.n >= limit) return false;
-  await env.DB.prepare("INSERT INTO ptries (h, day, n) VALUES (?, ?, 1) ON CONFLICT(h) DO UPDATE SET n = n + 1").bind(h, day).run();
+  if (add) await env.DB.prepare("INSERT INTO ptries (h, day, n) VALUES (?, ?, 1) ON CONFLICT(h) DO UPDATE SET n = n + 1").bind(h, day).run();
   return true;
 }
 const clip = (s, n) => String(s || "").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim().slice(0, n);
@@ -63,7 +63,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const r = await env.DB.prepare("INSERT INTO sky_fb (h, nick, star, tags, text, ctx, ch, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(h, nick, star, tags.join(","), text, JSON.stringify(ctx), ctx.ch, now()).first();
   let board = null;
   if (b.board && me && text.length >= 2) {
-    const ok = (await hit(env, `${me.h}|bw`, 5)) && (await hit(env, `${ip}|bw`, 10));
+    const ok = (await hit(env, `${me.h}|bw`, 5, false)) && (await hit(env, `${ip}|bw`, 30)) && (await hit(env, `${me.h}|bw`, 5));   // 게시판(board.js)과 같은 한도
     if (ok) {
       const title = clip(`[끊어진 하늘] ${tags.map((t) => TAGN[t]).join("·") || "의견"} · ${ctx.ch}장`, 40);
       const body = `${"★".repeat(star)}${"☆".repeat(5 - star)}\n${text}\n\n(${ctx.ch}장 ${ctx.isle} · ${ctx.lv}레벨 · ${ctx.dev === "pc" ? "PC" : "폰"})`;

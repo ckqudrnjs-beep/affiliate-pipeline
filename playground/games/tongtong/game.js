@@ -92,7 +92,7 @@ const ARP=[];for(let i=0;i<16;i++)ARP.push(SR()<0.78?Math.floor(SR()*5):-1);
 const BASS=[];for(let i=0;i<8;i++)BASS.push([0,0,0,12,7,0,12,-5][Math.floor(SR()*8)]);BASS[0]=0;
 const sc=n=>SCALE[((n%7)+7)%7]+12*Math.floor(n/7);
 const mf=m=>440*Math.pow(2,(m-69)/12);
-function audio(){if(AC){if(AC.state==='suspended')AC.resume();return}
+function audio(){if(AC){if(AC.state!=='running')AC.resume();return}
  try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
  const comp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=muted?0:0.5;master.connect(comp);comp.connect(AC.destination);
  noise=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -853,9 +853,9 @@ $('tt-co').onclick=e=>{e.stopPropagation();cont()};
 $('tt-rk').onclick=e=>{e.stopPropagation();exit()};
 function muteUI(){$('tt-mu').textContent=muted?'🔇':'🔊'}muteUI();
 $('tt-mu').onclick=e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('tt_mute',muted?'1':'0')}catch(x){}if(master)master.gain.value=muted?0:0.5;muteUI()};
-const press=()=>{if(state==='run'||state==='ready'){held=true;buf=0.12}else if(state==='over'&&performance.now()-overT>400){held=false;go()}};
+const press=()=>{if(AC)audio();if(state==='run'||state==='ready'){held=true;buf=0.12}else if(state==='over'&&performance.now()-overT>400){held=false;go()}};
 const downs=new Set(); // 누르고 있는 손가락들: 하나라도 남아 있으면 계속 누름
-cab.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;if(!cab.classList.contains('on'))return;e.preventDefault();downs.add(e.pointerId);press()});
+cab.addEventListener('pointerdown',e=>{if(e.target.closest('button,#tt-ov,#tt-ios'))return;if(!cab.classList.contains('on'))return;e.preventDefault();downs.add(e.pointerId);press()});
 const upP=e=>{downs.delete(e.pointerId);if(!downs.size)held=false};addEventListener('pointerup',upP);addEventListener('pointercancel',upP);
 addEventListener('keydown',e=>{if(!cab.classList.contains('on')){
   // 첫 화면: 게임 상자가 보이면 스페이스·엔터·↑ 가 페이지 스크롤 대신 게임 시작
