@@ -232,6 +232,22 @@ class DollshopTest(unittest.TestCase):
                 (".bub.side:after{display:none}", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
             self.assertIn(css, t, why)
 
+    def test_round16_fixes_stay(self):
+        """12/29: 멈춤 창 단추·안내 글 시간·별 저장·진열칸"""
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        t = (APP / "index.html").read_text(encoding="utf-8")
+        for name, why in (
+                ("if (btn.id === 'tomenu') { showResult(); return; } bank();", "오늘의 가게 도중 다시 하기·나가기는 점수만 남기고 바로 그 일을 해요"),
+                ("events(dt, dt * (slow ? .25 : 1))", "안내 글과 발소리 간격은 화면 주사율과 상관없어요"),
+                ("tipHold -= dt;", "안내 글은 실제 시간으로 줄어요"),
+                ("syncStars(); if (G.stars >", "다른 탭에서 받은 별을 덮어쓰지 않아요"),
+                ("return n > 2; }", "몸이 거의 다 보이면 흰 원을 안 띄워요")):
+            self.assertIn(name, m, why)
+        self.assertNotIn("tipHold -= DT", m)
+        self.assertEqual(t.count('<img alt="">'), 3, "첫 화면 진열칸 세 개에 물건 사진 자리")
+        self.assertIn('id="resd"', t, "결과 창 위에 서는 내 인형")
+        self.assertIn(".catch(", (ROOT / "playground/games/dollshop/game.js").read_text(encoding="utf-8").split("nrTester()")[1][:260])
+
     def test_meta_is_tester_only_ranked_with_poster(self):
         m = self.meta
         self.assertTrue(m.get("hidden"), "공개로 바꿀 때는 이 검사와 문서(DIRECTION·공략)를 같이 고쳐요")
