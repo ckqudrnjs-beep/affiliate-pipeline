@@ -65,13 +65,21 @@ class CostReviewTest(unittest.TestCase):
         self.assertIn("⚠️", out)  # 회차 끝 5일 전, 거의 안 써서 남는 돈 경고
         self.assertIn("동전이 대본", out)  # 한국어 이름
         self.assertNotIn("⚠️", out_early)  # 회차 초반엔 경고로 BK 시간을 잡아먹지 않음
-        self.assertIn("Max 로 결제 변경 완료", out)  # 12/13 BK 가 Max 로 바꿈 → 울트라 판정 대신 변경 안내
+        self.assertIn("앞으로 Pro 로 바꾼다", out)  # 12/29 BK 가 Pro 로 정함 → 울트라 판정 대신 변경 안내
         self.assertNotIn("울트라 유지 판단", out)
 
     def test_fable_warn(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(R, "USAGE_LOG", pathlib.Path(d) / "u.json"):
             (pathlib.Path(d) / "u.json").write_text(json.dumps([{"week_of": "2026-12-15", "seen": "2026-12-18", "fable_pct": 72}]))
             self.assertIn("Fable 칸 72%", R.report(dt.date(2026, 12, 18)))
+
+    def test_pro_has_no_api_credit(self):
+        # BK 12/29 앞으로 Pro: 1/15 회차부터 크레딧 0 → API 작업은 호출 전에 건너뜀
+        with mock.patch.dict("os.environ", {"CLAUDE_CYCLE_CREDIT": ""}), tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(C, "USAGE_DIR", pathlib.Path(d)):
+            self.assertEqual(C.cap_usd(dt.date(2027, 1, 20)), 0)
+            with self.assertRaises(C.BudgetError):
+                C.check_budget(dt.date(2027, 1, 20), "english", 0.03)
 
     def test_job_names_korean(self):
         for job in C.JOB_CAP:

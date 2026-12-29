@@ -1,5 +1,7 @@
 # Claude API 크레딧 활용 계획 (Max 구독 혜택, 매달 100달러)
 
+> **12/29 BK: 앞으로 Pro.** Pro 는 매달 API 크레딧이 없다. 지금 크레딧은 1/10 까지 쓰고, 1/15 회차부터 상한 0 이라 API 작업은 건너뛴다. docs/COST_OVERSIGHT.md §12.
+
 > **12/13 바뀜:** BK 가 울트라로 올려 **12/15 회차부터 크레딧 200달러**(공식 요금표). 금액은 `config/paid_services.json`, 회차 상한은 `claude_jobs.cap_usd()`(크레딧-5달러). 사용·소멸 점검과 울트라 유지 판단은 docs/COST_OVERSIGHT.md(총괄 에이전트 cost-overseer).
 
 작성 2026-11-19. BK의 개인 API 조직(Max 플랜에 연결)에 **100달러** API 크레딧 지급(안내 메일 확인).
