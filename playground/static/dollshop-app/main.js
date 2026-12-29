@@ -482,7 +482,7 @@ function events(dt = DT, gdt = dt) {
   const p = G.p;
   for (const e of G.ev) {
     switch (e.k) {
-      case 'candy': Snd.candy(e.n); burst(e.x, .5, e.z, '#ffe08a', 10, 2, .3); plus('+1', e.x, 1, e.z);
+      case 'candy': V.pickAt = G.t; Snd.candy(e.n); burst(e.x, .5, e.z, '#ffe08a', 10, 2, .3); plus('+1', e.x, 1, e.z);
         if (G.door && e.n > G.need) { burst(e.x, .7, e.z, GOLD, 8, 2.2, .3); if (e.n === G.star2 || e.n === G.total) { const k = e.n === G.total ? 2 : 1; Snd.star(k); plus('★'.repeat(k + 1), p.x, 2.2, p.z, GOLD); } if (e.n === G.need + 1 && G.n <= 3 && !V.toldGold) { V.toldGold = 1; tipFor('<b>금빛 사탕</b>은 들키면 주인이 먹어요', 5); } else if (e.n === G.need + 1 && G.n > 3 && (+LS.get('gpre', 0) || 0) < 2) { LS.set('gpre', (+LS.get('gpre', 0) || 0) + 1); tipFor('금빛 사탕을 이면 빛이 오기 <b>전에</b> 멈춰요', 5); } }
         if (e.n === 4 && !G.daily && G.n > 3 && e.n !== G.need) { const k = +LS.get('hvy', 0) || 0; if (k < 2) { LS.set('hvy', k + 1); tipFor('많이 이면 <b>느리고 더 흔들려요</b>', 4); } } if (e.n === 4 && G.daily) tip('<b>상자</b>에 한 번에 많이 넣을수록 점수가 커져요'); break;
       case 'freeze': Snd.freeze(); break;
@@ -501,7 +501,7 @@ function events(dt = DT, gdt = dt) {
       case 'squeak': Snd.squeak(); break;
       case 'warn': Snd.warn(); ownerSay(e.i, '...!', 'x', 1.2); break;
       case 'turn': break;
-      case 'caught': Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) V.goldTip = 1; say(G.daily ? '들켰다!<small>' + CFG.dailyLose + '초 깎임' + (e.n ? `, 사탕 ${e.n}개 놓침` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES[i % 3]; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break;
+      case 'caught': V.byPick = G.t - (V.pickAt ?? -9) < 4; Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) V.goldTip = 1; say(G.daily ? '들켰다!<small>' + CFG.dailyLose + '초 깎임' + (e.n ? `, 사탕 ${e.n}개 놓침` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES[i % 3]; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break;
       case 'back': if (V.goldTip) { V.goldTip = 0; const k = +LS.get('gtip', 0) || 0; if (G.lives > 0 && k < 2) { LS.set('gtip', k + 1); tipFor('금빛 사탕을 이면 빛이 오기 <b>전에</b> 멈춰요', 6); } } break; /* 금빛을 이고 처음 들킨 두 번: 덜 봐준다는 것을 한 줄로 */
       case 'deliver': Snd.deliver(e.n); say(`+${e.add}<small>사탕 ${e.n}개 한 번에!</small>`, 'yel', 1.1); burst(V.boxM.position.x, .8, V.boxM.position.z, '#ffe28a', 16 + e.n * 3, 3, .4); break;
       case 'robo': tip('<b>태엽 로봇</b>이 나왔어요! 눈빛도 조심'); break;
@@ -579,7 +579,7 @@ function showResult() {
     [0, 1, 2].forEach(i => i < G.stars && setTimeout(() => Snd.star(i), 200 + i * 180));
   } else {
     Snd.lose();
-    h = `<h2>들켰어요</h2><div class="say">주인이 인형을 진열대에 도로 꽂으러 가요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.'}</div><button class="go" data-a="again">다시 하기</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
+    h = `<h2>들켰어요</h2><div class="say">주인이 인형을 진열대에 도로 꽂으러 가요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : V.byPick ? '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.' : '빛이 닿아도 가만히 있으면 몰라요.<br>빛이 오면 <b style="color:var(--red);font-weight:400">바로 손을 떼</b> 보세요.'}</div><button class="go" data-a="again">다시 하기</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
   }
   $('res').classList.toggle('day', !!G.daily); P.innerHTML = h; { const im = $('resd'); im.classList.add('off'); if (SHOPA?.bear && (G.win || G.daily)) { im.src = G.daily ? $('dayimg').src : towerPhoto(Math.min(G.got, 16), G.need); im.classList.remove('off'); im.onload = topFit; } } $('res').classList.toggle('low', !G.daily && !G.win); $('res').classList.remove('off'); topFit(); hud.classList.add('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   P.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Snd.click(); const a = b.dataset.a; if (a === 'again') start(lvN); else if (a === 'next') start(lvN + 1); else if (a === 'daily') start(0); else menu(); });
@@ -627,7 +627,7 @@ function todayPanel() { // 첫 화면 공책 줄에는 지금 1등만, 자세한
 const iga = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 // 다음 인형까지 남은 별(모으는 재미가 판마다 보이게)
 const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0 || DEBUG) return ''; const d = DOLL_LIST[i]; return `<div class="nx">별 <b>${d.need - sum}개</b> 더 모으면 새 인형이 와요</div>`; };
-const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.slice(0, 2).map(x => SHOPA?.bear ? `<img alt="" src="${photo(makeBearDoll(x, SHOPA, wearId()), 200, .35, .1)}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
+const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.slice(0, 2).map(x => SHOPA?.bear ? `<img alt="" src="${photo(makeBearDoll(x, SHOPA, wearId()), 200, .35, .1, .75)}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
 // ---------- 모으는 인형 ----------
 const CFG0 = { ...CFG };
 const starSum = () => Object.values(STARS).reduce((a, b) => a + (+b || 0), 0) + LSn('dstar');
@@ -639,11 +639,11 @@ function curDoll() { const id = LS.get('doll', 'som'), d = DOLL_LIST.find(x => x
 function applyDoll(n) { Object.assign(CFG, CFG0); if (!n) return; const m = curDoll().mod; for (const k in m) CFG[k] = CFG0[k] * m[k]; }
 // 인형 사진: 진짜 인형 모델을 작은 그림으로 찍어 둠(처음 열 때 한 번). 아직 못 모은 인형은 그림자 모양
 const THUMB = {};
-const LOCKM = new THREE.MeshBasicMaterial({ color: '#789890' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
+const LOCKM = new THREE.MeshBasicMaterial({ color: '#5b7d74' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
 function dollThumbs() {
   const wr = wearId(); if ((THUMB.som && THUMB._w === wr) || !SHOPA?.bear) return; THUMB._w = wr;
   const S = 352, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(26, 1, .1, 20), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = S;
-  sc.add(new THREE.HemisphereLight('#fff6ea', '#9a8a90', 1.7)); const dl = new THREE.DirectionalLight('#fff2dc', 2.4); dl.position.set(-2.2, 3, 4); sc.add(dl);
+  sc.add(new THREE.HemisphereLight('#fff6ea', '#9a8a90', 1.3)); const dl = new THREE.DirectionalLight('#fff2dc', 1.8); dl.position.set(-2.2, 3, 4); sc.add(dl);
   c2.position.set(.84, .96, 3.1); c2.userData.z0 = 3.1; c2.lookAt(0, .55, 0);
   const pr = renderer.getPixelRatio(), sz = renderer.getSize(new THREE.Vector2()), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.enabled;
   renderer.shadowMap.enabled = false; renderer.setPixelRatio(1); renderer.setSize(S * 2, S * 2, false); x.imageSmoothingQuality = 'high'; /* 두 배로 그려서 줄임: 가장자리가 계단지지 않게 */
@@ -669,8 +669,8 @@ function bakeFaces() {
   PEEP.value.z = pz; renderer.shadowMap.enabled = sh; renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false); renderer.setClearColor(col, al); shelfPhotos();
 }
 // 물건 사진: 진짜 모델을 빈 바탕에 꽉 차게 찍음(흰 바탕·검은 바탕 두 번 찍어 바탕을 뺌). 첫 화면 진열칸과 결과 창에서 씀
-function photo(g, H, yaw = .5, up = .3) {
-  const sc = new THREE.Scene(), c2 = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60), v = new THREE.Vector3(), C = new THREE.Vector3(), B = new THREE.Box3(); sc.add(new THREE.HemisphereLight('#fff6ea', '#8d7c84', 1.7)); const dl = new THREE.DirectionalLight('#fff2dc', 2.3); dl.position.set(-2.4, 3, 4); sc.add(dl, g); g.updateMatrixWorld(true); B.setFromObject(g).getCenter(C);
+function photo(g, H, yaw = .5, up = .3, lum = 1) { // lum: 인형은 첫 화면의 큰 인형과 털 색이 비슷해 보이게 조금 어둡게
+  const sc = new THREE.Scene(), c2 = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60), v = new THREE.Vector3(), C = new THREE.Vector3(), B = new THREE.Box3(); sc.add(new THREE.HemisphereLight('#fff6ea', '#8d7c84', 1.7 * lum)); const dl = new THREE.DirectionalLight('#fff2dc', 2.3 * lum); dl.position.set(-2.4, 3, 4); sc.add(dl, g); g.updateMatrixWorld(true); B.setFromObject(g).getCenter(C);
   c2.position.set(C.x + Math.sin(yaw) * 20, C.y + up * 20, C.z + Math.cos(yaw) * 20); c2.lookAt(C); c2.updateMatrixWorld(true); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const P = c2.matrixWorldInverse.clone();
   g.traverse(o => { const a = o.isMesh && o.geometry.attributes.position; if (!a) return; for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(P); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } });
   const q = (y1 - y0) * .02; x0 -= q; x1 += q; y0 -= q; y1 += q; Object.assign(c2, { left: x0, right: x1, bottom: y0, top: y1 }); c2.updateProjectionMatrix(); const W = Math.max(8, Math.round(H * (x1 - x0) / (y1 - y0))), cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true }); cv.width = W; cv.height = H; x.imageSmoothingQuality = 'high';
@@ -683,7 +683,7 @@ const SHELF = { doll: '', once: 0 };
 function shelfPhotos() {
   const d = curDoll(), key = d.id + wearId(), put = (id, u) => { $(id).querySelector('img').src = u; };
   if (!SHELF.once) { SHELF.once = 1; const b = makeBox(SHOPA); b.remove(b.userData.glow); { const u = photo(b, 260, .45, .42); put('daily', u); $('dayimg').src = u; } const o = makeDoor(); o.remove(o.userData.fl); o.userData.glow.material.emissiveIntensity = .35; o.userData.stars.forEach(m => { m.material.emissiveIntensity = 1; m.material.color.set('#ffb700'); }); put('pickbtn', photo(o, 240, .85, .3)); }
-  if (SHELF.doll !== key) { SHELF.doll = key; const m = makeBearDoll(d, SHOPA, wearId()); m.userData.armL.rotation.z += .5; put('dollbtn', photo(m, 240, .4, .12)); }
+  if (SHELF.doll !== key) { SHELF.doll = key; const m = makeBearDoll(d, SHOPA, wearId()); m.userData.armL.rotation.z += .5; put('dollbtn', photo(m, 240, .4, .12, .7)); }
 }
 // 결과 창 위에 서는 내 인형: 이번 판에 이고 나온 사탕을 그 수만큼 머리에 쌓은 모습
 let GOLD2 = null;
@@ -693,7 +693,7 @@ function towerPhoto(n, need) {
   for (let i = 0; i < n; i++) { const c = makeCandy(i + 3, i >= need), row = Math.floor(i / wide), left = Math.min(wide, n - row * wide), col = i % wide - (left - 1) / 2; c.scale.setScalar(.85); c.position.set(col * .4 + (row % 2 ? .035 : -.035) + Math.sin(i * .9) * .03, .02 + row * .213 + (wide > 1 ? Math.abs(col) * -.05 : 0), wide > 1 ? (i % 2 ? .04 : -.04) : 0); c.rotation.set(0, [.3, -.25, .1, -.4, .2][i % 5], (i % 2 ? .07 : -.06)); u.pile.add(c); }
   $('resd').style.setProperty('--tot', 1.12 + Math.max(0, Math.ceil(n / wide) - 1) * .213 + .16); /* 인형 몸 크기는 늘 같고 사탕 탑만 높아지게 */
   if (!GOLD2) { const o = makeCandy(0, true).children[0].material; GOLD2 = o.clone(); GOLD2.onBeforeCompile = o.onBeforeCompile; GOLD2.customProgramCacheKey = o.customProgramCacheKey; GOLD2.color.set('#c9803a'); } u.pile.children.forEach((c, i) => { if (i >= need && (i + (wide === 2 ? Math.floor(i / 2) : 0)) % 2) c.children[0].material = GOLD2; }); /* 금빛끼리 붙어도 하나하나 보이게 번갈아 짙게 */
-  return photo(m, Math.min(800, 300 + Math.ceil(n / wide) * 70), .3, .08);
+  return photo(m, Math.min(800, 300 + Math.ceil(n / wide) * 70), .3, .08, .75);
 }
 // 판 고르기의 장소 그림: 그 장소의 진열대를 실제 모델로 찍어 이름 옆에 세워 둠(처음 열 때 한 번)
 const PLACE = {};
