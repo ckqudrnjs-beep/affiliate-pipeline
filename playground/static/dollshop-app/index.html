@@ -97,9 +97,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (orientation:landscape){#res.low{align-items:flex-end;justify-content:center;padding-right:max(20px,9vw);padding-bottom:16px}#res.low .p{width:min(330px,40vw)!important;columns:1!important;padding:18px 22px 26px!important}}
 @media (max-height:760px) and (orientation:portrait){#res.low{padding-bottom:calc(14px + var(--sb))}#res.low .p{padding:14px 20px 20px}#res.low h2{font-size:28px}#res.low .say{margin-top:5px;font-size:16px}}
 /* 넓은 화면의 오늘의 가게: 종이를 진열장만큼 넓게 */
-@media (min-width:900px) and (min-height:521px){.page{width:min(980px,94vw);box-sizing:border-box;padding:40px 48px 34px 64px}.page p{font-size:20px}#dayimg{height:200px;margin:-14px 40px 0 12px}.dc small{font-size:14.5px}}
+@media (min-width:900px) and (min-height:521px){.page{width:min(980px,94vw);box-sizing:border-box;padding:40px 48px 34px 64px}.page p{font-size:20px}#dayimg{height:200px;margin:-14px 40px 0 12px}#today{clear:both}#today h3{margin-top:0}.dc small{font-size:14.5px}}
 #res .r span{background:#fbfcfb;padding:0 7px 0 0}#res .r span+span{padding:0 0 0 7px}#res h2{font-family:var(--sign);font-size:42px}
 @media (max-height:520px) and (orientation:landscape){#res h2{font-size:30px}}@media (max-height:620px) and (orientation:portrait){#res h2{font-size:33px}#res.day .chl{margin-top:4px;padding-top:4px}#res .row2{margin-top:0}}
+@media (min-width:1600px) and (min-height:900px){#res.day .p{padding-top:20px;padding-bottom:24px}}
 </style></head><body>
 <canvas id="c"></canvas><div id="vig"></div>
 <div id="hud" class="off">
