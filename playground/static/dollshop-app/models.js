@@ -710,8 +710,8 @@ function shapeBear(K, { head, bodyG, fur, skin, u }) {
   } else if (K === 'rabbit') {
     // 긴 귀 둘(한쪽이 더 기울어짐) + 솜 꼬리. 걸으면 귀가 뒤로 젖혀지며 팔랑
     const ear = (s, lean) => { const pv = pivot(head, s * .125, .352, -.02, -.1, 0, -s * lean); bits([bit(SPH(1, 14, 10), cB, X4(0, .17, 0, .052, .2, .03)), bit(SPH(1, 12, 8), PINK, X4(0, .172, .02, .031, .15, .014))], fur, pv); return pv; };
-    const e1 = ear(1, .16), e2 = ear(-1, .3); bs.push(bit(SPH(.064, 10, 8), cL, X4(0, .09, -.212)));
-    tick = (dt, mv, fz) => { ease(dt, mv, fz); const w = Math.sin(T * 8) * .1 * fl; e1.rotation.x = -.1 - fl * .34 + w; e2.rotation.x = -.1 - fl * .42 - w; };
+    const e1 = ear(1, .3), e2 = ear(-1, .46); e1.scale.setScalar(1.15); e2.scale.setScalar(1.15); /* 위에서 내려다봐도 긴 귀로 보이게 뒤로 눕히고 벌림 */ bs.push(bit(SPH(.064, 10, 8), cL, X4(0, .09, -.212)));
+    tick = (dt, mv, fz) => { ease(dt, mv, fz); const w = Math.sin(T * 8) * .1 * fl; e1.rotation.x = -.38 - fl * .3 + w; e2.rotation.x = -.42 - fl * .34 - w; };
   } else if (K === 'bee') {
     // 더듬이 둘, 몸통 줄무늬 두 줄, 등에 반투명 날개. 걸으면 날개가 파르르
     const DK = '#3a2416', ant = s => { const pv = pivot(head, s * .06, .382, .045); bits([bit(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -.01, 0), new THREE.Vector3(s * .015, .085, .02), new THREE.Vector3(s * .07, .12, .06)), 8, .009, 6), DK), bit(SPH(.027, 10, 8), DK, X4(s * .07, .12, .06))], fur, pv); return pv; };
@@ -895,7 +895,7 @@ export function makeBearDoll(skin, A, wear) {
   // 꿰맨 천 조각
   if (!K) { const patch = new THREE.Mesh(new THREE.CircleGeometry(.05, 4), mark(new THREE.MeshStandardMaterial({ map: A.denim.c, roughness: .9, side: THREE.DoubleSide }))); patch.renderOrder = 5; patch.position.set(-.085, .1, .198); patch.rotation.set(-.25, -.45, .9); bodyG.add(patch); }
   if (/berry|sheep|cat|unicorn/.test(K)) { const p = bodySurf(.1, 1.75, .006), lb = new THREE.Mesh(new THREE.BoxGeometry(.004, .036, .058), mark(new THREE.MeshStandardMaterial({ color: '#f6f1e2', roughness: .9 }))), ls = new THREE.Mesh(new THREE.BoxGeometry(.0055, .009, .059), mark(new THREE.MeshStandardMaterial({ color: '#b3342c', roughness: .9 }))); lb.position.copy(p); lb.rotation.set(0, .9, -.35); ls.position.y = -.006; lb.add(ls); lb.renderOrder = ls.renderOrder = 5; bodyG.add(lb); } /* 옆구리에 삐져나온 천 상표 */
-  const pile = new THREE.Group(); pile.position.set(0, 1.015, -.05); hip.add(pile);
+  const pile = new THREE.Group(); pile.position.set(0, K === 'unicorn' ? 1.075 : 1.015, K === 'unicorn' ? -.09 : -.05); hip.add(pile);
   root.userData = { seam: st2, hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW, shock: shockFace(head, EYES, F ? .165 + (.112 - .165) * F.mz[1] : .112, .232 + mzF, [st3, ...lidBits], K !== 'elephant') };
   if (BD) { // 몸매 입히기: 발바닥은 바닥에, 사탕 더미는 머리 위에 그대로
     const [bx, by, bz, lg, hs] = BD, lp = B.leg_L.pos.y, hp = B.head.pos.y, y0 = B.body.pos.y; let mn = 0; { const P = B.leg_L.geo.attributes.position; for (let i = 0; i < P.count; i++) mn = Math.min(mn, P.getY(i)); }

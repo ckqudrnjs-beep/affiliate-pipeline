@@ -166,7 +166,7 @@ export class ToyBatch {
 const SLOTS = {
   wooden_display_shelves_01: { rows: [.41, .79, 1.16], cols: [-.345, 0, .345], w: .27, h: .32, d: .3, fill: .92 },
   Shelf_01: { rows: [.38, .66, .94, 1.22, 1.51, 1.79], cols: [-.28, 0, .28], w: .24, h: .23, d: .19, fill: .8 },
-  painted_wooden_shelves: { rows: [.02, .46, .74], cols: [-.1, .1], w: .19, h: .24, d: .26, fill: .85 },
+  painted_wooden_shelves: { rows: [.182, .46, .74], cols: [-.1, .1], w: .19, h: .24, d: .26, fill: .85 },
   drawer_cabinet: { rows: [1.13, 1.45], cols: [-.32, 0, .32], w: .27, h: .27, d: .34, fill: .85 },
 };
 // 놓인 진열대 p(models.js place 가 만든 묶음, userData.name·k)의 칸마다 장난감을 채움. p.matrixWorld 가 맞아 있어야 함.

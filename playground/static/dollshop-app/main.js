@@ -300,7 +300,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { dropInput(); if (mode === 'play') togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(true); });
 const hud = $('hud');
-hud.addEventListener('pointerdown', e => { if (mode !== 'play' || e.target.closest('button')) return; Snd.init(); if (V.intro) { V.intro = null; return; } skipPeek(); if (joy) return; /* 두 번째 손가락은 무시(걷기가 끊기지 않게) */ joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block'; j.firstElementChild.style.transform = ''; });
+hud.addEventListener('pointerdown', e => { if (mode !== 'play' || e.target.closest('button')) return; Snd.init(); V.intro = null; /* 소개를 건너뛴 그 손가락으로 바로 걸을 수 있어야 함(예전에는 첫 손가락을 버려서, 누른 채 밀어도 안 움직였음) */ skipPeek(); if (joy) return; /* 두 번째 손가락은 무시(걷기가 끊기지 않게) */ joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block'; j.firstElementChild.style.transform = ''; });
 addEventListener('pointermove', e => { if (!joy || e.pointerId !== joy.id) return; const R = 58; let dx = e.clientX - joy.x, dy = e.clientY - joy.y; const m = Math.hypot(dx, dy); joy.m = Math.min(1.35, m / R); if (m > R) { dx *= R / m; dy *= R / m; } joy.dx = dx / R; joy.dy = dy / R; $('joy').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; $('joy').classList.toggle('run', joy.m > 1.15); });
 // 조작 안내 글은 두 번 걸어 보면 사라짐(다음에 와도 다시 안 뜸)
 let joyN = +LS.get('joyn', 0) || 0; if (joyN >= 2) $('joyhint').classList.add('seen');
@@ -367,7 +367,7 @@ function pose(dt) {
       if (T > .4 && u.pile.children.length && (V.dropT -= dt) <= 0) { const idx = u.pile.children.length - 1, eat = !!G.door && idx >= G.need, cm = u.pile.children[idx]; u.pile.remove(cm); killCandy(cm); u.head.getWorldPosition(v3); V.pileN = idx;
         if (eat) { V.dropT = idx > G.need ? Math.min(.3, 1 / Math.max(1, V.eatN || 1)) : .4; eatCandy(v3.x, Math.max(.5, v3.y - .3), v3.z, o.x + .03, 1.92, o.z + .3); } // 금빛(욕심) 사탕은 주인이 쏙 빼서 입으로
         else { V.dropT = .07; dropCandy(v3.x, Math.max(.4, v3.y - .3), v3.z, idx); Snd.drop(idx); } }
-      V.stars.forEach((s, i) => { const a = ct * 5 + i * TAU / 3; s.visible = e > .6; s.position.set(Math.cos(a) * .34, .5 + Math.sin(a * 2) * .03, Math.sin(a) * .34); });
+      V.stars.forEach((s, i) => { const a = ct * 5 + i * TAU / 3; s.visible = e > .6; s.position.set(Math.cos(a) * .34, .66 + Math.sin(a * 2) * .03, Math.sin(a) * .34); });
     }
     const fade = p.held < .3; d.visible = !fade || Math.floor(ct * 20) % 2; return;
   }
@@ -438,7 +438,7 @@ function draw(dt) {
 }
 // 진열대 뒤에 가려도 인형이 보이게: 인형 둘레 화면 원을 재질에 알려 줌(models.js peep)
 const hidR = new THREE.Ray(), hidB = new THREE.Box3(), hidV = new THREE.Vector3();
-function hidden(d) { for (const [ox, y] of [[0, .3], [0, 1], [.3, .6], [-.3, .6]]) { hidV.set(d.x + ox, y, d.z); hidR.origin.copy(hidV); hidR.direction.copy(cam.position).sub(hidV).normalize(); for (const b of G.blocks) { if (b.h < .5) continue; hidB.min.set(b.x - b.w / 2, 0, b.z - b.d / 2); hidB.max.set(b.x + b.w / 2, b.h + .25, b.z + b.d / 2); if (hidR.intersectsBox(hidB)) return true; } } return false; }
+function hidden(d) { for (const [ox, y] of [[0, .3], [0, 1], [.3, .6], [-.3, .6]]) { hidV.set(d.x + ox, y, d.z); hidR.origin.copy(hidV); hidR.direction.copy(cam.position).sub(hidV).normalize(); for (const b of G.blocks) { if (b.h < .5) continue; hidB.min.set(b.x - b.w / 2, 0, b.z - b.d / 2); hidB.max.set(b.x + b.w / 2, b.h + (b.k === 'stage' ? 0 : .25), b.z + b.d / 2); if (hidR.intersectsBox(hidB)) return true; } } return false; }
 let peepRing = null;
 function peepAt() {
   if (peepRing) peepRing.visible = false;
