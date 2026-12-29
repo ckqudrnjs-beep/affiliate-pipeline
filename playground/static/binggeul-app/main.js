@@ -147,6 +147,7 @@ function setPin(o, m, r) {
 const dropPin = o => { const q = o.userData.pin; if (q) { scene.remove(q.p, q.a); q.p.material.dispose(); q.a.material.dispose(); o.userData.pin = null; } };
 const dropJelly = o => { scene.remove(o); dropPin(o); if (o.userData.jar) { scene.remove(o.userData.jar); o.userData.jar = null; } };
 function clearBoard() {
+  FX.clear();
   for (const [, o] of jellies) dropJelly(o); jellies.clear();
   for (let k = 0; k < TIERS.length; k++) for (let j = 0; j < SLOTS; j++) { if (animals[k][j]) { W.rims[k].remove(animals[k][j]); animals[k][j] = null; } W.setSlot && W.setSlot(k, j, null, 0); }
   bars.count = 0; xray.count = 0; for (const L of lineGlow) L.g.visible = false; for (const S of aimGlow) { S.g.visible = false; S.mat.opacity = 0; S.m = -1; }
@@ -430,24 +431,28 @@ function tutUpdate(dt) {
 }
 
 // ── 한 판 시작·끝
+let fr = null, frWon = false;   // 지금 판의 친구 도전 · 이번에 친구를 이미 이겼나(그다음 판부터는 평소 상대)
 function startGame(k = 'day') {
   const old = rec && rec.kind === k ? rec.key : null; kind = k; clearBoard(); watch = null;
   const first = !store.get('tut') && !QS.has('notut');
-  const B = SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
-  const { seed, opts } = B; rec = { v: 1, kind: k, key: B.board, seed, opts };
+  // 친구가 보낸 탑: 오늘 것이면 순위에도 올라가는 보통 판, 지난 것이면 연습 판(기록·리본·순위에 안 들어감)
+  const F = k === 'day' ? RANK.friend() : null; const rec0 = { F: !!fr, past: !!fr && fr.past }; fr = F && !F.old ? F : null; const past = !!fr && fr.past;
+  const B = fr ? fr.B : SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
+  const { seed, opts } = B; done = null; rec = { v: 1, kind: past ? 'free' : k, key: past ? null : B.board, seed, opts };
   G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; emptied = go = false; drag = null; kHold = false; kAim = -1; thiefTip = null; UI.ring(null);
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
-  clearTimeout(nextT); pace = null; setPace(B.board && RANK.rivalFor(B.board, seed));
+  clearTimeout(nextT); pace = null; const fp = fr && fr.rec && (past || !frWon); setPace(fp ? Object.assign({ friend: true }, fr.rec) : past ? null : B.board && RANK.rivalFor(B.board, seed));
   if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play' && !(pace && (pace.beat || pace.nx))) setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
   song(); UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last });
   if (!tut) UI.hint({ text: '층을 쓸면 시작해요' });
-  if (old && B.board && old !== B.board) UI.toast(k === 'week' ? '새 주가 시작돼 조건이 바뀌었어요' : '밤 12시가 지나 새 탑으로 바뀌었어요', 'gold');
+  if (past && !rec0.past && rec0.F) UI.toast('밤 12시가 지났어요. 친구 탑은 이제 연습 판이에요', 'gold');
+  if (old && rec.key && old !== rec.key) UI.toast(k === 'week' ? '새 주가 시작돼 조건이 바뀌었어요' : '밤 12시가 지나 새 탑으로 바뀌었어요', 'gold');
 }
 // 같은 판 1위 기록(없으면 내 최고): 같은 시각의 모습을 옆 작은 탑으로 같이 돌린다. 늦게 받아 와도 지금 틱까지 따라잡음
 function setPace(top) {
   if (!top) { pace = null; return; } if (pace && pace.final === top.score && pace.nick === top.nick) return;
-  pace = { nick: top.nick, rank: top.rank || 1, me: !!top.me, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0, late: true };
+  pace = { nick: top.nick, rank: top.rank || 1, me: !!top.me, friend: !!top.friend, final: top.score, G: SIM.newGame(top.seed, top.opts || rec.opts), list: top.inputs, i: 0, beat: false, at: 0, late: true };
 }
 // 판 중간에 상대가 정해지면 지금 틱까지 따라잡아야 함: 한 프레임에 조금씩(약 4ms) 돌려 화면이 멈칫하지 않게
 function paceCatch() {
@@ -477,21 +482,42 @@ function whyLost(G) {
   for (const [wv, type, color, n, mini] of G.lost) { const D = SIM.MOB[type], c = D.fickle || D.rainbow ? null : color, k = type + '|' + c + '|' + mini, o = by[k] || (by[k] = { type: jType(type), color: c, n: 0, wv, name: mini ? '꼬마 왕' : MOB_NAME[type] || (FIG.JELLY[type] || FIG.JELLY.plain).name }); o.n += n; o.wv = wv; }
   return Object.values(by).sort((a, b) => b.n - a.n)[0];
 }
+// 판이 끝난 바로 그 틱에 기록·도장을 남기고 올린다: 잔치(3.6초)나 진 뒤 1.3초 사이에 나가도 안 사라지게. 끝 화면은 finish 가 나중에 띄움
+let done = null;
+function settle() {
+  if (done || mode !== 'play') return;
+  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, saved: G.saved, why: whyLost(G), kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
+  done = { res, mine: RANK.saveLocal(res) };
+  if (fr && res.score > fr.score) frWon = true;
+  if (res.stage > 5 && kind !== 'free') RANK.firstKing();
+  done.log = rec.kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5);
+  done.up = RANK.submit(res); done.up.catch(() => {});
+}
 function finish() {
   if (mode === 'watch') { startDemo(); UI.show('title'); refreshTitle(); return; }
-  if (mode !== 'play') return; mode = 'over'; UI.hint(null); UI.boss(null);
-  const res = Object.assign({}, rec, { stage: SIM.stageOf(G), last: G.last, score: SIM.finalScore(G), pts: G.score, combos: G.combos, best: G.best, streak: G.bestStreak, saved: G.saved, why: whyLost(G), kills: G.kills, secs: Math.round(G.t), win: G.win, honey: G.honey, inputs: G.inputs });
-  const mine = RANK.saveLocal(res);
+  if (mode !== 'play') return; settle(); mode = 'over'; UI.hint(null); UI.boss(null); const { res, mine, log, up } = done;
   const R = rec, ghost = () => R.key && RANK.ghostFor(R.key, R.seed);
-  UI.result(res, mine, { rival: pace && !pace.me ? pace.final : 0, rrank: pace ? pace.rank : 1, other: RANK.other(), log: kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5), rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
-  RANK.submit(res).then(r => { if (rec !== R || mode !== 'over') return; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
+  // 코인이 처음 모였을 때 딱 한 번만 알림(아직 산 옷이 없을 때)
+  const sh = store.get('dn') === '1' ? null : RANK.shop(), rich = sh && sh.coins >= 5 && !sh.items.some(x => x.p && x.own) ? sh.coins : 0; 
+  UI.result(res, mine, { coins: rich, friend: fr, rival: pace && !pace.me && !pace.friend ? pace.final : 0, rrank: pace ? pace.rank : 1, other: RANK.other(), log, rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost()); if (rich) setTimeout(() => { if (rec === R && mode === 'over' && UI.seen('o-dress')) store.set('dn', '1'); }, 1500);   // 정말로 보였을 때만 '알렸음'
+  up.then(r => { if (rec !== R || mode !== 'over') return; sendL = r && r.rank && res.kind === 'day' ? RANK.link(res) : null; if (r) r.link = !!sendL; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
 }
+// ── 탑 옷: 첫 화면 붓 단추(한 판이라도 끝낸 사람에게만). 고르면 뒤의 탑이 바로 갈아입고, 안 사고 닫으면 원래대로
+let trying = '', bought = -1e4;   // bought = 방금 산 때(두 번 톡 해도 산 옷을 보고 나서 시작하게)
+const wearNow = () => { const s = RANK.shop(); W.setSkin(s ? s.cur : 'base'); return s; };
+function dress(done) { const s = RANK.shop(); if (!s) return; trying = trying || s.cur; W.setSkin(trying); UI.dress(s, trying, done); }
+UI.on('dress', () => { if (mode !== 'title') return; unlock(); trying = ''; UI.show('dress'); dress(); });
+UI.on('dressup', () => { if (fr && fr.past) RANK.friendDone(); startDemo(); duck(0.7); music('day'); refreshTitle(); trying = ''; UI.show('dress'); dress(); });
+UI.on('try', id => { trying = id; dress(); });
+UI.on('wear', () => { const s = RANK.shop(), it = s && s.items.find(x => x.id === trying), neu = it && !it.own; if (it && RANK.wear(trying)) { bought = performance.now(); dress(neu); } else dress(); });
+UI.on('undress', () => { wearNow(); trying = ''; UI.show('title'); });
 const nightHome = () => store.get('nt') === '1' && RANK.everBest() > 30;   // 완주한 사람은 첫 화면을 밤 탑으로 바꿀 수 있음
-UI.on('start', k => { unlock(); startGame(k); });
+UI.on('start', k => { if (performance.now() - bought < 700) return; unlock(); trying = ''; startGame(k); });
 UI.on('pause', () => togglePause());
 UI.on('resume', () => togglePause(false));
 UI.on('mute', () => { setMuted(!isMuted()); store.set('mute', isMuted() ? '1' : ''); UI.muted(isMuted()); });
-UI.on('home', () => { startDemo(); duck(0.7); music('day'); UI.show('title'); refreshTitle(); });
+let sendL = null; UI.on('send', () => { if (sendL) RANK.send(sendL).then(UI.sent); });
+UI.on('home', () => { if (fr && fr.past) RANK.friendDone(); startDemo(); duck(0.7); music('day'); UI.show('title'); refreshTitle(); });
 UI.on('night', () => { store.set('nt', store.get('nt') === '1' ? '' : '1'); UI.night(nightHome()); });
 UI.on('retry', () => startGame(kind));
 UI.on('watch', r => { unlock(); if (r && r.inputs) startWatch(r); });
@@ -503,9 +529,11 @@ if (store.get('mus') === '0') { setMusic(false); UI.musicOn(false); }
 UI.night(nightHome()); W.setRibbon(ribbonHex(RANK.ribbons()));
 function refreshTitle() {
   const B = SIM.boardOf('day'), ghost = () => RANK.ghostFor(B.board, B.seed);
-  UI.title({ weekMod: SIM.MODS[SIM.weekMod()], best: RANK.localBest(), ever: RANK.everBest() }); UI.setGhost(ghost());
+  UI.dressable(RANK.everBest() > 0 && !!RANK.shop());
+  UI.title({ friend: RANK.friend(), weekMod: SIM.MODS[SIM.weekMod()], best: RANK.localBest(), ever: RANK.everBest() }); UI.setGhost(ghost());
   // 못 올린 기록부터 보내고 순위를 읽는다(방금 만든 프로필에 어제·오늘 기록이 붙은 순위가 보이게)
   RANK.resend().catch(() => {}).then(() => RANK.top('day')).then(r => { if (mode !== 'title') return; UI.titleRank(r); UI.setGhost(ghost()); }).catch(() => { if (mode === 'title') UI.titleRank(null); });
+  RANK.friendLoad().catch(() => {}); RANK.lastWeek().then(w => { if (w && mode === 'title') UI.lastWeek(w); }).catch(() => {});
 }
 
 // ── 첫 화면 뒤의 살아 있는 판(시범): 동물 열둘이 서 있고, 게이지가 차면 말랑이가 제일 많이 걸리는 줄을 스스로 맞춰 터뜨린다.
@@ -560,17 +588,19 @@ function paceUpdate(dt) {
   if (pace.late) { paceCatch(); if (pace.late) return; }
   mini.draw(pace.G, dt); pace.at -= dt; if (pace.at > 0) return; pace.at = 0.2;
   const g = pace.G, me = SIM.finalScore(G);
-  UI.ghost({ nick: pace.nick, rank: pace.rank, me: pace.me, stage: SIM.stageOf(g), honey: g.honey, over: g.over, win: g.win, dStage: SIM.stageOf(G) - SIM.stageOf(g), dScore: G.score - g.score, beat: pace.beat });
-  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : `${pace.rank}위 기록을 넘었어요!`, 'gold'); clearTimeout(nextT); nextT = setTimeout(nextPace, 2500); }
+  UI.ghost({ nick: pace.nick, rank: pace.rank, me: pace.me, friend: pace.friend, stage: SIM.stageOf(g), honey: g.honey, over: g.over, win: g.win, dStage: SIM.stageOf(G) - SIM.stageOf(g), dScore: G.score - g.score, beat: pace.beat });
+  if (!pace.beat && mode === 'play' && me > pace.final) { pace.beat = true; pace.at = 0; Snd.clear(); UI.toast(pace.friend ? '친구를 넘었어요!' : pace.me ? '내 최고를 넘었어요! 여기서부터 새 기록' : `${pace.rank}위 기록을 넘었어요!`, 'gold'); clearTimeout(nextT); nextT = setTimeout(nextPace, 2500); }
 }
 // 때: 낮(1~9단계) → 노을(10~19) → 밤(20~30). 끝없는 탑은 30단계마다 되풀이
 const phaseOf = n => { const s = n > 30 ? (n - 31) % 30 + 1 : n; return s >= 20 ? 2 : s >= 10 ? 1 : 0; };
 let light = 0;
 const song = () => { duck(1); music(phaseOf(SIM.stageOf(G)) === 2 ? 'night' : 'day'); };
-const TITLE_X = 0.15;                             // 첫 화면(가로)에서 탑을 왼쪽으로 미는 정도: 오른쪽 카드에 안 가리게
+// 완주: 끝 글자가 뜨기 전에 동물들이 차례로 깡충깡충
+const cheerAll = q => G.slots.forEach((r, k) => r.forEach((u, j) => { if (u) u.cheer = q > 0.25 ? 2 - ((3.6 - q) * 0.8 + j * 0.17 + k * 0.09) % 1 : 0; }));
+const TITLE_X = 0.15, TITLE_Y = 0.03, OVER_Y = 0.2;                             // 첫 화면(가로)에서 탑을 왼쪽으로 미는 정도: 오른쪽 카드에 안 가리게
 function frame(fix) {
   const dt = fix || Math.min(0.05, clock.getDelta()); t += dt;
-  { const want = mode === 'title' && !st.portrait ? TITLE_X : 0; if (Math.abs(st.sx - want) > 1e-4) { st.sx += (want - st.sx) * Math.min(1, dt * 5); if (Math.abs(st.sx - want) < 0.002) st.sx = want; st.view(); } }
+  { const side = mode === 'title' || mode === 'over', x = side && !st.portrait ? TITLE_X : 0, y = side && st.portrait ? (mode === 'over' ? OVER_Y : trying ? 0.12 : TITLE_Y) : 0, near = (a, b) => Math.abs(a - b) < 0.002 ? b : a + (b - a) * Math.min(1, dt * 5); if (st.sx !== x || st.sy !== y) { st.sx = near(st.sx, x); st.sy = near(st.sy, y); st.view(); } }
   const live = G && mode === 'play' && !paused && !G.over;
   if (live) {
     // 첫 손길(돌리기·앉히기)이 닿으면 판이 흐르기 시작. 처음 하는 사람은 첫 줄을 맞출 때까지 기다려 줌(첫 합동이 첫 떼에 맞도록)
@@ -591,7 +621,7 @@ function frame(fix) {
     if (mode === 'play' && !tut && go && G.gauge >= 1 && fire < 0 && anyLine()) { idleFull += dt; if (idleFull > 4) { idleFull = -8; if (clacks < 5) UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
   }
   if (running) {
-    if (G.over) { if (endT <= 0) endT = 1.3; endT -= dt; if (endT <= 0) { endT = 0; finish(); } }
+    if (G.over) { if (endT <= 0) { settle(); endT = G.win ? 3.6 : 1.3; if (G.win) { UI.hint(null); UI.party(1); } if (G.win) FX.party(W.pot.getWorldPosition(new THREE.Vector3())); } endT -= dt; if (G.win) { cheerAll(endT); if (endT < 2 && endT + dt >= 2) UI.king('완주!', '꿀단지를 끝까지 지켰어요'); } if (endT <= 0) { endT = 0; finish(); } }
     if (pace && !tut) paceUpdate(dt);
   }
   // 층 회전 그림: 끄는 동안은 손가락을 그대로, 놓으면 가까운 칸으로
@@ -638,7 +668,7 @@ function frame(fix) {
   }
   // 때가 바뀜: 노을·밤으로는 몇 초에 걸쳐 천천히, 새 판이 시작되면 낮으로 얼른
   { const want = mode === 'title' ? (nightHome() ? 2 : 0) : G ? phaseOf(SIM.stageOf(G)) : 0; if (light !== want) { light = want > light ? Math.min(want, light + dt * 0.28) : Math.max(want, light - dt * 1.7); st.light(light); } }
-  W.update(t, dt, light);
+  W.skinPow(mode === 'play' || mode === 'watch' ? 0.5 : 1); W.update(t, dt, light);
   FX.update(dt);
   const sh = FX.shake; camera.position.copy(st.camBase); if (sh > 0.001) { camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh; } if (FX.punch > 0.001) { camera.position.lerp(st.target, 0.055 * Math.sin(Math.min(1, FX.punch) * Math.PI * 0.5)); FX.punch = Math.max(0, FX.punch - dt * 2.4); } camera.lookAt(st.target);
   renderer.render(scene, camera);
@@ -655,7 +685,7 @@ async function warm() {
   for (const p of [2, 0]) { st.light(p); W.update(0, 0, p); renderer.render(scene, camera); LOAD.set(p ? 0.95 : 0.98); await next(); }
   g.visible = false; bars.count = xray.count = 0;
 }
-startDemo(); st.sx = st.portrait ? 0 : TITLE_X; st.view();
+wearNow(); startDemo(); st.sx = st.portrait ? 0 : TITLE_X; st.sy = st.portrait ? TITLE_Y : 0; st.view();
 await filesIn; await st.ready; await warm();
 renderer.setAnimationLoop(() => frame());
 UI.show('title'); refreshTitle(); requestAnimationFrame(() => requestAnimationFrame(() => LOAD.done()));
@@ -663,7 +693,7 @@ UI.show('title'); refreshTitle(); requestAnimationFrame(() => requestAnimationFr
 // 사이트 쪽(게임 페이지)과 시험·사진 도구가 쓰는 손잡이(게임에는 영향 없음). busy() = 판을 하는 중(게임 페이지가 '한 번 더!' 확인에 씀)
 window.__bg = {
   busy: () => mode === 'play' && !!G && !G.over,
-  get G() { return G; }, get mode() { return mode; }, SIM, FIG, W, st, scene, camera, renderer, startGame, startWatch, finish,
+  get G() { return G; }, get mode() { return mode; }, get ended() { return mode === 'over' || (mode === 'play' && !!done); }, SIM, FIG, W, st, scene, camera, renderer, startGame, startWatch, finish,
   input: a => SIM.input(G, a), go: () => { go = true; }, get started() { return go; }, get fire() { return G ? SIM.pickLine(G) : -1; },
   fast: n => { for (let i = 0; i < n && !G.over; i++) { simTick(); G.ev.length = 0; } },
   load: (record, tick) => { startWatch(record); watch.speed = 0; while (!G.over && G.tick < tick) { simTick(); G.ev.length = 0; } },

@@ -273,6 +273,17 @@ R['sky:tr'] = {
   clip: () => [402, 186, 190, 142.5], // 뒤에 남는 깃털·별가루가 카드에서도 보이게 가까이
 };
 
+/* ---------- 빙글 탑: 그림 확인용 장면(look.html)에서 탑만 가까이 ---------- */
+R['binggeul:d'] = {
+  vp: [840, 630], dpr: 1,
+  run: async (p, j) => {
+    await p.goto(`${BASE}/binggeul-app/look.html?shot=1&freeze=1&skin=${j.id}`, { waitUntil: 'load' });
+    await p.waitForFunction(() => window.__bg, null, { timeout: 120000 }); await sleep(6000); // 돌 무늬·빛 파일이 다 올 때까지
+    await p.evaluate(() => { const B = window.__bg; B.renderer.setAnimationLoop(null); B.jellies.forEach((o) => { o.g.visible = false; }); B.camera.fov = 30; B.camera.position.set(9.4, 19.4, 26.6); B.camera.lookAt(0, 3, 0); B.camera.updateProjectionMatrix(); B.camera.updateMatrixWorld(); B.renderer.render(B.scene, B.camera); });
+  },
+  clip: () => [0, 0, 840, 630],
+};
+
 async function shoot(browser, job) {
   const key = `${job.g}:${job.k}`, r = job.k === 'cheer' ? R.cheer : R[key];
   if (!r) return `${key}: 조리법이 없어요`;
