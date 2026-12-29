@@ -64,6 +64,7 @@ const PIECES=[
  {d:5,w:1,f:(c,o,r,h)=>{o.push({k:2,x:c,y:0});h.push([c+2,c+6]);o.push(solid(c+6,0,2,2));return c+8}},
 ];
 function groundFill(a,b,holes){let x=a;holes.sort((p,q)=>p[0]-q[0]);for(const [h0,h1] of holes){if(h0>x)put(solid(x,-6,h0-x,6));x=Math.max(x,h1)}if(b>x)put(solid(x,-6,b-x,6))}
+const LAND=[0,4,5,6]; // 블록 높이별 뒤쪽 빈 땅 최소 칸수(내려오며 나아가는 거리 + 다시 뛸 틈)
 function genChunk(){
  if(!RNG)RNG=seeded('tongtong'+KST);
  if(chunkN===0){groundFill(-20,24,[]);genX=24;frontier=[{i:0,y:0,vy:0,g:true}];chunkN=1;return}
@@ -72,7 +73,9 @@ function genChunk(){
  for(let tries=0;tries<30;tries++){
   const objs=[],holes=[];let c=genX+(d<=1?4:2);const n=d<2?2:d<4?3:4;
   for(let k=0;k<n;k++){let r=RNG()*tw,p=pool[0];for(const q of pool){if((r-=q.w)<0){p=q;break}}
-   c=p.f(c,objs,RNG,holes);const gap=(d===0?7:d<=1?5:d<=3?4:3)+Math.floor(RNG()*3);c+=gap;if(c%2)c++}
+   c=p.f(c,objs,RNG,holes);let gap=(d===0?7:d<=1?5:d<=3?4:3)+Math.floor(RNG()*3);
+   // 블록 뒤 빈 땅: 걸어 내려온 뒤에도 다시 뛸 틈이 있게(12/29 BK '833m': 높은 블록 뒤 3칸이면 내려오는 순간 이미 늦음)
+   const top=objs.reduce((h,q)=>q.k===0&&q.x+q.w===c?Math.max(h,q.y+q.h):h,0);gap=Math.max(gap,LAND[Math.min(3,Math.floor(top))]);c+=gap;if(c%2)c++}
   const end=c;
   // 시험 등록 → 검사 → 실패면 되돌림
   const before=B.length,snap=[];for(let t=genX-2;t<end+2;t++)snap[t]=B[t]?B[t].slice():undefined;
