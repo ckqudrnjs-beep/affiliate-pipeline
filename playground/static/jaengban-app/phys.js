@@ -17,10 +17,14 @@ export function layout(T) {
   });
   return L;
 }
+// 엔진은 한 번만 준비한다. 두 번 준비하면(첫 화면에서 곧바로 맵을 바꿀 때) 늦게 끝난 쪽이 앞의 엔진을 갈아 끼워, 쓰고 있던 세계가 깨진다
+let ENG = null; const engine = () => ENG || (ENG = import('./vendor/rapier.js').then(async m => { await m.init(); return m; }).catch(e => { ENG = null; throw e; }));
 export function makePhys(T, KS) {
   const props = layout(T).map((h, i) => ({ ...h, i, home: h, x: h.x, y: h.y, z: h.z, q: [0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)], px: h.x, py: h.y, pz: h.z, pq: [0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)], b: null, hit: 0, away: 0, vx: 0, vy: 0, vz: 0, w: 0 }));
-  let A = null, W = null, karts = [], live = new Map(), mark = 0, want = false, last = null; const P = { props, on: () => !!W, load, reset, step, ms: 0, free() { gone = true; if (W) { W.free(); W = null; } live.clear(); } }; let gone = false;
-  async function load() { if (want) return !!A; want = true; try { const m = await import('./vendor/rapier.js'); await m.init(); if (gone) return false; A = m; build(); return true; } catch (e) { A = W = null; for (const o of props) o.b = null; return false; } }
+  let A = null, W = null, karts = [], live = new Map(), mark = 0, want = false, last = null; const P = { props, on: () => !!W, load, reset: safe((...a) => reset(...a)), step: safe((...a) => step(...a)), ms: 0, free() { gone = true; const w = W; W = null; live.clear(); if (w) try { w.free(); } catch (e) { /* 이미 망가진 세계 */ } } }; let gone = false;
+  // 달리다가 엔진이 말썽을 부리면 버리고 간단한 식으로 이어 간다(판이 멈추지 않게)
+  function safe(f) { return (...a) => { try { return f(...a); } catch (e) { A = W = null; live.clear(); for (const o of props) o.b = null; } }; }
+  async function load() { if (want) return !!A; want = true; try { const m = await engine(); if (gone) return false; A = m; build(); return true; } catch (e) { A = W = null; for (const o of props) o.b = null; return false; } }
   const V = (x, y, z) => ({ x, y, z }), Q = q => ({ x: q[0], y: q[1], z: q[2], w: q[3] });
   function build() {
     W = new A.World(V(0, -G, 0)); W.timestep = DT; W.numSolverIterations = 3; const st = A.RigidBodyDesc.fixed(); const ground = W.createRigidBody(st);
