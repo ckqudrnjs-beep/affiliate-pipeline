@@ -7,7 +7,7 @@ import { banUntil } from "./skyfb.js";
 import { rankUpsert } from "./skyrank.js";
 
 const CLS = ["warden", "drifter", "windcaller", "trapper", "ringer"], MAX = 60000;
-const LIMIT = { get: 300, put: 1500, bad: 10 }; // IP당 하루 횟수(put 은 플레이 중 1분마다)
+const LIMIT = { get: 300, put: 20000, putp: 1500, bad: 60 }; // 하루 횟수. 저장은 프로필마다(putp, 플레이 중 1분마다), IP 쪽 put 은 넉넉한 값. bad 는 프로필 API 와 같은 값
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 async function sha(s) {
@@ -24,7 +24,7 @@ async function ensure(db) {
   ready = true;
 }
 // 하루 횟수 제한(프로필 API 와 같은 표). 'bad'(틀린 코드)는 프로필과 같은 칸을 같이 센다
-async function hit(env, ip, kind, add = 1) {
+async function hit(env, ip, kind, add = 1) {   // putp 는 ip 자리에 프로필 해시를 받는다
   const day = kst(), tag = kind === "bad" ? `${ip}|p|bad|${day}` : `${ip}|sky|${kind}|${day}`;
   const h = (await sha(`${tag}|${env.VOTE_SALT || ""}`)).slice(0, 32);
   const r = await env.DB.prepare("SELECT n FROM ptries WHERE h = ?").bind(h).first();
@@ -43,7 +43,8 @@ export async function onRequestPost({ request, env }) {
   if (!(await hit(env, ip, a))) return json({ error: "limit" }, 429);
   const code = normCode(b.code), h = code && (await sha(`${code}|${env.VOTE_SALT || ""}`));
   const prof = h && (await env.DB.prepare("SELECT 1 AS ok FROM profiles WHERE h = ?").bind(h).first());
-  if (!prof) { await hit(env, ip, "bad"); return json({ error: "nocode" }, 404); }
+  if (!prof) { if (a === "get") await hit(env, ip, "bad"); return json({ error: "nocode" }, 404); }   // 자동 저장(put)은 틀린 코드로 세지 않음
+  if (a === "put" && !(await hit(env, h, "putp"))) return json({ error: "limit" }, 429);
   if (a === "get") {
     const { results } = await env.DB.prepare("SELECT cls, data, t FROM sky_saves WHERE h = ?").bind(h).all();
     const saves = {}; for (const r of results || []) saves[r.cls] = { data: JSON.parse(r.data), t: r.t };
@@ -58,7 +59,11 @@ export async function onRequestPost({ request, env }) {
   try { if (await banUntil(env, [h])) return json({ error: "ban" }, 403); } catch {} // 차단된 프로필은 서버 저장 안 함(이 기기 저장은 그대로)
   if (row && row.t > t) return json({ error: "old", data: JSON.parse(row.data), t: row.t }, 409);
   if (row && row.data === s) return json({ t });
-  await env.DB.prepare("INSERT INTO sky_saves (h, cls, data, t, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(h, cls) DO UPDATE SET data = excluded.data, t = excluded.t, updated = excluded.updated").bind(h, cls, s, t, kst()).run();
+  const res = await env.DB.prepare("INSERT INTO sky_saves (h, cls, data, t, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(h, cls) DO UPDATE SET data = excluded.data, t = excluded.t, updated = excluded.updated WHERE excluded.t >= sky_saves.t").bind(h, cls, s, t, kst()).run();
+  if (res && res.meta && res.meta.changes === 0) {   // 그 사이 다른 기기가 더 나중 것을 저장함
+    const now = await env.DB.prepare("SELECT data, t FROM sky_saves WHERE h = ? AND cls = ?").bind(h, cls).first();
+    if (now && now.t > t) return json({ error: "old", data: JSON.parse(now.data), t: now.t }, 409);
+  }
   await rankUpsert(env, h, d);
   return json({ t });
 }

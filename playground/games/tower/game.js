@@ -22,7 +22,7 @@ function hueAt(f){const c=TH_HUE[THM];return c!==undefined?c+22*Math.sin(f*0.18+
 function pal(f){const k=THM+f;if(PC[k])return PC[k];const h=Math.round(((hueAt(f)%360)+360)%360);return PC[k]={t:`hsl(${h},60%,81%)`,f:`hsl(${h},56%,66%)`,s:`hsl(${h},48%,47%)`}}
 // ── 소리(웹오디오 합성)
 let AC=null,MUTE=false;try{MUTE=localStorage.getItem('nr_tw_mute')==='1'}catch(e){}
-function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state!=='running')try{AC.resume()}catch(e){};return AC}
 function tone(type,f,a,dur,f2,delay){if(MUTE||!AC)return;if(CHIP){type='square';a*=0.45}const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
  o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02)}
 const SCALE=[0,2,4,7,9,12,14,16,19,21,24],PCOL=['#ffffff','#ffd23f','#ff7ab6','#3ddcff','#b06bff'];
@@ -51,12 +51,11 @@ function drop(){if(phase!=='play')return;const n=stack.length,top=stack[n-1],d=c
  if(fl()===30&&window.Bonus&&!DEBUG)Bonus.ach('tw30');
  spawn()}
 function over(){phase='over';overT=0;sOver();shake=Math.max(shake,9*S);const f=fl();newBest=false;
- if(f>bestF){bestF=f;try{localStorage.setItem('nr_tw_bf_'+KST,f)}catch(e){}}
+ try{bestF=Math.max(bestF,+localStorage.getItem('nr_tw_bf_'+KST)||0)}catch(e){}if(f>bestF){bestF=f;try{localStorage.setItem('nr_tw_bf_'+KST,f)}catch(e){}}
  if(score>best){newBest=score>0;best=score}
  lastRun={f,score,perfs};
  if(!DEBUG){if(window.Bonus)Bonus.played('tower');if(score>0&&window.submitScore)submitScore(score)}
  if(IOS&&!navigator.standalone&&!iosShown){iosShown=true;setTimeout(()=>{if(phase!=='over')return;const p=$('tw-ios');p.style.display='block';setTimeout(()=>p.style.display='none',5000)},2200)}
- setTimeout(()=>{if(phase==='over'&&overT>1.2){$('tw-go').textContent='↻ 다시 쌓기';$('tw-go').style.display='';$('tw-ov').style.display='flex'}},1600);
  $('tw-msg').textContent='이번 판 '+f+'층 · '+score+'점'+(newBest?' · 오늘 최고 기록!':'')}
 // ── 시작·전체화면
 function full(on){if(on){cab.classList.add('on');document.body.style.overflow='hidden';
@@ -65,14 +64,14 @@ function full(on){if(on){cab.classList.add('on');document.body.style.overflow='h
  else{cab.classList.remove('on');document.body.style.overflow='';if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}
  setTimeout(size,60);size()}
 function start(){ac();look();bestLoad();full(true);reset();phase='play';$('tw-go').style.display='none';$('tw-ov').style.display='none';$('tw-ios').style.display='none';$('tw-go').style.top='';ovPos=-1;$('tw-pa').style.opacity=1;$('tw-msg').textContent='블록이 아래 블록과 겹칠 때 누르세요!'}
-function act(){if(phase==='idle')start();else if(phase==='play'){if(T>=0.3)drop()}else if(phase==='pause')resume()} // 다시 시작 직후 0.3초는 입력 무시(시작 탭이 놓기로 먹히지 않게)
+let lastDrop=0;function act(){ac();if(phase==='idle')start();else if(phase==='play'){const n=performance.now();if(T>=0.3&&n-lastDrop>120){lastDrop=n;drop()}}else if(phase==='pause')resume();else if(phase==='over'&&overT>1.5)start()} // 다시 시작 직후 0.3초는 입력 무시(시작 탭이 놓기로 먹히지 않게)
 function pause(auto){if(phase!=='play')return;if(!auto){if(pauseUsed)return;pauseUsed=true;$('tw-pa').style.opacity=0.35}phase='pause';$('tw-go').textContent='▶ 이어 하기';$('tw-go').style.display=''}
 function resume(){if(phase!=='pause')return;phase='count';cnt=3;$('tw-go').style.display='none'}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&cab.classList.contains('on')&&!IOS){pause(true);cab.classList.remove('on');document.body.style.overflow='';setTimeout(size,60)}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});addEventListener('blur',()=>pause(true));
-cab.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();act()});
+cab.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();if(e.isPrimary===false)return;act()});
 const cabSeen=()=>{const r=cab.getBoundingClientRect();return r.bottom>60&&r.top<innerHeight-60};
-addEventListener('keydown',e=>{if(!cab.classList.contains('on')&&phase==='idle'&&!(cabSeen()&&(e.key===' '||e.key==='Enter')))return;const k=e.key;
+addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;if(!cab.classList.contains('on')&&!((phase==='idle'||phase==='over')&&cabSeen()&&(e.key===' '||e.key==='Enter')))return;const k=e.key;
  if(k===' '||k==='ArrowUp'||k==='Enter'){e.preventDefault();if(e.repeat)return;if(phase==='over'){if(overT>1.5)start()}else act()}
  else if(k==='p'||k==='P'){if(phase==='play')pause(false);else if(phase==='pause')resume()}
  else if(k==='Escape'&&phase!=='play')full(false)});
@@ -526,7 +525,7 @@ function step(dt){T+=dt;
  if(phase==='play'||phase==='idle'){const m=cur.wind?1+0.5*Math.sin(T*2.4+cur.ph):1;cur.x+=cur.dir*cur.v*m*dt*(phase==='idle'?0.6:1);if(cur.x>A){cur.x=A;cur.dir=-1}if(cur.x<-A){cur.x=-A;cur.dir=1}}
  if(phase==='count'){cnt-=dt;if(cnt<=0)phase='play'}
  shake=Math.max(0,shake-dt*40*S);flash=Math.max(0,flash-dt*1.6);squash=Math.max(0,squash-dt);glow=Math.max(0,glow-dt);markT=Math.max(0,markT-dt);windT=Math.max(0,windT-dt);skyH+=(hueAt(fl())-skyH)*Math.min(1,dt*1.5);
- if(phase==='over')overT+=dt;
+ if(phase==='over'){overT+=dt;if(overT>1.2&&$('tw-go').style.display==='none'){$('tw-go').textContent='↻ 다시 쌓기';$('tw-go').style.display='';$('tw-ov').style.display='flex'}} // 버튼은 그리는 쪽에서 띄움(탭을 숨겼다 와도 나옴)
  if(phase!=='pause'){for(const p of falls){p.vy-=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt}falls=falls.filter(p=>p.y>camY-BH*12);
   for(const p of parts){p.t+=dt;p.vy-=260*dt*p.g;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t<p.l);rings.forEach(r=>r.t+=dt);rings=rings.filter(r=>r.t<0.8)}
  const n=stack.length;

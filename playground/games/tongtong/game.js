@@ -782,7 +782,7 @@ const hsl2rgbHex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 function die(){twoTapClear();state='dead';deadT=0.85;stopT=0.07;flash=1;sfx.die();const x=px(),dist=Math.floor(x);if(dist>=500&&!DEBUG&&window.Bonus)Bonus.ach('tt500');
  // 맞는 순간 70ms 멈춤(히트스톱: 하얗게 된 통통이 + 흰 섬광 α0.5) → 터짐(burst)
  dsh=0.3;wfl=0.16;hit=0;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
- lastDist=dist;newBest=dist>best&&best>0;if(dist>best){best=dist;try{localStorage.setItem('tt_best_'+KST,best)}catch(e){}}
+ try{best=Math.max(best,+localStorage.getItem('tt_best_'+KST)||0)}catch(e){}lastDist=dist;newBest=dist>best&&best>0;if(dist>best){best=dist;try{localStorage.setItem('tt_best_'+KST,best)}catch(e){}}
  held=false;if(!DEBUG){try{window.nrPlay&&nrPlay('tongtong',dist)}catch(e){}if(window.Bonus)Bonus.played('tongtong')}submit()}
 // 죽으면 멈추고 결과 화면: 거리·오늘 최고·다시 시작(가운데)·공유·순위. 버튼을 눌러야 새 판 시작.
 function over(){state='over';overT=performance.now();try{if(IOS&&attempts===1&&!navigator.standalone&&!localStorage.getItem('tt_ios_tip')){localStorage.setItem('tt_ios_tip','1');$('tt-ios').style.display='block';setTimeout(()=>$('tt-ios').style.display='none',6000)}}catch(e){}$('tt-go').hidden=false;$('tt-go').textContent='↻ 다시 시작';$('tt-ov').style.display='flex';
@@ -854,8 +854,9 @@ $('tt-rk').onclick=e=>{e.stopPropagation();exit()};
 function muteUI(){$('tt-mu').textContent=muted?'🔇':'🔊'}muteUI();
 $('tt-mu').onclick=e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem('tt_mute',muted?'1':'0')}catch(x){}if(master)master.gain.value=muted?0:0.5;muteUI()};
 const press=()=>{if(state==='run'||state==='ready'){held=true;buf=0.12}else if(state==='over'&&performance.now()-overT>400){held=false;go()}};
-cab.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;if(!cab.classList.contains('on'))return;e.preventDefault();press()});
-addEventListener('pointerup',()=>held=false);addEventListener('pointercancel',()=>held=false);
+const downs=new Set(); // 누르고 있는 손가락들: 하나라도 남아 있으면 계속 누름
+cab.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;if(!cab.classList.contains('on'))return;e.preventDefault();downs.add(e.pointerId);press()});
+const upP=e=>{downs.delete(e.pointerId);if(!downs.size)held=false};addEventListener('pointerup',upP);addEventListener('pointercancel',upP);
 addEventListener('keydown',e=>{if(!cab.classList.contains('on')){
   // 첫 화면: 게임 상자가 보이면 스페이스·엔터·↑ 가 페이지 스크롤 대신 게임 시작
   if(state==='title'&&(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp')&&!e.repeat){const t=e.target,tg=t&&t.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||(t&&t.isContentEditable))return;if(tg==='BUTTON'&&t.id!=='tt-go'&&e.code!=='ArrowUp')return;const r=cab.getBoundingClientRect();if(r.bottom>40&&r.top<innerHeight-40){e.preventDefault();go()}}return}
