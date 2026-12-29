@@ -1422,7 +1422,7 @@
       sizeCanvases();
       if (document.fonts && document.fonts.load) document.fonts.load("12px Galmuri11").catch(() => {});
       if (!raf) raf = requestAnimationFrame(loop);
-      window.addEventListener("resize", () => { const old = NHT; sizeCanvases(); if (NHT !== old) draw(); });
+      if (!window.__sceneResizeBound) { window.__sceneResizeBound = true; window.addEventListener("resize", () => { if (!vis) return; const old = NHT; sizeCanvases(); if (NHT !== old) draw(); }); }
     }
     draw();
     return null;
