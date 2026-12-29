@@ -567,10 +567,10 @@ function paceUpdate(dt) {
 const phaseOf = n => { const s = n > 30 ? (n - 31) % 30 + 1 : n; return s >= 20 ? 2 : s >= 10 ? 1 : 0; };
 let light = 0;
 const song = () => { duck(1); music(phaseOf(SIM.stageOf(G)) === 2 ? 'night' : 'day'); };
-const TITLE_X = 0.15;                             // 첫 화면(가로)에서 탑을 왼쪽으로 미는 정도: 오른쪽 카드에 안 가리게
+const TITLE_X = 0.15, TITLE_Y = 0.03, OVER_Y = 0.2;                             // 첫 화면(가로)에서 탑을 왼쪽으로 미는 정도: 오른쪽 카드에 안 가리게
 function frame(fix) {
   const dt = fix || Math.min(0.05, clock.getDelta()); t += dt;
-  { const want = mode === 'title' && !st.portrait ? TITLE_X : 0; if (Math.abs(st.sx - want) > 1e-4) { st.sx += (want - st.sx) * Math.min(1, dt * 5); if (Math.abs(st.sx - want) < 0.002) st.sx = want; st.view(); } }
+  { const side = mode === 'title' || mode === 'over', x = side && !st.portrait ? TITLE_X : 0, y = side && st.portrait ? (mode === 'over' ? OVER_Y : TITLE_Y) : 0, near = (a, b) => Math.abs(a - b) < 0.002 ? b : a + (b - a) * Math.min(1, dt * 5); if (st.sx !== x || st.sy !== y) { st.sx = near(st.sx, x); st.sy = near(st.sy, y); st.view(); } }
   const live = G && mode === 'play' && !paused && !G.over;
   if (live) {
     // 첫 손길(돌리기·앉히기)이 닿으면 판이 흐르기 시작. 처음 하는 사람은 첫 줄을 맞출 때까지 기다려 줌(첫 합동이 첫 떼에 맞도록)
@@ -655,7 +655,7 @@ async function warm() {
   for (const p of [2, 0]) { st.light(p); W.update(0, 0, p); renderer.render(scene, camera); LOAD.set(p ? 0.95 : 0.98); await next(); }
   g.visible = false; bars.count = xray.count = 0;
 }
-startDemo(); st.sx = st.portrait ? 0 : TITLE_X; st.view();
+startDemo(); st.sx = st.portrait ? 0 : TITLE_X; st.sy = st.portrait ? TITLE_Y : 0; st.view();
 await filesIn; await st.ready; await warm();
 renderer.setAnimationLoop(() => frame());
 UI.show('title'); refreshTitle(); requestAnimationFrame(() => requestAnimationFrame(() => LOAD.done()));

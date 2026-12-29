@@ -33,7 +33,7 @@ export function makeUI() {
   <div class="tbtns"><button class="ib" data-act="mute" aria-label="소리 끄기">${IC.son}</button><button class="ib" data-act="night" id="t-night" hidden>${IC.moon}</button></div>
   <header class="logo"><h1>빙글 탑</h1><p>꿀단지 수비전</p></header>
   <div class="card tcard">
-    <p class="pitch">층을 <b>쓸어 돌려</b> 같은 색을 <b>한 줄</b>로!<br><small>색 말랑이는 <b>같은 색 줄</b>에 약해요</small></p>
+    <p class="pitch">층을 <b>쓸어 돌려</b> 같은 색을 <b>한 줄</b>로!</p>
     <button class="btn big" data-act="start" data-kind="day"><span>오늘의 탑 시작</span><small id="t-day"></small></button>
     <div class="row2">
       <button class="btn sub" data-act="start" data-kind="week"><span>주간 리그</span><small id="t-week"></small></button>
@@ -68,13 +68,13 @@ export function makeUI() {
 </section>
 <section id="s-over" class="scr dim" hidden>
   <div class="card ocard">
-    <div class="ohead"><h2 id="o-title"></h2><p class="osub" id="o-sub"></p><p class="owhy" id="o-why" hidden></p><div class="stats" id="o-stats"></div></div>
-    <div class="oside"><div class="orank" id="o-rank"></div><div class="oweek" id="o-week" hidden></div></div>
+    <div class="ohead"><h2 id="o-title"></h2><p class="osub" id="o-sub"></p><p class="owhy" id="o-why" hidden></p></div>
+    <div class="oside"><div class="orank" id="o-rank"></div></div>
     <div class="ofoot"><p class="goal" id="o-goal"></p>
     <button class="btn big" data-act="retry"><span>다시 도전</span></button>
     <div class="row2"><button class="btn sub" data-act="watch" hidden><span>1위 따라 보기</span></button><button class="btn sub" data-act="home"><span>처음으로</span></button></div>
-    <a class="olink" id="o-other" target="_top" hidden></a>
-    <p class="onote" id="o-note"></p></div>
+    <p class="stats" id="o-stats"></p><p class="oweek" id="o-week" hidden></p>
+    <a class="olink" id="o-other" target="_top" hidden></a></div>
   </div>
 </section>
 <section id="s-pause" class="scr dim" hidden>
@@ -242,14 +242,16 @@ export function makeUI() {
   // 시작 화면
   UI.title = d => {
     $('t-day').textContent = `${KST()} · 모두 같은 판 · 몇 번이든`;
-    $('t-week').textContent = d.weekMod ? '이번 주: ' + d.weekMod.name : '';
+    $('t-week').textContent = d.weekMod ? '이번 주 ' + d.weekMod.name : '';
     $('t-night').hidden = !(d.ever > 30); last.tbest = d.best || null; last.tever = d.ever || 0; UI.titleRank(undefined);
   };
-  const rankList = (r, n, en = kind === 'endless') => r.list.slice(0, n).map((x, i) => `<li class="${x.me ? 'me' : ''}"><i>${i + 1}</i><span>${esc(x.nick)}</span><b>${stg(stOf(x), en)}</b></li>`).join('');
+  // 내 바로 위·나·바로 아래 세 줄(순위표에 내가 없으면 맨 위 세 줄)
+  const rankList = (r, n, en = kind === 'endless') => { const me = r.list.findIndex(x => x.me), s = me < 0 ? 0 : Math.max(0, Math.min(me - 1, r.list.length - n)); return r.list.slice(s, s + n).map((x, i) => rankRow(x, `${s + i + 1}위`, en)).join(''); };
+  const rankRow = (x, no, en) => `<li class="${x.me ? 'me' : ''}"><i>${no}</i><span>${esc(x.nick)}</span><b>${stg(stOf(x), en)}</b></li>`;
   UI.titleRank = r => {
     const el = $('t-rank'), b = last.tbest, ev = last.tever > (b ? stOf(b) : 0) ? `지금까지 최고 <b>${stg(last.tever)}</b>` : '';
     const mine = b || ev ? `<p class="mine">${b ? `내 오늘 최고 <b>${stg(stOf(b))}</b>` : ''}${b && ev ? ' · ' : ''}${ev}</p>` : '';
-    if (r && r.list && r.list.length) el.innerHTML = `<h3>오늘의 순위 <small>${r.total || r.list.length}명 도전</small></h3><ol>${rankList(r, innerHeight > innerWidth ? 1 : 3, false)}</ol>${mine}`;   // 세로 화면은 1위 한 줄만(뒤의 살아 있는 탑이 보이게)
+    if (r && r.list && r.list.length) el.innerHTML = `<ol>${rankRow(r.list[0], '오늘 1위', false)}</ol>${mine}`;   // 1위 한 줄만(뒤의 살아 있는 탑이 보이게)
     else if (r === undefined || !r) el.innerHTML = mine;          // 아직 받는 중이거나 못 받음: 없는 척하지 않고 내 기록만
     else el.innerHTML = (r.off ? '' : '<p class="mine">오늘 순위는 비어 있어요. 첫 기록의 주인이 되어 보세요!</p>') + mine;
   };
@@ -269,18 +271,16 @@ export function makeUI() {
     const all = res.win; kind = res.kind; const en = res.kind === 'endless', p = mine && mine.prev;
     $('s-over').classList.toggle('win', !!all); $('s-over').classList.toggle('solo', res.kind === 'free'); $('o-title').textContent = all ? '무지개 왕까지 막았어요!' : `${res.stage}단계까지 갔어요`;
     $('o-sub').innerHTML = !mine || !mine.best ? (all ? '30단계 완주' : '한 줄을 맞추는 순간이 가장 세요') : mine.isNew && p ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(p), en)}` : mine.isNew ? (all ? '<em>첫 완주!</em> 30단계를 다 막았어요' : '<em>첫 기록!</em> 다음엔 한 단계 더') : `${en ? '내 최고' : '이 탑 내 최고'} ${stg(stOf(mine.best), en)}`;
-    $('o-stats').innerHTML = `<div><b>${res.best}</b><span>최고 한 방</span></div><div><b>${res.saved || 0}</b><span>되찾은 꿀</span></div><div><b>${res.streak || 0}</b><span>최고 연속</span></div><div><b>${mmss(res.secs)}</b><span>버틴 시간</span></div>`;
+    $('o-stats').innerHTML = `<span>한 방에 <b>${res.best}마리</b></span><span>연속 합동 <b>${res.streak || 0}번</b></span>${res.saved ? `<span>되찾은 꿀 <b>${res.saved}개</b></span>` : ''}<span><b>${mmss(res.secs)}</b> 버팀</span>`;
     const y = res.why, ye = $('o-why'); ye.hidden = !y && !all; if (all) ye.innerHTML = `<i><img src="${jelly('boss3', 0)}" alt=""></i><span>끝까지 지킨 꿀 <b>${res.honey}개</b></span>`; else if (y) ye.innerHTML = `<i><img src="${jelly(y.type, y.color)}" alt=""></i><span>${y.color && CW[y.color] ? `<b>${CW[y.color]}</b> ` : ''}${esc(y.name)}에게 꿀 <b>${y.n}개</b>를 뺏겼어요</span>`;
     $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>'; $('o-goal').innerHTML = goalOf(res, x.rival, x.rrank);
     const L = x.log, le = $('o-week'); le.hidden = !L;
     if (L) {
       const cmp = L.yesterday ? (res.stage > L.yesterday ? `어제 ${L.yesterday}단계보다 <b>${res.stage - L.yesterday}단계 더</b>` : res.stage === L.yesterday ? '어제와 같은 단계' : `어제는 ${L.yesterday}단계`) : '';
       const goal = L.got ? '<b>꿀단지에 새 리본을 달았어요!</b>' : L.left ? `<b>${L.left}일</b> 더 오면 꿀단지에 새 리본` : '이번 주 리본은 받았어요';
-      le.innerHTML = `<ol>${L.week.map((v, i) => `<li class="${v ? 'on' : ''}${i === L.at ? ' td' : ''}">${'월화수목금토일'[i]}</li>`).join('')}</ol><p>${goal}${cmp ? ` <br>${cmp}` : ''}</p>`;
-      le.style.setProperty('--r', x.rib ? '#' + x.rib.toString(16).padStart(6, '0') : '#c23a3a');
+      le.innerHTML = goal + (cmp ? `, ${cmp}` : '');
     }
     const o = $('o-other'); o.hidden = !x.other; if (x.other) { o.href = x.other.href; o.innerHTML = `오늘의 다른 도전 <b>${esc(x.other.name)}</b>`; }
-    $('o-note').textContent = res.kind === 'day' ? '오늘의 탑은 밤 12시에 새 판으로 바뀌어요.' : res.kind === 'week' ? '주간 리그는 월요일마다 새 조건으로 바뀌어요.' : '';
   };
   UI.rank = (r, res, mine) => {
     const kept = mine && mine.kept === false ? '이 기기의 저장 공간이 차서 기록을 남기지 못했어요.' : '', el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (res.kind === 'free') { el.innerHTML = ''; return; }
@@ -290,8 +290,8 @@ export function makeUI() {
     const at = r.rank || (r.need === 'profile' && r.would) || 0, up = at > 1 && r.list[at - 2] ? { score: r.list[at - 2].score, rank: at - 1 } : at > 1 && res.kind !== 'endless' && r.rival ? r.rival : null; $('o-goal').innerHTML = goalOf(res, up ? up.score : 0, up ? up.rank : 1);
     const en = res.kind === 'endless', n = r.total || r.list.length; let head = r.rank ? `<h3>${n}명 중 <b>${r.rank}위</b></h3>` : r.need === 'profile' && r.would ? `<h3>${n ? `이 기록이면 ${n + 1}명 중 <b>${r.would}위</b>` : `아직 아무도 없어요. <b>첫 기록</b> 자리예요`}</h3>` : n ? `<h3>${n}명 도전</h3>` : '', low = '';
     if (r.rank && res.kind === 'week' && n >= 10) { const b = BADGE.find(x => r.rank / n <= x[0]); head = `<h3>${n}명 중 <b>${r.rank}위</b><i class="bdg" style="--b:${b[2]}">${b[1]}</i></h3>`; }
-    if (r.rank > 5 && mine && mine.best) low = `<li class="me"><i>${r.rank}</i><span>나</span><b>${stg(stOf(mine.best), en)}</b></li>`;
-    el.innerHTML = head + (r.list.length ? `<ol>${rankList(r, 5)}${low}</ol>` : '') + (r.need === 'profile' ? w(`${en ? '끝없는 탑' : '주간 리그'} 순위에 이 기록을 올리려면 ${PROFILE('프로필 만들기')}`) : r.anon ? w(`${PROFILE('프로필')}을 만들면 이 기록이 내 것으로 남아요.`) : '');
+    if (r.rank && mine && mine.best && !r.list.some(x => x.me)) low = `<li class="me"><i>${r.rank}위</i><span>나</span><b>${stg(stOf(mine.best), en)}</b></li>`;
+    el.innerHTML = head + (r.list.length ? `<ol>${rankList(r, low ? 2 : 3)}${low}</ol>` : '') + (r.need === 'profile' ? w(`${en ? '끝없는 탑' : '주간 리그'} 순위에 이 기록을 올리려면 ${PROFILE('프로필 만들기')}`) : r.anon ? w(`${PROFILE('프로필')}을 만들면 이 기록이 내 것으로 남아요.`) : '');
   };
   return UI;
 }
