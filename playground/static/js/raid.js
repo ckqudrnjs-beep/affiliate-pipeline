@@ -430,7 +430,7 @@ const CL = {
     sk: [
       { name: '물러서며 쏘기', icon: '⇤', mp: 10, cd: 3.5, a: 'jump', b: 'cast', t: .45, at: .2, move: -320, mt: .25, hop: 260, inv: 1, proj: { k: 'arrow', spd: 800, life: .6, r: 12, d: 1.1, kb: 80, n: 3, spread: 20 } },
       { name: '관통 화살', icon: '➳', mp: 14, cd: 5, a: 'cast', b: 'cast', t: .6, at: .32, proj: { k: 'pierce', spd: 1000, life: .8, r: 18, d: 3.2, kb: 200, pierce: 99, stop: .1 } },
-      { name: '화살비', icon: '⇊', mp: 18, cd: 7, a: 'up', b: 'up', t: .5, at: .16, area: { dx: 170, r: 90, d: .55, lift: 0, kb: 10, k: 'rain', n: 10, iv: .09, delay: .2 } },
+      { name: '화살비', icon: '⇊', mp: 18, cd: 7, a: 'up', b: 'up', t: .5, at: .16, area: { dx: 170, r: 90, d: .55, lift: 0, kb: 10, k: 'rain', n: 10, iv: .036, delay: .2 } },
       { name: '덫 화살', icon: '✸', mp: 14, cd: 6, a: 'cast', b: 'cast', t: .4, at: .12, area: { dx: 60, r: 70, d: 2.6, lift: 300, kb: 60, k: 'trap', delay: .5 } },
     ],
     ult: { name: '폭풍 화살', a: 'cast', b: 'cast', t: 1.4, at: .1, proj: { k: 'arrow', spd: 900, life: .7, r: 12, d: 1.1, kb: 50, n: 2, spread: 30, rep: 16, iv: .07 } },
@@ -1043,7 +1043,7 @@ function bossHit(b, px, f, h) {
 /* =================== 적 =================== */
 const DEAD_T = 2; // 쓰러짐 연출: 정지 .22초 + K.O. 확대·회색 2초 → 결과
 function hurtP(dmg, dir, knock, src) {
-  const P = G.P; if (P.inv > 0 || G.mode !== 'play' || G.god || P.ghost) return false;
+  const P = G.P; if (P.inv > 0 || G.mode !== 'play' || G.god || P.ghost || G.bossDead) return false;
   P.hp -= dmg; P.inv = knock ? 1.1 : .55; P.hurt = knock ? .5 : .3; P.act = null; P.vx = dir * (knock ? 260 : 120); G.combo = 0; G.roomHits += 0; G.hurtN = (G.hurtN || 0) + 1;
   if (knock) { P.vz = 260; P.air = 1; P.down = .75; }
   sfx('hurt'); G.shake = Math.max(G.shake, 6); G.stop = Math.max(G.stop, .06); G.redT = .35; burst(P.x, P.y, 60, '#ffffff', 6, 220); burst(P.x, P.y, 60, '#ff5e7e', 12, 260); if (knock) ring(P.x, P.y, 70, '#ff5e7e'); tx(P.x, P.y - P.z - 110, '-' + dmg, '#ff5e7e', 16);
@@ -1098,7 +1098,7 @@ function eAtk(e, dt, P, d, dx, dy) {
     if (Math.abs(tx2 - e.x) > 14) { e.x += clamp(tx2 - e.x, -1, 1) * sp * dt; e.ph += dt * 7; }
     if (Math.abs(dy) > 4) e.y += clamp(dy, -1, 1) * sp * (k === 'dash' ? .8 : .45) * dt;
     if (e.tm <= 0 && Math.abs(dx) < 330 && e.x > G.ocX + 8 && e.x < G.ocX + VW - 8 && (k !== 'dash' || Math.abs(dy) < 14)) {
-      e.st = 'wind'; e.tm = AKW[k];
+      if (!(k in AKW)) { e.nx = null; return true; } e.st = 'wind'; e.tm = AKW[k];
       if (k === 'dash') { const len = 300; e.rv = len / .35; hpush({ k: 'rush', x0: e.x, y: e.y, dir: e.f, len, t: 0, warn: AKW.dash, dur: .35, end: AKW.dash + .5, d: dmg + 4, col }); sfx('warn'); }
     }
     return true;
@@ -1256,14 +1256,14 @@ function itemUpdate(dt) {
   for (const q of G.it) {
     q.t += dt; if (q.z > 0 || q.vz > 0) { q.vz -= 900 * dt; q.z = Math.max(0, q.z + q.vz * dt); if (q.z === 0) q.vz = q.vz < -120 ? -q.vz * .3 : 0; }
     const dx = P.x - q.x, dy = P.y - q.y, d = Math.hypot(dx, dy);
-    if (q.t > .5 && d < mag) { q.x += dx * dt * 8; q.y += dy * dt * 8; }
+    if (q.t > .5 && (d < mag || G.bossDead)) { q.x += dx * dt * 8; q.y += dy * dt * 8; } /* 보스 처치 뒤엔 남은 보상을 모두 끌어옴 */
     if (q.t > .4 && d < 20 && !P.ghost) {
       q.got = 1; sfx('pick');
       if (q.k === 'orb') { const v = Math.round(G.st.hp * .25); P.hp = Math.min(G.st.hp, P.hp + v); tx(P.x, P.y - 110, '+' + v, '#6bff9a', 14, 0, 1); }
       if (q.k === 'gold') { G.drops.gold += q.v; tx(P.x, P.y - 100, '+' + q.v + 'G', '#ffd166', 12, 0, 1); }
       if (q.k === 'jelly') { G.drops.jelly++; tx(P.x, P.y - 110, '반짝 젤리', '#ffb3e6', 12, 0, 1); }
       if (q.k === 'stone') { G.drops.stone++; tx(P.x, P.y - 110, '강화석', '#7df9ff', 12, 0, 1); }
-      if (q.k === 'gear') { const slot = ['w', 'a', 'r'][(Math.random() * 3) | 0], r = Math.random(), g = G.room >= 4 ? (r < .3 ? 3 : r < .8 ? 2 : 1) : G.ch ? (r < .35 ? 0 : r < .75 ? 1 : r < .95 ? 2 : 3) : (r < .55 ? 0 : r < .85 ? 1 : r < .97 ? 2 : 3), t = clamp(Math.floor(G.si / 3.5 + rnd(0, 1.5)), 0, 4); sync(); const q2 = addGear(slot, g, t); G.drops.gear.push(q2); tx(P.x, P.y - 120, GRADE[g][0] + ' · ' + gearName(q2), GRADE[g][1], 13, 0, 1); save(); }
+      if (q.k === 'gear') { const slot = ['w', 'a', 'r'][(Math.random() * 3) | 0], r = Math.random(), g = G.room >= 4 ? (r < .3 ? 3 : r < .8 ? 2 : 1) : G.ch ? (r < .35 ? 0 : r < .75 ? 1 : r < .95 ? 2 : 3) : (r < .55 ? 0 : r < .85 ? 1 : r < .97 ? 2 : 3), t = clamp(Math.floor(G.si / 3.5 + rnd(0, 1.5)), 0, 4); sync(); const q2 = addGear(slot, g, t); if (SV.gear.includes(q2)) { G.drops.gear.push(q2); tx(P.x, P.y - 120, GRADE[g][0] + ' · ' + gearName(q2), GRADE[g][1], 13, 0, 1); } else { G.drops.stone++; tx(P.x, P.y - 120, '가방이 가득 차 강화석으로 바꿨어요', '#c8ccff', 12, 0, 1); } save(); }
     }
   }
   G.it = G.it.filter(q => !q.got);
@@ -1300,7 +1300,7 @@ function fxUpdate(dt) {
 function roomUpdate(dt) {
   G.roomT += dt; const alive = G.en.filter(e => !e.dead && !e.crate).length;
   if (!NET.guest && !G.gate && alive === 0 && !G.R.boss) { if (!spawnWave()) { G.gate = 1; roomClear(); if (NET.host) NET.cast({ k: 'gate' }); } }
-  if (G.R.boss && G.boss && G.boss.dead && !G.bossDead) { G.bossDead = 1; G.endT = 2.4; roomClear(); }
+  if (G.R.boss && G.boss && G.boss.dead && !G.bossDead) { G.bossDead = 1; G.endT = 2.4; G.haz = []; G.ep = []; roomClear(); } /* 보스를 이기면 판은 끝: 남은 함정·탄 지우고(hurtP 도 막음) */
   if (G.bossDead) { G.endT -= dt; if (G.endT <= 0 && G.mode === 'play' && !G.postT) { G.postT = 1; talk(G.ch, 'c', () => G.ch === CH.length - 1 ? startEnding() : finish(true)); } }
   if (!NET.guest && G.gate && G.room < ROOMS.length - 1 && (G.P.x > G.L - 40 || NET.atGate())) { nextRoom(); if (NET.host) NET.cast({ k: 'room', n: G.room }); }
 }
@@ -1433,7 +1433,7 @@ function haz2Spawn(k) {
   sfx('warn');
 }
 function softHurt(d) {
-  const P = G.P; if (P.inv > 0 || P.ghost || G.god || G.mode !== 'play') return;
+  const P = G.P; if (P.inv > 0 || P.ghost || G.god || G.mode !== 'play' || G.bossDead) return;
   if (P.hp <= d) { hurtP(d, 1, 0); return; }
   P.hp -= d; G.redT = .18; G.hurtN = (G.hurtN || 0) + .34; tx(P.x + rnd(-10, 10), P.y - P.z - 100, '-' + d, '#9ff7ff', 12);
 }
@@ -2444,13 +2444,13 @@ const NET = {
   // 동료 위치: 받은 값으로 부드럽게 따라감
   peerState(pr, o) {
     if (!pr.s) { pr.s = { x: o.x, y: o.y, z: o.z }; buildPeer(pr.cls); }
-    Object.assign(pr, { tx: o.x, ty: o.y, tz: o.z, dd: o.d, fr: o.fr, hp: o.hp, mh: o.mh, gh: o.gh, inv: o.inv, cls: o.c || pr.cls, seen: G.t, rv: o.rv || 0 });
+    Object.assign(pr, { tx: o.x, ty: o.y, tz: o.z, dd: o.d, fr: o.fr, hp: o.hp, mh: o.mh, gh: o.gh, inv: o.inv, cls: o.c || pr.cls, seen: G.t, rv: o.rv || 0 }); if (!PSPR[pr.cls]) buildPeer(pr.cls); // 다음 판에서 직업을 바꾼 동료도 보이게
     for (const q of NET.peers.values()) q.rvBy = 0; for (const q of NET.peers.values()) if (q.rv && NET.peers.get(q.rv.to)) NET.peers.get(q.rv.to).rvBy = Math.max(NET.peers.get(q.rv.to).rvBy || 0, q.rv.p / 100);
   },
   tgtList() { const l = [G.P]; for (const p of NET.peers.values()) if (p.s && !p.gh && p.hp > 0 && G.t - (p.seen || 0) < 3) l.push(p.s); return l.filter(o => !(o === G.P && G.P.ghost)); },
   atGate() { for (const p of NET.peers.values()) if (p.s && p.s.x > G.L - 40) return true; return false; },
   dead() { NET.cast({ k: 'p', ...NET.me() }); NET.checkOver(); },
-  checkOver() { if (!NET.host) return; const alive = !G.P.ghost || [...NET.peers.values()].some(p => p.s && !p.gh && p.hp > 0); if (!alive) { NET.cast({ k: 'over' }); finish(false); } },
+  checkOver() { if (!NET.host) return; const alive = !G.P.ghost || [...NET.peers.values()].some(p => p.s && !p.gh && p.hp > 0 && G.t - (p.seen || 0) < 3); if (!alive) { NET.cast({ k: 'over' }); finish(false); } },
   me() { const P = G.P; return { x: Math.round(P.x), y: Math.round(P.y), z: Math.round(P.z), d: P.f, fr: P.ghost ? 'hurt' : pFrame(), hp: Math.round(P.hp), mh: G.st.hp, gh: P.ghost ? 1 : 0, inv: P.inv > 0 ? 1 : 0, c: G.cls, rv: P.rev ? { to: P.rev.id, p: Math.round(P.rev.t / REV_T * 100) } : 0 }; },
   tick(dt) {
     for (const p of NET.peers.values()) if (p.s) { const a = Math.min(1, dt * 14); p.s.x = lerp(p.s.x, p.tx, a); p.s.y = lerp(p.s.y, p.ty, a); p.s.z = lerp(p.s.z, p.tz, a); }
@@ -2580,10 +2580,12 @@ function mkDom() {
   document.body.appendChild(ov);
   const mb = btnBar.querySelector('[data-k=m]'); mb.textContent = A.muted ? '🔇' : '🔊';
   btnBar.addEventListener('pointerdown', e => e.stopPropagation());
-  btnBar.onclick = e => { const k = e.target.dataset.k; if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('raid_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; } if (k === 'p') pause(!paused); if (k === 'x') { if (G && G.mode === 'play' && (G.bossDead || G.ending)) { finish(true); close(); return; } /* 보스 처치 뒤 클리어 장면(대화·엔딩 크레딧 포함, mode 는 아직 'play'): 판은 이미 이김 → 기록(클리어·점수 제출)을 마감하고 닫음 */ if (G && G.mode === 'play') { if (!twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; twoTapClear(); G = null; lobby(); } else { if (G && G.mode === 'dying') finish(false); close(); } } };  /* 쓰러짐 연출 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음 */
+  btnBar.onclick = e => { const k = e.target.dataset.k; if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('raid_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; } if (k === 'p') pause(!paused); if (k === 'x') { if (G && G.mode === 'play' && (G.bossDead || G.ending)) { finish(true); close(); return; } /* 보스 처치 뒤 클리어 장면(대화·엔딩 크레딧 포함, mode 는 아직 'play'): 판은 이미 이김 → 기록(클리어·점수 제출)을 마감하고 닫음 */ if (G && G.mode === 'play') { if (!twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; twoTapClear(); if (NET.on) NET.leave(); G = null; lobby(); } else { if (G && G.mode === 'dying') finish(false); close(); } } };  /* 쓰러짐 연출 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음 */
   addEventListener('resize', () => { if (!ov.hidden) layout(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
-  addEventListener('blur', () => { if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
+  const relKeys = () => { for (const k in keys) keys[k] = 0; touch.stick = null; for (const id in touch.btn) delete touch.btn[id]; inp.atkH = 0; }; /* 창을 떠나면 keyup 이 안 오니 눌린 키를 모두 뗌(협동·카운트다운 중에도) */
+  addEventListener('pagehide', () => { if (G && G.mode === 'play' && (G.bossDead || G.ending)) finish(true); }); /* 보스를 이긴 뒤 엔딩 중에 나가도 보상·클리어는 저장 */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) relKeys(); if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
+  addEventListener('blur', () => { relKeys(); if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
   input();
 }
 function layout() {
@@ -2603,6 +2605,7 @@ function input() {
     if (paused && G && G.autoP) { pause(false); return; }
     if (G && G.ending && !paused) { if (!e.repeat) endSkip(); e.preventDefault(); return; }
     if (G && G.talk && !NET.on && !G.talk.free && !paused) { if (!e.repeat) talkNext(); e.preventDefault(); return; }
+    const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return; if (!G || (G.mode !== 'play' && G.mode !== 'dying')) return;
     const k = KEYMAP[e.code]; if (!k) return; e.preventDefault(); if (e.repeat) return; keys[k] = 1;
     if (k === 'l' || k === 'r') { const now = performance.now(); if (keys['last' + k] && now - keys['last' + k] < 260) inp.dash = 1; keys['last' + k] = now; }
     if (k === 'atk') inp.atk = 1; if (k === 'jump') inp.jump = 1; if (k === 'dash') inp.dash = 1; if (k[0] === 's' && k.length === 2) inp.sk[+k[1]] = 1; if (k === 'ult') inp.ult = 1; if (k === 'rev') inp.rev = 1;
@@ -2789,7 +2792,8 @@ function storyTab() {
   }));
   return h + '</div>';
 }
-function start(cls, ch) { twoTapClear(); if (!ATL.done) { const b = panel.querySelector('.nr-go'); if (b) { b.disabled = true; b.textContent = '캐릭터 그림 불러오는 중…'; } atlasAll().then(() => start(cls, ch)); return; }
+let startTk = 0;
+function start(cls, ch) { twoTapClear(); if (!ATL.done) { const b = panel.querySelector('.nr-go'); if (b) { b.disabled = true; b.textContent = '캐릭터 그림 불러오는 중…'; } const tk = ++startTk; atlasAll().then(() => { if (tk === startTk && !ov.hidden) start(cls, ch); }); return; }
   document.documentElement.classList.remove('nr-res-on'); panel.hidden = true; btnBar.hidden = false; ov.classList.add('play'); paused = false; if (!DEBUG) fs(); layout(); audioInit(); newRun(cls, ch == null ? Math.min(SV.pch, chU() - 1) : ch); last = performance.now(); acc = 0; }
 function showResult() {
   const r = G.result, mm = Math.floor(r.time / 60), ss = Math.floor(r.time % 60); let best = 0; try { best = +localStorage.getItem('raid_best_' + opts.day) || 0; if (r.score > best) { best = r.score; localStorage.setItem('raid_best_' + opts.day, best); } } catch (e) {}
@@ -2832,7 +2836,7 @@ function twoTap(el, msg) {
   TT_ON.add(el); el._tt.tm = setTimeout(() => twoTapOff(el), 2000);
   return false;
 }
-function close(why) { twoTapClear(); document.documentElement.classList.remove('nr-res-on'); NET.leave(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const r = G && G.result; G = null; paused = false; opts.onExit(r || null, why); }
+function close(why) { startTk++; twoTapClear(); document.documentElement.classList.remove('nr-res-on'); NET.leave(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const r = G && G.result; G = null; paused = false; opts.onExit(r || null, why); }
 window.RaidGame = {
   boot(o) {
     opts = o; if (!ov) mkDom();

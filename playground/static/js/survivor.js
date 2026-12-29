@@ -553,7 +553,7 @@ function kill(e) {
   const gv = T.gem; dropGem(e.x, e.y, gv);
   if (e.type === 'elite' || e.type === 'boss') { G.items.push({ k: 'chest', x: e.x, y: e.y, t: 0 }); { let n = 0; for (const it of G.items) if (it.k === 'chest') n++; if (n > 60) G.items.splice(G.items.findIndex(it => it.k === 'chest'), 1); } /* 안 주운 캡슐은 60개까지(가장 오래된 것부터 지움) */ G.shake = .3; { const fp = e.type === 'boss' ? vin(e.x, e.y) : [e.x, e.y]; for (let i = 0; i < 18; i++) burst(fp[0], fp[1], T.col, 1); } }
   if (e.type === 'elite') text(0, -80, '⭐ 엘리트 격파! 보급 캡슐', C.ye, 1);
-  if (e.type === 'boss') { if (G.boss === e) G.boss = null; for (const b of G.eb) if (b.bo) b.life = 0; G.inv = Math.max(G.inv, .6); /* 격파 순간: 보스가 쏜 탄을 지우고 0.6초 무적 */ G.pts += Math.round(3000 * mul); text(0, -90, '오버로드 격파! +' + Math.round(3000 * mul).toLocaleString(), C.ye, 1); }
+  if (e.type === 'boss') { if (G.boss === e) G.boss = G.en.find(o => o.type === 'boss' && !o.dead && o !== e) || null; /* 남은 보스가 있으면 계속 추적 */ for (const b of G.eb) if (b.bo) b.life = 0; G.inv = Math.max(G.inv, .6); /* 격파 순간: 보스가 쏜 탄을 지우고 0.6초 무적 */ G.pts += Math.round(3000 * mul); text(0, -90, '오버로드 격파! +' + Math.round(3000 * mul).toLocaleString(), C.ye, 1); }
   else { const r = G.rngD(); if (r < .012) G.items.push({ k: 'heal', x: e.x, y: e.y, t: 0 }); else if (r < .016) G.items.push({ k: 'mag', x: e.x, y: e.y, t: 0 }); else if (r < .019) G.items.push({ k: 'bomb', x: e.x, y: e.y, t: 0 }); }
   if (e.type === 'twin' && !G.bombing && G.en.length < 400) { // 쌍둥이 방울: 루미 반대쪽 양옆으로 작은 방울 둘이 튀어 나감(시드 난수 안 씀 → 언제 잡아도 뒤 등장 순서는 그대로)
     const dx = e.x - G.px, dy = e.y - G.py, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
@@ -741,6 +741,7 @@ function update(dt) {
   for (const t of G.texts) t.t += dt; G.texts = G.texts.filter(t => t.t < (t.big ? 2.2 : .9));
   // 점수 = 처치 점수 + 버틴 시간(초당 10점) + 클리어 보너스
   G.score = Math.floor(G.pts + G.t * 10 + (G.t >= CLEAR_T ? 5000 : 0));
+  if (G.mode !== 'play') return; // 이 프레임에 쓰러졌으면 카드 창·3분 성공이 죽음을 덮지 않게
   // 레벨업 / 보급 캡슐 / 3분 클리어
   if (G.t >= (G.lvHold || 0)) { // 카드 창을 닫은 뒤 판 시간 1.5초 동안은 다음 창을 미룸(경험치·캡슐은 쌓였다가 빠짐없이 뜸)
     if (G.xp >= G.need || G.chest > 0) { G.lvDef = !G.evH && G.lvHold > 0 && G.t - G.lvHold < .1; G.evH = 0; } // 미뤄졌다가 1.5초에 바로 뜬 창인가 → 그 뒤 간격은 3초(창이 1.5초마다 줄줄이 뜨지 않게, 그 사이 쌓인 것은 한자리에서 이어서)
@@ -821,10 +822,12 @@ function pick(o, n) { // n = 올릴 단계 수(보급 캡슐 2, 그 밖에는 1)
 function evoFx(k) { const E = EVO[k]; if (V) V.ev = { k, t: 0, a: Math.random() * 6.28 }; text(0, -80, '진화! ' + E.name, C.ye, 1); sfx('cap'); sfx('nova'); if (V && !V.rm) { G.flash = Math.max(G.flash, .24); for (let i = 0; i < 4; i++) burst(G.px, G.py, i % 2 ? E.col : C.ye, 1); } }
 
 /* ---------- 클리어·게임오버 ---------- */
+function keepScore() { const s = G.score; if (G.debug || G.bot || !(s > 0) || s <= (G.sub || 0)) return; G.sub = s; opts.submit(s); try { if (s > (+localStorage.getItem('sv_best_' + opts.day) || 0)) localStorage.setItem('sv_best_' + opts.day, s); } catch (e) {} }
 function clear() {
   twoTapClear(); G.mode = 'clear'; G.clearT = G.t; sfx('clear');
   if (!G.debug && opts.bonus && opts.bonus.ach) opts.bonus.ach('sv3');
   G.score = Math.floor(G.pts + G.t * 10 + 5000);
+  keepScore(); // 3분 성공 기록은 바로 올려 둠(무한 모드 중에 나가도 남게)
   if (G.bot) { G.endless = true; G.mode = 'play'; return; }
   // 연출(그림만): 남은 적이 가까운 순서로 터져 보이고 가장자리가 금빛으로 번진 뒤 점수가 0.6초 올라가고 패널이 뜬다.
   // 실제 적·탄(G.en·G.eb)은 손대지 않는다 → 점수·처치 수 그대로, 무한 모드로 가면 그 자리에 다시 모여든다.
@@ -856,8 +859,8 @@ function finish(cleared) {
   const res = { score: s, time: G.t, lv: G.lv, kills: G.kills, clear: G.t >= CLEAR_T }; G.result = res;
   const pb = G.best, ms = v => { v = Math.ceil(v); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
   const goal = res.clear ? (s >= pb ? '🏆 오늘 최고 기록!' : '오늘 내 최고와 ' + (pb - s).toLocaleString() + '점 차이') : '다음 목표: 3분 성공까지 ' + ms(CLEAR_T - G.t) + (G.t < 150 ? ' · 보스까지 ' + ms(150 - G.t) : ''); // 다음 목표 한 줄
-  if (!G.debug && s > 0) opts.submit(s);
-  if (s > G.best) { G.best = s; try { localStorage.setItem('sv_best_' + opts.day, s); } catch (e) {} }
+  if (!G.debug && s > 0 && s > (G.sub || 0)) { G.sub = s; opts.submit(s); }
+  try { G.best = Math.max(G.best, +localStorage.getItem('sv_best_' + opts.day) || 0); } catch (e) {} if (s > G.best) { G.best = s; try { localStorage.setItem('sv_best_' + opts.day, s); } catch (e) {} }
   if (G.bot) return;
   panel.innerHTML = '<div><h3>' + (res.clear ? (cleared ? '🎉 생존 성공!' : '🏁 무한 모드 종료') : 'GAME OVER') + '</h3><div class="sc">' + s.toLocaleString() + '</div><p>버틴 시간 ' + mm + ':' + String(ss).padStart(2, '0') + ' · Lv.' + G.lv + ' · 처치 ' + G.kills.toLocaleString() + '</p><p>오늘 내 최고 ' + G.best.toLocaleString() + '점 <span class="ng">' + goal + '</span></p>'
     + ownedHtml() + contBtn()

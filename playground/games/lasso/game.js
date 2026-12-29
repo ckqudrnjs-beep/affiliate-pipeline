@@ -385,7 +385,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
   function startGame() {
     twoTapClear();  // 첫 탭 뒤 새 판이면 단추 글자 원래대로
-    loadSkins(); if (pickBoard()) pendingFit = true;
+    loadSkins(); if (pickBoard()) pendingFit = true; for (const k in keys) keys[k] = false;
     const seed = isDaily ? ('nl-daily-' + getKstDay()) : ('nl-free-' + Date.now() + '-' + Math.random());
     rng = createRng(seed);
 
@@ -433,12 +433,14 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     introOrbs.forEach((o, i) => { o.born = introT0 + (i * INTRO_GAP + INTRO_FLY) * 1000; });
   }
 
+  let lastDaily = false, lastDay = '';
   function endGame() {
     twoTapClear();  // 첫 탭 뒤 판이 끝나면 단추 글자 원래대로(끝난 뒤엔 한 번에)
     running = false;
     isDrawing = false;
     trail = [];
-    prevBest = bestScore;
+    try { bestScore = Math.max(bestScore, +localStorage.getItem(BEST_KEY) || 0); } catch(e) {} // 다른 탭의 더 높은 기록을 덮지 않게
+    prevBest = bestScore; lastDaily = isDaily; lastDay = getKstDay();
 
     if (score > bestScore) {
       bestScore = score;
@@ -593,7 +595,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       kick(9, 0.32);
       buzz([50, 40, 70]);
       addFloat(cx, cy, '-4초', '기뢰를 가뒀어요 · 콤보 끊김', '#ff8a1a', 30, polyBox(poly));
-      spawnMine();
+      trappedMines.forEach(() => spawnMine()); // 가둔 만큼 다시 채움
       updateHud();
       return;
     }
@@ -2390,23 +2392,30 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     tsKeep = null;
   }, { passive: false, capture: true });
 
+  // 그리는 손가락 하나만 따라감: 다른 손가락이 닿거나 떨어져도 선이 끊기거나 새로 시작하지 않게
+  let drawTouch = null;
+  const touchOf = (list, id) => { for (let i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; };
   canvas.addEventListener('touchstart', e => {
     if (!running) return;
     e.preventDefault();
+    if (isDrawing && drawTouch !== null && touchOf(e.touches, drawTouch)) return;
+    const t = e.changedTouches[0]; drawTouch = t.identifier;
     isDrawing = true;
     trail = [];
-    const pt = getCanvasCoords(e);
+    const pt = getCanvasCoords({ clientX: t.clientX, clientY: t.clientY });
     addTrailPoint(pt.x, pt.y);
   }, { passive: false });
 
   canvas.addEventListener('touchmove', e => {
     if (!running || !isDrawing) return;
     e.preventDefault();
-    const pt = getCanvasCoords(e);
+    const t = drawTouch === null ? e.touches[0] : touchOf(e.touches, drawTouch); if (!t) return;
+    const pt = getCanvasCoords({ clientX: t.clientX, clientY: t.clientY });
     addTrailPoint(pt.x, pt.y);
   }, { passive: false });
 
-  window.addEventListener('touchend', releaseLine);
+  const touchUp = e => { if (drawTouch !== null && e.changedTouches && !touchOf(e.changedTouches, drawTouch)) return; drawTouch = null; releaseLine(e); };
+  window.addEventListener('touchend', touchUp); window.addEventListener('touchcancel', touchUp);
 
   window.addEventListener('keydown', e => {
     // 시작 화면·결과창이 떠 있으면 스페이스/엔터 = 시작(입력칸·버튼에 포커스면 그대로 둠)
@@ -2424,9 +2433,11 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       const a = document.activeElement, tag = a && a.tagName;
       if (!(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable))) e.preventDefault();  // 판 중 키는 페이지를 스크롤하지 않음
     }
-    keys[e.key] = true;
+    keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true;
   });
-  window.addEventListener('keyup', e => { keys[e.key] = false; });
+  window.addEventListener('keyup', e => { keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; }); // 글자는 소문자로: Shift 를 먼저 떼도 키가 남지 않게
+  const relKeys = () => { for (const k in keys) keys[k] = false; }; // 창을 떠나면 keyup 이 안 오니 모두 뗌
+  window.addEventListener('blur', relKeys); document.addEventListener('visibilitychange', () => { if (document.hidden) relKeys(); });
 
   // UI Buttons
   $('btnStartGame').onclick = startGame;
@@ -2480,8 +2491,8 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   };
 
   $('btnShareResult').onclick = function() {
-    const modeLabel = isDaily ? `오늘의 판(${getKstDay()})` : '연습 판';
-    const url = (isDaily && typeof window.challengeUrl === 'function') ? challengeUrl(score) : location.origin + location.pathname;
+    const modeLabel = lastDaily ? `오늘의 판(${lastDay})` : '연습 판'; // 끝난 판의 모드로(결과창에서 모드 단추를 눌러도 안 바뀜)
+    const url = (lastDaily && typeof window.challengeUrl === 'function') ? challengeUrl(score) : location.origin + location.pathname;
     const text = `5락실 네온 올가미 ${modeLabel}: ${score.toLocaleString()}점 (최대 ${maxCombo}콤보 · 한 번에 ${maxCatchOneLoop}개)\n이겨 볼래? ${url}`;
     if (typeof window.shareLink === 'function') {
       window.shareLink('5락실 네온 올가미', url, text);

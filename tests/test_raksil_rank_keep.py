@@ -21,9 +21,9 @@ function serve(url,o){if(!o||o.method!=='POST')return Promise.resolve(ans(200,[]
   if(mode==='cut')return Promise.reject(new Error('cut'));if(mode==='wait')return new Promise(r=>hold.push(()=>r(ans(200,{ok:1}))));
   return Promise.resolve(mode==='ok'?ans(200,{ok:1}):mode==='no'?ans(400,{msg:'x'}):ans(503,{}))}
 function open(prof){const el=()=>({style:{},dataset:{},textContent:'',innerHTML:''}),ids={};
-  const w={console,setTimeout,URLSearchParams,TITLES:[],NCOLORS:[],profileNickOk:()=>false,fetch:serve,addEventListener(){},location:{pathname:'/games/tower',search:'',origin:''},
+  const w={console,setTimeout,setInterval:()=>0,URLSearchParams,TITLES:[],NCOLORS:[],profileNickOk:()=>false,fetch:serve,addEventListener(){},location:{pathname:'/games/tower',search:'',origin:''},
     localStorage:{getItem:k=>k in LS?LS[k]:null,setItem:(k,v)=>{LS[k]=String(v)},removeItem:k=>{delete LS[k]}},
-    document:{getElementById:i=>ids[i]||(ids[i]=el()),querySelectorAll:()=>[],querySelector:()=>null}};
+    document:{addEventListener(){},getElementById:i=>ids[i]||(ids[i]=el()),querySelectorAll:()=>[],querySelector:()=>null}};
   w.window=w;if(prof)w.Profile={code:()=>prof};vm.createContext(w);vm.runInContext(src+';this.day=KST;this.top=()=>dayBest("tower")',w);return w}
 const tick=()=>new Promise(r=>setTimeout(r,5)),pend=()=>LS.nr_pend_tower?JSON.parse(LS.nr_pend_tower).s:0,clear=()=>{for(const k in LS)delete LS[k];sent=[];hold=[]};
 (async()=>{
