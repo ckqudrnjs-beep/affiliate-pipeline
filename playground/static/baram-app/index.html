@@ -330,8 +330,9 @@ function ac() {
     if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; }
   return AC;
 }
-function tone(f, f2, d, type, v) { if (MUTE || !AC) return; try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .03); } catch (e) {} }
-function noise(d, v, f, q, ft) { if (MUTE || !AC || !NB) return; try { const t = AC.currentTime, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; fl.type = ft || 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 1; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(t); s.stop(t + d + .02); } catch (e) {} }
+let HUSH = 0; /* 이때까지 효과음 쉼 */
+function tone(f, f2, d, type, v) { if (MUTE || performance.now() < HUSH || !AC) return; try { const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .03); } catch (e) {} }
+function noise(d, v, f, q, ft) { if (MUTE || performance.now() < HUSH || !AC || !NB) return; try { const t = AC.currentTime, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = NB; fl.type = ft || 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 1; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(fl); fl.connect(g); g.connect(AC.destination); s.start(t); s.stop(t + d + .02); } catch (e) {} }
 const SND = {
   thock: () => { tone(190, 70, .13, 'triangle', .55); noise(.06, .35, 900, 1.2); },
   tick: i => { tone(420 * Math.pow(1.22, i), 330 * Math.pow(1.22, i), .08, 'square', .08); noise(.04, .22, 1800 + i * 300, 2); },
@@ -844,7 +845,7 @@ function guide() {
   const q = PEEK && S.by[PEEK]; if (q) return { t: `상대 ${KIND[q.k].n}: ${KIND[q.k].s}`, c: '#ffc29a' };
   if (HINT && SEL && HINT.m.id === SEL && S.by[SEL]) return { t: `도움: ${josa(KIND[S.by[SEL].k].n, '을', '를')} 표시된 칸으로 움직여 봐요.${WAS && WAS.sunk && S.by[SEL].k !== 'L' ? ' 대장은 그다음에 안쪽으로 옮겨요.' : ''}`, c: '#ffd166' };
   /* 고비로 돌아온 첫 수: 보통 안내가 '아까 둔 수'를 다시 권하지 않게 */
-  if (WAS && WAS.sunk && WAS.k !== 'L' && !SEL) return { t: '아까는 대장이 무너짐에 떨어졌어요. 이번에는 대장부터 살펴봐요.', c: '#dccbff' };
+  if (WAS && WAS.sunk && WAS.k !== 'L' && !SEL) return { t: '아까는 대장이 무너짐에 떨어졌어요. 이번에는 대장이 설 자리를 생각하며 둬 봐요.', c: '#dccbff' };
   if (WAS && !SEL) return { t: '아까와 다른 수를 찾아봐요. 보라색 화살표가 아까 둔 수예요.', c: '#dccbff' };
   const Lp = WAS ? null : leader(S, 'b');
   if (Lp && DANGER.has(Lp.id)) return { t: '대장이 위험해요! 옮기거나, 날아갈 쪽 뒤에 우리 말을 세워 막아요.', c: '#ff9c8f' };
@@ -995,7 +996,7 @@ function fallPre(a, now) {
 }
 function frame(now) {
   NOW = now; const dt = Math.min(50, now - (PREV || now)); PREV = now; BTN = []; PANELS = []; { const sg = scrSig(); if (sg !== LASTSIG) { LASTSIG = sg; GUARD = Math.max(GUARD, now + 400); } }
-  TQ.sort((a, b) => a.t - b.t); while (TQ.length && TQ[0].t <= now) { const q = TQ.shift(); try { q.fn(); } catch (e) {} }
+  TQ.sort((a, b) => a.t - b.t); while (TQ.length && TQ[0].t <= now) { const q = TQ.shift(), old = now - q.t > 1200; /* 창을 가린 동안 밀린 소식은 소리·흔들림 없이 */ if (old) HUSH = performance.now() + 600; try { q.fn(); } catch (e) {} if (old) SHAKE = null; }
   drawSky(now);
   if (SCR === 'map') { drawMap(now); if (TITLE0 >= 0) drawTitle(now); if (RULEASK) { OVB = 1; fitDraw(rulesNeed(), () => drawRules(now), 1); OVB = 0; } if (DAYSUM) { OVB = 1; fitDraw(daySumNeed(), () => drawDaySum(now), 1); OVB = 0; } musTick(now); requestAnimationFrame(frame); return; }
   if (ISLE()) { x.fillStyle = ISLE().sky; x.fillRect(0, 0, W, H); }
@@ -1053,7 +1054,8 @@ let THINK = [], LEVEL = 0; try { const v = localStorage.getItem('bt_lv5'); const
 const LVN = ['쉬움', '보통', '어려움', '고수'];
 function setLevel(v) { LEVEL = v; try { localStorage.setItem('bt_lv5', v); } catch (e) {} }
 let BANDI = { b: 0, r: 0 }, CARDI = null, PANELS = [];
-let GAMES = 0; try { const v = +localStorage.getItem('bt_games2'); if (Number.isFinite(v) && v > 0) GAMES = Math.min(1e6, Math.floor(v)); } catch (e) {}
+const gamesRead = () => { try { const v = +localStorage.getItem('bt_games2'); return Number.isFinite(v) && v > 0 ? Math.min(1e6, Math.floor(v)) : 0; } catch (e) { return 0; } };
+let GAMES = gamesRead(), ENDED = 0; /* ENDED = 이 창에서 끝낸 판(바깥 페이지가 코인용으로 셈) */
 /* 규칙 판(PC 오른쪽): 처음 두 판은 펼쳐 두고 그 뒤엔 접음. 단추 '규칙'으로 언제든 다시 봄 */
 let RULEASK = false, RULEHIDE = GAMES >= 2, GUARD = 0, LASTSIG = '';
 let HINTS = 3, LTHREAT = null, NOTE = null, OVB = 0, PENDK = 0, RULEIN = 0, PEEK = 0; /* PEEK = 눌러서 들여다보는 상대 말 */
@@ -1201,7 +1203,7 @@ const T_START = () => TUT && TUT.back ? '두던 판으로 돌아가기' : '시�
 const MUS = { on: true, vol: .14, g: {}, mg: null, cur: '', tt: 0, loading: 0, ok: 0 }; try { MUS.on = localStorage.getItem('bt_music') !== '0'; } catch (e) {}
 function musInit() { const A = ac(); if (!A || MUS.loading) return; MUS.loading = 1; try { MUS.mg = A.createGain(); MUS.mg.gain.value = MUS.on ? MUS.vol : 0; MUS.mg.connect(A.destination); } catch (e) { return; }
   for (const k of ['calm', 'tense']) fetch('audio/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => A.decodeAudioData(b, res, rej))).then(buf => { const sN = A.createBufferSource(); sN.buffer = buf; sN.loop = true; sN.loopStart = .06; sN.loopEnd = buf.duration - .06; const g = A.createGain(); g.gain.value = 0; sN.connect(g); g.connect(MUS.mg); sN.start(); MUS.g[k] = g; MUS.cur = ''; MUS.ok++; }).catch(() => {}); }
-function musWant() { if (S.over) return 'calm'; return (S.ply >= RULE.sink[1] || LTHREAT) ? 'tense' : 'calm'; }
+function musWant() { if (S.over || SCR === 'map') return 'calm'; return (S.ply >= RULE.sink[1] || LTHREAT) ? 'tense' : 'calm'; }
 function musTick(now) { if (!MUS.mg || !AC) return; let w = musWant(); if (w === 'calm' && MUS.cur === 'tense' && now - MUS.tt < 12000 && !S.over) w = 'tense'; if (w === MUS.cur) return; MUS.cur = w; if (w === 'tense') MUS.tt = now; const t = AC.currentTime;
   for (const k in MUS.g) { const g = MUS.g[k].gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(k === w ? 1 : 0, t + 2.5); } }
 function musToggle(v) { MUS.on = v == null ? !MUS.on : !!v; try { localStorage.setItem('bt_music', MUS.on ? '1' : '0'); } catch (e) {} if (MUS.mg && AC) MUS.mg.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, AC.currentTime, .3); return MUS.on; }
@@ -1251,8 +1253,12 @@ const FLAGS = [{ n: '민 깃발', lv: 1 }, { n: '별 깃발', lv: 2, id: 'star' 
 const flagOpen = (i, lv) => { const f = FLAGS[i]; if (!f) return false; if (lv >= f.lv) return true; try { const b = JSON.parse(localStorage.getItem('nr_bonus') || 'null'); return !!(b && b.own && b.own['g:baramhansu:fl:' + f.id]); } catch (e) { return false; } };
 ISL.forEach((I, i) => { const [h, p, w, l] = HOSTL[i]; I.host = h; I.pre = [p].concat(I.pre); I.win = I.win.concat([w]); I.lose = I.lose.concat([l]); });
 let MODE = 'quick', CUR = -1, SCR = 'map', TALK = null, SELI = -1, PROG = { clr: 0, xp: 0, flag: 0 }, GAINED = null;
-try { const v = JSON.parse(localStorage.getItem('bt_isle1') || 'null'); if (v && typeof v === 'object' && !Array.isArray(v)) { const num = (q, a, b, d, out) => (typeof q === 'number' && Number.isFinite(q)) ? (q < a || q > b ? (out ? d : Math.max(a, Math.min(b, Math.floor(q)))) : Math.floor(q)) : d;
-    PROG = { clr: num(v.clr, 0, ISL.length, 0), xp: num(v.xp, 0, 1e6, 0, 1), flag: num(v.flag, 0, FLAGS.length - 1, 0, 1) }; while (PROG.flag > 0 && !flagOpen(PROG.flag, 1 + Math.floor(PROG.xp / 100))) PROG.flag--; } } catch (e) {}
+function progRead() { try { const v = JSON.parse(localStorage.getItem('bt_isle1') || 'null'); if (v && typeof v === 'object' && !Array.isArray(v)) { const num = (q, a, b, d, out) => (typeof q === 'number' && Number.isFinite(q)) ? (q < a || q > b ? (out ? d : Math.max(a, Math.min(b, Math.floor(q)))) : Math.floor(q)) : d;
+    const P = { clr: num(v.clr, 0, ISL.length, 0), xp: num(v.xp, 0, 1e6, 0, 1), flag: num(v.flag, 0, FLAGS.length - 1, 0, 1) }; while (P.flag > 0 && !flagOpen(P.flag, 1 + Math.floor(P.xp / 100))) P.flag--; return P; } } catch (e) {} return null; }
+PROG = progRead() || PROG;
+/* 창을 둘 열어도 기록이 옛 값으로 덮이지 않게: 고치기 직전과 다른 창이 저장했을 때 저장된 값과 합침(줄어들지 않음) */
+function progSync() { const v = progRead(); if (v) { if (v.flag !== PROG.flag) ICACHE = {}; PROG = { clr: Math.max(v.clr, PROG.clr), xp: Math.max(v.xp, PROG.xp), flag: v.flag }; } GAMES = Math.max(GAMES, gamesRead()); }
+addEventListener('storage', e => { if (e.key === 'bt_isle1' || e.key === 'bt_games2') progSync(); else if (e.key === 'bt_day1') daySyncRec(); });
 SELI = Math.min(PROG.clr, ISL.length - 1);
 const saveProg = () => { try { localStorage.setItem('bt_isle1', JSON.stringify(PROG)); } catch (e) {} };
 const lvOf = xp => 1 + Math.floor(xp / 100);
@@ -1265,10 +1271,10 @@ function startIsle(i) { if (!TUTSEEN) { tutStart(0, () => startIsle(i)); return;
 function startQuick() { if (!TUTSEEN) { tutStart(0, startQuick); return; } QSKY = 1 + Math.floor(Math.random() * 7); MODE = 'quick'; CUR = -1; MOD = { map: LEVEL === 0 ? 'moss' : MAPK[Math.random() * MAPK.length | 0] }; SCR = 'game'; TALK = null; restart(); }
 /* WASDAY: 지도로 나온 뒤에도 남아 있는 판이 문제 판인지(바깥 페이지가 본판 끝으로 세지 않게) */
 let WASDAY = 0;
-function toMap() { WASDAY = 0; if (MODE === 'day') { if (!TUT) { dayQuit(); WASDAY = 1; } MODE = 'quick'; } DAYCARD = null; GEN++; TALK = null; TUT = null; RULEASK = false; EXITARM = 0; REPLAY = 0; SCR = 'map'; SELI = Math.min(PROG.clr, ISL.length - 1); }
+function toMap() { WASDAY = 0; if (MODE === 'day') { if (!TUT) { dayQuit(); WASDAY = 1; } MODE = 'quick'; } DAYCARD = null; GEN++; if (REPLAY && RBACK) { S = RBACK.S; LAST = RBACK.L; } RBACK = null; TQ.length = 0; ANIM = []; BIG = null; SHAKE = null; if (W) layout(); TALK = null; TUT = null; RULEASK = false; EXITARM = 0; REPLAY = 0; SCR = 'map'; SELI = Math.min(PROG.clr, ISL.length - 1); }
 /* 판이 끝나면 한 번: 경험치(레벨은 다음 섬·꾸미기만 엶, 힘은 안 바뀜) */
-function award() { if (GAINED || !S.over) return; const win = S.over.win === 'b', i = CUR; let g = win ? 40 : S.over.win === 'r' ? 15 : 25; if (MODE === 'isle') { g += win ? i * 5 : 0; if (win && i === PROG.clr) PROG.clr = Math.min(ISL.length, PROG.clr + 1); }
-  if (!REWOUND) GAMES++; try { localStorage.setItem('bt_games2', GAMES); } catch (e) {} /* 규칙 판은 처음 두 판만 펼쳐 둠 */ if (GAMES >= 2 && !RULEHIDE) { RULEHIDE = true; later(0, () => { if (W) layout(); }); }
+function award() { if (GAINED || !S.over) return; progSync(); const win = S.over.win === 'b', i = CUR; let g = win ? 40 : S.over.win === 'r' ? 15 : 25; if (MODE === 'isle') { g += win ? i * 5 : 0; if (win && i === PROG.clr) PROG.clr = Math.min(ISL.length, PROG.clr + 1); }
+  if (!REWOUND) { GAMES++; ENDED++; } try { localStorage.setItem('bt_games2', GAMES); } catch (e) {} /* 규칙 판은 처음 두 판만 펼쳐 둠 */ if (GAMES >= 2 && !RULEHIDE) { RULEHIDE = true; later(0, () => { if (W) layout(); }); }
   g += Math.min(10, S.lost.r.length * 2); g = Math.max(0, g - PAID); const lv0 = lvOf(PROG.xp); PROG.xp += g; GAINED = { g, up: lvOf(PROG.xp) > lv0 }; saveProg(); }
 function portrait(id, X, Y, h, raw) { const B = BOSS[id]; if (!B) return; const im = raw ? B.raw : B.im; if (!im || !(im.width || im.naturalWidth)) return;
   if (B.n > 1) { const f = raw ? 0 : 0; const w = B.fw * h / B.fh; x.drawImage(im, f * B.fw, 0, B.fw, B.fh, X - w / 2, Y - h, w, h); } else { const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, w = w0 * h / h0; x.drawImage(im, X - w / 2, Y - h, w, h); } }
@@ -1417,7 +1423,7 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
   for (let k = hits.length - 1; k >= 0; k--) BTN.push(hits[k]);
   mapFront(now); labs.forEach(f => f());
   /* 왼쪽 위: 게임 이름 + 작은 레벨 보석 + 깃발 칸 */
-  const lw0 = logo(lgX, lgY, fT); const flagFn = () => { do PROG.flag = (PROG.flag + 1) % FLAGS.length; while (!flagOpen(PROG.flag, lv)); saveProg(); ICACHE = {}; };
+  const lw0 = logo(lgX, lgY, fT); const flagFn = () => { progSync(); do PROG.flag = (PROG.flag + 1) % FLAGS.length; while (!flagOpen(PROG.flag, lv)); saveProg(); ICACHE = {}; };
   { const gs = port ? 30 : side ? 26 : 36, gx = lgX + lw0 + (side ? 10 : 16), gy = lgY - gs / 2; if (IMG.uiGem && IMG.uiGem.naturalWidth) x.drawImage(IMG.uiGem, gx, gy, gs, gs); inkText('' + lv, gx + gs / 2, gy + gs / 2 + 1, `${Math.round(gs * .5)}px ${JUA}`, '#fff', 'center', 3);
     const T = 44, mid = gx + gs + 4; /* 보석·깃발: 그림은 그대로, 누르는 칸은 44px(둘 사이 틈 가운데서 나눔) */
     BTN.push({ x: Math.min(gx, mid - T), y: gy + gs / 2 - T / 2, w: Math.max(T, mid - gx), h: T, fn: () => {}, label: 'level' }); flagSlot(gx + gs + 8, gy - 2, gs + 4, flagFn, T, mid);
@@ -1454,13 +1460,17 @@ function bankLoad() { BANKERR = 0; fetch('puzzles.json').then(r => r.ok ? r.json
 bankLoad();
 const DAYBLANK = d => ({ d, p: [0, 1, 2].map(() => ({ m: 0, el: 0, ok: 0, end: 0, pt: 0 })), sent: 0 });
 let DAYREC = { now: DAYBLANK(dayStr()), last: '', run: 0, all: 0 };
-try { const v = JSON.parse(localStorage.getItem('bt_day1') || 'null'), n = (q, b) => typeof q === 'number' && Number.isFinite(q) ? Math.max(0, Math.min(b, q)) : 0;
-  if (v && typeof v === 'object' && !Array.isArray(v)) { const okd = q => typeof q === 'string' && /^\d{4}-\d\d-\d\d$/.test(q); DAYREC.last = okd(v.last) ? v.last : ''; DAYREC.run = n(v.run, 1e5) | 0; DAYREC.all = n(v.all, 1e5) | 0;
-    if (v.now && okd(v.now.d) && Array.isArray(v.now.p) && v.now.p.length === 3) DAYREC.now = { d: v.now.d, sent: n(v.now.sent, 4) | 0, p: v.now.p.map(q => ({ m: n(q && q.m, 999) | 0, el: n(q && q.el, 36e5), ok: q && q.ok ? 1 : 0, end: q && q.end ? 1 : 0, pt: n(q && q.pt, 1200) | 0 })) }; } } catch (e) {}
-function daySave() { try { localStorage.setItem('bt_day1', JSON.stringify(DAYREC)); } catch (e) {} }
+function dayRead() { try { const v = JSON.parse(localStorage.getItem('bt_day1') || 'null'), n = (q, b) => typeof q === 'number' && Number.isFinite(q) ? Math.max(0, Math.min(b, q)) : 0; if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const okd = q => typeof q === 'string' && /^\d{4}-\d\d-\d\d$/.test(q), R = { now: null, last: okd(v.last) ? v.last : '', run: n(v.run, 1e5) | 0, all: n(v.all, 1e5) | 0 };
+  if (v.now && okd(v.now.d) && Array.isArray(v.now.p) && v.now.p.length === 3) R.now = { d: v.now.d, sent: n(v.now.sent, 4) | 0, p: v.now.p.map(q => ({ m: n(q && q.m, 999) | 0, el: n(q && q.el, 36e5), ok: q && q.ok ? 1 : 0, end: q && q.end ? 1 : 0, pt: n(q && q.pt, 1200) | 0 })) }; return R; } catch (e) { return null; } }
+{ const R = dayRead(); if (R) DAYREC = { ...R, now: R.now || DAYREC.now }; }
+/* 다른 창에서 푼 것과 합침: 끝난 문제는 끝난 대로, 틀린 수와 시간은 많은 쪽 */
+function daySyncRec() { const R = dayRead(); if (!R) return; if (R.last > DAYREC.last || (R.last === DAYREC.last && R.all > DAYREC.all)) { DAYREC.last = R.last; DAYREC.run = R.run; DAYREC.all = R.all; }
+  const D = DAYREC.now; if (!R.now || R.now.d !== D.d) return; if (!D.sent) D.sent = R.now.sent; D.p.forEach((q, i) => { const o = R.now.p[i]; if (q.end) return; if (o.end) Object.assign(q, o); else { q.m = Math.max(q.m, o.m); q.el = Math.max(q.el, o.el); } }); }
+function daySave() { daySyncRec(); try { localStorage.setItem('bt_day1', JSON.stringify(DAYREC)); } catch (e) {} }
 addEventListener('pagehide', dayQuit); let HIDT = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { HIDT = Date.now(); daySave(); return; } /* 창을 가려 둔 동안도 푸는 시간에 넣음(사진 찍어 두고 천천히 풀기 막기) */ if (HIDT && MODE === 'day' && DAY && !DAYCARD && !TUT && !DAY.D.p[DAY.i].end) DAY.D.p[DAY.i].el = Math.min(36e5, DAY.D.p[DAY.i].el + Math.max(0, Date.now() - HIDT)); HIDT = 0; });
 /* 오늘 기록(날이 바뀌었으면 새로) */
-function dayNow() { const d = dayStr(); if (DAYREC.now.d !== d && !(MODE === 'day' && DAY)) DAYREC.now = DAYBLANK(d); return DAYREC.now; }
+function dayNow() { const d = dayStr(); if (DAYREC.now.d !== d && !(MODE === 'day' && DAY)) DAYREC.now = DAYBLANK(d); daySyncRec(); return DAYREC.now; }
 const dayDone = D => D.p.every(q => q.end), dayTotal = D => D.p.reduce((a, q) => a + q.pt, 0);
 /* 점수: 문제마다 1,000점에서 틀릴 때마다 150점씩 깎임(400점까지) + 빨리 풀면 많아야 200점 */
 const dayPts = q => Math.max(400, DAYPT - 150 * q.m) + Math.max(0, 200 - Math.floor(q.el / 1000));
@@ -1505,7 +1515,7 @@ function drawDayMark(now) { if (MODE !== 'day' || !DAY || !DAY.fail || !DAY.mark
 function dayRetry() { if (BUSY || !DAY.used) return; dayBad(); dayPut(); }
 /* 결과는 정해진 순간 저장하고, 카드는 장면이 끝난 뒤에 */
 function dayRecord(ok) {
-  const D = DAY.D, q = D.p[DAY.i]; if (q.end) return; q.ok = ok; q.end = 1; q.pt = ok && !DAY.free ? dayPts(q) : 0; if (DAY.free) return; if (ok) { PROG.xp += 20; saveProg(); }
+  const D = DAY.D, q = D.p[DAY.i]; if (q.end) return; q.ok = ok; q.end = 1; q.pt = ok && !DAY.free ? dayPts(q) : 0; if (DAY.free) return; if (ok) { progSync(); PROG.xp += 20; saveProg(); }
   if (dayDone(D) && DAYREC.last !== D.d) { DAYREC.run = DAYREC.last && dayNum(D.d) - dayNum(DAYREC.last) === 1 ? DAYREC.run + 1 : 1; DAYREC.all++; DAYREC.last = D.d; }
   daySave(); if (dayDone(D)) daySend(D);
 }
@@ -1579,8 +1589,9 @@ function drawDaySum(now) {
   const hw = (cw - 60) / 2, by = Y + ch - 78; pbutton(X + 26, by - 58, cw - 52, 50, '지난 문제 더 풀기', 1, () => dayFree(1 + Math.max(0, dayNum(dayStr()) - dayNum(D.d))), 18); pbutton(X + 26, by, hw, 54, now < COPIED ? '복사했어요' : '결과 자랑하기', 0, dayShare, 16); pbutton(X + 34 + hw, by, hw, 54, '닫기', 0, () => { DAYSUM = 0; }, 17);
   BTN.push({ x: 0, y: 0, w: W, h: H, fn: () => {}, ov: 1, label: '' });
 }
-/* 결과 글(답은 안 새어 나감) */
-function dayText() { const D = DAYSUM || DAYREC.now, [, m, d] = D.d.split('-').map(Number); return `바람한수 오늘의 한 수 ${m}월 ${d}일 ${D.p.map(q => q.ok ? (q.m ? '◐' : '●') : '○').join('')}\n${D.p.map((q, i) => `${KN[i + 1]} 수 문제 ${q.ok ? (q.m ? `${q.m + 1}번째에` : '한 번에') : '답을 봄'}`).join(', ')}\n모두 ${dayTotal(D).toLocaleString()}점${DAYREC.run > 1 ? ` (${DAYREC.run}일 연속)` : ''}. 같은 문제, 풀어 볼래요?\nhttps://5raksil.com/games/baramhansu`; }
+/* 결과 글(답은 안 새어 나감). 테스터 전용인 동안은 받은 사람이 못 여니 주소를 뺌 → 모두에게 공개할 때 LINKON 을 1로 */
+const LINKON = 0;
+function dayText() { const D = DAYSUM || DAYREC.now, [, m, d] = D.d.split('-').map(Number); return `바람한수 오늘의 한 수 ${m}월 ${d}일 ${D.p.map(q => q.ok ? (q.m ? '◐' : '●') : '○').join('')}\n${D.p.map((q, i) => `${KN[i + 1]} 수 문제 ${q.ok ? (q.m ? `${q.m + 1}번째에` : '한 번에') : '답을 봄'}`).join(', ')}\n모두 ${dayTotal(D).toLocaleString()}점${DAYREC.run > 1 ? ` (${DAYREC.run}일 연속)` : ''}. ${LINKON ? '같은 문제, 풀어 볼래요?\nhttps://5raksil.com/games/baramhansu' : ''}`.trim(); }
 async function dayShare() { const text = dayText(); try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text); COPIED = performance.now() + 2500; } catch (e) { try { const a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); if (document.execCommand('copy')) COPIED = performance.now() + 2500; a.remove(); } catch (e2) {} } }
 /* 대사 창: 큰 얼굴 + 두세 줄, 눌러서 넘김 */
 function ciIm(id) { const im = IMG['h_' + id]; return im && im.naturalWidth ? im : null; }
@@ -1638,10 +1649,11 @@ function botTurn() {
 function botExec(m, g) { const d = m ? doMove(m) : 0; setTimeout(() => { if (g !== GEN) return; BUSY = 0; if (S.over) return; if (S.turn === 'r') { if (m) botTurn(); return; } calcDanger(); SND.chime(); }, d); }
 function humanExec(m) { if (MODE === 'day') return dayExec(m); const d = doMove(m); BUSY = 1; const g = GEN; setTimeout(() => { if (g !== GEN) return; BUSY = 0; if (S.over) return; if (S.turn === 'r') botTurn(); else calcDanger(); }, d); }
 function restart() { applyBoard(); if (W) layout(); GEN++; GAINED = null; HIST = []; TURN = null; REWOUND = 0; PAID = 0; HINTS = 3; CARDI = null; POP = null; BEST = null; clearPlay(); S = newGame(); calcDanger(); }
+let RBACK = null; /* 다시 보기 동안 맡아 둔 끝난 판 */
 function replayBest() {
-  if (!BEST || REPLAY) return; const saved = S, savedLast = LAST, g = GEN; clearPlay(); REPLAY = 1; S = clone(BEST.s); LAST = savedLast;
+  if (!BEST || REPLAY) return; const saved = S, savedLast = LAST, g = GEN; clearPlay(); RBACK = { S: saved, L: savedLast }; REPLAY = 1; S = clone(BEST.s); LAST = savedLast;
   setTimeout(() => { if (g !== GEN) return; const d = doMove(BEST.m);
-    setTimeout(() => { if (g !== GEN) return; clearPlay(); S = saved; LAST = savedLast; CARDAT = performance.now(); }, d + 900); }, 600);
+    setTimeout(() => { if (g !== GEN) return; clearPlay(); RBACK = null; S = saved; LAST = savedLast; CARDAT = performance.now(); }, d + 900); }, 600);
 }
 /* 진 판의 고비: 뒤에서부터 보아, 다른 수를 뒀으면 대장이 살던(말 수로 진 판은 말 수가 안 밀리던) 마지막 자리. 결과 카드가 뜬 뒤 한 자리씩 나눠 셈 */
 function findTurn(wait) {
@@ -1717,5 +1729,5 @@ window.__bt = { humanExec, dayNext, dayAnswer, dayText, sumClose: () => { DAYSUM
   tut: () => TUT && { step: TUT.step, done: TUT.done, n: TUTN }, tutStart, tutNext, tutEnd, rules: v => { if (v != null) RULEASK = !!v; return RULEASK; }, ruleIn: () => RULEIN,
   sel: id => { const p = S.by[id]; if (p) selectPiece(p); else { SEL = null; MOVES = []; } }, selId: () => SEL, moves: () => MOVES.map(m => ({ ...m })), tap: (gx, gy, touch) => tapCell(gx, gy, !!touch), hover: (gx, gy) => (HOVER = [gx, gy]), pend: () => PEND && { at: PEND, kind: PENDK }, hint: () => { showHint(); return HINT && HINT.m; }, hintsLeft: () => HINTS,
   modal: () => !!(RULEASK || DAYSUM || DAYCARD || TALK || (TUT && TUT.step >= TUTN) || (S.over && CARDAT && performance.now() >= CARDAT && !REPLAY && SCR === 'game')), danger: () => [...DANGER], threat: () => !!LTHREAT, last: () => LAST, best: () => BEST, card: () => !!(S.over && CARDAT && performance.now() >= CARDAT && !REPLAY), replay: () => REPLAY, replayBest, busy: () => BUSY, think: () => THINK.slice(), guide: () => guide(), note: () => NOTE, pop: () => POP && { ...POP }, popTest: (h, t) => (h ? popHost(t) : popLeader(t)),
-  mute: v => { if (v != null) MUTE = !!v; return MUTE; }, music: v => musToggle(v), musicState: () => ({ on: MUS.on, loaded: MUS.ok, cur: MUS.cur }), ready: () => READY, guard: () => GUARD - performance.now(), games: () => GAMES, ruleHide: v => { if (v != null) { RULEHIDE = !!v; layout(); } return RULEHIDE; }, talkGeo: () => ({ face: TALKFACE, fig: TALKFIG }), bandIcons: () => ({ ...BANDI }), cardIcons: () => CARDI && { ...CARDI } };
+  mute: v => { if (v != null) MUTE = !!v; return MUTE; }, music: v => musToggle(v), musicState: () => ({ on: MUS.on, loaded: MUS.ok, cur: MUS.cur }), ready: () => READY, guard: () => GUARD - performance.now(), games: () => GAMES, ended: () => ENDED, ruleHide: v => { if (v != null) { RULEHIDE = !!v; layout(); } return RULEHIDE; }, talkGeo: () => ({ face: TALKFACE, fig: TALKFIG }), bandIcons: () => ({ ...BANDI }), cardIcons: () => CARDI && { ...CARDI } };
 </script></body></html>
