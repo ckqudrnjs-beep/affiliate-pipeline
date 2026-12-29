@@ -100,6 +100,36 @@ export function mergeTb(a, b) {
   const old = (x) => (x.v === 1 ? { p: x.p, t: x.t, s: x.s } : x.o), o = newer(old(a), old(b)), m = a.v !== b.v ? (a.v === 2 ? a : b) : newer(a, b);
   return { v: 2, p: m.p, t: m.t, s: m.s, ...(o ? { o } : {}) };
 }
+// 쟁반 드리프트 맵 기록(2026-12-29): {v, c:{맵:[판 수, 최고 기록(초), 바퀴 기록…]}, top 실력 -1~4, dash}. 합칠 때는 빠른 기록·큰 판 수(절대 나빠지지 않음). 게임 keep.js 와 같은 규칙
+function jbDays(a, b) {
+  const dy = {};
+  for (const q of [a, b]) if (q && q.dy && typeof q.dy === "object" && !Array.isArray(q.dy)) for (const d of Object.keys(q.dy).slice(0, 200)) {
+    const v = q.dy[d]; if (!/^\d{5}$/.test(d) || !Array.isArray(v) || !/^[a-z]{2,8}$/.test(String(v[0])) || !(typeof v[1] === "number" && v[1] > 20 && v[1] < 3600)) continue;
+    if (!dy[d] || (v[0] === dy[d][0] && v[1] < dy[d][1])) dy[d] = [v[0], Math.round(v[1] * 1e4) / 1e4];
+  }
+  const K = Object.keys(dy).sort(); for (const d of K.slice(0, -40)) delete dy[d];
+  return { dy, st: Math.max(int(a && a.st, 0, 1e5), int(b && b.st, 0, 1e5), K.length) };
+}
+export function cleanJb(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x) || !x.c || typeof x.c !== "object" || Array.isArray(x.c)) return undefined;
+  const c = {};
+  for (const k of Object.keys(x.c).filter((k) => /^[a-z]{2,8}$/.test(k)).slice(0, 30)) {
+    const a = x.c[k]; if (!Array.isArray(a)) continue;
+    const n = int(a[0], 0, 1e6), t = a[1], ok = typeof t === "number" && t > 20 && t < 3600, r4 = (v) => Math.round(v * 1e4) / 1e4;
+    if (n || ok) c[k] = [n, ok ? r4(t) : 0, ...(ok ? a.slice(2, 7).filter((v) => typeof v === "number" && v > 0 && v < 3600).map(r4) : [])];
+  }
+  // dy·st 배달 장부: 날 번호마다 [맵, 그날 가장 빠른 기록] 최근 40일, 도장 수
+  const { dy, st } = jbDays(x, null);
+  return Object.keys(c).length ? { v: 1, c, top: int(x.top, -1, 4), dash: x.dash ? 1 : 0, ...(Object.keys(dy).length ? { dy, st } : {}) } : undefined;
+}
+export function mergeJb(a, b) {
+  a = cleanJb(a); b = cleanJb(b);
+  if (!a) return b; if (!b) return a;
+  const c = { ...a.c };
+  for (const k in b.c) { const p = c[k], q = b.c[k]; if (!p) { c[k] = q; continue; } const w = q[1] && (!p[1] || q[1] < p[1]) ? q : p; c[k] = [Math.max(p[0], q[0]), ...w.slice(1)]; }
+  const { dy, st } = jbDays(a, b);
+  return { v: 1, c, top: Math.max(a.top, b.top), dash: a.dash || b.dash ? 1 : 0, ...(Object.keys(dy).length ? { dy, st } : {}) };
+}
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
   d = d && typeof d === "object" ? d : {};
@@ -129,6 +159,7 @@ export function clean(d) {
     } : undefined,
     isle: cleanIsle(d.isle),
     tb: cleanTb(d.tb),
+    jb: cleanJb(d.jb),
     q: Array.isArray(d.q) ? d.q.filter((x) => SID.test(x)).slice(-30) : undefined,   // 받아 적은 저장들의 이름(put 의 sid). 기기가 보낸 값은 put 에서 버리고 서버 것만 쓴다
   };
   // 칭호는 산 것(t:) 또는 출석 조건 무료 칭호(개근상 30일)만
@@ -137,6 +168,7 @@ export function clean(d) {
   if (out.nc && !out.own["n:" + out.nc]) out.nc = undefined; // 별명 색은 산 것만(순위에 보이니까)
   if (out.tb && out.tb.o && JSON.stringify(out).length > 16000) delete out.tb.o;   // 자리가 모자라면 8일판 사본부터 뺀다
   if (out.tb && JSON.stringify(out).length > 16000) delete out.tb;   // 텃밭 사본 때문에 프로필 전체 저장이 거절되지 않게(텃밭 사본만 뺌)
+  if (out.jb && JSON.stringify(out).length > 16000) delete out.jb;
   return JSON.stringify(out).length <= 16000 ? out : null;
 }
 // 별명 중복 막기(2026-11-29 BK '닉네임 중복 관리'): 아바타는 빼고 이름만, 영문 대소문자 구분 없이 비교.
@@ -301,7 +333,7 @@ export async function onRequestPost({ request, env }) {
   if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
   const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
   const old = JSON.parse(row.data || "{}"); delete data.q; if (old.q) data.q = old.q;
-  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
+  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.jb || data.jb) data.jb = mergeJb(old.jb, data.jb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
   if (!(await hit(env, h, "putp"))) return json({ error: "limit", msg: "오늘 저장을 너무 많이 했어요. 기록은 이 기기에 그대로 있어요." }, 429);
   // 쿠키는 보내온 것과 다를 때만 새로 준다: 늦게 도착한 저장의 답이 그새 지운 쿠키(bye)를 되살려 다음 사람에게 앞사람 기록이 뜨던 것(12/25)
   const CKS = { ...(normCode(ckOf(request, "nrk")) === code ? {} : { nrk: code }), ...(ckOf(request, "nrg") ? { nrg: null } : {}) };
