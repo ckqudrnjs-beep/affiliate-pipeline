@@ -451,9 +451,9 @@ export function loadShopAssets() {
     const M2 = {}; for (const o of g.scene.children) { const bb = new THREE.Box3().setFromObject(o); o.userData.size = bb.getSize(new THREE.Vector3()); M2[o.name] = o; }
     const T = n => ({ c: tex(base + `tex/${n}_c_512.jpg`, true), n: tex(base + `tex/${n}_n_512.jpg`), r: tex(base + `tex/${n}_r_512.jpg`) });
     const [bear, robot] = await Promise.all([loadBear(), loadRobot()]);
-    const WL = T('wall_plaster'); WL.c.repeat.set(6, 1.4); WL.n.repeat.set(6, 1.4);
+    const fur = T('plush_fur'), knit = T('knit_wool'), denim = T('denim'); /* 아래 PEND 를 기다리기 전에 불러야 첫 사진에 무늬가 다 찍힘 */ const WL = T('wall_plaster'); WL.c.repeat.set(6, 1.4); WL.n.repeat.set(6, 1.4);
     const FL = T('floor_planks'); FL.c = tex(base + 'tex/floor_soft_c_512.jpg', true); await Promise.all(PEND);
-    return { m: M2, atlas, bear, robot, floor: FL, wall: WL, fur: T('plush_fur'), knit: T('knit_wool'), denim: T('denim') };
+    return { m: M2, atlas, bear, robot, floor: FL, wall: WL, fur, knit, denim };
   }).catch(e => { console.warn('shop assets', e); return null; });
   return SHOP;
 }
