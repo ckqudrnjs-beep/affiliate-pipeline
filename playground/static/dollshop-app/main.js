@@ -531,13 +531,13 @@ const peekSeen = new Set(); let acc = 0, tacc = 0, last = 0, introSeen = -1; con
 function introTarget() { const I = V.intro, k = I.t / I.dur, d = G.door, o = G.guards[0], p = G.p; return k < .3 ? [d.x, d.z + 1.2] : k < .62 && o ? [o.x, o.z + 1.2] : [p.x, p.z]; }
 function start(n) { bubs.forEach(b => { b.t = 0; b.el.style.display = 'none'; });
   dropInput(); syncStars(); /* 결과 창에서 프로필을 바꿨어도 지금 사람의 기록으로 */
-  clearTimeout(resT); lvN = n; build(n); G.day = kstDay(); if (n) G.rec = []; V.go = !n; V.wt = 0; V.goal3 = n && STARS[n] === 3; V.rec = V.goal3 ? recOf(n) : null; if (n) LS.set('last', n); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
+  clearTimeout(resT); lvN = n; build(n); G.day = kstDay(); if (n) G.rec = []; V.go = !n; V.wt = 0; V.goal3 = n && STARS[n] === 3; V.rec = V.goal3 ? recOf(n) : null; V.aim = V.goal3 ? aimOf(n, V.rec && V.rec[0]) : 0; $('clkg').textContent = V.aim ? '/ ' + t1(V.aim) : ''; if (n) LS.set('last', n); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
   $('title').classList.add('off'); $('res').classList.add('off'); hud.classList.remove('off');
   $('lvn').innerHTML = n ? `<span class="pl">${THEMES[G.lv.th].name} </span>${n}판` : '오늘의 가게'; $('lvt').textContent = n ? G.lv.name : '0점'; $('time').classList.toggle('off', !G.daily); clockUp();
   tipList = V.goal3 ? [] : G.lv.hint ? (TIPS[G.lv.hint] || []) : G.daily ? [[0, '사탕을 모아 <b>상자</b>에 넣어요. 90초예요'], [6, '사탕을 집으면 주인이 돌아봐요. <b>손 떼고 얼음!</b>'], [14, '들키면 <b>8초</b>가 줄어요']] : []; tipI = 0; tipHold = 0; tip(''); document.body.classList.toggle('timed', !!V.goal3); $('tip').classList.toggle('lo', !!G.daily); /* 오늘의 가게는 글이 '여기에 담아요' 바닥 표시를 덮지 않게 조금 아래로 */
   $('lives').classList.toggle('off', !!G.daily); { const pe = $('pips'); pe.classList.toggle('off', !G.door); if (G.door) { pe.style.setProperty('--pw', Math.max(4, Math.min(11, Math.floor(104 / G.total) - 2)) + 'px'); const cp = G.total > 10; pe.classList.toggle('cp', cp); V.pipKey = null; pe.innerHTML = cp ? '<b class="st"></b><b class="st"></b><b class="st"></b><em></em>' : Array.from({ length: G.total }, (_, i) => `<b${i === G.need - 1 || i === G.star2 - 1 || i === G.total - 1 ? ' class="st"' : ''}></b>`).join(''); } } /* 사탕이 11개를 넘으면 칸이 막대기처럼 가늘어져서 별 세 칸과 '문까지 3' 글로 바꿈 */
   V.intro = G.door && introSeen !== n && !V.goal3 ? { t: 0, dur: 2.7 } : null; introSeen = n; if (V.intro) camTo(true);
-  say(V.goal3 ? goal3Html(n) : n ? n + '판<small>' + G.lv.name + '</small>' : '오늘의 가게<small>' + (dayBest() ? `오늘 내 최고 ${dayBest().toLocaleString()}점` : lastDay() ? `${lastDay().w} ${lastDay().v.toLocaleString()}점` : '90초') + '</small>', '', V.intro ? 2.3 : 1.2);
+  say(V.goal3 ? goal3Html(n) : n ? n + '판<small>' + G.lv.name + '</small>' : '오늘의 가게<small>' + (dayBest() ? `오늘 내 최고 ${dayBest().toLocaleString()}점` : lastDay() ? `${lastDay().w} ${lastDay().v.toLocaleString()}점` : '90초') + '</small>', '', V.intro ? 2.3 : V.goal3 ? 1.3 : 1.2);
   acc = 0; G.ev.length = 0;
 }
 let resAt = 0; // 결과 창이 뜬 때: 달리기(Space)를 누르던 손에 바로 넘어가지 않게
@@ -552,7 +552,7 @@ function bank() {
     const sc = G.score; try { const PP = window.parent; if (!B.late && PP !== window && G.score > 0 && typeof PP.submitScore === 'function' && !DEBUG) B.sub = Promise.resolve(PP.submitScore(G.score, dayStr(D))).then(k => { if (k === 1) LS.set('rkok', dayStr(D) + '|' + sc); return k; }).catch(() => 0); } catch (e) { /* 다른 사이트 안 */ }
   } else {
     const n = G.n, old = recOf(n), a = G.stars === 3 ? [G.k, ...G.at.slice(1, G.total + 1)] : null; B.old = old; B.first = (STARS[n] || 0) < 3; B.nr = !!a && (!old || a[0] < old[0]);
-    if (B.nr || G.stars > (STARS[n] || 0)) saveUp(o => { Save.setStar(o, n, G.stars); if (B.nr) Save.setRec(o, n, a); }); if (a) B.up = B.nr && G.rec ? Rank.send(n, G.k, G.rec) : Rank.near(n, old[0]);
+    if (B.nr || G.stars > (STARS[n] || 0)) saveUp(o => { Save.setStar(o, n, G.stars); if (B.nr) Save.setRec(o, n, a); }); if (a) B.prev = (Rank.rv(n) || {}).up, B.up = B.nr && G.rec ? Rank.send(n, G.k, G.rec) : Rank.near(n, old[0]);
     if (a && old && !B.nr) MISS.k = MISS.n === n ? MISS.k + 1 : 1; else MISS.k = 0; MISS.n = n;
     try { const PP = window.parent; if (PP !== window && typeof PP.nrPlay === 'function' && !DEBUG) PP.nrPlay('dollshop', 0); } catch (e) { /* */ }
   }
@@ -563,7 +563,7 @@ function showResult() {
   const P = $('resp'), st = G.stats; let h = '';
   if (G.daily) {
     const { s0, best, nb, ch, was, now, gain, sub, late, day } = G.bk;
-    h = `<h2>오늘의 가게</h2><div class="big">${G.score.toLocaleString()}점</div><div class="best">${nb ? '오늘 내 최고 기록' : `오늘 내 최고는 ${best.toLocaleString()}점`}${(y => (y ? `<br>${y.w} ${y.v.toLocaleString()}점${G.score > y.v ? `보다 ${(G.score - y.v).toLocaleString()}점 위` : ''}` : ''))(lastDay(day))}</div>
+    h = `<h2>오늘의 가게</h2><div class="big">${G.score.toLocaleString()}점</div><div class="best">${nb ? (best ? `새 최고 점수! 아까보다 ${(G.score - best).toLocaleString()}점 더` : '오늘 내 최고 기록') : G.score === best ? '오늘 내 최고와 똑같아요' : `오늘 내 최고 ${best.toLocaleString()}점까지 ${(best - G.score).toLocaleString()}점`}${(y => (y ? `<br>${y.w} ${y.v.toLocaleString()}점${G.score > y.v ? `보다 ${(G.score - y.v).toLocaleString()}점 위` : ''}` : ''))(lastDay(day))}</div>
     <div class="r"><span>상자에 넣은 사탕</span><span>${st.delivered}개</span></div>${st.perfect ? `<div class="r"><span>코앞에서 얼음</span><span>${st.perfect}번</span></div>` : ''}${st.caught ? `<div class="r"><span>들킴</span><span>${st.caught}번, ${Math.max(1, Math.round(V.T0 - G.T))}초 깎임</span></div>` : ''}
     ${chHtml(ch, now, was)}${gain ? `<div class="say">숙제 ${gain}개 끝! <b>별 ${gain}개</b> 받았어요</div>` : ''}${newDolls(s0, starSum())}
     <ol class="rkl" id="rkr"><li class="mu">순위 불러오는 중</li></ol><div class="goal" id="rkg"></div>
@@ -573,10 +573,10 @@ function showResult() {
         if (sub && sent && me && list && !list.some(x => x.nick === me && x.score >= my) && (list.length < 10 || my > list[list.length - 1].score)) list = list.filter(x => x.nick !== me).concat([{ nick: me, score: my }]).sort((a, b) => b.score - a.score).slice(0, 10); el.innerHTML = rankRows(list, 5); topFit(); $('rkg').innerHTML = late ? '밤 12시가 지나 순위에는 못 올렸어요. 내 최고 기록에는 남겼어요.' : sent ? goalLine(list, my) : sub && k === 0 ? '순위 서버가 바빠요. 점수는 이 기기에 두었다가 다시 올릴게요.' : sub && k === 2 ? '이 점수는 순위에 못 올렸어요. 내 최고 기록에는 남겼어요.' : ''; }); }
   } else if (G.win) {
     const s0 = G.bk.s0;
-    const nl = G.n < LEVELS.length ? LEVELS[G.n] : null, T = timeWords(G), more = G.total - G.got, nr = G.stars === 3 && G.bk.nr && G.bk.old, hot = G.stars < 3 ? more === 1 : (T.near || nr) && MISS.k < 2; /* 한 끗 차이면 '바로 다시'에, 아니면 '다음 판'에 색. 두 번 이어 못 줄이면 다음 판으로 */
+    const nl = G.n < LEVELS.length ? LEVELS[G.n] : null, T = timeWords(G), more = G.total - G.got, nr = G.stars === 3 && G.bk.nr && G.bk.old, hot = G.stars < 3 ? more === 1 : (T.near || nr || !G.bk.old && Object.keys(SV.b).length === 1) && MISS.k < 2; /* 한 끗 차이면 '바로 다시'에, 아니면 '다음 판'에 색. 두 번 이어 못 줄이면 다음 판으로. 태어나서 첫 기록이면 시간 겨루기가 있다는 것을 알게 '바로 다시'에 */
     h = `<h2>${nr ? '새 기록!' : G.n + '판 통과'}</h2><div class="stars">${[0, 1, 2].map(i => `<i class="${i < G.stars ? 'on' : ''}" style="animation-delay:${.35 + i * .18}s">★</i>`).join('')}</div>
     ${G.stars === 3 ? `<div class="sw${nr ? ' nr' : ''}">싹쓸이 <b id="swk">${sec(nr ? G.bk.old[0] : G.k)}초</b></div><div class="say">${T.html}</div>${Rank.on() ? '<div class="say rv" id="rv"></div>' : ''}` : `<div class="r"><span>챙긴 사탕</span><span>${G.got}/${G.total}</span></div>${G.eaten ? `<div class="r"><span>주인이 먹은 금빛 사탕</span><span>${G.eaten}개</span></div>` : ''}<div class="say"><b>${more}개</b>만 더 챙기면 <span class="nw">★★★</span>${T.keep}</div>`}${newDolls(s0, starSum())}
-    <div class="two"><button class="${hot ? 'go' : ''}" data-a="again">바로 다시</button>${nl ? `<button class="${hot ? '' : 'go'}" data-a="next">다음 판<small>${nl.name}</small></button>` : `<button class="${hot ? '' : 'go'}" data-a="daily">오늘의 가게</button>`}</div><div class="row2"><button data-a="menu">처음으로</button></div>`;
+    <div class="two"><button class="${hot ? 'go' : ''}" data-a="again">바로 다시${G.stars === 3 ? `<small id="agt">${aimTxt(G.n, G.bk.nr ? G.k : G.bk.old[0])}</small>` : ''}</button>${nl ? `<button class="${hot ? '' : 'go'}" data-a="next">다음 판<small>${nl.name}</small></button>` : `<button class="${hot ? '' : 'go'}" data-a="daily">오늘의 가게</button>`}</div><div class="row2"><button data-a="menu">처음으로</button></div>`;
     [0, 1, 2].forEach(i => i < G.stars && setTimeout(() => Snd.star(i), 200 + i * 180)); setTimeout(rivalUp, 0, G); if (nr) rollDown(G);
   } else {
     Snd.lose();
@@ -598,21 +598,24 @@ const recOf = n => SV.b[n] ? Save.dec(SV.b[n]) : null;
 const goalOf = (n, k) => { for (const t of TARGET[n - 1] || []) if (!k || ten(k) > t * 10) return Math.round(t * 10); return 0; }; // 아직 못 넘은 다음 목표(0.1초 단위). 다 넘었으면 0
 // 다음에 넘을 상대 하나: 바로 위 사람이 3초 안이거나 목표를 다 넘었으면 그 사람, 아니면 목표 시간
 const rival = (n, k, r = Rank.rv(n)) => (r && r.up && r.up.k <= k && (ten(k) - ten(r.up.k) <= 30 && ten(k) > ten(r.up.k) || !goalOf(n, k)) ? r.up : null);
+const aimOf = (n, k) => { const u = k && rival(n, k); return u ? ten(u.k) : goalOf(n, k) || (k ? ten(k) : 0); }; // 이번에 넘을 시간 하나(0.1초 단위): 시작 글·시계 옆·'바로 다시' 단추가 모두 이 숫자를 씀
+const aimTxt = (n, k) => { const a = aimOf(n, k); return a ? (a === ten(k) && !rival(n, k) ? '내 기록 ' : '목표 ') + t1(a) + '초' : ''; };
 function goal3Html(n) { const r = recOf(n), g = goalOf(n, r && r[0]), u = r && rival(n, r[0]); return (u ? `<span class="nk">${esc(u.nick)}</span> ${sec(u.k)}초` : g ? `목표 ${t1(g)}초` : `${n}판`) + (r ? `<small>내 기록 ${sec(r[0])}초</small>` : ''); }
 function timeWords(g) { // 결과 창의 글과 '한 끗 차이'인지
   const B = g.bk, n = g.n, k = g.k, old = B.old, best = old && !B.nr ? old[0] : k, G0 = goalOf(n, best), gap = G0 ? ten(best) - G0 : 0, goal = '<span id="rvg">' + (G0 ? `${old && B.nr ? '다음 목표' : '목표'}까지 <b>${t1(gap)}초</b>` : '목표 시간을 다 넘었어요') + '</span>';
   if (g.stars < 3) return { keep: V.noRec && V.goal3 ? '<br>금빛 사탕을 먹혀서 기록은 안 남았어요' : V.goal3 ? '<br>다 챙겨야 기록이 남아요' : '' };
   if (!old) return { html: goal, near: G0 && gap <= 10 };
-  if (B.nr) { const d = ten(old[0]) - ten(k); return { html: (d ? `내 기록 <b>${t1(d)}초</b> 줄였어요` : '내 기록을 아주 조금 줄였어요') + '<br>' + goal, near: G0 && gap <= 10 }; }
-  const d = ten(k) - ten(old[0]); return { html: d ? `내 기록에 <b>${t1(d)}초</b> 모자라요` : '내 기록과 거의 같아요', near: d <= 10 };
+  if (B.nr) { const d = ten(old[0]) - ten(k); return { html: (d ? `내 기록 <b>${t1(d)}초</b> 줄였어요` : '내 기록을 아주 조금 줄였어요') + goal, near: G0 && gap <= 10 }; }
+  const d = ten(k) - ten(old[0]); return { html: d > 30 && G0 ? `내 기록 ${sec(old[0])}초, 다음 목표 <b>${t1(G0)}초</b>` : d ? `내 기록에 <b>${t1(d)}초</b> 모자라요` : '내 기록과 거의 같아요', near: d <= 10 };
 }
 // 서버 답이 오면 결과 창에 바로 위 사람 한 줄(진짜 기록만). 3초 안이면 목표 대신 그 사람, 멀면 목표를 그대로 둠
 function rivalUp(g) {
   const B = g.bk, p = B.up; if (!p) return; p.then(r => {
-    const el = $('rv'); if (!r || !el || G !== g || mode !== 'res') return; const best = B.old && !B.nr ? B.old[0] : g.k, u = rival(g.n, best, r), t = $('rvg'); let h = '';
+    const el = $('rv'); if (!r || !el || G !== g || mode !== 'res') return; const best = B.old && !B.nr ? B.old[0] : g.k, u = rival(g.n, best, r), t = $('rvg'), ag = $('agt'), pv = B.nr && B.prev && ten(B.prev.k) > ten(g.k) && B.prev.nick !== myNick() ? B.prev : null; let h = ''; if (ag) ag.textContent = aimTxt(g.n, best);
     if (r.fail === 1) h = B.nr ? '순위는 잠시 뒤에 다시 불러올게요. 내 기록은 남겼어요' : ''; else if (r.fail) h = B.nr ? '이 기록은 순위에는 못 올렸어요. 내 기록에는 남겼어요' : '';
     else if (u) { const d = ten(best) - ten(u.k), w = `바로 위 <span class="nw">${esc(u.nick)}</span> ${sec(u.k)}초, ` + (d ? `<b>${t1(d)}초</b> 차이` : u.k === best ? '나와 같아요' : '아주 조금 차이'); if (t) t.innerHTML = w; else h = w; if (d <= 10 && MISS.k < 2) document.querySelectorAll('#resp .two button').forEach(b => b.classList.toggle('go', b.dataset.a === 'again')); if (r.need) h = '프로필을 만들면 이 기록을 순위에 올릴 수 있어요'; }
     else if (r.need) h = B.nr ? '프로필을 만들면 이 기록을 순위에 올릴 수 있어요' : ''; else if (r.others && r.rank === 1) h = B.old && !B.nr ? `이 판 1등은 내 ${sec(best)}초` : '지금 이 판에서 <b>가장 빨라요</b>'; else if (!r.others && !goalOf(g.n, best)) h = '아직 다른 사람 기록이 없어요';
+    if (pv && !r.fail && !r.need) h = `<span class="nw">${esc(pv.nick)}</span> ${sec(pv.k)}초를 <b>앞질렀어요</b>` + (r.rank === 1 ? '<br>지금 이 판 1등이에요' : ''); /* 방금 넘은 사람(서버가 알려 준 진짜 기록) */
     el.innerHTML = h; topFit();
   });
 }
@@ -620,7 +623,7 @@ function rivalUp(g) {
 let splT = 0;
 function clockUp() {
   const c = $('clk'), on = mode === 'play' && !!V.goal3 && !G.daily; c.classList.toggle('off', !on); if (!on) return;
-  c.classList.toggle('no', !!V.noRec); if (!V.noRec) $('clkt').textContent = (Math.floor(G.k / 6) / 10).toFixed(1); else if ($('clks').textContent) { $('clks').textContent = ''; splT = 0; }
+  c.classList.toggle('no', !!V.noRec); if (!V.noRec) { $('clkt').textContent = (Math.floor(G.k / 6) / 10).toFixed(1); const lf = V.aim * 6 - G.k; c.classList.toggle('near', V.aim > 0 && lf >= 0 && lf <= 60); c.classList.toggle('past', V.aim > 0 && lf < 0); } else if ($('clks').textContent) { $('clks').textContent = ''; splT = 0; }
   if (splT > 0 && G.p.held > 0) splT = 0; if (splT <= 0 || G.t > splT) $('clks').className = 'gone';
 }
 function splitUp(n) { // 사탕 n개째: 지난 최고 기록의 n개째와 견줌(길이 달라도 뜻이 통함). 돌려주는 값: 빠르면 -1, 늦으면 1(소리와 발밑 고리 색)
@@ -813,7 +816,7 @@ function frame(now) {
     }
   }
   if (G && V && !FROZEN) draw((mode === 'play' && !paused) || mode === 'title' ? dt : dt * .3);
-  if (msgT > 0 && !FROZEN) { msgT -= dt; if (msgT <= 0) $('msg').className = 'gone'; }
+  if (msgT > 0 && !FROZEN && !(mode === 'play' && V.goal3 && !V.go)) { /* 목표 글은 첫 손을 댈 때까지 */ msgT -= dt; if (msgT <= 0) $('msg').className = 'gone'; }
   if (FREE) { cam.position.set(FREE[0], FREE[1], FREE[2]); cam.lookAt(FREE[3], FREE[4], FREE[5]); }
   renderer.render(scene, cam);
 }
