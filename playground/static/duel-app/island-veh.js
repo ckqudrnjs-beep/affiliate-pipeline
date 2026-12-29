@@ -252,8 +252,9 @@
   function ctx() {
     if (AC) return AC;
     try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); } catch (e) { return null; }
-    const unlock = () => { if (AC && AC.state === "suspended") AC.resume().catch(() => {}); };
-    addEventListener("pointerdown", unlock); addEventListener("keydown", unlock); addEventListener("touchstart", unlock);
+    const unlock = () => { if (AC && AC.state !== "running" && AC.state !== "closed") AC.resume().catch(() => {}); };
+    for (const ev of ["pointerdown", "keydown", "touchstart", "pointerup", "touchend", "click"]) addEventListener(ev, unlock, { capture: true, passive: true });   // 아이폰은 손을 뗄 때만 소리가 풀림
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stopEngine(); });
     return AC;
   }
   // ── 엔진 소리(12/13 BK '자동차와 오토바이 소리는 다른가?'): 네온듀얼 audio.js 처럼 합성(파일 없음) ──

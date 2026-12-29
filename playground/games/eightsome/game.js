@@ -25,7 +25,12 @@ if(APP&&COARSE){window.__esOut=outside;const d=document.createElement('p');d.cla
  b.onclick=()=>outside(m=>{t.textContent=m+' '});d.append(t,b);$('es-msg').before(d)}
 function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
-function close(){const ov=$('es-ov');if(!ov)return;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}if(CHK)CHK();ov.remove();if(window.Profile)Profile.sync(0);document.documentElement.style.overflow='';$('es-go').textContent='다시 들어가기'}
+// 휴대폰 뒤로 가기: 게임을 열 때 기록을 하나 넣어 두고, 뒤로 가기도 ✕ 와 똑같이 다룸(판 중에는 두 번)
+let HB=false;
+try{if(history.state&&history.state.es)history.back()}catch(e){}   // 게임을 연 채 새로고침하면 남는 기록 한 칸을 뺌
+function mark(){try{history.pushState({es:1},'');HB=true}catch(e){}}
+addEventListener('popstate',()=>{const x=$('es-x');HB=false;if(!x)return;x.onclick();if($('es-ov'))mark()});
+function close(){const ov=$('es-ov');if(!ov)return;if(HB){HB=false;try{history.back()}catch(e){}}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}if(CHK)CHK();ov.remove();if(window.Profile)Profile.sync(0);document.documentElement.style.overflow='';$('es-go').textContent='다시 들어가기'}
 function open(){if($('es-ov'))return;
  if(!webgl()){$('es-msg').textContent='이 브라우저는 3D 그래픽(WebGL)을 지원하지 않아요. 크롬·사파리 최신 버전에서 열어 주세요.';return}
  const ov=document.createElement('div');ov.id='es-ov';
@@ -34,7 +39,7 @@ function open(){if($('es-ov'))return;
  ov.append(f,x);document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
  // 12/24: 돌아가기 단추가 첫 화면의 레벨 막대와 판 중 나침반을 가렸음 → 첫 화면은 오른쪽 아래, 판 중에는 톱니바퀴 옆(.in)
  const pl=setInterval(()=>{if(!x.isConnected){clearInterval(pl);return}try{const st=f.contentDocument.getElementById('start');x.classList.toggle('in',!!(st&&st.classList.contains('hidden')))}catch(e){}},400);
- full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});watch(f)}
+ mark();full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});watch(f)}
 // 12/19 BK 결투 중 '섬으로 들어가기'로 튕김: 마우스 잠금이 풀린 채 사격하다 위쪽 ✕를 누르면 바로 닫혔음 → 경기 중에는 두 번 눌러야 닫힘
 // 판 수 기록: 본체(__isle.prog().end)를 2초마다 보고, 내 판이 끝나면 한 번만 Bonus.played 를 부른다. 12/25: 먼저 탈락하고 바로 다시 하는 판이 빠지던 것을 고침(전엔 판 전체가 끝나야 셈).
 // 두 번째 값 {place 등수, places 팀·사람 수, duel, win, mode} = 오늘의 미션용(없어도 됨)

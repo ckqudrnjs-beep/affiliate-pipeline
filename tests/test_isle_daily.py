@@ -73,7 +73,8 @@ if (DatabaseSync) {
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => { const r = db.prepare(sql).run(...args); return { meta: { changes: Number(r.changes) } }; },
   });
-  const DB = { prepare: sql => mk(sql, []), batch: async list => { const o = []; for (const s of list) o.push(await s.run()); return o; } };
+  let down = false;   // 점수 저장만 실패하는 사고
+  const DB = { prepare: sql => { if (down && sql.startsWith("INSERT INTO scores")) throw new Error("D1"); return mk(sql, []); }, batch: async list => { const o = []; for (const s of list) o.push(await s.run()); return o; } };
   const env = { DB, VOTE_SALT: "s" };
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
   const post = async (body, ip = "1.1.1.1") => { const r = await srv.onRequestPost({ request: { json: async () => body, headers: { get: () => ip } }, env }); return { s: r.status, j: await r.json() }; };
@@ -126,6 +127,13 @@ if (DatabaseSync) {
   S.otherTries = db.prepare("SELECT COUNT(*) AS n FROM stries WHERE game != 'isle'").get().n;
   S.otherBad = [(await post({ game: "spot", day, nick: A, score: 30001 })).s, (await post({ game: "nope", day, nick: A, score: 5 })).s, (await post({ game: "spot", day, nick: "<b>", score: 5 })).s];
   S.spotTop = await get("game=spot&day=" + day);
+  // 답을 못 받고 다시 보낸 판: 도전은 한 번만 세고 점수는 꼭 남음(셋째 도전에서 점수 저장만 실패했어도)
+  const C = { ...base, nick: "빠른 여우 21", score: 1 }, hi = { place: 1, kills: 6, secs: 180, hp: 70 };
+  S.r1 = await post({ ...C, place: 5, kills: 1, secs: 90, hp: 0, rid: "aaaaaaaa1111" }); S.r1b = await post({ ...C, place: 5, kills: 1, secs: 90, hp: 0, rid: "aaaaaaaa1111" });
+  await post({ ...C, place: 6, kills: 1, secs: 90, hp: 0, rid: "bbbbbbbb1111" });
+  down = true; try { await post({ ...C, ...hi, rid: "cccccccc1111" }); S.rFail = 0; } catch { S.rFail = 1; } down = false;
+  S.r3 = await post({ ...C, ...hi, rid: "cccccccc1111" });
+  S.r4 = (await post({ ...C, ...hi, hp: 90, rid: "cccccccc1111" })).s; S.r5 = (await post({ ...C, ...hi, rid: "dddddddd1111" })).s;
   out.S = S;
 }
 console.log(JSON.stringify(out));
@@ -205,6 +213,14 @@ class IsleDaily(unittest.TestCase):
         if not self.m["sqlite"]:
             self.skipTest("node:sqlite 없음(node 22.5 이상에서 돎)")
         return self.m["S"]
+
+    def test_resent_match_counts_once_and_is_never_lost(self):
+        s = self.need_db()
+        self.assertEqual([s["r1"]["j"]["left"], s["r1b"]["j"]["left"]], [2, 2])
+        self.assertEqual(s["rFail"], 1)
+        self.assertEqual([s["r3"]["s"], s["r3"]["j"]["left"], s["r3"]["j"]["rank"] > 0], [200, 0, True])
+        self.assertEqual(s["r3"]["j"]["best"], s["r3"]["j"]["score"])
+        self.assertEqual([s["r4"], s["r5"]], [429, 429])
 
     # ── 씨앗 ──
     def test_seed_from_date_is_deterministic(self):

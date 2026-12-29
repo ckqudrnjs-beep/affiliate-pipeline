@@ -134,10 +134,10 @@
     return v;
   }
   // 올리기: 1 = 받음, 2 = 안 받음(값·날짜), 3 = 오늘 3번 다 씀, 0 = 서버가 바쁨(나중에 다시)
-  async function post(day, f) {
+  async function post(day, f, rid) {
     try {
       const r = await fetch("/api/score", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ game: GAME, day, score: scoreOf(f.place, f.kills, f.secs, f.hp), nick: myNick(), code: LS("nr_pcode") || undefined, place: f.place, kills: f.kills, secs: f.secs, hp: f.hp }) });
+        body: JSON.stringify({ game: GAME, day, score: scoreOf(f.place, f.kills, f.secs, f.hp), nick: myNick(), code: LS("nr_pcode") || undefined, place: f.place, kills: f.kills, secs: f.secs, hp: f.hp, rid }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) return { k: 1, j };
       if (r.status === 429 && j.error === "limit") return { k: 3, j };
@@ -152,17 +152,22 @@
     setState(p);
   }
   // 서버가 바빠 못 올린 기록: 이 기기에 두었다가 같은 날 다시 열면 한 번 더(더 높은 점수를 낮은 점수로 덮지 않음)
-  function pend(day, f) {
+  function pend(day, f, r) {
     let o = null; try { o = JSON.parse(LS(PEND) || "null"); } catch (e) {}
     if (o && o.d === day && o.f && scoreOf(o.f.place, o.f.kills, o.f.secs, o.f.hp) >= scoreOf(f.place, f.kills, f.secs, f.hp)) return;
-    LSS(PEND, JSON.stringify({ d: day, f }));
+    LSS(PEND, JSON.stringify({ d: day, f, r }));
   }
+  const unpend = r => { let o = null; try { o = JSON.parse(LS(PEND) || "null"); } catch (e) {} if (o && o.r === r) LSS(PEND, null); };   // 보낸 바로 그 기록만 지움
+  let sending = 0;
+  const runId = () => { let s = ""; const a = new Uint8Array(12); try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < 12; i++) a[i] = Math.random() * 256; } for (const x of a) s += (x % 36).toString(36); return s; };   // 판마다 번호: 다시 보내도 서버가 한 번만 셈
   async function retryPend() {
+    if (sending) return;
     let o = null; try { o = JSON.parse(LS(PEND) || "null"); } catch (e) {}
-    if (!o) return; LSS(PEND, null);
-    if (o.d !== kstDay() || !o.f) return;
-    const f = fieldsOf({ ...o.f, win: o.f.place === 1 }), r = await post(o.d, f);
-    if (r.k === 1) { took(r.j); paint(); } else if (r.k === 3) { setState({ n: TRIES }); paint(); } else if (r.k === 0) pend(o.d, f);
+    if (!o) return;
+    if (o.d !== kstDay() || !o.f) { LSS(PEND, null); return; }
+    const f = fieldsOf({ ...o.f, win: o.f.place === 1 }), r = await post(o.d, f, o.r);
+    if (r.k) unpend(o.r);
+    if (r.k === 1) { took(r.j); paint(); } else if (r.k === 3) { setState({ n: TRIES }); paint(); }
   }
 
   // ───────── 순위표(시작 화면 창·결과 화면 옆 칸이 같이 씀) ─────────
@@ -316,11 +321,13 @@
   }
   async function submit(run) {
     run.sent = "send";
-    const r = await post(run.day, run.f);
+    const rid = runId(); pend(run.day, run.f, rid); sending++;   // 먼저 적어 둠: 답이 오기 전에 창을 닫아도 다음에 다시 올림
+    const r = await post(run.day, run.f, rid); sending--;
+    if (r.k) unpend(rid);
     if (r.k === 1) { run.sent = "ok"; took(r.j); for (const k in memo) delete memo[k]; await ownCheck(run); }
     else if (r.k === 3) { run.sent = "limit"; setState({ n: TRIES }); }
     else if (r.k === 2) run.sent = run.day !== kstDay() ? "old" : "bad";
-    else { run.sent = "wait"; pend(run.day, run.f); }
+    else run.sent = "wait";
     if (cur === run) { paintResult(); if (rBoard && r.k === 1) await rBoard.load(true); }
     paint();
   }
