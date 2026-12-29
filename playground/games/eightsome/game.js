@@ -25,7 +25,7 @@ if(APP&&COARSE){window.__esOut=outside;const d=document.createElement('p');d.cla
  b.onclick=()=>outside(m=>{t.textContent=m+' '});d.append(t,b);$('es-msg').before(d)}
 function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
-function close(){const ov=$('es-ov');if(!ov)return;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();if(window.Profile)Profile.sync(0);document.documentElement.style.overflow='';$('es-go').textContent='다시 들어가기'}
+function close(){const ov=$('es-ov');if(!ov)return;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}if(CHK)CHK();ov.remove();if(window.Profile)Profile.sync(0);document.documentElement.style.overflow='';$('es-go').textContent='다시 들어가기'}
 function open(){if($('es-ov'))return;
  if(!webgl()){$('es-msg').textContent='이 브라우저는 3D 그래픽(WebGL)을 지원하지 않아요. 크롬·사파리 최신 버전에서 열어 주세요.';return}
  const ov=document.createElement('div');ov.id='es-ov';
@@ -39,9 +39,10 @@ function open(){if($('es-ov'))return;
 // 판 수 기록: 본체(__isle.prog().end)를 2초마다 보고, 내 판이 끝나면 한 번만 Bonus.played 를 부른다. 12/25: 먼저 탈락하고 바로 다시 하는 판이 빠지던 것을 고침(전엔 판 전체가 끝나야 셈).
 // 두 번째 값 {place 등수, places 팀·사람 수, duel, win, mode} = 오늘의 미션용(없어도 됨)
 // 에잇섬 경험치(12/15): 판이 끝나 본체가 nr_bonus.isle 에 기록을 쓰면(경험치가 바뀌면) 프로필 서버 동기화(Profile.sync). 판 사이 기록이 날아가지 않게
-function watch(f){let was=0,xp=-1;const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}
- try{const I=f.contentWindow.__isle,s=I&&I.state();const p=I&&I.prog&&I.prog(),e=p&&p.end;if(e&&e.id!==was){was=e.id;if(window.Bonus)Bonus.played('eightsome',e)}
-  if(p&&p.xp!==xp){if(window.Profile)Profile.sync(500);xp=p.xp}}catch(e){}},2000)}
+let CHK=null;
+function watch(f){let was=0,xp=-1;const chk=()=>{try{const I=f.contentWindow.__isle,s=I&&I.state();const p=I&&I.prog&&I.prog(),e=p&&p.end;if(e&&e.id!==was){was=e.id;if(window.Bonus)Bonus.played('eightsome',e)}
+  if(p&&p.xp!==xp){if(window.Profile)Profile.sync(500);xp=p.xp}}catch(e){}};CHK=chk;   // 닫을 때도 한 번 더 봄(끝나자마자 닫은 판이 빠지지 않게)
+ const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},2000)}
 if(ROOM.length>=4&&$('es-msg'))$('es-msg').textContent='친구가 방 '+ROOM+'(으)로 초대했어요 · 들어가기를 누르면 그 방으로 가요';
 else if(DARE&&$('es-msg'))$('es-msg').classList.add('inv'),$('es-msg').textContent='친구가 도전장을 보냈어요 · 들어가서 \'봇과 바로 하기\'를 누르면 '+(/mode=duel/.test(DARE)?'같은 결투장이':'같은 섬이')+' 열려요',document.querySelector('.es-cab').before($('es-msg'));
 else if(CH&&$('es-msg'))$('es-msg').textContent='친구가 오늘의 섬 기록에 도전장을 보냈어요 · 들어가서 \'오늘의 섬\'을 누르면 같은 섬에서 겨뤄요';

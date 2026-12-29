@@ -163,7 +163,7 @@
   }
 
   // ───────── 저장(망가져도 버팀) ─────────
-  const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const today = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };   // 오늘의 섬과 같은 한국 날짜
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
   function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0, gk: {}, cl: 0, bl: blank() }; }
   // 첫 물때 배지(12/21 BK 랭킹 1단계): 공개 첫 2주(2026-12-24 18:00 ~ 2027-01-07 23:59 한국 시간, 12/22 BK '12/24 저녁에 오픈')에 어느 방식이든 한 판을 끝낸 사람 → 영구 표시 ft=1.
@@ -401,7 +401,7 @@
         if (b.dataset.use) { const c = core(), k = SIM().LOAD_S.includes(b.dataset.use) ? "s" : "p"; if (c && c.setLoad) c.setLoad(k, b.dataset.use); return paintEquip(); }
         if (b.dataset.buy) {
           const [k, id] = b.dataset.buy.split(":"), r = buy(k, id);
-          if (r === "ok" || r === "have") { if (k === "gun") { const c = core(); if (c && c.setLoad) c.setLoad(SIM().LOAD_S.includes(id) ? "s" : "p", id); eqMsg = "샀어요. 이제 팀전과 결투를 이 무기로 시작해요"; } else { eqPeek = null; equip("gun", id); eqMsg = "샀어요. 모든 총에 입혔어요"; } }
+          if (r === "ok" || r === "have") { if (k === "gun") { const c = core(); if (c && c.setLoad) c.setLoad(SIM().LOAD_S.includes(id) ? "s" : "p", id); eqMsg = "샀어요. 이제 팀전과 결투를 이 무기로 시작해요"; } else { eqPeek = null; const sl = (BY_ID[id] || {}).slot || "gun"; equip(sl, id); eqMsg = sl === "gun" ? "샀어요. 모든 총에 입혔어요" : "샀어요. 바로 입었어요"; } }
           else eqMsg = r === "poor" ? "코인이 모자라요" : "지금은 살 수 없어요. 잠시 뒤 다시 해 주세요";
           badge(); return paintEquip();
         }
