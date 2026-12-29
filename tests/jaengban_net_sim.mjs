@@ -68,6 +68,12 @@ const out = {}, tests = {
     // 방장이 숨으면 손님이 AI 카트를 이어받는다
     a.N.hide(); a.frozen = true; await go(3); o.ai = b.R.karts.every(k => !k.net); a.frozen = false; a.N.show(); await go(1.5); o.aiBack = !a.R.karts.some(k => k.net && !k.hum) && b.R.karts.filter(k => k.net).length === 3; b.frozen = true; await go(3); o.wait = a.N.kart(s).net === 1; await go(4); o.dead = a.N.kart(s).net === 0; b.frozen = false; await go(2); o.alive = a.N.kart(s).net === 1; o.done = await until(() => a.final && b.final, 130); o.same = same([a, b]); o.names = names(a); a.dead = b.dead = 1; q = []; return o;
   },
+  async finhid() { // 화면을 내린 사이 남이 도착하면, 돌아왔을 때 그 도착을 안다(둘이서, 그리고 보고 있는 사람이 또 있을 때)
+    const o = {}; for (const [n, late] of [[2, 1.5], [3, 1.5], [2, 6]]) { // 6초 = 결과표까지 나온 뒤에 돌아온다
+      const sv = server({ lat: .04, jit: .02 }), l = ['가', '나', '다'].slice(0, n).map((x, i) => client(sv, x, { seed: 3 + i * 5, risk: i ? .3 : .95 })), [a, b] = l; for (const c of l) await enter(c, 'HHHH' + n + (late > 2 ? 'L' : 'S')); await go(.5); a.N.start(); await until(() => a.R && a.R.go && a.R.karts[0].prog > a.R.T.L * 3 - 60, 130);
+      const s = a.N.my(); b.N.hide(); b.frozen = true; const e = await until(() => a.N.seats[s].fin, 20); await go(late); b.frozen = false; b.N.show(); await go(1.5); const f = b.N.seats[s].fin; o[n + '명 ' + late + '초'] = { e: !!e, knows: !!f && Math.abs(f.t - a.N.seats[s].fin.t) < .01, end: await until(() => l.every(c => c.final), 60), same: same(l) };
+    } return o;
+  },
   async bad() { // 이상한 메시지: 멈추거나 숫자가 깨지지 않는다
     const sv = server({ lat: .02 }), a = client(sv, '가', { seed: 3 }), b = client(sv, '<b>나</b>"\'&', { seed: 8 }), o = {}; await enter(a, 'FFFFFF'); await enter(b, 'FFFFFF'); o.name = [...a.N.peers.values()][0].name; a.N.start(); await go(6); const w = b.ws, s = b.N.my(), good = M.pack(b.R.karts[0]), x = i => { const g = [...good]; g[i] = 1e300; return g; };
     const now = () => Math.round(b.N.clk() * 1000); for (const m of [{ k: 's', t: null, a: [good] }, { k: 's', t: now() + 20, a: [good.map(() => null)] }, { k: 's', t: now() + 21, a: good.map((_, i) => x(i)).slice(0, 4) }, { k: 's', t: now() + 22, a: [[0, 1, 2]], e: [['s', s, 1, 1, [[1, 2, 3], null, 'x']], ['p', s, 1, 9, 1], ['o', 99, 1], ['f', s, 1, 1, 7, 0], null, 5] }, { k: 's', t: now() + 23, a: 'x', e: {} }, { k: 'h' }, { k: 'r', a: [1, 2] }, { k: 'start', p: [1, 2, 3, 4], o: ['x'], w: 1, g: 0 }, { k: 'r', a: [[0, 1, 0, 0, 0], [1, 2, 0, 0, 0], [2, 3, 0, 0, 0], [3, 4, 0, 0, 0]] }, { k: 'q', l: 'x' }, { k: '__proto__' }]) w.send(JSON.stringify(m));

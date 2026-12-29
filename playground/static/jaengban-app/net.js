@@ -77,7 +77,7 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
     if (!N.peers.has(o.f)) return;
     if (o.k === 'start') { if (o.f === N.host) onStart(o); return; }
     if (o.k === 'c') { if (o.f === N.host && int(o.c, 0, COURSES.length - 1) && (!N.on || N.final)) { if (N.on) N.next = o.c; else setC(o.c); cb.course && cb.course(); } return; }
-    if (o.k === 's') return onState(o); if (o.k === 'h') { if (!N.on) return; const s = seatOf(o.f); if (s) { s.hid = !!o.o; s.back = o.o === 2; } return; }
+    if (o.k === 's') return onState(o); if (o.k === 'h') { if (!N.on) return; const s = seatOf(o.f); if (s) { s.hid = !!o.o; s.back = o.o === 2; if (o.o !== 1) again(); } return; }
     if (o.k === 'r') { if (N.on && !N.final && R) onFinal(o); return; }
     cb.msg && cb.msg(o);
   }
@@ -126,6 +126,12 @@ export function makeNet({ T = null, now = () => performance.now() / 1000, open =
       B.push(p); if (B.length > 24) B.shift(); if (was) { const c = look(B, rt, tmp, k.va); k.ox += bx - c.x; k.oz += bz - c.z; k.oh = wrap(k.oh + wrap(bh - c.mh)); }
     }
     if (Array.isArray(o.e)) for (const e of o.e.slice(0, 40)) if (Array.isArray(e) && int(e[1], 0, 3) && num(e[2], -5000, 9e5)) { const s = N.seats[e[1]]; if (drv(s) !== o.f || e[1] === my && !ret) continue; if (e[0] === 'f') { const z = N.kart(e[1]).B, l = z && z[z.length - 1]; /* 결승선에 닿은 카트이고, 낼 수 있는 가장 빠른 기록보다 늦어야 완주로 친다 */ if (num(e[3], goal / CFG.vMax * 1e3, 9e5) && e[3] / 1000 < clk + 5 && l && l.prog > goal - 15 && int(e[4], 0, 7) && int(e[5], 0, 99)) setFin(s, e[3] / 1000, e[4], e[5]); } evs.push({ f: o.f, s: e[1], t: e[2] / 1000, e }); }
+  }
+  // 화면을 내렸던 사람이 돌아오면, 그사이 놓쳤을 도착을 다시 알린다(받는 쪽은 같은 도착을 두 번 세지 않는다)
+  function again() {
+    if (!R) return; const f = N.seats.filter(s => s.fin && drv(s) === N.id).map(s => ['f', s.seat, Math.round(clk * 1000), Math.round(s.fin.t * 1000), s.fin.keep, s.fin.sp]); if (!N.final) { out.push(...f); return; }
+    // 이미 결과가 나온 뒤에 돌아왔으면 내가 몰던 카트의 자리와 도착, 결과표를 한꺼번에 다시 보낸다
+    send({ k: 's', t: Math.round((now() - goAt) * 1000), a: R.karts.filter(k => !k.net).map(pack), b: [0, 0, 0, 0], e: f }); send({ k: 'r', a: N.final.map(r => [r.seat, Math.round(r.time * 1000), r.est ? 1 : 0, r.keep, r.spilled]) });
   }
   function setFin(s, t, keep, sp) { if (s.fin) return; s.fin = { t, keep, sp }; if (s.hum && !first) first = clk; cb.fin && cb.fin(s); }
 
