@@ -159,7 +159,7 @@ ol li.me,ol li.me i{color:#ffcb4d}
 .orank h3{font-size:15px;font-weight:600;color:var(--soft);display:flex;align-items:baseline;gap:7px;margin-bottom:3px}.orank h3 b{font-weight:400;font-size:27px;color:var(--cream)}
 .wait{font-size:14px;color:var(--soft);line-height:1.4}
 .bdg{font-style:normal;font-size:13px;font-weight:700;color:var(--b)}
-.goal{margin:12px 0 10px;font-size:17px;font-weight:700}.goal b{color:#ffcb4d}.goal:empty{margin:6px 0}
+.goal{word-break:keep-all;margin:12px 0 10px;font-size:17px;font-weight:700}.goal b{color:#ffcb4d}.goal:empty{margin:6px 0}
 .plink{color:#ffcb4d;pointer-events:auto;text-decoration:none;font-weight:600}
 .oweek,.stats,.onote,.olink{font-size:13.5px;line-height:1.5;color:var(--soft)}
 .oweek{margin-top:6px}.oweek[hidden]{display:none}.oweek b,.stats b{font-weight:600;color:var(--cream)}
