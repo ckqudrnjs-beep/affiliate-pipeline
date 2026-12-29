@@ -8,6 +8,7 @@ import { LOW } from './env.js';
 import { TIERS, SLOTS, STEP, WALK_W, START_A, PAD_R, BAND_W, POT_R, walkR, baseY, slotR, slotA, pathAt } from './geo.js';
 import { Bag, mat4, ball, rod, tube, block, slab, plate, star, leaf, lin, rng, noise, mesh as sculptMesh, field, E, C, P } from './sculpt.js';
 import { felt, lit } from './mats.js';
+import { buildSkin } from './skins.js';
 
 const TL = new THREE.TextureLoader(), RES = LOW ? '_s' : '', PI2 = Math.PI * 2;
 let ANISO = 4;
@@ -56,6 +57,7 @@ export async function buildWorld(scene, renderer) {
     soil: pbr('farm_soil', 1, 1, { ns: 0.6, vc: true, rough: 1 }), felt: felt({ scale: 0.55 }), clay: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }),
   };
   const S = {}; for (const k of ['stone', 'cobble', 'wood', 'flock', 'felt', 'clay', 'soil']) S[k] = new Bag();
+  const WALL = new Bag(), POST = new Bag(), posts = [], base = [];   // 꾸미기로 갈아입는 것(층 옆벽·바닥·난간 기둥·테두리 타일·단지)은 따로 모아 둔다
   const uvr = () => [1, R() * 7, R() * 7], stone = (w, h, d, rad, jit, seed) => LOW ? slab(w, h, d, rad * 0.9).translate(0, -h / 2, 0) : block(w, h, d, rad, 2, jit, seed);
 
   // ── 탑: 층마다 벽 + 갓돌 + 버팀돌
@@ -64,11 +66,11 @@ export async function buildWorld(scene, renderer) {
     const { r, y } = TIERS[k], y0 = baseY(k) - 0.03, h = y - y0, circ = PI2 * r, tone = [0.8, 0.86, 0.78];
     { const g = new THREE.CylinderGeometry(r, r + 0.03, h, LOW ? 64 : 120, 6, true), p = g.attributes.position, u = g.attributes.uv, rep = Math.round(circ / WT);
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), yy = p.getY(i) + h / 2, a = Math.atan2(z, x), q = 1 + (noise(Math.cos(a) * r * 1.1 + 9, yy * 1.6 + k * 5, Math.sin(a) * r * 1.1) * 0.05) / r; p.setXYZ(i, x * q, yy + y0, z * q); u.setXY(i, u.getX(i) * rep, yy / WT + k * 0.31); }
-      g.computeVertexNormals(); S.stone.add(g, { col: [tone[k], tone[k], tone[k]], shade: (x, yy) => lerp(0.42, 1, sm(0, 0.75, yy - y0)) * lerp(1, 0.62, sm(h - 0.75, h - 0.3, yy - y0)) }); }
+      g.computeVertexNormals(); WALL.add(g, { col: [tone[k], tone[k], tone[k]], shade: (x, yy) => lerp(0.42, 1, sm(0, 0.75, yy - y0)) * lerp(1, 0.62, sm(h - 0.75, h - 0.3, yy - y0)) }); }
     const nc = Math.round(circ / 0.78); // 갓돌: 돌 하나하나
-    for (let i = 0; i < nc; i++) { const a = (i + rr(-0.06, 0.06)) / nc * PI2, w = circ / nc * rr(0.9, 0.99), t = rr(0.86, 1.14), rad = r - 0.03 + rr(-0.025, 0.02); S.stone.add(stone(0.38, 0.27, w, 0.075, 0.035, i + k * 99), { m: mat4(Math.cos(a) * rad, y - 0.19 + rr(-0.012, 0.012), Math.sin(a) * rad, 0, -a, 0), col: [t * 1.05, t * 1.0, t * 0.94], uv: [0.3, R(), R()] }); }
+    for (let i = 0; i < nc; i++) { const a = (i + rr(-0.06, 0.06)) / nc * PI2, w = circ / nc * rr(0.9, 0.99), t = rr(0.86, 1.14), rad = r - 0.03 + rr(-0.025, 0.02); WALL.add(stone(0.38, 0.27, w, 0.075, 0.035, i + k * 99), { m: mat4(Math.cos(a) * rad, y - 0.19 + rr(-0.012, 0.012), Math.sin(a) * rad, 0, -a, 0), col: [t * 1.05, t * 1.0, t * 0.94], uv: [0.3, R(), R()] }); }
     for (let i = 0; i < 12; i++) { // 30도마다 버팀돌 기둥
-      const a = (i + 0.5) / 12 * PI2 + START_A, n = 5, bh = (h - 0.3) / n; for (let q = 0; q < n; q++) { const w = (q % 2 ? 0.38 : 0.58) * (k === 2 ? 0.8 : 1) * rr(0.92, 1.08), t = rr(0.8, 1.05) * lerp(0.55, 1, q / 2 > 1 ? 1 : q / 2); S.stone.add(stone(0.3, bh * 0.97, w, 0.055, 0.03, i * 7 + q), { m: mat4(Math.cos(a) * r, y0 + bh * (q + 0.5), Math.sin(a) * r, 0, -a, 0), col: [t * 1.04, t, t * 0.95], uv: [0.3, R(), R()] }); }
+      const a = (i + 0.5) / 12 * PI2 + START_A, n = 5, bh = (h - 0.3) / n; for (let q = 0; q < n; q++) { const w = (q % 2 ? 0.38 : 0.58) * (k === 2 ? 0.8 : 1) * rr(0.92, 1.08), t = rr(0.8, 1.05) * lerp(0.55, 1, q / 2 > 1 ? 1 : q / 2); WALL.add(stone(0.3, bh * 0.97, w, 0.055, 0.03, i * 7 + q), { m: mat4(Math.cos(a) * r, y0 + bh * (q + 0.5), Math.sin(a) * r, 0, -a, 0), col: [t * 1.04, t, t * 0.95], uv: [0.3, R(), R()] }); }
     }
     // 고정된 안쪽 바닥
     const inner = k < 2 ? TIERS[k + 1].r - 0.1 : 0.02, outer = r - BAND_W + 0.2;
@@ -89,8 +91,9 @@ export async function buildWorld(scene, renderer) {
     const nP = Math.round(arc / 2.0), pts = []; let prev = null;
     for (let i = 0; i <= nP; i++) {
       const t = i / nP, a = START_A + t * PI2 * 0.997, y = yA(t), x = Math.cos(a) * (ro - 0.02), z = Math.sin(a) * (ro - 0.02), bot = k === 0 ? -0.05 : TIERS[k - 1].y, blocked = k === 0 && t > 0.5 && nearIn(x, z) < 1.05;
-      S.wood.add(rod([x, blocked ? y - 0.3 : bot, z], [x + rr(-0.02, 0.02), y + 0.52, z + rr(-0.02, 0.02)], 0.075, 0.062, LOW ? 6 : 8), { col: [0x7d5230, 0x865a36][i % 2], uv: [0.4, R(), R()], shade: (_, yy) => lerp(0.5, 1, sm(bot, bot + 0.7, yy)) });
-      S.wood.add(ball(LOW ? 6 : 8), { m: mat4(x, y + 0.53, z, 0, 0, 0, 0.085, 0.06, 0.085), col: 0xe9dcbe });
+      POST.add(rod([x, blocked ? y - 0.3 : bot, z], [x + rr(-0.02, 0.02), y + 0.52, z + rr(-0.02, 0.02)], 0.075, 0.062, LOW ? 6 : 8), { col: [0x7d5230, 0x865a36][i % 2], uv: [0.4, R(), R()], shade: (_, yy) => lerp(0.5, 1, sm(bot, bot + 0.7, yy)) });
+      posts.push([x, blocked ? y - 0.3 : bot, y, z, a, bot]);
+      POST.add(ball(LOW ? 6 : 8), { m: mat4(x, y + 0.53, z, 0, 0, 0, 0.085, 0.06, 0.085), col: 0xe9dcbe });
       if (!LOW && prev && y - bot > 1.0 && !blocked && !prev[3]) S.wood.add(rod([prev[0], prev[1] - 0.95, prev[2]], [x, y - 0.22, z], 0.035, 0.035, 5), { col: 0x74492a });
       if (i % 3 === 1 && i < nP - 1 && !blocked) lampAt.push([x, y, z, a, k, rc]);
       pts.push([x, y + 0.42, z]); prev = [x, y, z, blocked];
@@ -161,7 +164,7 @@ export async function buildWorld(scene, renderer) {
     // 헝겊 이름표 대신 벌집 조각 셋
     for (const [x, y] of [[-0.17, 0.52], [0.17, 0.52], [0, 0.24]]) B.add(plate(star(0.175, 1, 3), 0.05, 0.02), { m: mat4(x, y + 0.02, Math.sqrt(Math.max(0, 1.13 ** 2 - x * x)) - (0.6 - y) * 0.36, 0.25 - (0.6 - y) * 0.9, x * 0.9), col: 0xf2ac28 });
     B.add(rod([0.25, 1.35, -0.1], [0.86, 2.75, -0.42], 0.05, 0.062, 8), { col: 0xb98a56 }); for (let i = 0; i < 4; i++) { const q = 0.02 + i * 0.075; B.add(ball(10), { m: mat4(lerp(0.25, 0.86, q), lerp(1.35, 2.75, q), lerp(-0.1, -0.42, q), 0.2, 0, -0.4, 0.2, 0.045, 0.2), col: 0xa8773f }); }
-    const jar = new THREE.Mesh(B.build(false), lit(M.clay.clone())); jar.castShadow = jar.receiveShadow = true; pot.add(jar);
+    const jar = new THREE.Mesh(B.build(false), lit(M.clay.clone())); jar.castShadow = jar.receiveShadow = true; pot.add(jar); base.push(jar);
     const hm = new THREE.MeshStandardMaterial({ color: 0xee8e0a, roughness: 0.42, emissive: 0xc85f00, emissiveIntensity: 0.38 });
     const hp = [[0, 1.45], [0.35, 1.44], [0.66, 1.4], [0.79, 1.33], [0.86, 1.1], [0.86, 0.5], [0.5, 0.05], [0, 0]].reverse().map(q => new THREE.Vector2(...q)), honey = W.honey = new THREE.Mesh(new THREE.LatheGeometry(hp, LOW ? 26 : 40), hm); honey.position.y = 0.12; pot.add(honey);
     const D = new Bag(); for (const [a, l, w] of [[1.25, 0.62, 0.115], [1.75, 0.34, 0.09], [0.55, 0.4, 0.1], [2.7, 0.5, 0.11], [4.2, 0.45, 0.1], [5.4, 0.3, 0.1]]) { const ca = Math.cos(a), sa = Math.sin(a), q = (r, y) => [ca * r, y, sa * r], pr2 = [C(q(0.74, 1.54), q(0.98, 1.64), w * 1.5, w * 1.2, 0xffffff, 0.06), C(q(0.98, 1.64), q(1.03, 1.45), w * 1.2, w, 0xffffff, 0.06), C(q(1.03, 1.45), q(1.03 + 0.1 * l, 1.5 - l), w, w * 1.15, 0xffffff, 0.06)]; D.add(sculptMesh(pr2, { cell: LOW ? 0.085 : 0.055, ao: 0 })); }
@@ -184,13 +187,13 @@ export async function buildWorld(scene, renderer) {
   const wm = new THREE.Matrix4(), EMPTY = new THREE.Color(0xa89878), cc = new THREE.Color();
   for (let k = 0; k < 3; k++) {
     const { r, y } = TIERS[k], rim = new THREE.Group(); rim.position.y = y; W.root.add(rim); W.rims.push(rim);
-    const rin = r + 0.12 - BAND_W, cb = new Bag(), wd = new Bag();
+    const rin = r + 0.12 - BAND_W, cb = new Bag(), wd = new Bag(), tl = new Bag();
     cb.add(disc(rin, r, 0.08, LOW ? 60 : 108, 4, 1.7), { col: [1.18, 1.12, 1.02], shade: (x, _, z) => { const d = Math.hypot(x, z); return lerp(0.72, 1, sm(rin, rin + 0.3, d)) * lerp(1, 0.72, sm(r - 0.35, r - 0.1, d)); } });
     cb.add(new THREE.CylinderGeometry(rin, rin, 0.12, LOW ? 60 : 108, 1, true).scale(1, 1, 1).translate(0, 0.03, 0), { col: [0.4, 0.38, 0.35], uv: [20, 0, 0] });
-    const nT = [48, 36, 18][k], L = PI2 * (r + 0.02) / nT; for (let i = 0; i < nT; i++) { const a = i / nT * PI2, c = lin(i % 2 ? 0xe9d8b4 : 0x3f8f94), v = rr(0.9, 1.08); wd.add(LOW ? slab(0.27, 0.19, L * 0.975, 0.035).translate(0, -0.095, 0) : block(0.27, 0.19, L * 0.975, 0.04, 2, 0.008, i), { m: mat4(Math.cos(a) * (r + 0.02), 0.04, Math.sin(a) * (r + 0.02), 0, -a), col: c.map(q => q * v), uv: [0.35, R() * 3, R() * 3] }); }
+    const nT = [48, 36, 18][k], L = PI2 * (r + 0.02) / nT; for (let i = 0; i < nT; i++) { const a = i / nT * PI2, c = lin(i % 2 ? 0xe9d8b4 : 0x3f8f94), v = rr(0.9, 1.08); tl.add(LOW ? slab(0.27, 0.19, L * 0.975, 0.035).translate(0, -0.095, 0) : block(0.27, 0.19, L * 0.975, 0.04, 2, 0.008, i), { m: mat4(Math.cos(a) * (r + 0.02), 0.04, Math.sin(a) * (r + 0.02), 0, -a), col: c.map(q => q * v), uv: [0.35, R() * 3, R() * 3] }); }
     for (let j = 0; j < SLOTS; j++) { const a = slotA(j, 0) + STEP / 2, m0 = r - BAND_W / 2 + 0.03; wd.add(slab(BAND_W - 0.36, 0.05, 0.11, 0.015), { m: mat4(Math.cos(a) * m0, 0.055, Math.sin(a) * m0, 0, -a), col: 0xe6d3ac, uv: [0.35, R(), R()] }); }
     { const n = LOW ? 40 : 72, g = new THREE.TorusGeometry(rin + 0.05, 0.05, LOW ? 5 : 7, n).rotateX(Math.PI / 2); wd.add(g, { m: mat4(0, 0.09, 0), col: 0xc9a56c, uv: [12, 0, 0] }); }
-    const m1 = new THREE.Mesh(cb.build(), M.cobble), m2 = new THREE.Mesh(wd.build(), M.wood); m1.receiveShadow = m2.receiveShadow = m2.castShadow = true; rim.add(m1, m2);
+    const m1 = new THREE.Mesh(cb.build(), M.cobble), m2 = new THREE.Mesh(wd.build(), M.wood), m3 = new THREE.Mesh(tl.build(), M.wood); m1.receiveShadow = m2.receiveShadow = m2.castShadow = m3.receiveShadow = m3.castShadow = true; rim.add(m1, m2, m3); base.push(m1, m3);
     const im = new THREE.InstancedMesh(cushG.clone(), cushM, SLOTS), gl = new THREE.InstancedBufferAttribute(new Float32Array(SLOTS), 1); im.geometry.setAttribute('aGlow', gl); W.pads[k] = [];
     for (let j = 0; j < SLOTS; j++) { const a = slotA(j, 0), o = new THREE.Object3D(); o.position.set(Math.cos(a) * slotR(k), 0.08, Math.sin(a) * slotR(k)); o.rotation.y = Math.PI / 2 - a; o.updateMatrix(); rim.add(o); W.pads[k].push(o); im.setMatrixAt(j, o.matrix); im.setColorAt(j, EMPTY); }
     im.receiveShadow = true; im.castShadow = !LOW; im.frustumCulled = false; rim.add(im); W.cush.push({ im, gl });
@@ -204,7 +207,8 @@ export async function buildWorld(scene, renderer) {
     for (const [x, z, r] of [[-20.5, -9.5, 2], [-23.6, -6.2, 2], [19.8, -13.5, 2], [5.5, 20.6, 1.6], [23.5, -3, 2.4], [-11.5, -21.5, 2]]) ringS(x + 0.7, z - 0.3, -1.925, [[0, 0.8], [r, 0.65], [r * 1.5, 0.22], [r * 2.2, 0]], 20);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(ix.reverse()); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 })); m.renderOrder = 1; W.root.add(m); }
 
-  for (const k in S) { const m = new THREE.Mesh(S[k].build(k !== 'felt' && k !== 'clay'), M[k]); m.receiveShadow = true; m.castShadow = k !== 'soil' && k !== 'cobble'; W.root.add(m); }
+  for (const [B, m0] of [[WALL, M.stone], [POST, M.wood]]) { const m = new THREE.Mesh(B.build(), m0); m.castShadow = m.receiveShadow = true; W.root.add(m); base.push(m); }
+  for (const k in S) { const m = new THREE.Mesh(S[k].build(k !== 'felt' && k !== 'clay'), M[k]); m.receiveShadow = true; m.castShadow = k !== 'soil' && k !== 'cobble'; W.root.add(m); if (k === 'cobble') base.push(m); }
 
   // ── 종이등: 비탈길 기둥 셋마다 하나. 낮에는 꺼진 종이등, 노을이 지면 아래에서 위로 하나씩 켜진다. 등 몸통·빛무리·바닥에 번진 빛이 각각 한 번에 그려짐
   { const n = lampAt.length, B = new Bag(), prof = [[0, -0.2], [0.09, -0.2], [0.155, -0.16], [0.215, -0.06], [0.225, 0.03], [0.2, 0.12], [0.13, 0.19], [0.08, 0.205]].map(q => new THREE.Vector2(...q)), sg = LOW ? 10 : 16;
@@ -235,7 +239,12 @@ export async function buildWorld(scene, renderer) {
     };
     W.lampN = n; }
 
-  W.update = (t, dt, p = 0) => { const n = Math.max(0, p - 1), g = Math.min(1, p), f = 0.92 + 0.08 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.1); W.glow.material.opacity = (0.17 + 0.13 * g + 0.16 * n) * f; W.honeyMat.emissiveIntensity = 0.38 + 0.06 * g; if (W.potLight) W.potLight.intensity = (4 + 2 * g - 1 * n) * f; W.lamps(p, t); };
+  // ── 탑 옷(꾸미기): 옆벽·바닥·테두리·난간 기둥·단지만 갈아입는다. 길·방석·동물·말랑이는 그대로. 처음 고를 때 만들고 그 뒤로는 켜고 끄기만
+  const skins = {}; W.skin = 'base'; let cur = null;
+  W.setSkin = id => { if (id === W.skin) return; W.skin = id; if (cur) for (const o of cur.parts) o.visible = false; cur = id === 'base' ? null : skins[id] || (skins[id] = buildSkin(id, { W, posts })); for (const o of base) o.visible = !cur; if (cur) for (const o of cur.parts) o.visible = true; };
+  W.skinPow = v => { if (cur && cur.pow) cur.pow(v); };
+
+  W.update = (t, dt, p = 0) => { if (cur && cur.update) cur.update(t, W.rims); const n = Math.max(0, p - 1), g = Math.min(1, p), f = 0.92 + 0.08 * Math.sin(t * 1.7) + 0.04 * Math.sin(t * 4.1); W.glow.material.opacity = (0.17 + 0.13 * g + 0.16 * n) * f; W.honeyMat.emissiveIntensity = 0.38 + 0.06 * g; if (W.potLight) W.potLight.intensity = (4 + 2 * g - 1 * n) * f; W.lamps(p, t); };
   return W;
 }
 
