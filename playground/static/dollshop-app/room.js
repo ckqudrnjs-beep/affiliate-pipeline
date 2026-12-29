@@ -21,7 +21,7 @@ export function floorMat(th) {
   const m = FMAT[th] = new THREE.MeshPhysicalMaterial({ map: tex(`fl_${k}_c_${PHONE ? '512' : '1k'}.jpg`, true), normalMap: tex(`fl_${k}_n_512.jpg`), roughnessMap: tex(`fl_${k}_r_512.jpg`), roughness: F.rough, metalness: 0, color: F.tint, normalScale: new THREE.Vector2(F.n, F.n), envMapIntensity: .35, specularIntensity: F.spec * .5 });
   // 반짝임은 은은하게: 거칠기 그림이 매끈한 곳도 .72 아래로는 안 내려가게(젖은 바닥처럼 하얗게 번쩍이던 것을 막음)
   if (F.gain) m.color.multiplyScalar(F.gain);
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, .72);'); }; m.customProgramCacheKey = () => 'dsfloor';
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * texture2D(map, vMapUv, 7.).rgb, .4);' /* 나뭇결이 인형보다 튀지 않게 눌러 둠 */).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(roughnessFactor, .72);'); }; m.customProgramCacheKey = () => 'dsfloor2';
   return m;
 }
 // 장소의 무늬를 미리 받아 둠(다 받으면 끝나는 약속을 돌려줌)
@@ -92,12 +92,12 @@ function atticRug(x, k, w, h, P) {
     for (const [cx, cy, big] of st) { x.fillStyle = '#b9a57e'; x.beginPath(); x.arc(cx, cy, big ? 27 : 16, 0, TAU); x.fill(); x.fillStyle = big ? P[3] : '#4b3a2e'; x.beginPath(); x.arc(cx, cy, big ? 21 : 12, 0, TAU); x.fill(); if (big) { x.fillStyle = '#b9a57e'; x.beginPath(); x.arc(cx, cy, 12, 0, TAU); x.fill(); x.fillStyle = P[3]; x.beginPath(); x.arc(cx, cy, 6, 0, TAU); x.fill(); } }
   }
 }
-const RUGC = { shop: ['#a8483a', '#e2c9a0', '#3f6877', '#d39a4c'], ware: ['#7a6a58', '#b9a888', '#4f5d6b', '#c9793a'], mall: ['#2c3a6e', '#e6d7b0', '#b9902f', '#8f2d3a'], attic: ['#7b4a3a', '#d9b98a', '#5d6b4a', '#b8663a'] };
+const RUGC = { shop: ['#8f3a34', '#c4ad86', '#3f5f6a', '#b98a4e'], ware: ['#7a6a58', '#b9a888', '#4f5d6b', '#c9793a'], mall: ['#2c3a6e', '#e6d7b0', '#b9902f', '#8f2d3a'], attic: ['#7b4a3a', '#d9b98a', '#5d6b4a', '#b8663a'] };
 const rug = (k, th) => once('rug' + k + th, () => canvasTex(512, k === 1 ? 256 : 512, (x, w, h) => {
   const P = RUGC[th] || RUGC.shop;
   if (th === 'mall') { mallRug(x, k, w, h, P); grain(x, w, h, 3000, .06); return; }
   if (th === 'attic' && k > 0) { atticRug(x, k, w, h, P); grain(x, w, h, 3000, .06); return; }
-  if (k === 0) { for (let i = 0; i < 9; i++) { x.fillStyle = P[i % 4]; x.beginPath(); x.arc(256, 256, 256 - i * 28, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 2; for (let r = 252; r > 8; r -= 7) { x.setLineDash([9, 5]); x.lineDashOffset = r * 3; x.beginPath(); x.arc(256, 256, r, 0, TAU); x.stroke(); } x.setLineDash([]); }
+  if (k === 0) { for (let i = 0; i < 9; i++) { x.fillStyle = P[i % 2]; x.beginPath(); x.arc(256, 256, 256 - i * 28, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 2; for (let r = 252; r > 8; r -= 7) { x.setLineDash([9, 5]); x.lineDashOffset = r * 3; x.beginPath(); x.arc(256, 256, r, 0, TAU); x.stroke(); } x.setLineDash([]); }
   else if (k === 1) { x.fillStyle = P[1]; x.fillRect(0, 0, w, h); x.fillStyle = P[0]; x.fillRect(0, 0, w, 30); x.fillRect(0, h - 30, w, 30); x.fillStyle = P[2]; x.fillRect(0, 38, w, 8); x.fillRect(0, h - 46, w, 8);
     for (let i = 0; i < 7; i++) { const cx = 60 + i * 65; x.fillStyle = P[i % 2 ? 0 : 2]; x.beginPath(); x.moveTo(cx, 70); x.lineTo(cx + 26, h / 2); x.lineTo(cx, h - 70); x.lineTo(cx - 26, h / 2); x.closePath(); x.fill(); x.fillStyle = P[3]; x.beginPath(); x.moveTo(cx, 100); x.lineTo(cx + 12, h / 2); x.lineTo(cx, h - 100); x.lineTo(cx - 12, h / 2); x.closePath(); x.fill(); }
     x.strokeStyle = 'rgba(0,0,0,.13)'; x.lineWidth = 1; for (let y = 0; y < h; y += 4) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } x.fillStyle = 'rgba(245,235,210,.9)'; for (let y = 3; y < h; y += 7) { x.fillRect(0, y, 7, 2); x.fillRect(w - 7, y, 7, 2); } }
@@ -227,7 +227,8 @@ function wallMats(th, A) {
   const shell = new THREE.MeshStandardMaterial({ color: '#10131f', roughness: 1 });
   const frame = new THREE.MeshStandardMaterial({ color: th === 'ware' ? '#3c4046' : th === 'attic' ? '#5a3d28' : '#f4ead6', roughness: .55 });
   const cloth = new THREE.MeshStandardMaterial({ color: th === 'mall' ? '#8f2d3a' : '#c8553d', roughness: .95, side: THREE.DoubleSide });
-  return (WALLM[th] = { upper, lower, trim, shell, frame, cloth, tile, swapU });
+  const dim = m => { if (!m) return null; const c = m.clone(); c.emissiveMap = c.map; c.emissive = new THREE.Color(m.color).multiplyScalar(th === 'attic' ? .1 : .3); return c; }; /* 옆벽: 뒤 벽만큼 빛을 못 받아 시커멓게 보이지 않게 무늬가 비칠 만큼만 스스로 밝음 */
+  return (WALLM[th] = { upper, lower, upperS: dim(upper), lowerS: dim(lower), trim, shell, frame, cloth, tile, swapU });
 }
 
 // ---------- 방 짓기 ----------
@@ -241,13 +242,13 @@ export function buildRoom(world, G, th, A, r) {
     const fade = new THREE.Mesh(new THREE.PlaneGeometry(fw + 8, 4.4), new THREE.MeshBasicMaterial({ map: fadeTex(), transparent: true, depthWrite: false })); fade.rotation.x = -Math.PI / 2; fade.rotation.z = Math.PI; fade.position.set((xl + xr) / 2, .03, zf + 2.2); fade.renderOrder = 2; room.add(fade); }
   // 벽: 뒤 + 양옆. 안쪽 면(벽지·허리 판자) + 어두운 두께
   const hw = Wm.lower ? 1.05 : 0;
-  const side = (len, m) => { // m: 벽 가운데 바닥 자리·방향
-    bag.add(Wm.upper, face(len, HW - hw, Wm.tile, Wm.swapU), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + (HW - hw) / 2, 0)));
-    if (Wm.lower) { bag.add(Wm.lower, face(len, hw, 2, true), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw / 2, 0))); bag.add(Wm.trim, box(len, .07, .05), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + .02, .025))); }
+  const side = (len, m, up = Wm.upper, lo = Wm.lower) => { // m: 벽 가운데 바닥 자리·방향
+    bag.add(up, face(len, HW - hw, Wm.tile, Wm.swapU), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + (HW - hw) / 2, 0)));
+    if (Wm.lower) { bag.add(lo, face(len, hw, 2, true), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw / 2, 0))); bag.add(Wm.trim, box(len, .07, .05), new THREE.Matrix4().multiplyMatrices(m, M4(0, hw + .02, .025))); }
     bag.add(Wm.trim, box(len, .16, .04), new THREE.Matrix4().multiplyMatrices(m, M4(0, .08, .02))); bag.add(Wm.trim, box(len, .12, .07), new THREE.Matrix4().multiplyMatrices(m, M4(0, HW - .06, .035)));
     bag.add(Wm.shell, box(len + TH * 2, HW + .04, TH), new THREE.Matrix4().multiplyMatrices(m, M4(0, HW / 2, -TH / 2 - .002)));
   };
-  side(WB, M4((xl + xr) / 2, 0, zb)); side(LS, M4(xl, 0, (zb + zf) / 2, Math.PI / 2)); side(LS, M4(xr, 0, (zb + zf) / 2, -Math.PI / 2));
+  side(WB, M4((xl + xr) / 2, 0, zb)); side(LS, M4(xl, 0, (zb + zf) / 2, Math.PI / 2), Wm.upperS, Wm.lowerS); side(LS, M4(xr, 0, (zb + zf) / 2, -Math.PI / 2), Wm.upperS, Wm.lowerS);
   if (th === 'ware' || th === 'attic') for (let i = 0; i <= Math.round(WB / 4.2); i++) bag.add(Wm.trim, box(.22, HW, .12), M4(xl + .2 + i * (WB - .4) / Math.round(WB / 4.2), HW / 2, zb + .06)); // 기둥
   // 벽 밑 그늘(벽과 바닥이 만나는 곳을 어둡게)
   { const aoM = new THREE.MeshBasicMaterial({ map: fadeTex(), transparent: true, depthWrite: false, opacity: .55 }), strip = (len, m) => { const g = new THREE.PlaneGeometry(len, 1.5); g.rotateX(-Math.PI / 2); g.translate(0, .014, .75); bag.add(aoM, g, m); };
@@ -289,16 +290,16 @@ export function buildRoom(world, G, th, A, r) {
   { const P = G.blocks, free = (x, z) => { let m = Math.min(x - x0, x1 - x, z - z0, z1 - z); for (const b of P) m = Math.min(m, Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2)); return m; }, cand = [];
     for (let x = x0 + 1.5; x <= x1 - 1.5; x += .75) for (let z = z0 + 2.6; z <= z1 - 1.5; z += .75) { if (G.door && Math.hypot(x - G.door.x, z - G.door.z) < 3) continue; cand.push([free(x, z) + r() * .2, x, z]); }
     cand.sort((p, q) => q[0] - p[0]); const got = [];
-    for (const [f, x, z] of cand) { if (got.length >= 3 /* 무늬가 세 가지라 한 판에 같은 깔개가 두 장 놓이지 않게 */ || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 5.2)) continue; got.push([f, x, z]); }
+    for (const [f, x, z] of cand) { if (got.length >= (w > 21 ? 2 : 1) + (th === 'attic' ? 1 : 0) /* 큰 깔개 하나가 주인공. 바닥이 무늬로 덮이지 않게 */ || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 5.2)) continue; got.push([f, x, z]); }
     const k0 = Math.floor(r() * 3);
     got.forEach(([f, x, z], i) => { const k = (i + k0) % 3; let g, m;
       if (th === 'ware') { m = new THREE.MeshStandardMaterial({ map: paint(k, 1 + Math.floor(r() * 9)), roughness: .9, transparent: true, depthWrite: false, opacity: .82 }); g = new THREE.PlaneGeometry(k === 1 ? 4.2 : k === 0 ? 3 : 2.5, k === 1 ? 1.55 : k === 0 ? 3 : 3.3); g.rotateX(-Math.PI / 2); if (k === 1 && r() < .5) g.rotateY(Math.PI / 2); }
       else { m = new THREE.MeshStandardMaterial({ map: rug(k, th), roughness: 1 });
-        if (k === 0) { const R = Math.min(2.1, Math.max(1.1, f + .5)); g = new THREE.CylinderGeometry(R, R, .024, 40); } else if (k === 1) { g = box(3.4, .024, 1.5); if (r() < .5) g.rotateY(Math.PI / 2); } else g = box(2.6, .024, 2.6); }
+        if (k === 0) { const R = Math.min(1.75, Math.max(1.1, f + .3)); g = new THREE.CylinderGeometry(R, R, .024, 40); } else if (k === 1) { g = box(3.4, .024, 1.5); if (r() < .5) g.rotateY(Math.PI / 2); } else g = box(2.6, .024, 2.6); }
       const me = new THREE.Mesh(g, m); me.position.set(x, th === 'ware' ? .011 : .013, z); me.rotation.y = th === 'ware' ? (k !== 0 && r() < .5 ? Math.PI : 0) + (r() - .5) * .04 : k === 0 ? r() * TAU : (r() - .5) * .25; me.receiveShadow = true; if (th === 'ware') me.renderOrder = 1; room.add(me); });
     // 바닥 소품: 깔개 사이 빈 바닥에 납작한 것들(퍼즐 매트·아이 그림·사방치기·별 스티커·편 골판지). 걸리지 않고, 빛나는 사탕과 헷갈리지 않게 색을 눌러 둠
-    { const KS = { shop: [0, 1, 2, 3], mall: [5, 6, 3], ware: [4, 9, 10], attic: [7, 8, 4] }[th] || [0, 1], SZ = [[1.3, 1.3], [1.5, 1.5], [1.15, 2.3], [1.5, 1.5], [1.7, 1.7], [1.15, 2.3], [1.7, 1.7], [1.6, 1.6], [1.5, 1.5], [1.3, 2.6], [1.6, 1.6]], LONG = [2, 5, 9], SPIN = [1, 3, 6, 8, 10], spot = [], k1 = Math.floor(r() * KS.length); /* 장소마다 다른 소품: 가게 = 퍼즐 매트·아이 그림·사방치기·별 스티커, 백화점 = 발자국 길·색종이·별 스티커, 창고 = 편 상자·바퀴 자국·포장 딱지, 다락방 = 옛 신문·옛 사진·편 상자 */
-      for (const [f, x, z] of cand) { if (spot.length >= (w > 21 ? 7 : 5) || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || spot.some(q => Math.hypot(q[1] - x, q[2] - z) < 3)) continue; spot.push([f, x, z]); }
+    { const KS = { shop: [0, 1, 2], mall: [5, 6, 3], ware: [4, 9, 10], attic: [7, 8, 4] }[th] || [0, 1], SZ = [[1.3, 1.3], [1.5, 1.5], [1.15, 2.3], [1.5, 1.5], [1.7, 1.7], [1.15, 2.3], [1.7, 1.7], [1.6, 1.6], [1.5, 1.5], [1.3, 2.6], [1.6, 1.6]], LONG = [2, 5, 9], SPIN = [1, 3, 6, 8, 10], spot = [], k1 = Math.floor(r() * KS.length); /* 장소마다 다른 소품: 가게 = 퍼즐 매트·아이 그림·사방치기·별 스티커, 백화점 = 발자국 길·색종이·별 스티커, 창고 = 편 상자·바퀴 자국·포장 딱지, 다락방 = 옛 신문·옛 사진·편 상자 */
+      for (const [f, x, z] of cand) { if (spot.length >= (w > 21 ? 3 : 2) || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || spot.some(q => Math.hypot(q[1] - x, q[2] - z) < 3)) continue; spot.push([f, x, z]); }
       spot.forEach(([f, x, z], i) => { let k = KS[(i + k1) % KS.length]; if (LONG.includes(k) && f < 1.25) k = KS.find(q => !LONG.includes(q)); const [sw, sd] = SZ[k], g = new THREE.PlaneGeometry(sw, sd); g.rotateX(-Math.PI / 2);
         const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: deco(k, i % 2), roughness: 1, transparent: true, depthWrite: false })); me.position.set(x, .012, z); me.rotation.y = SPIN.includes(k) ? r() * TAU : (r() < .5 ? Math.PI / 2 : 0) + (r() - .5) * .5; me.receiveShadow = true; me.renderOrder = 1; room.add(me); }); }
     // 지붕창 달빛 자국(창고·다락방): 방 한가운데 바닥에도 푸른 달빛이 떨어짐. 손전등(노란 빛)과 색이 달라 헷갈리지 않음

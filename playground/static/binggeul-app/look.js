@@ -11,6 +11,7 @@ import { TIERS, SLOTS, slotR, slotA, pathAt, ANIMAL_SCALE } from './geo.js';
 const st = makeStage(document.getElementById('c'));
 const { scene, camera, renderer } = st;
 const W = await buildWorld(scene, renderer);
+if (QS.get('skin')) W.setSkin(QS.get('skin'));
 const kinds = Object.keys(KINDS), animals = [], jellies = [];
 // 14마리(빈자리 4개): 앞쪽 자리에 여섯 종이 다 보이게
 const PLAN = [['blue1', 'red0', 'yellow1', 'green0', null, 'pink0'], ['red2', 'yellow0', 'green1', 'purple1', 'blue0', null], ['green2', 'blue2', 'pink1', null, 'purple2', null]];

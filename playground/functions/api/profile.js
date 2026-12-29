@@ -130,6 +130,21 @@ export function mergeJb(a, b) {
   const { dy, st } = jbDays(a, b);
   return { v: 1, c, top: Math.max(a.top, b.top), dash: a.dash || b.dash ? 1 : 0, ...(Object.keys(dy).length ? { dy, st } : {}) };
 }
+// 빙글 탑 리본(nr_bonus.bg, 2026-12-29): {n 받은 리본 수, w 받은 주(월요일) 목록, wk 마지막으로 받은 주의 월요일, d {날짜: 닿은 단계} 최근 21개}. 합칠 때 줄지 않음: w 는 합집합, n = 목록에 없는 옛 몫(큰 쪽) + 목록 길이, wk 큰 쪽, d 는 합집합(같은 날은 큰 쪽). build.py MG 와 같은 규칙(tests/test_binggeul.py 가 견줌)
+export function cleanBg(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
+  const D = x.d && typeof x.d === "object" && !Array.isArray(x.d) ? x.d : {}, d = {};
+  for (const k of Object.keys(D).filter((k) => /^20\d{6}$/.test(k)).sort().slice(-21)) { const v = int(D[k], 0, 999); if (v) d[k] = v; }
+  const w = [...new Set((Array.isArray(x.w) ? x.w : []).filter((v) => Number.isInteger(v) && v > 2e7 && v < 1e8))].sort((p, q) => p - q).slice(-104);
+  const wk = int(x.wk, 0, 99991231), n = Math.max(int(x.n, 0, 5000), w.length);
+  return n || Object.keys(d).length ? { n, wk: wk > 2e7 ? wk : 0, w, d } : undefined;
+}
+export function mergeBg(a, b) {
+  a = cleanBg(a); b = cleanBg(b); if (!a) return b; if (!b) return a;
+  const d = { ...a.d }; for (const k in b.d) d[k] = Math.max(d[k] || 0, b.d[k]);
+  const cut = Math.max(a.w.length > 103 ? a.w[0] : 0, b.w.length > 103 ? b.w[0] : 0), A = a.w.filter((v) => v >= cut), B = b.w.filter((v) => v >= cut), w = [...new Set([...A, ...B])]; // 목록이 꽉 차 잘려 나간 주는 옛 몫으로 셈(합칠 때마다 늘지 않게)
+  return cleanBg({ n: Math.max(a.n - A.length, b.n - B.length) + w.length, wk: Math.max(a.wk, b.wk), w, d });
+}
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
   d = d && typeof d === "object" ? d : {};
@@ -160,6 +175,7 @@ export function clean(d) {
     isle: cleanIsle(d.isle),
     tb: cleanTb(d.tb),
     jb: cleanJb(d.jb),
+    bg: cleanBg(d.bg),
     q: Array.isArray(d.q) ? d.q.filter((x) => SID.test(x)).slice(-30) : undefined,   // 받아 적은 저장들의 이름(put 의 sid). 기기가 보낸 값은 put 에서 버리고 서버 것만 쓴다
   };
   // 칭호는 산 것(t:) 또는 출석 조건 무료 칭호(개근상 30일)만
@@ -333,7 +349,7 @@ export async function onRequestPost({ request, env }) {
   if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
   const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
   const old = JSON.parse(row.data || "{}"); delete data.q; if (old.q) data.q = old.q;
-  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.jb || data.jb) data.jb = mergeJb(old.jb, data.jb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
+  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.jb || data.jb) data.jb = mergeJb(old.jb, data.jb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
   if (!(await hit(env, h, "putp"))) return json({ error: "limit", msg: "오늘 저장을 너무 많이 했어요. 기록은 이 기기에 그대로 있어요." }, 429);
   // 쿠키는 보내온 것과 다를 때만 새로 준다: 늦게 도착한 저장의 답이 그새 지운 쿠키(bye)를 되살려 다음 사람에게 앞사람 기록이 뜨던 것(12/25)
   const CKS = { ...(normCode(ckOf(request, "nrk")) === code ? {} : { nrk: code }), ...(ckOf(request, "nrg") ? { nrg: null } : {}) };

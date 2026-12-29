@@ -4,12 +4,12 @@
 import * as THREE from '/duel-app/vendor/three.module.js';
 import { mergeGeometries } from '/duel-app/vendor/jsm/utils/BufferGeometryUtils.js';
 
-const PAL = ['#ff5d5d', '#ffc93c', '#3fb8f0', '#2fcf8f', '#a77bff', '#ff8f4f', '#f77fb0', '#8fd94a'];
+const PAL = ['#cf3a30', '#e3ac38', '#2f78ad', '#3d8f5f', '#efe3c8', '#d86f38', '#d98a9c', '#33467a']; /* 양철·나무 장난감에 칠하는 페인트 색(형광 무지개색은 공장에서 찍은 그림처럼 보여서 뺌) */
 const SOFT = ['#e9b98a', '#f3d7b0', '#c98f66', '#f2b8c6', '#a9c8ee', '#bfe3c0', '#d9c3f0', '#8a6a52', '#f6e6c8', '#ffd08a'];
 const C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const LITE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches; // 휴대폰: 둥근 장난감의 마디 수를 줄임(작게 보여서 티가 안 남)
 const sg = (n, min = 5) => LITE ? Math.max(min, Math.round(n * .65)) : n;
-const TOYM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: 0 });
+const TOYM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 });
 const PLUSHM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97, metalness: 0 });
 export const TOY_MATS = [TOYM, PLUSHM];
 
@@ -60,10 +60,11 @@ function unit(kind, v) {
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; L.push(piece(new THREE.BoxGeometry(.035, .3, .2), c(0), at(Math.sin(a) * .26, .2, Math.cos(a) * .26, 1, 1, 1, a))); }
     g = join(L); size = [.72, 1, .72];
   } else if (kind === 'gift') { // 선물 상자
-    const b = c(0), rb = v % 2 ? '#fff6e6' : '#ffd24a';
-    const L = [piece(new THREE.BoxGeometry(.8, .62, .8), b, at(0, .31, 0)), piece(new THREE.BoxGeometry(.84, .14, .84), b, at(0, .68, 0)), piece(new THREE.BoxGeometry(.86, .76, .16), rb, at(0, .38, 0)), piece(new THREE.BoxGeometry(.16, .76, .86), rb, at(0, .38, 0))];
-    for (const s of [-1, 1]) L.push(piece(new THREE.TorusGeometry(.13, .045, sg(6), sg(12, 8)), rb, at(.13 * s, .86, 0, 1, 1, 1, 0, .2)));
-    g = join(L); size = [.86, 1, .86];
+    const b = ['#a93a33', '#2c5a4c', '#e9dfc6', '#3a5488', '#c9a25a', '#7d3b52'][v % 6], b2 = ['#c8584c', '#3a6e5e', '#c9483c', '#e9dfc6', '#d9b878', '#94506a'][v % 6], rb = v % 3 === 1 ? '#c9a24a' : v % 3 ? '#b3342c' : '#f1e8d2', wrap = (x, y, z) => { const q = Math.abs(z) > Math.abs(x) ? x : z; return Math.floor((q + 2) / .1) % 2 ? b : b2; };
+    const L = [piece(new THREE.BoxGeometry(.8, .62, .8, 8, 1, 8), wrap, at(0, .31, 0)), piece(new THREE.BoxGeometry(.84, .14, .84), b, at(0, .68, 0)), piece(new THREE.BoxGeometry(.855, .752, .09), rb, at(0, .38, 0)), piece(new THREE.BoxGeometry(.09, .752, .855), rb, at(0, .38, 0))];
+    for (const s of [-1, 1]) L.push(piece(new THREE.TorusGeometry(.13, .016, 4, sg(14, 9)), rb, at(.14 * s, .82, 0, 1.15, .62, 2.8, .25 * s)));
+    L.push(piece(new THREE.SphereGeometry(.05, 7, 5), rb, at(0, .78, 0)));
+    g = join(L); size = [.86, .92, .86];
   } else if (kind === 'top') { // 팽이
     const pts = [[0, 0], [.06, .1], [.42, .46], [.46, .56], [.38, .66], [.1, .74], [.06, .98], [0, 1]].map(p => new THREE.Vector2(p[0], p[1]));
     g = join([piece(new THREE.LatheGeometry(pts, sg(18, 12)), (x, y) => y > .72 ? '#f1dcb4' : y > .58 ? c(1) : y > .44 ? c(0) : y > .3 ? c(2) : c(4))]); size = [.92, 1, .92];
@@ -83,9 +84,12 @@ function unit(kind, v) {
       L.push(piece(sg, (x, y) => Math.abs(y - y0) < .05 ? bcol : a, at(((v + i * 3) % 5 - 2) * .012, y0, ((v * 2 + i) % 3 - 1) * .014, w, .118, w * .78, ((v + i) % 3 - 1) * .09))); }
     g = join(L); size = [1.02, .95, .82]; g.userData.plush = true;
   } else if (kind === 'sack') { // 삼베 자루(끈으로 묶은 목)
-    const pts = [[0, 0], [.3, .01], [.42, .14], [.46, .38], [.42, .62], [.27, .8], [.15, .86], [.13, .9], [.21, .98], [.15, 1], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
-    const base = v % 2 ? '#b49668' : '#c2a676', dark = v % 2 ? '#a3865a' : '#b0945f';
-    g = join([piece(new THREE.LatheGeometry(pts, 14), (x, y, z) => y > .845 && y < .905 ? '#6b4a2a' : (Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI / 7)) % 2 ? base : dark), at(0, 0, 0, 1, 1, .84))]); size = [.92, 1, .78]; g.userData.plush = true;
+    // 바닥에 퍼져 앉고 한쪽으로 기운 천 자루: 옆구리는 울퉁불퉁, 목은 끈으로 조여 주름이 잡히고 천 끝이 삐죽삐죽 벌어짐
+    const pts = [[0, 0], [.4, .005], [.47, .06], [.48, .17], [.45, .32], [.4, .46], [.33, .58], [.24, .68], [.15, .745], [.1, .785], [.095, .82], [.13, .87], [.19, .95], [.15, .945], [.05, .84]].map(p => new THREE.Vector2(p[0], p[1])), N = 36;
+    const base = ['#cdbd9b', '#c4b08a', '#d3c7ab'][v % 3], dark = ['#b9a783', '#b09b76', '#c0b394'][v % 3], a0 = v * 1.7, lean = [.1, -.13, .05, -.07, .14, 0][v % 6], sg2 = new THREE.LatheGeometry(pts, N), P = sg2.attributes.position;
+    for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const a = Math.atan2(z, x), up = Math.min(1, Math.max(0, (y - .5) / .25)), top = y > .83 ? 1 : 0, k = 1 + (1 - up) * (.055 * Math.sin(a * 3 + a0) + .04 * Math.sin(a * 5 - a0 + y * 7)) + up * .13 * Math.sin(a * 9 + a0) + top * .16 * Math.sin(a * 4 + a0 * 2); x = x * k + lean * y * y; z = z * k; if (y > .9) y += .045 * Math.sin(a * 4 + a0 * 2 + 1); P.setXYZ(i, x, y, z); }
+    sg2.computeVertexNormals(); const seam = a0 % 6.28 - 3.14;
+    g = join([piece(sg2, (x, y, z) => { const a = Math.atan2(z, x - lean * y * y), dq = Math.abs(Math.atan2(Math.sin(a - seam), Math.cos(a - seam))); return dq < .1 && y < .72 ? '#8d7a58' : Math.sin(a * 9 + a0) < -.3 && y > .5 ? dark : base; }), piece(new THREE.TorusGeometry(.115, .024, 6, 16), '#7d4a32', at(lean * .64, .8, 0, 1, 1, 1, 0, Math.PI / 2)), piece(new THREE.CylinderGeometry(.013, .01, .2, 5), '#7d4a32', at(lean * .64 + .06, .7, .15, 1, 1, 1, 0, -.35))]); size = [1.02, 1, 1.02]; g.userData.plush = true;
   } else if (kind === 'barrel') { // 나무 통(널 줄무늬 + 쇠 테 두 줄)
     const pts = [[0, 0], [.34, 0], [.365, .1], [.39, .19], [.4, .2], [.44, .5], [.4, .8], [.39, .81], [.365, .9], [.34, 1], [.3, .985], [0, .985]].map(p => new THREE.Vector2(p[0], p[1]));
     const wA = v % 2 ? '#9a6a3c' : '#8f6236', wB = v % 2 ? '#8a5c32' : '#7f552c';
@@ -95,18 +99,18 @@ function unit(kind, v) {
 }
 // 꼬마 곰(곰인형 모델의 낮은 본을 한 덩어리로). A.bear[name] = { lo, pos }
 const BEARS = {};
-function bearUnit(A, v) {
-  if (BEARS[v]) return BEARS[v]; const B = A.bear; if (!B || !B.body.lo) return null;
+function bearUnit(A, v, sit) { // sit = 다리를 앞으로 뻗고 앉은 곰
+  const key = v + (sit ? 's' : ''); if (BEARS[key]) return BEARS[key]; const B = A.bear; if (!B || !B.body.lo) return null;
   const body = SOFT[v % SOFT.length], belly = new THREE.Color(body).lerp(new THREE.Color('#fff4e2'), .55).getStyle(), L = [], bp = B.body.pos, hp = B.head.pos;
   const put = (name, col, off) => { if (B[name]) L.push(piece(B[name].lo, col, new THREE.Matrix4().makeTranslation(bp.x + off.x, bp.y + off.y, bp.z + off.z))); };
   const zero = new THREE.Vector3();
   put('body', (x, y, z) => (z > bp.z + .1 && Math.hypot(x / .15, (y - bp.y - .2) / .18) < 1 ? belly : body), zero);
   for (const n of ['head', 'ear_L', 'ear_R']) put(n, body, hp); put('muzzle', belly, hp); for (const n of ['nose', 'eye_L', 'eye_R']) put(n, '#241512', hp);
-  for (const n of ['arm_L', 'arm_R', 'leg_L', 'leg_R']) put(n, body, B[n].pos);
+  for (const n of ['arm_L', 'arm_R', 'leg_L', 'leg_R']) { const q = B[n].pos; if (sit && /leg/.test(n)) L.push(piece(B[n].lo, body, new THREE.Matrix4().makeTranslation(bp.x + q.x * 1.15, bp.y + q.y - .05, bp.z + q.z + .02).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-1.45, q.x > 0 ? .28 : -.28, 0, 'YXZ'))))); else put(n, body, q); }
   // 목 리본
   L.push(piece(new THREE.TorusGeometry(.14, .035, sg(6), sg(14, 9)), PAL[(v * 5 + 1) % PAL.length], at(bp.x + hp.x, bp.y + hp.y + .01, bp.z + hp.z + .01, 1, 1, .85, 0, Math.PI / 2)));
   const g = join(L); g.computeBoundingBox(); const bb = g.boundingBox; g.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2); const h = bb.max.y - bb.min.y; g.scale(1 / h, 1 / h, 1 / h);
-  g.userData.size = [(bb.max.x - bb.min.x) / h, 1, (bb.max.z - bb.min.z) / h]; g.userData.plush = true; return (BEARS[v] = g);
+  g.userData.size = [(bb.max.x - bb.min.x) / h, 1, (bb.max.z - bb.min.z) / h]; g.userData.plush = true; return (BEARS[key] = g);
 }
 
 // ---------- 묶음: 장난감을 세계 좌표로 모아 두었다가 한 번에 메쉬로 ----------
@@ -120,6 +124,12 @@ export class ToyBatch {
     const kinds = only || ['bear', 'bear', 'bear', 'ball', 'ball', 'rings', 'blocks', 'roly', 'roly', 'drum', 'rocket', 'gift', 'top'];
     let kind = kinds[Math.floor(r() * kinds.length)], g = kind === 'bear' ? bearUnit(A, Math.floor(r() * SOFT.length)) : null; if (kind === 'bear' && !g) kind = 'ball'; if (!g) g = unit(kind, Math.floor(r() * 6));
     const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * (.82 + r() * .14); this.put(g, x, y, z, s, yaw + (r() - .5) * .5); return s * sz[1];
+  }
+  // 종류와 색을 정해 칸(w, h, d)에 맞춰 놓음(곰은 앞을 봄). lay = 옆으로 넘어진 곰
+  one(A, kind, v, x, y, z, w, h, d, yaw, k = .92, lay) {
+    let g = kind === 'bear' ? bearUnit(A, v % SOFT.length, lay === 'sit') : null; if (lay === 'sit') { lay = ''; if (g) k *= .82; } if (!g) g = unit(kind === 'bear' ? 'ball' : kind, v % 6); const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * k;
+    if (!lay) { this.put(g, x, y, z, s, yaw); return s * sz[1]; }
+    const o = g.clone(); o.userData = { cell: Math.floor(x / CELL) + '_' + Math.floor(z / CELL) }; Q.setFromEuler(new THREE.Euler(0, yaw, Math.PI / 2 - .12, 'YXZ')); M4.compose(V1.set(x + Math.cos(yaw) * s * .5, y + s * sz[0] * .36, z - Math.sin(yaw) * s * .5), Q, V2.set(s, s, s)); o.applyMatrix4(M4); (g.userData.plush ? this.soft : this.hard).push(o); return s * sz[0];
   }
   // 정해진 종류의 본을 칸(w, h, d)에 맞춰 놓음. 놓은 높이를 돌려줌
   prop(kind, v, x, y, z, w, h, d, yaw = 0, fill = 1) { const g = unit(kind, v), sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * fill; this.put(g, x, y, z, s, yaw); return s * sz[1]; }
@@ -143,10 +153,17 @@ const SLOTS = {
   drawer_cabinet: { rows: [1.13, 1.45], cols: [-.32, 0, .32], w: .27, h: .27, d: .34, fill: .85 },
 };
 // 놓인 진열대 p(models.js place 가 만든 묶음, userData.name·k)의 칸마다 장난감을 채움. p.matrixWorld 가 맞아 있어야 함.
+// 한 줄에 한 종류지만 크기·방향·간격이 조금씩 다르고, 다섯 칸에 하나쯤은 팔려서 빔. 앉은 곰과 넘어진 곰이 섞임
+const LINE = [['bear', 'roly', 'bear'], ['bear', 'bear', 'ball'], ['gift', 'gift', 'bear'], ['rocket', 'drum', 'top'], ['roly', 'top', 'rings'], ['blocks', 'rings', 'ball']], PAIR = { roly: 1, top: 1, ball: 1 };
 export function stockShelf(batch, p, A, r, dens = 1) {
   const S = SLOTS[p.userData.name]; if (!S) return; const k = p.userData.k, e = p.matrixWorld.elements;
-  const sx = Math.hypot(e[0], e[1], e[2]), sz = Math.hypot(e[8], e[9], e[10]), yaw = Math.atan2(e[8], e[10]);
-  for (const ry of S.rows) for (const cx of S.cols) { if (r() > S.fill * dens) continue; V1.set(cx * k, ry * k, 0).applyMatrix4(p.matrixWorld); batch.toy(A, r, V1.x, V1.y + .012, V1.z, S.w * k * sx, S.h * k, S.d * k * sz, yaw); }
+  const sx = Math.hypot(e[0], e[1], e[2]), sz = Math.hypot(e[8], e[9], e[10]), yaw = Math.atan2(e[8], e[10]), line = LINE[Math.floor(r() * LINE.length)], nc = S.cols.length; let fell = r() < .3;
+  S.rows.forEach((ry, ri) => {
+    const kind = line[ri % line.length], v = Math.floor(r() * 30); if (S.rows.length > 4 && r() < .16) return; // 높은 책장은 한 줄이 통째로 빈 곳도 있음
+    let nudge = 0; S.cols.forEach((cx, ci) => {
+      if (r() < .22 || r() > dens) { nudge = (r() - .5) * .3; return; } const n = PAIR[kind] && S.w * k * sx > .3 ? (r() < .25 ? 2 : 1) : 1, vv = kind === 'bear' ? v + ci * 3 : v + ci * 2; let lay = kind === 'bear' ? (fell && ci !== 1 ? 'lay' : r() < .3 ? 'sit' : '') : ''; if (lay === 'lay') fell = false;
+      for (let q = 0; q < n; q++) { const f = .98 + r() * .12; V1.set((cx + S.w * nudge + (n > 1 ? (q - .5) * S.w * .5 : 0) + (r() - .5) * S.w * .22) * k, ry * k, (r() - .5) * .07 * k + p.userData.d * .17).applyMatrix4(p.matrixWorld); const x = V1.x, y = V1.y + .012, z = V1.z; batch.one(A, kind, vv + q, x, y, z, S.w * k * sx / n * f, S.h * k * (kind === 'bear' ? .94 : .84) * f, S.d * k * sz * f, yaw + (r() - .5) * 1.05, lay === 'lay' ? .72 : .94, lay); }
+    }); });
 }
 // 한 묶음(root) 안에서 같은 재질(material)을 쓰는 가만히 있는 메쉬를 하나로 합침(그리기 횟수 줄이기). skip(o) 가 참이면 그대로 둠.
 const VCM = new Map(); // 꼭짓점 색을 곱하는 재질(원래 재질의 복사본. 인형 둘레 비쳐 보이기 같은 덧붙임도 그대로)
