@@ -17,8 +17,9 @@ canvas{display:block;width:100vw;height:100vh}
 const RULE = {
   reach: 3,            /* 검객이 곧게 달리는 칸 수 */
   heavy: 'W',          /* 무거운 말(방패): 날아가지 않고 한 칸만 밀린다 */
-  sink: [12, 22, 31],  /* 바깥 줄이 무너지는 때(두 편이 둔 수를 합쳐 센 수) */
-  end: 40,             /* 이 수까지 두 대장이 버티면 남은 말 수로 가린다 */
+  sink: [10, 19, 27],  /* 바깥 줄이 무너지는 때(두 편이 둔 수를 합쳐 센 수) */
+  end: 36,             /* 이 수까지 두 대장이 버티면 남은 말 수로 가린다 */
+  extra: 12,           /* 말 수가 같으면 이만큼 더 둔다: 먼저 한 말이라도 더 떨어뜨리는 쪽이 이김 */
 };
 /* 섬 모양(9×9, '#' 땅 '.' 빈 곳). 이름은 섬 건너기의 섬 id. 모두 180° 돌려도 같은 모양(두 편 공평), 가운데 아홉 칸과 첫 자리 칸은 늘 땅.
    moss 넓은 섬 · thorn 작은 섬 · trap 허리가 잘록한 섬 · ring 구멍 둘 · stone 구멍 넷 · wind 작은 섬에 구멍 둘 */
@@ -109,7 +110,7 @@ function endTurn(s, t, ev) {
     for (const p of s.P.slice()) if (ringOf(p.x, p.y) === r) kill(s, p, ev, p.x, p.y, 'sink');
     s.stage++; judge(s, ev, 1);
   }
-  if (!s.over && s.ply >= RULE.end) { const b = count(s, 'b'), r = count(s, 'r'); s.over = { win: b > r ? 'b' : r > b ? 'r' : '', why: 'count', nb: b, nr: r }; ev.push({ e: 'over', win: s.over.win, why: 'count' }); }
+  if (!s.over && s.ply >= RULE.end && (count(s, 'b') !== count(s, 'r') || s.ply >= RULE.end + RULE.extra)) { const b = count(s, 'b'), r = count(s, 'r'); s.over = { win: b > r ? 'b' : r > b ? 'r' : '', why: 'count', nb: b, nr: r }; ev.push({ e: 'over', win: s.over.win, why: 'count' }); }
   if (s.seen && !s.over) { const k = keyOf(s); s.seen[k] = (s.seen[k] || 0) + 1; }
   /* 둘 수가 없으면 차례를 넘긴다 */
   if (!s.over && !allLegal(s, s.turn).length) { ev.push({ e: 'pass', t: s.turn }); endTurn(s, s.turn, ev); }
@@ -256,7 +257,7 @@ const BOTS = {
   i1: { d: 1, wob: 40, lim: 200, rnd: .7 },
   i2: { d: 1, wob: 30, lim: 200, rnd: .2 },
   i3: { d: 2, wob: 16, lim: 300, low: .6 },
-  i4: { d: 2, wob: 16, lim: 300 },
+  i4: { d: 2, wob: 16, lim: 300, low: .25 },
   i5: { d: 3, wob: 7, lim: 500, low: .5 },
   i6: { d: 3, wob: 5, lim: 500 },
 };
@@ -293,6 +294,32 @@ function botPick(s, lv) {
   let sum = 0; const w = ok.map(o => { const x = Math.exp(-(best - o.v) / (P.wob / 2)); sum += x; return x; });
   let r = Math.random() * sum; for (let i = 0; i < ok.length; i++) { r -= w[i]; if (r <= 0) return ok[i].m; }
   return ok[0].m;
+}
+/* 문제 한 줄 '몇 수/섬/무너진 줄 수/말들' → 판(파랑 차례, 푸는 동안 무너지지 않게 막 무너진 때로 둠). 말들 = 종류(내 말 대문자·상대 소문자) x y */
+function fromCode(q) {
+  const [k, map, st, p] = q.split('/'), list = []; MOD = { map }; applyBoard();
+  for (let i = 0; i < p.length; i += 3) list.push([p[i].toUpperCase(), +p[i + 1], +p[i + 2], p[i] === p[i].toUpperCase() ? 'b' : 'r']);
+  const s = newGame(list); s.stage = +st; s.ply = s.stage ? RULE.sink[s.stage - 1] : 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (ringOf(x, y) < s.stage) s.on[y * N + x] = 0;
+  return { s, k: +k, map };
+}
+/* ---------- 묘수 풀이: 둘 차례인 편이 상대가 무엇을 두든 k수 안에 상대 대장을 날릴 수 있는 첫 수들 ----------
+   all 이 0이면 하나만 찾고 멈춘다. TL.t 를 넘기면 그만두고 TL.out = 1 */
+const TL = { t: 0, out: 0 };
+function forceWin(s, k, all) {
+  const me = s.turn, out = [];
+  for (const m of orderMoves(s, allLegal(s, me))) {
+    if (TL.t && NOWT() > TL.t) { TL.out = 1; return out; }
+    const c = clone(s); act(c, m); let ok;
+    if (c.over) ok = c.over.win === me; else if (k <= 1) ok = false; else ok = c.turn === me ? forceWin(c, k - 1, 0).length > 0 : !holdOut(c, k - 1);
+    if (TL.out) return out;
+    if (ok) { out.push(m); if (!all) return out; } }
+  return out;
+}
+/* c 에서 둘 차례인 편이 k수 안의 패배를 막는 수(없으면 null) */
+function holdOut(c, k) {
+  for (const m of orderMoves(c, allLegal(c, c.turn))) { const d = clone(c); act(d, m); if (d.over ? d.over.win === c.turn : !forceWin(d, k, 0).length) return m; if (TL.out) return null; }
+  return null;
 }
 applyBoard();
 /* ==== ENGINE END ==== */
@@ -521,7 +548,7 @@ function drawOutline() {
 /* 다음에 무너질 줄: 붉은 칸. 네 수 안쪽이면 금이 가고 빠르게 깜박임 */
 const sinkLeft = () => sinkPly(S) - S.ply;
 function drawDoom(now) {
-  if (REPLAY) return;
+  if (REPLAY || MODE === 'day') return;
   /* 무너지기로 정해진 칸(아직 안 떨어짐): 떨어질 때까지 붉은 금을 그대로 둠 */
   let gone = 0; for (const k in GHOST) if (GHOST[k] > NOW) { gone = 1; break; }
   if (!gone && (S.over || S.stage >= ZR)) return; const r = gone ? S.stage - 1 : S.stage, hot = gone || sinkLeft() <= 4, live = (cx, cy) => ringOf(cx, cy) === r && vis(cx, cy), pul = .5 + .5 * Math.sin(now * (hot ? .012 : .004));
@@ -673,6 +700,8 @@ function drawMovesOver(now) {
     x.strokeStyle = '#ff3b2f'; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, tw * .4, th * .4, 0, 0, 7); x.stroke();
     x.fillStyle = '#ff3b2f'; x.beginPath(); const hy = Y - L.figH - 4 + Math.sin(now * .008) * 2; x.moveTo(X - 7, hy - 9); x.lineTo(X + 7, hy - 9); x.lineTo(X, hy); x.closePath(); x.fill(); }
   if (HINT && now - HINT.t0 < 2600) { const X = CX(HINT.m.x, HINT.m.y), Y = CY(HINT.m.x, HINT.m.y), k = (now - HINT.t0) / 600 % 1; x.strokeStyle = `rgba(255,214,90,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, tw * (.3 + k * .4), th * (.3 + k * .4), 0, 0, 7); x.stroke(); }
+  /* 고비부터 다시: 아까 둔 수를 흐린 화살표로(말을 고르면 사라짐) */
+  if (WAS && !SEL && !PEND && !BUSY && !REPLAY) { const X = CX(WAS.tx, WAS.ty), Y = CY(WAS.tx, WAS.ty); x.globalAlpha = .9; arrow(CX(WAS.fx, WAS.fy), CY(WAS.fx, WAS.fy) - th * .1, X, Y - th * .1, '#cdb6ff', Math.max(4, tw * .06)); if (tw > 80) pill('아까 둔 수', X, Y + th * .7, '#cdb6ff', '#2a1c40', fz); x.globalAlpha = 1; }
   const m = focusMove(); if (!m || BUSY) return;
   if (m.a === 'hit') {
     /* 맞으면 어디로 가나: 줄 끝 말(z)에서 멈출 칸까지 화살표, 떨어지면 ✕ */
@@ -731,7 +760,7 @@ const RULES4 = [
   '대장이 떨어지면 져요.',
   '섬은 바깥 줄부터 세 번 무너져요. 끝에는 금테 안쪽 아홉 칸만 남아요.',
 ];
-const RULES_MORE = () => ['말이 붙어 서 있으면 맨 끝 말이 날아가요.', '방패는 무거워서 맞아도 한 칸만 밀려요.', '빨간 ! 표시: 다음에 떨어질 수 있는 내 말이에요.', '구멍으로 날아가도 떨어져요.', '무너질 때까지 남은 수는 위쪽 띠에 나와요.', `${RULE.end}수까지 버티면 남은 말이 많은 쪽이 이겨요.`];
+const RULES_MORE = () => ['말이 붙어 서 있으면 맨 끝 말이 날아가요.', '방패는 무거워서 맞아도 한 칸만 밀려요.', '빨간 ! 표시: 다음에 떨어질 수 있는 내 말이에요.', '구멍으로 날아가도 떨어져요.', '무너질 때까지 남은 수는 위쪽 띠에 나와요.', `${RULE.end}수까지 버티면 남은 말이 많은 쪽이 이겨요.`, '말 수가 같으면 먼저 떨어뜨린 쪽이 이겨요.'];
 /* 번호 붙은 규칙 줄: 그린 높이를 돌려줌(dry 면 높이만 잼) */
 function ruleList(X, Y, w, fz, dry, gap) {
   const lh = Math.round(fz * 1.38), r = Math.round(fz * .72); let yy = Y; x.font = `600 ${fz}px system-ui`; x.textAlign = 'left'; x.textBaseline = 'middle';
@@ -743,7 +772,9 @@ function ruleList(X, Y, w, fz, dry, gap) {
 }
 /* 무너짐까지 남은 수(두 편 수를 합쳐 셈) */
 function sinkText() {
+  if (MODE === 'day' && !TUT) return DAYCARD || !DAY ? '' : `남은 수 ${Math.max(0, DAY.k - DAY.used)}`;
   if (S.over) return '';
+  if (S.ply >= RULE.end) return L.cmp ? '한 말 더!' : '먼저 떨어뜨리면 승!';
   if (L.cmp) return S.stage >= ZR ? `끝까지 ${Math.max(0, RULE.end - S.ply)}수` : sinkLeft() <= 1 ? '곧 무너짐!' : `무너짐 ${sinkLeft()}수`; /* 좁은 왼쪽 칸 */
   if (S.stage >= ZR) return `끝까지 ${Math.max(0, RULE.end - S.ply)}수`;
   const n = sinkLeft(); return n <= 1 ? '이번 수 뒤 무너져요!' : `무너짐까지 ${n}수`;
@@ -752,12 +783,12 @@ function turnPill(tx, ty, tw, now) {
   const T = TEAM[S.turn], fs = L.fs;
   x.fillStyle = 'rgba(30,22,14,.88)'; rr(tx, ty, tw, 40, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke(); PANELS.push({ x: tx, y: ty, w: tw, h: 40, label: 'turn' });
   const done = S.over && !(CARDAT && now < CARDAT - 700); /* 떨어지는 장면이 끝난 뒤에 결과를 알림 */
-  x.fillStyle = done ? (S.over.win ? TEAM[S.over.win].c : '#bbb') : T.c; x.beginPath(); x.arc(tx + 22, ty + 20, 9, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
-  const st = TUT && TUT.step !== TUTN - 1 ? '' : sinkText(), hot = !!st && S.stage < ZR && sinkLeft() <= 4, k = hot ? .5 + .5 * Math.sin(now * .012) : 0;
+  x.fillStyle = done && MODE !== 'day' ? (S.over.win ? TEAM[S.over.win].c : '#bbb') : T.c; x.beginPath(); x.arc(tx + 22, ty + 20, 9, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+  const st = TUT && TUT.step !== TUTN - 1 ? '' : sinkText(), hot = !!st && (MODE !== 'day' || !!TUT) && S.stage < ZR && sinkLeft() <= 4, k = hot ? .5 + .5 * Math.sin(now * .012) : 0;
   x.font = `800 ${fs - 2}px system-ui`; const cw = st ? x.measureText(st).width + 18 : 0;
   x.font = `800 ${fs}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle';
-  const long = TUT ? `따라 하기 ${Math.min(TUT.step + 1, TUTN)} / ${TUTN}` : REPLAY ? '최고의 수 다시 보기' : S.over && !done ? '움직이는 중…' : S.over ? (S.over.win === 'b' ? '내가 이겼어요!' : S.over.win === 'r' ? '상대가 이겼어요.' : '비겼어요.') : S.turn === 'b' ? (BUSY ? '움직이는 중…' : '내 차례예요') : '상대가 생각하는 중…';
-  const short = TUT ? `${Math.min(TUT.step + 1, TUTN)} / ${TUTN}` : REPLAY || S.over ? long : S.turn === 'b' ? '내 차례' : '상대 차례';
+  const long = TUT ? `따라 하기 ${Math.min(TUT.step + 1, TUTN)} / ${TUTN}` : REPLAY ? '최고의 수 다시 보기' : MODE === 'day' ? dayTurnText() : S.over && !done ? '움직이는 중…' : S.over ? (S.over.win === 'b' ? '내가 이겼어요!' : S.over.win === 'r' ? '상대가 이겼어요.' : '비겼어요.') : S.turn === 'b' ? (BUSY ? '움직이는 중…' : '내 차례예요') : '상대가 생각하는 중…';
+  const short = TUT ? `${Math.min(TUT.step + 1, TUTN)} / ${TUTN}` : MODE === 'day' && DAY ? `${DAY.i + 1}번 문제` : REPLAY || S.over ? long : S.turn === 'b' ? '내 차례' : '상대 차례';
   /* 긴 말 → 짧은 말 → 그래도 넘치면 글자를 줄여 오른쪽 띠와 겹치지 않게 */
   const room = tw - cw - 50, say = x.measureText(long).width > room ? short : long; let f = fs; while (f > 11 && x.measureText(say).width > room) x.font = `800 ${--f}px system-ui`;
   x.fillText(say, tx + (L.cmp ? 36 : 40), ty + 21);
@@ -794,6 +825,7 @@ function band(t, Y, bx, bw) {
 }
 /* 지금 가장 급한 한 마디(내 차례) */
 function guide() {
+  if (MODE === 'day' && !TUT) { const g = dayGuide(); if (g) return g; }
   if (S.over || REPLAY) return null;
   if (S.turn !== 'b') return { t: '상대가 생각하는 중이에요.', c: '#e8dcc8' };
   if (BUSY) return { t: LAST ? LAST.sunk || LAST.text : '', c: '#e8dcc8' };
@@ -804,6 +836,8 @@ function guide() {
   if (Lp && S.stage < ZR) { const ring = ringOf(Lp.x, Lp.y), A = movesLeft(S, 'b', sinkPly(S));
     if (ring === S.stage && sinkLeft() <= 6) return { t: `대장이 곧 무너질 줄에 서 있어요! 안쪽으로 옮겨요. (무너지기 전 내 수 ${A}번)`, c: A <= 2 ? '#ff9c8f' : '#ffd166' };
     if (ring < ZR && S.stage === ZR - 1) return { t: `대장을 금테 안쪽 칸으로 옮겨요. (무너지기 전 내 수 ${A}번)`, c: A <= 2 ? '#ff9c8f' : '#ffd166' }; }
+  /* 가운데로 걸을 시간이 빠듯하면 미리 알려 줌(무너짐에 떨어져 지는 판이 억울하지 않게) */
+  if (Lp && S.stage < ZR - 1 && ringOf(Lp.x, Lp.y) < ZR) { const A = movesLeft(S, 'b', RULE.sink[ZR - 1]), d = ZR - ringOf(Lp.x, Lp.y); if (A - d <= 3) return { t: `대장이 금테 안쪽까지 ${d}칸 남았어요. 이제 가운데로 걸어요. (남은 내 수 ${A}번)`, c: A - d <= 1 ? '#ff9c8f' : '#ffd166' }; }
   if (S.stage < ZR && sinkLeft() <= 6) { let c = 0; for (const p of S.P) if (p.t === 'b' && ringOf(p.x, p.y) === S.stage) c++; if (c) return { t: `곧 무너질 붉은 줄에 내 말 ${c}개가 서 있어요. 안쪽으로 옮겨요.`, c: '#ffd166' }; }
   const sp = SEL && S.by[SEL];
   if (sp) return { t: !MOVES.length ? '이 말은 지금 갈 곳이 없어요. 다른 말을 골라요.' : MOVES.some(m => m.a === 'hit') ? '빨간 고리가 뜬 상대 말을 누르면 부딪혀요.' : `${KIND[sp.k].n}: ${KIND[sp.k].s}`, c: '#fff4dc' };
@@ -812,16 +846,18 @@ function guide() {
 }
 /* 나가기 단추(섬 지도): 판을 두는 중이면 두 번 눌러야 나간다. 처음 누르면 2초 동안 글만 바뀜(크기 그대로) */
 let EXITARM = 0;
-const inMatch = () => { if (SCR !== 'game' || REPLAY) return false; const s = TUT ? TUT.back && TUT.back.S : S; return !!s && !s.over && s.ply > 0; }; /* 두다가 따라 하기를 연 것도 판 중 */
+const inMatch = () => { if (SCR !== 'game' || REPLAY || (MODE === 'day' && !TUT)) return false; /* 오늘의 한 수는 나가도 이어짐 */ const s = TUT ? TUT.back && TUT.back.S : S; return !!s && !s.over && s.ply > 0; }; /* 두다가 따라 하기를 연 것도 판 중 */
 function exitTap() { const now = performance.now(); if (inMatch() && now > EXITARM) { EXITARM = now + 2000; return; } EXITARM = 0; toMap(); }
 const exitLabel = () => performance.now() < EXITARM ? '한 번 더!' : '섬 지도';
 const askRules = () => { if (!REPLAY) RULEASK = true; }; /* 다시 보기 중에는 열지 않음(끝난 판이 되살아나지 않게) */
+/* 앞의 두 단추: 보통 판은 도움·규칙, 오늘의 한 수는 다시 놓기·답 보기 */
+const toolBtns = () => MODE === 'day' && DAY ? [{ t: '다시 놓기', on: !BUSY && DAY.used > 0, f: dayRetry }, { t: '답 보기', on: !BUSY && DAY.D.p[DAY.i].m >= 3, f: dayAnswer }]
+  : [{ t: `도움 ${HINTS}번`, on: !S.over && !BUSY && S.turn === 'b' && HINTS > 0, f: showHint }, { t: '규칙', on: 1, f: askRules }];
 /* 아래 단추 줄: 도움(추천 수) · 규칙 · 섬 지도 (따라 하기 중엔 건너뛰기) */
 function barButtons(X, Y, w, h, fz) {
   if (TUT) { const sw = Math.min(w, 150); if (TUT.done && w - sw - 8 >= 80) pbutton(X, Y, w - sw - 8, h, '다음', 1, tutNext, fz + 1); pbutton(X + w - sw, Y, sw, h, '건너뛰기', 0, tutEnd, fz); return; }
-  const g = 6, bw = (w - g * 2) / 3, can = !S.over && !BUSY && S.turn === 'b' && HINTS > 0;
-  x.globalAlpha = can ? 1 : .5; pbutton(X, Y, bw, h, `도움 ${HINTS}번`, 0, showHint, fz); x.globalAlpha = 1;
-  pbutton(X + bw + g, Y, bw, h, '규칙', 0, askRules, fz);
+  const g = 6, bw = (w - g * 2) / 3, [a, b] = toolBtns();
+  x.globalAlpha = a.on ? 1 : .5; pbutton(X, Y, bw, h, a.t, 0, a.f, fz); x.globalAlpha = b.on ? 1 : .5; pbutton(X + bw + g, Y, bw, h, b.t, 0, b.f, fz); x.globalAlpha = 1;
   pbutton(X + (bw + g) * 2, Y, bw, h, exitLabel(), 0, exitTap, fz);
 }
 function infoText(X, Y, w, maxLines, fz) {
@@ -840,7 +876,7 @@ function hud(now) {
     if (TUT) tutPanel(X + 14, Y + 10, w - 28, h - 20 - 50);
     else { const fit = h - 118 >= ruleList(0, 0, w - 28, 12, 1, 3), used = infoText(X + 14, Y + 10, w - 28, fit ? 2 : 3, 14), ry = Y + 10 + Math.max(used, 42) + 8, room = Y + h - 58 - ry;
       /* 자리가 남으면 규칙 네 줄을 늘 보여 줌(작은 글) */
-      if (room >= ruleList(X + 14, ry, w - 28, 12, 1, 3)) { x.strokeStyle = 'rgba(255,209,102,.25)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X + 14, ry - 4); x.lineTo(X + w - 14, ry - 4); x.stroke(); ruleList(X + 14, ry, w - 28, 12, 0, 3); RULEIN = 1; } else RULEIN = 0; }
+      const rg = room >= ruleList(0, 0, w - 28, 12, 1, 3) ? 3 : 0; if (room >= ruleList(0, 0, w - 28, 12, 1, rg)) { x.strokeStyle = 'rgba(255,209,102,.25)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X + 14, ry - 4); x.lineTo(X + w - 14, ry - 4); x.stroke(); ruleList(X + 14, ry, w - 28, 12, 0, rg); RULEIN = 1; } else RULEIN = 0; }
     barButtons(X + 10, Y + h - 52, w - 20, 44, 16);
   } else if (L.cmp) {
     const lc = L.lc, X = 6, w = lc - 12;
@@ -849,14 +885,14 @@ function hud(now) {
     const by2 = H - 8 - 40, by1 = by2 - 6 - 40;
     if (TUT) tutPanel(X + 4, L.boxY + 2, w - 8, by1 - L.boxY - 8); else infoText(X + 4, L.boxY + 2, w - 8, Math.max(2, Math.floor((by1 - L.boxY - 6) / 18)), 13);
     if (TUT) { if (TUT.done) pbutton(X, by1, w, 40, '다음', 1, tutNext, 16); pbutton(X, by2, w - 96, 40, '건너뛰기', 0, tutEnd, 14); }
-    else { const hw = (w - 6) / 2, can = !S.over && !BUSY && S.turn === 'b' && HINTS > 0; x.globalAlpha = can ? 1 : .5; pbutton(X, by1, hw, 40, `도움 ${HINTS}번`, 0, showHint, 14); x.globalAlpha = 1; pbutton(X + hw + 6, by1, hw, 40, '규칙', 0, askRules, 14);
+    else { const hw = (w - 6) / 2, [a, b] = toolBtns(); x.globalAlpha = a.on ? 1 : .5; pbutton(X, by1, hw, 40, a.t, 0, a.f, 14); x.globalAlpha = b.on ? 1 : .5; pbutton(X + hw + 6, by1, hw, 40, b.t, 0, b.f, 14); x.globalAlpha = 1;
       pbutton(X, by2, w - 96, 40, exitLabel(), 0, exitTap, 14); }
     soundBtns(X + w - 68, X + w - 22, by2 + 20, 19); RULEIN = 0;
   } else {
     const tw = 430; turnPill(Math.max(8, (W - tw) / 2), 10, tw, now); soundBtns(W - 84, W - 34, 30, 22);
     band('r', L.bandR, W - 396, 380); band('b', L.bandB, 16, 380);
     /* 왼쪽 위: 어느 섬, 누구와 */
-    { const I = ISLE(), t = TUT ? '따라 하기' : I ? `${I.n} · ${I.who}` : `빠른 대전 · ${LVN[LEVEL]}`; x.font = `18px ${JUA}`; const w = Math.min(300, x.measureText(t).width + 28); x.fillStyle = 'rgba(30,22,14,.8)'; rr(16, 12, w, 40, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke(); PANELS.push({ x: 16, y: 12, w, h: 40, label: 'isle' });
+    { const I = ISLE(), t = TUT ? '따라 하기' : MODE === 'day' ? '오늘의 한 수' : I ? `${I.n} · ${I.who}` : `빠른 대전 · ${LVN[LEVEL]}`; x.font = `18px ${JUA}`; const w = Math.min(300, x.measureText(t).width + 28); x.fillStyle = 'rgba(30,22,14,.8)'; rr(16, 12, w, 40, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke(); PANELS.push({ x: 16, y: 12, w, h: 40, label: 'isle' });
       x.fillStyle = '#ffe3a3'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(t, 30, 33); }
     const ibw = Math.min(W - 12, 760), X = (W - ibw) / 2, Y = L.boxY; x.fillStyle = 'rgba(30,22,14,.9)'; rr(X, Y, ibw, 66, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke(); PANELS.push({ x: X, y: Y, w: ibw, h: 66, label: 'box' });
     const bw3 = TUT ? 290 : 336; if (TUT) tutPanel(X + 16, Y + 6, ibw - bw3 - 36, 54); else infoText(X + 16, Y + 8, ibw - bw3 - 36, 2, bigPC() ? 18 : 16);
@@ -889,12 +925,15 @@ function drawRules(now) {
 /* 결과 카드 */
 /* 빠른 대전에서 권하는 다음 상대: 이기면 한 단계 위, 지면 한 단계 아래 */
 const lvNext = () => ISLE() ? -1 : S.over.win === 'b' && LEVEL < 3 ? LEVEL + 1 : S.over.win === 'r' && LEVEL > 0 ? LEVEL - 1 : -1;
-const cardH = () => 482 + (lvNext() >= 0 ? 52 : 0) - (overTip() ? 0 : 44) - (BEST ? 0 : 52);
+/* 고비부터 다시: 진 판에서 고비를 찾는 중이거나 찾았을 때('최고의 수 다시 보기' 자리에 나옴) */
+const canRw = () => S.over && S.over.win === 'r' && !REWOUND && HIST.length > 0 && TURN !== 0;
+const cardH = () => 482 + (lvNext() >= 0 ? 52 : 0) - (overTip() ? 0 : 44) - (BEST || canRw() ? 0 : 52);
 function overWhy() { const o = S.over, w = o.win;
   if (o.why === 'push') return w === 'b' ? '상대 대장을 섬 밖으로 날렸어요!' : '내 대장이 섬 밖으로 날아갔어요.';
   if (o.why === 'sink') return w === 'b' ? '무너지는 섬에서 상대 대장이 빠져나오지 못했어요.' : '내 대장이 무너지는 줄에 서 있었어요.';
   if (o.why === 'both') return `두 대장이 함께 떨어졌어요. 남은\u00a0말\u00a0${o.nb}\u00a0대\u00a0${o.nr}`;
-  return `${RULE.end}수까지 두 대장이 버텼어요. 남은\u00a0말\u00a0${o.nb}\u00a0대\u00a0${o.nr}`; }
+  if (S.ply > RULE.end && w) return `${w === 'b' ? '말 수가 같아 더 둔 끝에 내가 먼저 떨어뜨렸어요.' : '말 수가 같아 더 둔 끝에 상대가 먼저 떨어뜨렸어요.'} 남은\u00a0말\u00a0${o.nb}\u00a0대\u00a0${o.nr}`;
+  return `${S.ply}수까지 두 대장이 버텼어요. 남은\u00a0말\u00a0${o.nb}\u00a0대\u00a0${o.nr}`; }
 function overTip() { const o = S.over; if (o.win === 'b') return '';
   if (o.why === 'sink' || o.why === 'both') return '다음엔: 무너지기 전에 대장을 금테 안쪽 칸으로 먼저 옮겨요.';
   if (o.why === 'push') return '다음엔: 대장이 날아갈 쪽 뒤에 우리 말을 세워 두면 멈춰요.';
@@ -913,11 +952,13 @@ function card(now) {
   row(`떨어진 상대 말 ${S.lost.r.length}개`, S.lost.r, 'r', Y + 176); row(`떨어진 내 말 ${S.lost.b.length}개`, S.lost.b, 'b', Y + 206);
   x.textAlign = 'left'; x.font = '800 15px system-ui'; x.fillStyle = '#ffd98a'; x.fillText('이 판 최고의 수', X + 26, Y + 240);
   x.font = '600 14px system-ui'; x.fillStyle = '#fff'; let yy = Y + 262; for (const ln of wrap(BEST ? BEST.text : '날려서 떨어뜨린 말은 없었어요.', cw - 52).slice(0, 2)) { x.fillText(ln, X + 26, yy); yy += 20; }
-  if (tip) { x.font = '700 13px system-ui'; x.fillStyle = '#ffd166'; wrap(tip, cw - 52).slice(0, 2).forEach((ln, i) => x.fillText(ln, X + 26, Y + 312 + i * 18)); }
-  if (nx >= 0) pbutton(X + 26, Y + ch - (BEST ? 180 : 128), cw - 52, 44, nx > LEVEL ? `'${LVN[nx]}' 상대에게 도전하기` : `'${LVN[nx]}' 상대로 낮춰 보기`, 0, () => { setLevel(nx); startQuick(); }, 15);
-  if (BEST) pbutton(X + 26, Y + ch - 128, cw - 52, 44, '최고의 수 다시 보기', 0, replayBest, 16);
+  const rw = canRw(), low = BEST || rw, tip2 = !rw ? tip : !TURN ? '고비였던 수를 찾고 있어요…' : TURN.n ? `${TURN.ply}수째가 고비였어요. 대장을 살릴 수 있는 수가 ${TURN.n > 9 ? '여럿' : TURN.n + '개'} 있었어요.` : TURN.far ? `${TURN.ply}수째가 고비였어요. 그 뒤로 말 수가 크게 밀렸어요.` : `${TURN.ply}수째가 고비였어요. 그때까지는 말 수가 밀리지 않았어요.`;
+  if (tip2) { x.font = '700 13px system-ui'; x.fillStyle = '#ffd166'; wrap(tip2, cw - 52).slice(0, 2).forEach((ln, i) => x.fillText(ln, X + 26, Y + 312 + i * 18)); }
+  if (nx >= 0) pbutton(X + 26, Y + ch - (low ? 180 : 128), cw - 52, 44, nx > LEVEL ? `'${LVN[nx]}' 상대에게 도전하기` : `'${LVN[nx]}' 상대로 낮춰 보기`, 0, () => { setLevel(nx); startQuick(); }, 15);
+  if (rw) { x.globalAlpha = k * (TURN ? 1 : .5); pbutton(X + 26, Y + ch - 128, cw - 52, 44, '고비부터 다시 두기', TURN ? 1 : 0, rewind, 17); x.globalAlpha = k; }
+  else if (BEST) pbutton(X + 26, Y + ch - 128, cw - 52, 44, '최고의 수 다시 보기', 0, replayBest, 16);
   if (isl && win) { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', 0, restart, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '이야기 듣기', 1, () => { TALK = { i: CUR, kind: S.over.win === 'b' ? 'win' : 'lose', n: 0, t0: performance.now() }; }, 16); }
-  else { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', 1, isl ? restart : startQuick, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '섬 지도', 0, toMap, 16); }
+  else { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', rw ? 0 : 1, isl ? restart : startQuick, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '섬 지도', 0, toMap, 16); }
   x.globalAlpha = 1;
 }
 /* 게임 이름: 여기 한 곳만 바꾸면 표지·탭 제목이 바뀜 */
@@ -940,7 +981,7 @@ function frame(now) {
   NOW = now; const dt = Math.min(50, now - (PREV || now)); PREV = now; BTN = []; PANELS = []; { const sg = scrSig(); if (sg !== LASTSIG) { LASTSIG = sg; GUARD = Math.max(GUARD, now + 400); } }
   TQ.sort((a, b) => a.t - b.t); while (TQ.length && TQ[0].t <= now) { const q = TQ.shift(); try { q.fn(); } catch (e) {} }
   drawSky(now);
-  if (SCR === 'map') { drawMap(now); if (TITLE0 >= 0) drawTitle(now); if (RULEASK) { OVB = 1; fitDraw(rulesNeed(), () => drawRules(now), 1); OVB = 0; } musTick(now); requestAnimationFrame(frame); return; }
+  if (SCR === 'map') { drawMap(now); if (TITLE0 >= 0) drawTitle(now); if (RULEASK) { OVB = 1; fitDraw(rulesNeed(), () => drawRules(now), 1); OVB = 0; } if (DAYSUM) { OVB = 1; fitDraw(daySumNeed(), () => drawDaySum(now), 1); OVB = 0; } musTick(now); requestAnimationFrame(frame); return; }
   if (ISLE()) { x.fillStyle = ISLE().sky; x.fillRect(0, 0, W, H); }
   x.save(); if (SHAKE && now - SHAKE.t0 < SHAKE.d) { const a = SHAKE.a * (1 - (now - SHAKE.t0) / SHAKE.d); x.translate((Math.random() * 2 - 1) * a, (Math.random() * 2 - 1) * a); }
   drawIslets(now);
@@ -955,7 +996,7 @@ function frame(now) {
   list.sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
   /* 서 있는 칸에 편 색 테두리 */
   for (const o of list) { const gx = Math.round(o.gx), gy = Math.round(o.gy); if (Math.abs(o.gx - gx) > .05 || Math.abs(o.gy - gy) > .05) continue; dpath(gx, gy, .05); x.strokeStyle = TEAM[o.p.t].c; x.lineWidth = 3; x.stroke(); dpath(gx, gy, .11); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.2; x.stroke(); }
-  const live = !S.over && !REPLAY, hot = live && S.stage < ZR && sinkLeft() <= 4 ? S.stage : -1, mine = live && S.turn === 'b' && !BUSY;
+  const live = !S.over && !REPLAY, hot = live && MODE !== 'day' && S.stage < ZR && sinkLeft() <= 4 ? S.stage : -1, mine = live && S.turn === 'b' && !BUSY;
   /* 말을 고르면: 고른 말과 부딪힐 상대는 또렷하게 맨 앞에, 그 둘레를 가리는 앞 칸 말은 옅게 */
   const isT = o => SEL && (o.p.id === SEL || MOVES.some(m => m.a === 'hit' && m.x === o.p.x && m.y === o.p.y)), key = SEL ? list.filter(isT) : [];
   const dim = o => { if (!SEL || isT(o)) return false; const near = (qx, qy) => { const d = o.p.x + o.p.y - qx - qy; return d > 0 && d <= 2 && Math.abs((o.p.x - o.p.y) - (qx - qy)) <= 1; }; return MOVES.some(m => near(m.x, m.y)) || key.some(q => near(q.p.x, q.p.y)); };
@@ -983,7 +1024,8 @@ function frame(now) {
   hud(now);
   drawPop(now);
   /* 창(규칙 · 따라 하기 요약 · 대화): 이때 그린 단추만 눌림 */
-  OVB = 1; if (RULEASK) fitDraw(rulesNeed(), () => drawRules(now), 1); if (TUT && TUT.step >= TUTN) fitDraw(tutCardNeed(), drawTutCard, 1); if (TALK) drawTalk(now); OVB = 0;
+  OVB = 1; if (RULEASK) fitDraw(rulesNeed(), () => drawRules(now), 1); if (TUT && TUT.step >= TUTN) fitDraw(tutCardNeed(), drawTutCard, 1); if (TALK) drawTalk(now); if (DAYCARD) fitDraw(DAYNEED, () => drawDayCard(now), 1); OVB = 0;
+  if (MODE === 'day' && DAY && !DAYCARD && !RULEASK && !TUT) DAY.D.p[DAY.i].el += dt;
   musTick(now);
   if (S.over && !REPLAY && !TUT && CARDAT && now >= CARDAT && !TALK && !RULEASK) { /* 결과 카드 밑의 단추는 눌리지 않게 */ const need = cardH(), sc = fitSc(need, 1), cw = Math.min(W / sc - 24, 420) * sc, ch = need * sc, cx0 = (W - cw) / 2, cy0 = (H - ch) / 2; BTN = BTN.filter(b => b.ov || b.x > cx0 + cw || b.x + b.w < cx0 || b.y > cy0 + ch || b.y + b.h < cy0); fitDraw(need, () => card(now), 1); }
   requestAnimationFrame(frame);
@@ -998,11 +1040,13 @@ let GAMES = 0; try { const v = +localStorage.getItem('bt_games2'); if (Number.is
 /* 규칙 판(PC 오른쪽): 처음 두 판은 펼쳐 두고 그 뒤엔 접음. 단추 '규칙'으로 언제든 다시 봄 */
 let RULEASK = false, RULEHIDE = GAMES >= 2, GUARD = 0, LASTSIG = '';
 let HINTS = 3, LTHREAT = null, NOTE = null, OVB = 0, PENDK = 0, RULEIN = 0, PEEK = 0; /* PEEK = 눌러서 들여다보는 상대 말 */
+/* 고비부터 다시: HIST 내가 둔 수마다 두기 직전 판 · TURN 고비(0 = 못 찾음, null = 찾는 중) · REWOUND 이 판에서 이미 돌아감 · PAID 진 판으로 받은 경험치 · WAS 아까 둔 수 */
+let HIST = [], TURN = null, REWOUND = 0, PAID = 0, WAS = null;
 /* 따라 하기(첫 판 앞의 네 걸음). TUT = { step, done, then, back } */
 let TUT = null, TUTSEEN = 0; try { TUTSEEN = localStorage.getItem('bt_tut2') === '1' ? 1 : 0; } catch (e) {}
-const scrSig = () => `${SCR}|${TALK ? TALK.kind + TALK.i : ''}|${GEN}|${S && S.over && CARDAT && performance.now() >= CARDAT ? 'c' : ''}|${RULEASK ? 'r' : ''}|${TUT ? 't' + TUT.step : ''}`;
+const scrSig = () => `${SCR}|${TALK ? TALK.kind + TALK.i : ''}|${GEN}|${S && S.over && CARDAT && performance.now() >= CARDAT ? 'c' : ''}|${RULEASK ? 'r' : ''}|${TUT ? 't' + TUT.step : ''}|${DAYCARD ? 'd' : ''}${DAYSUM ? 's' : ''}`;
 /* 쉬운 상대일 때만 '지금 날릴 수 있어요'를 알려 줌(첫 두 섬, 빠른 대전 쉬움) */
-const EASYTIP = () => ISLE() ? CUR <= 1 : LEVEL === 0;
+const EASYTIP = () => MODE === 'day' ? false : ISLE() ? CUR <= 1 : LEVEL === 0;
 
 /* 위험: 상대가 다음 한 수로 섬 밖에 떨어뜨릴 수 있는 내 말 */
 function calcDanger() {
@@ -1061,7 +1105,7 @@ function doMove(m) {
   const p = S.by[m.id]; if (!p) return 0; const who = p.t, k = p.k, fx = p.x, fy = p.y;
   const h0 = m.a === 'hit' ? shot(S, m.x, m.y, m.dx, m.dy) : null;
   const h = h0 && { z: { id: h0.z.id, k: h0.z.k, t: h0.z.t, x: h0.z.x, y: h0.z.y }, len: h0.len, tx: h0.tx, ty: h0.ty, drop: h0.drop, n: h0.n };
-  const snap = !REPLAY && !TUT && who === 'b' ? clone(S) : null;
+  const snap = !REPLAY && !TUT && who === 'b' && MODE !== 'day' ? clone(S) : null; if (snap) HIST.push({ s: snap, m: { ...m }, k, fx, fy, best: BEST }); if (who === 'b') WAS = null;
   const ev = act(S, m);
   SEL = null; MOVES = []; PEND = null; PENDK = 0; HINT = null; HOVER = null; PEEK = 0;
   const text = describe(who, k, h);
@@ -1072,7 +1116,8 @@ function doMove(m) {
   if (LAST && !REPLAY && !TUT && ev.some(e => e.e === 'sink')) { const sk = ev.filter(e => e.e === 'fall' && e.by === 'sink'), b = sk.filter(e => e.t === 'b').length, r = sk.length - b, me = LAST; later(Math.max(0, d - 150), () => { me.sunk = sk.length ? `바깥 줄이 무너져 내 말 ${b}개, 상대 말 ${r}개가 떨어졌어요.` : '바깥 줄이 무너졌어요.'; }); }
   /* 이 판 최고의 수: 내가 날려 떨어뜨린 말이 값질수록(같으면 멀리 날릴수록) */
   if (snap && h && h.drop && h.z.t === 'r') { const sc = (h.z.k === 'L' ? 1000 : VAL[h.z.k]) + h.n + (h.len > 1 ? 5 : 0); if (!BEST || sc > BEST.sc) BEST = { sc, s: snap, m: { ...m }, text }; }
-  if (S.over && !REPLAY && !TUT) { award(); /* 기록은 끝난 순간 바로(연출 중에 나가도 남게) */ CARDAT = performance.now() + d + 700; later(d + 700, S.over.win === 'b' ? SND.win : S.over.win === 'r' ? SND.lose : SND.chime); }
+  if (!S.over && S.ply === RULE.end && !REPLAY && !TUT && MODE !== 'day') later(d, () => { BIG = { text: '한 말 더!', sub: '먼저 떨어뜨리면 이겨요', t0: performance.now(), d: 1900 }; });
+  if (S.over && !REPLAY && !TUT && MODE !== 'day') { if (S.over.win === 'r') findTurn(d + 1000); award(); /* 기록은 끝난 순간 바로(연출 중에 나가도 남게) */ CARDAT = performance.now() + d + 700; later(d + 700, S.over.win === 'b' ? SND.win : S.over.win === 'r' ? SND.lose : SND.chime); }
   return d;
 }
 
@@ -1089,11 +1134,11 @@ const TSTEPS = [
 ];
 const TUTN = TSTEPS.length;
 /* 판 위에 떠 있던 것(고른 말·움직임·알림)을 모두 비움 */
-function clearPlay() { SEL = null; MOVES = []; PEND = null; PENDK = 0; PEEK = 0; LAST = null; ANIM = []; BIG = null; HINT = null; HOVER = null; BUSY = 0; TQ.length = 0; NOTE = null; CARDAT = 0; REPLAY = 0; RULEASK = false; EXITARM = 0; for (const k in GHOST) delete GHOST[k]; TOPSIG = ''; DANGER = new Set(); LTHREAT = null; }
+function clearPlay() { WAS = null; DAYCARD = null; SEL = null; MOVES = []; PEND = null; PENDK = 0; PEEK = 0; LAST = null; ANIM = []; BIG = null; HINT = null; HOVER = null; BUSY = 0; TQ.length = 0; NOTE = null; CARDAT = 0; REPLAY = 0; RULEASK = false; EXITARM = 0; for (const k in GHOST) delete GHOST[k]; TOPSIG = ''; DANGER = new Set(); LTHREAT = null; }
 /* mid = 판을 두다가 규칙 창에서 연 것(끝나면 두던 판으로 돌아감). then = 끝난 뒤 할 일(첫 판 시작) */
 function tutStart(mid, then) {
   if (REPLAY) return;
-  GEN++; TUT = { step: 0, done: 0, then: then || null, back: mid && SCR === 'game' ? { S, LAST, BEST, MOD, HINTS, GAINED, MODE, CUR } : null };
+  GEN++; TUT = { step: 0, done: 0, then: then || null, back: mid && SCR === 'game' ? { S, LAST, BEST, MOD, HINTS, GAINED, MODE, CUR, HIST, TURN, REWOUND, PAID } : null };
   SCR = 'game'; TALK = null; MODE = 'quick'; CUR = -1; MOD = { map: 'moss' }; POP = null; tutStep(0);
 }
 function tutStep(i) {
@@ -1103,7 +1148,7 @@ function tutStep(i) {
 function tutNext() { if (TUT) tutStep(TUT.step + 1); }
 function tutEnd() {
   const T = TUT; if (!T) return; TUT = null; TUTSEEN = 1; try { localStorage.setItem('bt_tut2', '1'); } catch (e) {} GEN++; clearPlay();
-  if (T.back) { MODE = T.back.MODE; CUR = T.back.CUR; MOD = T.back.MOD; applyBoard(); if (W) layout(); S = T.back.S; LAST = T.back.LAST; BEST = T.back.BEST; HINTS = T.back.HINTS; GAINED = T.back.GAINED; if (S.over) CARDAT = performance.now(); calcDanger(); if (!S.over && S.turn === 'r') botTurn(); }
+  if (T.back) { MODE = T.back.MODE; CUR = T.back.CUR; MOD = T.back.MOD; applyBoard(); if (W) layout(); S = T.back.S; LAST = T.back.LAST; BEST = T.back.BEST; HINTS = T.back.HINTS; GAINED = T.back.GAINED; HIST = T.back.HIST; TURN = T.back.TURN; REWOUND = T.back.REWOUND; PAID = T.back.PAID; if (S.over) CARDAT = performance.now(); calcDanger(); if (!S.over && S.turn === 'r') botTurn(); }
   else if (T.then) T.then(); else toMap();
 }
 /* 따라 하기 글(아래 글 칸 안) */
@@ -1201,11 +1246,11 @@ const MAPK = Object.keys(MAPS);
 function startIsle(i) { if (!TUTSEEN) { tutStart(0, () => startIsle(i)); return; } MODE = 'isle'; CUR = i; MOD = ISL[i].mod; SCR = 'game'; restart(); TALK = { i, kind: 'pre', n: 0, t0: performance.now() }; }
 /* 빠른 대전: 쉬움은 늘 넓은 섬, 그 위로는 섬 모양을 아무거나 */
 function startQuick() { if (!TUTSEEN) { tutStart(0, startQuick); return; } QSKY = 1 + Math.floor(Math.random() * 7); MODE = 'quick'; CUR = -1; MOD = { map: LEVEL === 0 ? 'moss' : MAPK[Math.random() * MAPK.length | 0] }; SCR = 'game'; TALK = null; restart(); }
-function toMap() { GEN++; TALK = null; TUT = null; RULEASK = false; EXITARM = 0; REPLAY = 0; SCR = 'map'; SELI = Math.min(PROG.clr, ISL.length - 1); }
+function toMap() { if (MODE === 'day') { daySave(); MODE = 'quick'; } DAYCARD = null; GEN++; TALK = null; TUT = null; RULEASK = false; EXITARM = 0; REPLAY = 0; SCR = 'map'; SELI = Math.min(PROG.clr, ISL.length - 1); }
 /* 판이 끝나면 한 번: 경험치(레벨은 다음 섬·꾸미기만 엶, 힘은 안 바뀜) */
 function award() { if (GAINED || !S.over) return; const win = S.over.win === 'b', i = CUR; let g = win ? 40 : S.over.win === 'r' ? 15 : 25; if (MODE === 'isle') { g += win ? i * 5 : 0; if (win && i === PROG.clr) PROG.clr = Math.min(ISL.length, PROG.clr + 1); }
-  GAMES++; try { localStorage.setItem('bt_games2', GAMES); } catch (e) {} /* 규칙 판은 처음 두 판만 펼쳐 둠 */ if (GAMES >= 2 && !RULEHIDE) { RULEHIDE = true; later(0, () => { if (W) layout(); }); }
-  g += Math.min(10, S.lost.r.length * 2); const lv0 = lvOf(PROG.xp); PROG.xp += g; GAINED = { g, up: lvOf(PROG.xp) > lv0 }; saveProg(); }
+  if (!REWOUND) GAMES++; try { localStorage.setItem('bt_games2', GAMES); } catch (e) {} /* 규칙 판은 처음 두 판만 펼쳐 둠 */ if (GAMES >= 2 && !RULEHIDE) { RULEHIDE = true; later(0, () => { if (W) layout(); }); }
+  g += Math.min(10, S.lost.r.length * 2); g = Math.max(0, g - PAID); const lv0 = lvOf(PROG.xp); PROG.xp += g; GAINED = { g, up: lvOf(PROG.xp) > lv0 }; saveProg(); }
 function portrait(id, X, Y, h, raw) { const B = BOSS[id]; if (!B) return; const im = raw ? B.raw : B.im; if (!im || !(im.width || im.naturalWidth)) return;
   if (B.n > 1) { const f = raw ? 0 : 0; const w = B.fw * h / B.fh; x.drawImage(im, f * B.fw, 0, B.fw, B.fh, X - w / 2, Y - h, w, h); } else { const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, w = w0 * h / h0; x.drawImage(im, X - w / 2, Y - h, w, h); } }
 /* ---------- 섬 지도(견본): 그린 하늘 하나 + 모양이 다른 떠 있는 섬 + 바람길 + 가죽 판 ---------- */
@@ -1331,7 +1376,7 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
   const cw = port ? W - 16 : side ? Math.round(W < 620 ? 206 : Math.min(260, W * .36)) : Math.round(Math.max(330, Math.min(400, W * .24))), chh = port ? 206 : side ? H - 16 : Math.min(H - 60, 600);
   const px = port ? 8 : W - cw - (side ? 8 : 28), py = port ? H - chh - 10 : side ? 8 : Math.max(20, (H - chh) / 2 + 20);
   const fT = port ? Math.min(44, W * .11) : side ? 30 : Math.min(64, Math.max(40, W * .036)), lgX = port ? 16 : side ? 12 : 34, lgY = (port ? 16 : side ? 8 : 26) + fT * .55;
-  MAPA = port ? { port: 1, x0: 0, x1: W, y0: lgY + fT * .6 + 30, y1: py - 56, R: Math.min(W * .19, (py - lgY) * .15) } : { x0: 10, x1: px - 10, y0: side ? lgY + 14 : lgY + 30, y1: H - (side ? 26 : 70), R: side ? Math.min((px - 20) * .11, H * .15) : Math.min((px - 20) * .125, H * .15) };
+  MAPA = port ? { port: 1, x0: 0, x1: W, y0: lgY + fT * .6 + 66, y1: py - 56, R: Math.min(W * .19, (py - lgY) * .15) } : { x0: 10, x1: px - 10, y0: side ? lgY + 14 : lgY + 30, y1: H - (side ? 26 : 70), R: side ? Math.min((px - 20) * .11, H * .15) : Math.min((px - 20) * .125, H * .15) };
   const pos = ISL.map((I, i) => mapPos(i)), stOf = i => i < PROG.clr ? 'done' : i === PROG.clr ? 'next' : 'lock';
   mapBack(now);
   /* 바람길(먼 것부터) */
@@ -1359,6 +1404,8 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
     BTN.push({ x: Math.min(gx, mid - T), y: gy + gs / 2 - T / 2, w: Math.max(T, mid - gx), h: T, fn: () => {}, label: 'level' }); flagSlot(gx + gs + 8, gy - 2, gs + 4, flagFn, T, mid);
     /* 규칙 단추(네 줄 규칙 · 따라 하기 다시 보기) */
     const rx = gx + gs * 2 + 26, rw = side ? 56 : 68, rh = side ? 34 : 38, rf = () => { RULEASK = true; }; pbutton(rx, gy + gs / 2 - rh / 2, rw, rh, '규칙', 0, rf, side ? 14 : 16); { const b = BTN[BTN.length - 1]; b.y = gy + gs / 2 - T / 2; b.h = T; b.label = 'maprule'; } /* 누르는 자리는 그림보다 넉넉히 */ }
+  /* 오늘의 한 수: 이름 아래 단추(낮은 가로 화면은 판 안에 둠) */
+  if (!side) dayBtn(lgX, lgY + fT * .55 + (port ? 12 : 18), port ? Math.min(236, W - 32 - 96) : 270, port ? 46 : 58, port ? 17 : 21);
   /* 섬 판: 가죽 판 + 큰 대장 그림 */
   const ok = SELI >= 0 && SELI <= PROG.clr && SELI < n, I = ok ? ISL[SELI] : null, again = ok && SELI < PROG.clr;
   if (!nine(IMG.uiPanel, px, py, cw, chh, 120, port ? 44 : side ? 40 : 64)) panelBox(px, py, cw, chh); PANELS.push({ x: px, y: py, w: cw, h: chh, label: 'islecard' });
@@ -1377,7 +1424,111 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
       x.font = `600 ${side ? 12 : 15}px system-ui`; x.fillStyle = '#f3e6cf'; wrap(I.rule, tw).slice(0, side ? 2 : 3).forEach((ln, k) => x.fillText(ln, cx, yy + k * (side ? 15 : 21))); }
     else { inkText('모든 섬을 건넜어요', cx, py + chh * .35, `${side ? 17 : 26}px ${JUA}`, '#ffe08a', 'center', 4); }
     const b1h = side ? 42 : 60, b2h = side ? 36 : 48, b1y = py + chh - pad - b1h - (side ? 0 : 0), b2y = b1y - b2h - (side ? 6 : 10);
-    if (I) pbutton(px + pad, b1y, tw, b1h, again ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), side ? 19 : 25); pbutton(px + pad + (side ? 0 : tw * .15), I ? b2y : b1y, side ? tw : tw * .7, I ? b2h : b1h, '빠른 대전', 0, startQuick, side ? 15 : 18); } }
+    if (I) pbutton(px + pad, b1y, tw, b1h, again ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), side ? 19 : 25); if (side) { const hw = (tw - 6) / 2, yy2 = I ? b2y : b1y, hh2 = I ? b2h : b1h; dayBtn(px + pad, yy2, hw, hh2, 13, 1); pbutton(px + pad + hw + 6, yy2, hw, hh2, '빠른 대전', 0, startQuick, 14); }
+    else pbutton(px + pad + tw * .15, I ? b2y : b1y, tw * .7, I ? b2h : b1h, '빠른 대전', 0, startQuick, 18); } }
+/* ---------- 오늘의 한 수: 날마다 모두 같은 문제 셋. 정한 수 안에 상대 대장을 날린다. 규칙은 본판과 같음 ----------
+   문제는 puzzles.json(tools/baram_puzzle.js 로 만들고 확인) · 날짜는 한국 시간 · 기록은 이 기기의 bt_day1 */
+let BANK = null, BANKERR = 0, DAY = null, DAYCARD = null, DAYSUM = 0, RK = { st: '', list: null }, COPIED = 0;
+const DAY0 = Date.UTC(2026, 11, 29) / 864e5, DAYPT = 1000, KN = ['', '한', '두', '세'];
+const dayStr = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), dayNum = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), dayNo = d => { const n = BANK ? BANK.length : 1; return (((dayNum(d || dayStr()) - DAY0) % n) + n) % n; };
+function bankLoad() { BANKERR = 0; fetch('puzzles.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { BANK = j; }).catch(() => { BANKERR = 1; }); }
+bankLoad();
+const DAYBLANK = d => ({ d, p: [0, 1, 2].map(() => ({ m: 0, el: 0, ok: 0, end: 0, pt: 0 })), sent: 0 });
+let DAYREC = { now: DAYBLANK(dayStr()), last: '', run: 0, all: 0 };
+try { const v = JSON.parse(localStorage.getItem('bt_day1') || 'null'), n = (q, b) => typeof q === 'number' && Number.isFinite(q) ? Math.max(0, Math.min(b, q)) : 0;
+  if (v && typeof v === 'object' && !Array.isArray(v)) { const okd = q => typeof q === 'string' && /^\d{4}-\d\d-\d\d$/.test(q); DAYREC.last = okd(v.last) ? v.last : ''; DAYREC.run = n(v.run, 1e5) | 0; DAYREC.all = n(v.all, 1e5) | 0;
+    if (v.now && okd(v.now.d) && Array.isArray(v.now.p) && v.now.p.length === 3) DAYREC.now = { d: v.now.d, sent: n(v.now.sent, 3) | 0, p: v.now.p.map(q => ({ m: n(q && q.m, 999) | 0, el: n(q && q.el, 36e5), ok: q && q.ok ? 1 : 0, end: q && q.end ? 1 : 0, pt: n(q && q.pt, 1200) | 0 })) }; } } catch (e) {}
+function daySave() { try { localStorage.setItem('bt_day1', JSON.stringify(DAYREC)); } catch (e) {} }
+addEventListener('pagehide', daySave); document.addEventListener('visibilitychange', () => { if (document.hidden) daySave(); });
+/* 오늘 기록(날이 바뀌었으면 새로) */
+function dayNow() { const d = dayStr(); if (DAYREC.now.d !== d && !(MODE === 'day' && DAY)) DAYREC.now = DAYBLANK(d); return DAYREC.now; }
+const dayDone = D => D.p.every(q => q.end), dayTotal = D => D.p.reduce((a, q) => a + q.pt, 0);
+/* 점수: 문제마다 1,000점에서 틀릴 때마다 150점씩 깎임(400점까지) + 빨리 풀면 많아야 200점 */
+const dayPts = q => Math.max(400, DAYPT - 150 * q.m) + Math.max(0, 200 - Math.floor(q.el / 1000));
+function dayOpen() {
+  if (!TUTSEEN) { tutStart(0, dayOpen); return; } if (!BANK) { if (BANKERR) bankLoad(); if (SCR !== 'map') toMap(); return; }
+  if (MODE !== 'day') DAY = null; const D = dayNow(); if (dayDone(D)) { daySumOpen(); return; }
+  DAY = { D, i: D.p.findIndex(q => !q.end), used: 0, k: 1, q: '' }; MODE = 'day'; CUR = -1; SCR = 'game'; TALK = null; RULEASK = false; QSKY = 1 + dayNo(D.d) % 7; dayPut();
+}
+/* 문제를 처음 자리로 놓음 */
+function dayPut() { GEN++; clearPlay(); POP = null; DAY.q = BANK[dayNo(DAY.D.d)][DAY.i]; const f = fromCode(DAY.q); if (W) layout(); S = f.s; DAY.k = f.k; DAY.used = 0; calcDanger(); }
+const dayReply = left => { TL.out = 0; TL.t = NOWT() + 700; const m = holdOut(S, left); TL.t = 0; TL.out = 0; return m || botPick(S, { d: 4, wob: 0, lim: 600 }); };
+function dayExec(m) {
+  const d = doMove(m), g = GEN; BUSY = 1; DAY.used++;
+  setTimeout(() => { if (g !== GEN) return; if (S.over) return S.over.win === 'b' ? dayWin() : dayMiss(); if (DAY.used >= DAY.k) return dayMiss(); if (S.turn === 'b') { BUSY = 0; calcDanger(); return; }
+    const r = dayReply(DAY.k - DAY.used), d2 = r ? doMove(r) : 0;
+    setTimeout(() => { if (g !== GEN) return; if (S.over) return S.over.win === 'b' ? dayWin() : dayMiss(); BUSY = 0; calcDanger(); SND.chime(); }, d2); }, d + 200);
+}
+function dayMiss() {
+  const q = DAY.D.p[DAY.i], g = GEN; q.m++; daySave(); BUSY = 1; SND.lose(); NOTE = { text: S.over ? '내 대장이 떨어졌어요. 처음 자리로 돌려놓을게요.' : '상대 대장이 아직 서 있어요. 처음 자리로 돌려놓을게요.', t0: performance.now() };
+  setTimeout(() => { if (g !== GEN) return; const n = NOTE; dayPut(); if (q.m === 3) NOTE = { text: '이제 답을 볼 수 있어요. 더 풀어 봐도 좋아요.', t0: performance.now() }; else NOTE = n; }, 1300);
+}
+function dayRetry() { if (BUSY || !DAY.used) return; DAY.D.p[DAY.i].m++; daySave(); dayPut(); }
+function dayEnd(ok) {
+  const D = DAY.D, q = D.p[DAY.i]; q.ok = ok; q.end = 1; q.pt = ok ? dayPts(q) : 0; if (ok) { PROG.xp += 20; saveProg(); SND.win(); }
+  if (dayDone(D)) { if (DAYREC.last !== D.d) { DAYREC.run = DAYREC.last && dayNum(D.d) - dayNum(DAYREC.last) === 1 ? DAYREC.run + 1 : 1; DAYREC.all++; DAYREC.last = D.d; } }
+  daySave(); DAYCARD = { ok, t0: performance.now() }; if (dayDone(D)) daySend();
+}
+const dayWin = () => { const g = GEN; setTimeout(() => { if (g === GEN) dayEnd(1); }, 500); };
+/* 답 보기(세 번 틀린 뒤): 처음 자리에서 답을 끝까지 보여 주고 이 문제는 0점으로 끝냄 */
+function dayAnswer() {
+  if (BUSY) return; if (DAY.D.p[DAY.i].m < 3) { NOTE = { text: '세 번 틀린 뒤에 답을 볼 수 있어요.', t0: performance.now() }; return; }
+  dayPut(); BUSY = 1; DAY.show = 1; const g = GEN, go = () => { if (g !== GEN) return; if (S.over || DAY.used >= DAY.k) { DAY.show = 0; dayEnd(0); return; }
+    const m = S.turn === 'b' ? forceWin(S, DAY.k - DAY.used, 0)[0] : dayReply(DAY.k - DAY.used); if (!m) { DAY.show = 0; dayEnd(0); return; } if (S.turn === 'b') DAY.used++; const d = doMove(m); BUSY = 1; setTimeout(go, d + 500); };
+  setTimeout(go, 600);
+}
+function dayNext() { DAYCARD = null; if (dayDone(DAY.D)) { toMap(); daySumOpen(); } else { MODE = 'quick'; dayOpen(); } }
+const dayTurnText = () => !DAY ? '' : DAY.show ? '답을 보여 주는 중' : `${DAY.i + 1}번 문제 · ${KN[DAY.k]} 수 안에 날리기`;
+function dayGuide() {
+  if (!DAY || DAYCARD) return { t: '', c: '#fff' }; if (DAY.show) return { t: LAST ? LAST.text : '답을 보여 드릴게요.', c: '#ffd166' }; if (BUSY || PEND || PEEK || SEL || S.over) return null;
+  return DAY.used ? { t: `이제 ${KN[DAY.k - DAY.used]} 수 안에 상대 대장을 날려요.`, c: '#ffd166' } : { t: DAY.k === 1 ? '한 수로 상대 대장을 섬 밖으로 날려요.' : `${KN[DAY.k]} 수 안에 상대 대장을 섬 밖으로 날려요. 상대도 한 수씩 둬요.`, c: '#ffd166' };
+}
+/* 지도의 단추: 이름 + 문제 셋의 표시(푼 것 금빛, 답을 본 것 빗금, 남은 것 빈 고리) */
+function dayBtn(X, Y, w, h, fz, tiny) {
+  const D = dayNow(), done = dayDone(D); pbutton(X, Y, w, h, '', done ? 0 : 1, dayOpen, fz); BTN[BTN.length - 1].label = 'daybtn';
+  x.save(); x.font = `${fz}px ${JUA}`; x.textBaseline = 'middle'; x.lineJoin = 'round'; const t = !BANK && BANKERR ? '다시 불러오기' : '오늘의 한 수', r = fz * .3, gp = r * 2.7, tw = x.measureText(t).width, all = tiny ? tw : tw + fz * .6 + gp * 2 + r * 2, x0 = X + (w - all) / 2, cy = Y + h / 2 + 1; x.textAlign = 'left';
+  if (done) { x.strokeStyle = '#1e120a'; x.lineWidth = 3; x.strokeText(t, x0, cy); x.fillStyle = '#ffe3a3'; } else x.fillStyle = '#3a220e'; x.fillText(t, x0, cy);
+  if (!tiny) D.p.forEach((q, i) => dayMark(q, x0 + tw + fz * .6 + r + gp * i, cy, r, done)); x.restore();
+}
+function dayMark(q, X, Y, r, dark) { x.beginPath(); x.arc(X, Y, r, 0, 7); x.fillStyle = q.end ? (q.ok ? (dark ? '#ffd166' : '#b8420f') : 'rgba(120,96,70,.55)') : 'rgba(0,0,0,0)'; x.fill(); x.strokeStyle = dark ? '#ffe3a3' : '#5a3413'; x.lineWidth = Math.max(1.5, r * .3); x.stroke(); if (q.end && !q.ok) { x.beginPath(); x.moveTo(X - r * .6, Y + r * .6); x.lineTo(X + r * .6, Y - r * .6); x.stroke(); } }
+const dayHow = q => !q.end ? '아직이에요' : q.ok ? `${q.m ? `${q.m + 1}번 만에` : '한 번에'} · ${q.el < 6e4 ? Math.round(q.el / 1000) + '초' : Math.floor(q.el / 6e4) + '분 ' + Math.round(q.el / 1000) % 60 + '초'}` : '답을 봤어요';
+/* 한 문제를 끝낸 카드 */
+const DAYNEED = 262;
+function drawDayCard(now) {
+  const k = Math.min(1, (now - DAYCARD.t0) / 220), cw = Math.min(W - 24, 380), X = (W - cw) / 2, Y = (H - DAYNEED) / 2 + (1 - k) * 24, q = DAY.D.p[DAY.i], fin = dayDone(DAY.D); x.fillStyle = `rgba(10,20,30,${.42 * k})`; x.fillRect(0, 0, W, H); x.globalAlpha = k;
+  panelBox(X, Y, cw, DAYNEED); PANELS.push({ x: X, y: Y, w: cw, h: DAYNEED, label: 'daycard' });
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `28px ${JUA}`; x.fillStyle = q.ok ? '#ffd98a' : '#fff4dc'; x.fillText(q.ok ? (q.m ? '찾았어요!' : '한 번에 찾았어요!') : '이 수였어요', W / 2, Y + 46);
+  DAY.D.p.forEach((p, i) => dayMark(p, W / 2 + (i - 1) * 40, Y + 88, 11, 1));
+  x.font = '700 16px system-ui'; x.fillStyle = '#fff4dc'; x.fillText(q.ok ? `${dayHow(q)} · ${q.pt.toLocaleString()}점` : '다음 문제에서 만회해요.', W / 2, Y + 124); x.font = '600 14px system-ui'; x.fillStyle = '#d8ccb6'; x.fillText(`오늘 모두 ${dayTotal(DAY.D).toLocaleString()}점`, W / 2, Y + 150);
+  const hw = (cw - 60) * .36, mw = cw - 60 - hw; pbutton(X + 26, Y + DAYNEED - 78, hw, 54, '섬 지도', 0, toMap, 16); pbutton(X + 34 + hw, Y + DAYNEED - 78, mw, 54, fin ? '오늘 순위 보기' : '다음 문제', 1, dayNext, 19);
+  BTN.push({ x: 0, y: 0, w: W, h: H, fn: () => {}, ov: 1, label: '' }); x.globalAlpha = 1;
+}
+/* 순위: 사이트가 받은 실제 기록만. 바깥 페이지의 submitScore 로 올린다(별명·프로필은 사이트가 붙임) */
+const outer = () => { try { const p = window.parent; return p !== window && typeof p.submitScore === 'function' ? p : null; } catch (e) { return null; } };
+const myNick = () => { try { const p = window.parent; return p !== window && typeof p.myNick === 'function' ? String(p.myNick() || '') : ''; } catch (e) { return ''; } };
+async function rankLoad(d, force) { RK = { st: 'load', list: null }; try { const r = await fetch('/api/score?game=baramhansu&day=' + d + (force ? '&f=' + Date.now() : '')), j = r.ok ? await r.json() : null; RK = Array.isArray(j) ? { st: 'ok', list: j.filter(q => q && typeof q.nick === 'string' && q.score > 0) } : { st: 'err', list: null }; } catch (e) { RK = { st: 'err', list: null }; } }
+/* 오늘 점수 올리기: 셋을 다 끝냈을 때 한 번. sent 1 올림 · 2 못 올림(다음에 다시) · 3 날이 바뀜 */
+async function daySend() { const D = DAYREC.now, sc = dayTotal(D), p = outer(); if (!sc || D.sent === 1 || D.sent === 3) return; if (D.d !== dayStr()) { D.sent = 3; daySave(); return; } if (!p) return; let k = 0; try { k = await p.submitScore(sc, D.d); } catch (e) {} D.sent = k === 1 || k === undefined ? 1 : 2; daySave(); if (DAYSUM) rankLoad(D.d, 1); }
+function daySumOpen() { DAYSUM = 1; COPIED = 0; const D = dayNow(); if (D.sent === 2 || D.sent === 0) daySend(); rankLoad(D.d, 1); }
+const daySumNeed = () => 446;
+function drawDaySum(now) {
+  const D = DAYREC.now, cw = Math.min(W - 24, 420), ch = daySumNeed(), X = (W - cw) / 2, Y = (H - ch) / 2, me = myNick(); x.fillStyle = 'rgba(10,20,30,.55)'; x.fillRect(0, 0, W, H); panelBox(X, Y, cw, ch); PANELS.push({ x: X, y: Y, w: cw, h: ch, label: 'daysum' });
+  const Tl = (t, a, yy, f, c) => { x.font = f; x.fillStyle = c; x.textAlign = 'left'; x.fillText(t, X + a, yy); }, Tr = (t, a, yy, f, c) => { x.font = f; x.fillStyle = c; x.textAlign = 'right'; x.fillText(t, X + cw - a, yy); };
+  x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `26px ${JUA}`; x.fillStyle = '#ffd98a'; x.fillText(`오늘의 한 수 ${dayTotal(D).toLocaleString()}점`, W / 2, Y + 42);
+  D.p.forEach((q, i) => { const yy = Y + 80 + i * 25; dayMark(q, X + 38, yy, 8, 1); Tl(`${i + 1}번`, 54, yy + 1, '700 14px system-ui', '#fff4dc'); Tl(dayHow(q), 92, yy + 1, '600 14px system-ui', '#d8ccb6'); Tr(q.pt.toLocaleString(), 30, yy + 1, '700 14px system-ui', '#ffd166'); });
+  x.strokeStyle = 'rgba(255,209,102,.3)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X + 28, Y + 154); x.lineTo(X + cw - 28, Y + 154); x.stroke();
+  Tl('오늘 순위', 30, Y + 172, `16px ${JUA}`, '#ffd98a'); Tr(`${DAYREC.run > 1 ? `${DAYREC.run}일 연속 · ` : ''}모두 ${DAYREC.all}일`, 30, Y + 172, '600 13px system-ui', '#8fd0ff');
+  const ls = RK.list, msg = t => wrap(t, cw - 60).slice(0, 3).forEach((ln, i) => Tl(ln, 30, Y + 202 + i * 21, '600 14px system-ui', '#d8ccb6'));
+  if (RK.st === 'load') msg('순위를 불러오고 있어요…'); else if (!ls) msg('순위를 불러오지 못했어요. 오늘 점수는 이 기기에 남아 있어요.'); else if (!ls.length) msg(D.sent === 1 ? '기록을 올렸어요. 잠시 뒤 순위에 나와요.' : '아직 올라온 기록이 없어요.');
+  else { const mi = me ? ls.findIndex(q => q.nick === me) : -1, rows = ls.slice(0, 5).map((q, i) => [i, q]); if (mi >= 5) rows[4] = [mi, ls[mi]];
+    rows.forEach(([i, q], j) => { const yy = Y + 202 + j * 25, mine = i === mi; if (mine) { x.fillStyle = 'rgba(255,209,102,.16)'; rr(X + 24, yy - 12, cw - 48, 24, 7); x.fill(); } Tl('' + (i + 1), 34, yy + 1, `15px ${JUA}`, i ? '#cdbb9c' : '#ffd166'); x.font = '700 14px system-ui'; let nm = q.nick; const mw = cw - 170; while (nm.length > 2 && x.measureText(nm).width > mw) nm = nm.slice(0, -1); Tl(nm + (mine ? ' (나)' : ''), 58, yy + 1, '700 14px system-ui', mine ? '#ffe08a' : '#fff4dc'); Tr((+q.score).toLocaleString(), 32, yy + 1, '700 14px system-ui', '#fff4dc'); }); }
+  const nt = D.sent === 3 ? '밤 12시가 지나 순위에는 못 올렸어요.' : D.sent === 2 ? '순위 서버가 바빠요. 다음에 열 때 다시 올릴게요.' : !dayTotal(D) ? '푼 문제가 없어 순위에는 올리지 않았어요.' : '밤 12시에 새 문제 셋이 나와요.'; x.textAlign = 'center'; x.font = '600 13px system-ui'; x.fillStyle = '#ffd166'; x.fillText(nt, W / 2, Y + 334);
+  const hw = (cw - 60) / 2, by = Y + ch - 78; pbutton(X + 26, by, hw, 54, now < COPIED ? '복사했어요' : '결과 자랑하기', 0, dayShare, 16); pbutton(X + 34 + hw, by, hw, 54, '닫기', 1, () => { DAYSUM = 0; }, 18);
+  BTN.push({ x: 0, y: 0, w: W, h: H, fn: () => {}, ov: 1, label: '' });
+}
+/* 결과 글(답은 안 새어 나감): 한 번에 푼 것 ★ · 여러 번 ☆ · 답을 본 것 · */
+function dayText() { const D = DAYREC.now, [, m, d] = D.d.split('-').map(Number); return `바람한수 오늘의 한 수 ${m}월 ${d}일\n${D.p.map(q => q.ok ? (q.m ? '☆' : '★') : '·').join(' ')}  ${dayTotal(D).toLocaleString()}점${DAYREC.run > 1 ? ` (${DAYREC.run}일 연속)` : ''}\nhttps://5raksil.com/games/baramhansu`; }
+async function dayShare() { const text = dayText(); try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text); COPIED = performance.now() + 2500; } catch (e) { try { const a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); if (document.execCommand('copy')) COPIED = performance.now() + 2500; a.remove(); } catch (e2) {} } }
 /* 대사 창: 큰 얼굴 + 두세 줄, 눌러서 넘김 */
 function ciIm(id) { const im = IMG['h_' + id]; return im && im.naturalWidth ? im : null; }
 function drawCi(id, X, Yb, h) { const im = ciIm(id); if (!im) return; const w = im.naturalWidth * h / im.naturalHeight; x.drawImage(im, X - w / 2, Yb - h, w, h); }
@@ -1413,7 +1564,7 @@ const popHost = text => { const id = ISLE() ? ISLE().host : 'chief7-haneul'; ret
 const SAY = { hurt: ['앗, 내 말이!', '으윽, 제법인걸?', '이런, 뒤가 비었네.'], hit: ['어때, 시원하지?', '등 뒤가 비었잖아.', '한 명 날아간다!'] };
 /* 수가 끝난 뒤 한마디: 누가 떨어졌을 때는 상대 대장, 무너지기 네 수 앞에는 안내하는 이 */
 function react(who, h, d) {
-  if (TUT || REPLAY || S.over) return; const n = SAYN++ % 3;
+  if (TUT || REPLAY || S.over || MODE === 'day') return; const n = SAYN++ % 3;
   if (h && h.drop && h.z.t !== who) { later(d * .5, () => popLeader(h.z.t === 'r' ? SAY.hurt[n] : SAY.hit[n])); return; }
   if (S.stage < ZR && S.turn === 'b' && (sinkLeft() === 4 || sinkLeft() === 3)) later(d, () => popHost(S.stage === ZR - 1 ? '마지막이에요. 대장을 가운데로!' : '곧 붉은 줄이 무너져요!'));
 }
@@ -1432,16 +1583,32 @@ function botTurn() {
     const t0 = performance.now(), m = botPick(S, botLv()); THINK.push(performance.now() - t0); if (THINK.length > 200) THINK.shift(); botExec(m, g); }, 300);
 }
 function botExec(m, g) { const d = m ? doMove(m) : 0; setTimeout(() => { if (g !== GEN) return; BUSY = 0; if (S.over) return; if (S.turn === 'r') { if (m) botTurn(); return; } calcDanger(); SND.chime(); }, d); }
-function humanExec(m) { const d = doMove(m); BUSY = 1; const g = GEN; setTimeout(() => { if (g !== GEN) return; BUSY = 0; if (S.over) return; if (S.turn === 'r') botTurn(); else calcDanger(); }, d); }
-function restart() { applyBoard(); if (W) layout(); GEN++; GAINED = null; HINTS = 3; CARDI = null; POP = null; BEST = null; clearPlay(); S = newGame(); calcDanger(); }
+function humanExec(m) { if (MODE === 'day') return dayExec(m); const d = doMove(m); BUSY = 1; const g = GEN; setTimeout(() => { if (g !== GEN) return; BUSY = 0; if (S.over) return; if (S.turn === 'r') botTurn(); else calcDanger(); }, d); }
+function restart() { applyBoard(); if (W) layout(); GEN++; GAINED = null; HIST = []; TURN = null; REWOUND = 0; PAID = 0; HINTS = 3; CARDI = null; POP = null; BEST = null; clearPlay(); S = newGame(); calcDanger(); }
 function replayBest() {
   if (!BEST || REPLAY) return; const saved = S, savedLast = LAST, g = GEN; clearPlay(); REPLAY = 1; S = clone(BEST.s); LAST = savedLast;
   setTimeout(() => { if (g !== GEN) return; const d = doMove(BEST.m);
     setTimeout(() => { if (g !== GEN) return; clearPlay(); S = saved; LAST = savedLast; CARDAT = performance.now(); }, d + 900); }, 600);
 }
+/* 진 판의 고비: 뒤에서부터 보아, 다른 수를 뒀으면 대장이 살던(말 수로 진 판은 말 수가 안 밀리던) 마지막 자리. 결과 카드가 뜬 뒤 한 자리씩 나눠 셈 */
+function findTurn(wait) {
+  TURN = REWOUND || !HIST.length ? 0 : null; if (TURN === 0) return; const g = GEN, cnt = S.over.why === 'count', H0 = HIST; let i = HIST.length - 1, left = 9, fb = 0;
+  const step = () => { if (g !== GEN || HIST !== H0) return; if (REPLAY) { setTimeout(step, 300); return; }
+    const h = HIST[i], rs = rate(h.s, 3, 220), same = o => o.m.id === h.m.id && o.m.x === h.m.x && o.m.y === h.m.y, me = rs.find(same);
+    if (cnt) { if (count(h.s, 'b') >= count(h.s, 'r')) { const c = clone(h.s), nx = HIST[i + 1]; act(c, h.m); if (!fb) fb = { i, n: 0, ply: h.s.ply + 1 }; if (me && rs[0].v - me.v > 8 && (!nx || count(nx.s, 'b') < count(nx.s, 'r'))) { TURN = fb; return; } if (fb) { TURN = fb; return; } } }
+    else { const n = rs.filter(o => o.v > -1000 && !same(o)).length; if (n) { /* 이미 말 수가 셋 넘게 밀린 자리면 이어 둬도 어려우니, 말 수가 벌어지기 직전으로 */
+      const gap = s => count(s, 'r') - count(s, 'b'); let j = i; while (j > 0 && gap(HIST[j].s) > 2) j--; TURN = j < i && gap(HIST[j].s) <= 2 ? { i: j, n: 0, far: 1, ply: HIST[j].s.ply + 1 } : { i, n, ply: h.s.ply + 1 }; return; } }
+    if (--i < 0 || --left < 0) { TURN = fb; return; } setTimeout(step, 40); };
+  setTimeout(step, wait);
+}
+/* 고비 자리로 돌아가 이어 둠(한 판에 한 번). 경험치는 진 판에서 받은 만큼 뺌 */
+function rewind() {
+  if (!TURN || REWOUND || !S.over) return; const h = HIST[TURN.i]; GEN++; PAID = GAINED ? GAINED.g : 0; GAINED = null; BEST = h.best; HIST = HIST.slice(0, TURN.i); REWOUND = 1; TURN = 0; clearPlay(); POP = null;
+  S = clone(h.s); S.seen = {}; TOPSIG = ''; WAS = { fx: h.fx, fy: h.fy, tx: h.m.x, ty: h.m.y, k: h.k }; NOTE = { text: `여기가 고비였어요. 아까는 ${h.m.a === 'hit' ? KIND[h.k].n + ({ 검객: '으로', 대장: '으로' }[KIND[h.k].n] || '로') + ' 부딪혔어요' : josa(KIND[h.k].n, '을', '를') + ' 움직였어요'}.`, t0: performance.now() + 900 }; SND.reveal(); calcDanger();
+}
 function selectPiece(p) { PEEK = 0; SEL = p.id; MOVES = legal(S, p); }
 function showHint() {
-  if (TUT || S.over || BUSY || REPLAY || S.turn !== 'b' || HINTS <= 0) return; const m = botPick(S, { d: 3, wob: 0, lim: 500 }); if (!m) return;
+  if (TUT || S.over || BUSY || REPLAY || S.turn !== 'b' || HINTS <= 0 || MODE === 'day') return; const m = botPick(S, { d: 3, wob: 0, lim: 500 }); if (!m) return;
   HINTS--; selectPiece(S.by[m.id]); HINT = { m, t0: performance.now() }; HOVER = [m.x, m.y]; PEND = null; PENDK = 0;
 }
 function tapCell(gx, gy, touch) {
@@ -1478,18 +1645,18 @@ cv.addEventListener('pointerdown', e => {
   ac(); musInit(); const px = e.clientX, py = e.clientY, t0 = performance.now();
   if (TITLE0 >= 0 && SCR === 'map' && t0 < 1500) { TITLE0 = -1; GUARD = t0 + 250; return; } if (t0 < GUARD) return;
   /* 창이 떠 있으면 창 안의 단추(ov)만 눌림 */
-  const ovl = RULEASK || (TUT && TUT.step >= TUTN) || (SCR === 'game' && TALK);
+  const ovl = RULEASK || DAYSUM || DAYCARD || (TUT && TUT.step >= TUTN) || (SCR === 'game' && TALK);
   for (const b of BTN) if ((!ovl || b.ov) && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) { const s0 = scrSig(); b.fn(); if (scrSig() !== s0) { GUARD = t0 + 400; LASTSIG = scrSig(); } return; }
   if (ovl || SCR === 'map') return;
   const [gx, gy] = pickCell(px, py); tapCell(gx, gy, e.pointerType !== 'mouse');
 });
 addEventListener('resize', layout); layout(); calcDanger(); requestAnimationFrame(frame);
 /* 바깥 페이지(games/baramhansu/game.js)와 검사 스크립트가 쓰는 손잡이 */
-window.__bt = { S: () => S, set: s => { clearPlay(); S = s; if (!S.seen) S.seen = {}; calcDanger(); }, RULE, MAPS, KIND, BOTS, legal, allLegal, act, shot, victims, newGame, clone, rate, botPick, doMove, evalS,
+window.__bt = { mode: () => MODE, again: () => REWOUND, hist: () => HIST, turn: () => TURN, rewind, day: () => DAY && { i: DAY.i, k: DAY.k, used: DAY.used, D: DAY.D }, dayOpen, dayCard: () => DAYCARD, daySum: () => DAYSUM, dayNo, bank: () => BANK, forceWin, fromCode, rank: () => RK, S: () => S, set: s => { clearPlay(); S = s; if (!S.seen) S.seen = {}; calcDanger(); }, RULE, MAPS, KIND, BOTS, legal, allLegal, act, shot, victims, newGame, clone, rate, botPick, doMove, evalS,
   N: () => N, screen: (gx, gy) => [CX(gx, gy), CY(gx, gy)], pickCell, gridAt, lay: () => ({ ...L, W, H }), btns: () => BTN.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ov: b.ov, label: b.label || '' })), panels: () => PANELS.map(b => ({ ...b })),
   scr: () => SCR, inMatch, talk: () => TALK && { ...TALK }, prog: () => ({ ...PROG }), mod: () => ({ ...MOD }), isle: i => (i == null ? CUR : startIsle(i)), quick: startQuick, toMap, restart, level: v => { if (v != null) LEVEL = v; return LEVEL; },
   tut: () => TUT && { step: TUT.step, done: TUT.done, n: TUTN }, tutStart, tutNext, tutEnd, rules: v => { if (v != null) RULEASK = !!v; return RULEASK; }, ruleIn: () => RULEIN,
   sel: id => { const p = S.by[id]; if (p) selectPiece(p); else { SEL = null; MOVES = []; } }, selId: () => SEL, moves: () => MOVES.map(m => ({ ...m })), tap: (gx, gy, touch) => tapCell(gx, gy, !!touch), hover: (gx, gy) => (HOVER = [gx, gy]), pend: () => PEND && { at: PEND, kind: PENDK }, hint: showHint, hintsLeft: () => HINTS,
-  modal: () => !!(RULEASK || TALK || (TUT && TUT.step >= TUTN) || (S.over && CARDAT && performance.now() >= CARDAT && !REPLAY && SCR === 'game')), danger: () => [...DANGER], threat: () => !!LTHREAT, last: () => LAST, best: () => BEST, card: () => !!(S.over && CARDAT && performance.now() >= CARDAT && !REPLAY), replay: () => REPLAY, replayBest, busy: () => BUSY, think: () => THINK.slice(), guide: () => guide(), note: () => NOTE, pop: () => POP && { ...POP }, popTest: (h, t) => (h ? popHost(t) : popLeader(t)),
+  modal: () => !!(RULEASK || DAYSUM || DAYCARD || TALK || (TUT && TUT.step >= TUTN) || (S.over && CARDAT && performance.now() >= CARDAT && !REPLAY && SCR === 'game')), danger: () => [...DANGER], threat: () => !!LTHREAT, last: () => LAST, best: () => BEST, card: () => !!(S.over && CARDAT && performance.now() >= CARDAT && !REPLAY), replay: () => REPLAY, replayBest, busy: () => BUSY, think: () => THINK.slice(), guide: () => guide(), note: () => NOTE, pop: () => POP && { ...POP }, popTest: (h, t) => (h ? popHost(t) : popLeader(t)),
   mute: v => { if (v != null) MUTE = !!v; return MUTE; }, music: v => musToggle(v), musicState: () => ({ on: MUS.on, loaded: MUS.ok, cur: MUS.cur }), ready: () => READY, guard: () => GUARD - performance.now(), games: () => GAMES, ruleHide: v => { if (v != null) { RULEHIDE = !!v; layout(); } return RULEHIDE; }, talkGeo: () => ({ face: TALKFACE, fig: TALKFIG }), bandIcons: () => ({ ...BANDI }), cardIcons: () => CARDI && { ...CARDI } };
 </script></body></html>
