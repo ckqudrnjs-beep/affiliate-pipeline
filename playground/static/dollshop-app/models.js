@@ -239,9 +239,9 @@ function pyjama(O, normal, both) {
     const PT = O.pat === 'flower' && !both ? '{ vec2 q = vP * vec2(1.5, 1.7); q.x += .5 * mod(floor(q.y), 2.); vec2 c = fract(q) - .5; float w = clamp(fwidth(q.y) * 1.2, .01, .3), l = length(c), an = atan(c.y, c.x), p = 1. - smoothstep(-w, w, l - (.23 + .07 * cos(an * 5.))), k = 1. - smoothstep(-w, w, l - .1); diffuseColor.rgb *= mix(mix(uA, uB, p), vec3(.92, .62, .16), k); }'
       : O.pat === 'check' && !both ? '{ vec2 q = vP * vec2(1., 1.); vec2 t = abs(fract(q) - .5) * 2., w = clamp(fwidth(q) * 2., .001, .6); vec2 b = smoothstep(.5 - w, .5 + w, t); diffuseColor.rgb *= mix(uB, uA, (b.x + b.y) * .5); }'
       : '{ float tw = abs(fract(vS) - .5) * 2., fw = clamp(fwidth(vS) * 2., .001, .6); diffuseColor.rgb *= mix(uA, uB, (1. - smoothstep(.5 - fw, .5 + fw, tw)) * .94); }'; /* 주인마다 잠옷 무늬가 다름: 줄무늬, 꽃무늬, 바둑판 */
-    sh.fragmentShader = 'uniform vec3 uA;uniform vec3 uB;varying float vS;varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + PT);
+    sh.fragmentShader = 'uniform vec3 uA;uniform vec3 uB;varying float vS;varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + PT).replace('#include <opaque_fragment>', '{ float L = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (L > .6) outgoingLight *= (.6 + .3 * (1. - exp(-(L - .6) / .6))) / L; }\n#include <opaque_fragment>'); /* 손전등이 바로 앞 다리를 비춰도 줄무늬가 하얗게 타지 않게 밝기만 눌러 줌(색은 그대로) */
   };
-  m.customProgramCacheKey = () => 'pyjama3' + (both ? '' : O.pat || '');
+  m.customProgramCacheKey = () => 'pyjama4' + (both ? '' : O.pat || '');
   return m;
 }
 // 굽은 고깔(수면 모자): 점을 따라가며 점점 가늘어지는 관. 줄무늬는 고리 모양으로 돈다
