@@ -20,6 +20,7 @@ export const S = {
   // 사탕 줍기. d: 내 기록보다 빠르면 -1(위로 튀는 두 음), 늦으면 1(아래로 처지는 두 음)
   candy(n, d) { const f = 660 * Math.pow(2, Math.min(n, 12) / 12); tone(f, .14, { type: 'sine', v: .14 }); if (d < 0) { tone(f * 1.5, .1, { type: 'sine', v: .1, at: .06 }); tone(f * 2, .26, { type: 'triangle', v: .1, at: .13 }); } else if (d > 0) tone(f * .75, .3, { type: 'triangle', v: .12, at: .08, to: f * .6 }); else tone(f * 1.5, .18, { type: 'sine', v: .08, at: .05 }); },
   tick() { tone(2100, .025, { type: 'sine', v: .035 }); },
+  near() { tone(1250, .05, { type: 'triangle', v: .09 }); },
   record() { [784, 1047, 1319, 1568].forEach((f, i) => tone(f, .32, { type: 'triangle', v: .12, at: i * .07 })); },
   freeze() { tone(1568, .08, { type: 'sine', v: .05 }); },
   perfect(c) { [1047, 1319, 1568, 2093].slice(0, 2 + Math.min(2, c)).forEach((f, i) => tone(f * (1 + Math.min(c, 6) * .02), .25, { type: 'triangle', v: .11, at: i * .05 })); noise(.4, { f: 6000, v: .05, q: .4 }); },
