@@ -57,7 +57,7 @@ const st = { b: 0, r: 0, d: 0, why: {}, plies: 0, push: 0, sink: 0, lsink: { b: 
 const n = +G;
 if (G === 'check') check(); else {
 for (let g = 0; g < n; g++) {
-  const s = E.newGame(); let lead10 = '';
+  const s = E.newGame(null, +process.env.FORM || 0); let lead10 = '';
   while (!s.over) {
     const t = s.turn, t0 = Date.now(), m = pick(s, t === 'b' ? PB : PR), dt = Date.now() - t0; st.ms[t] += dt; st.n[t]++; if (dt > st.mx[t]) st.mx[t] = dt;
     const ev = E.act(s, m);

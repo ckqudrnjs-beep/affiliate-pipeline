@@ -79,7 +79,7 @@ class Guards(unittest.TestCase):
         self.assertTrue(f.rstrip().endswith("return true;\n  }"))
 
     def test_loop_counts_only_whole_frames(self):
-        src = "const window={reportError(){}},RZ={err:0},st=null;let rafNo=0,plan=[],i=0,boot=[];const requestAnimationFrame=()=>{},bbMark=()=>{},riRestore=()=>{},selfRestart=w=>boot.push([w,i]);"
+        src = "const window={reportError(){}},RZ={err:0},PF={},st=null;let rafNo=0,plan=[],i=0,boot=[];const requestAnimationFrame=()=>{},bbMark=()=>{},riRestore=()=>{},selfRestart=w=>boot.push([w,i]);"
         src += "const OOPS = { n: 0, by: Object.create(null), first: '', bad: false };" + func("oops") + "\n" + func("part") + "\n" + func("hardPart") + "\n"
         src += "function frame(){const p=plan[i%plan.length];if(p==='skip')return;if(p==='hard')hardPart('그리기',()=>{throw new Error('x')});if(p==='soft')part('지도',()=>{throw new Error('y')});if(p==='throw')throw new Error('z');return true}\n"
         src += func("loop") + "\nconst run=(p,n)=>{plan=p;boot=[];RZ.err=0;for(i=0;i<n;i++)loop(0);return boot.length};"

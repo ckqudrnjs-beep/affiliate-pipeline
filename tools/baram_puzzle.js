@@ -19,12 +19,14 @@ const leaderHits = s => E.allLegal(s, 'b').filter(q => { if (q.a !== 'hit') retu
 /* 졸 바로 앞 칸(화면에서 아래)에 큰 말이 서면 졸이 가려짐 */
 const hidden = s => s.P.some(p => p.k === 'P' && s.P.some(q => q.k !== 'P' && q.x === p.x + 1 && q.y === p.y + 1));
 /* 문제로 쓸 자리: 가려진 졸 없음 · 상대가 대장 말고도 둘 이상, 내 말 셋 이상 · 한 수 문제는 대장 칠 수가 여럿 */
-const fits = (s, k) => !hidden(s) && E.count(s, 'r') >= 3 && E.count(s, 'b') >= 3 && s.P.length <= 11 && crowd(s) <= 4 && !kingBehind(s) && (k > 1 || leaderHits(s).length > 1);
+const fits = (s, k) => !hidden(s) && E.count(s, 'r') >= 3 && E.count(s, 'b') >= 3 && s.P.length <= 11 && crowd(s) <= 4 && !kingBehind(s) && !foeHid(s) && (k > 1 || leaderHits(s).length > 1);
 /* 큰 말끼리 붙어 그림이 겹치는 짝 수. 많으면 누가 누군지 안 보임(휴대폰에서 특히) */
 const crowd = s => { const B = s.P.filter(p => p.k !== 'P'); let n = 0; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[j].x - B[i].x, b = B[j].y - B[i].y; if (Math.abs(a) + Math.abs(b) === 1 || (a === b && Math.abs(a) === 1)) n++; } return n; };
 /* 두 대장이 앞뒤로 딱 겹치면 뒤 대장이 안 보임. 첫 주에는 다른 말끼리도 앞뒤로 안 겹치게 */
 const front = (p, q) => q.x === p.x + 1 && q.y === p.y + 1;
 const kingBehind = s => s.P.some(p => p.k === 'L' && s.P.some(q => q.k === 'L' && front(p, q)));
+/* 두 대장이 맞붙거나, 날릴 대장 바로 앞에 큰 말이 서면 과녁이 가려 보임(휴대폰에서 특히) */
+const foeHid = s => { const l = s.P.find(p => p.k === 'L' && p.t === 'r'), L = s.P.find(p => p.k === 'L' && p.t === 'b'); return !l || (L && Math.abs(l.x - L.x) + Math.abs(l.y - L.y) === 1) || s.P.some(q => q.k !== 'P' && front(l, q)); };
 const stacked = s => s.P.some(p => s.P.some(q => q.k !== 'P' && front(p, q)));
 /* 문제의 맛: 떨어뜨릴 수 있지만 답이 아닌 수(미끼)가 있을수록, 첫 수가 부딪히기가 아니거나 내 말을 내줄수록, 말이 적당할수록 높음 */
 function taste(s, k, m) {

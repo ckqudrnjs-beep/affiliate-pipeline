@@ -12,6 +12,9 @@ node tools/dollshop/rules_check.mjs       # 규칙 지킬 것: 별 문턱, 들�
 node tools/dollshop/door_moment.mjs mid 11 40 12 10   # 문이 열린 순간부터 '나감·하나 더·전부'를 같은 상태에서 견줌(손, 첫 판, 끝 판, 씨앗 수, 선택마다 몇 번)
 node tools/dollshop/guide_numbers.mjs     # 공략 글 표의 숫자를 지금 규칙으로 다시 잼
 node tools/dollshop/comment_trap.mjs playground/static/dollshop-app/*.js   # 한 줄 문장 안의 // 주석이 뒤 코드를 삼켰는지
+node tools/dollshop/seeds.mjs              # 판마다 주인 움직임 씨앗 후보 견주기(levels.js SEEDS)
+node tools/dollshop/targets.mjs            # 판마다 목표 시간 재기(levels.js TARGET, 초)
+node tools/dollshop/serve_site.mjs /tmp/site 8771     # 빌드한 사이트 + 진짜 서버 함수(node:sqlite). 프로필 저장·시간 순위 확인용
 python tools/dollshop/serve_local.py /tmp/site 8770   # 빌드한 사이트 + 흉내 낸 /api/ (검수용)
 ```
 
@@ -22,6 +25,7 @@ python tools/dollshop/serve_local.py /tmp/site 8770   # 빌드한 사이트 + �
 - `door_moment.mjs`: 비평 4라운드의 '문이 열리면 답이 늘 전부' 지적을 재는 도구. 판마다 문이 막 열린 상태를 씨앗 수만큼 만들고, 그 상태에서 세 선택을 여러 번 돌려 평균 별을 견준다. 시간 초과는 별 0개로 센다. 환경 변수 `C=판:사탕번호:x:z,…`(사탕 자리 바꿔 보기), `NEED=판:문 개수,…`, `V=1`(판마다 자세히). 사탕 자리를 여러 개 재 보고 가장 좋은 것을 고르면 운이 섞이니, 고른 자리는 다른 씨앗으로 한 번 더 잰다(씨앗 12개부터).
 - 미끼 판(기획 2판 '4라운드 뒤 판정'): 문 개수가 별 2개 문턱 바로 아래, 문 가는 길에 안전한 금빛 하나, 눈에 띄게 위험한 마지막 사탕. 넣는 조건은 익숙한 손의 '전부' 별 3개 30~50%, 고수 30% 이상, 처음 하는 손이 문 열리자 나가면 통과 90% 이상.
 - 규칙 숫자(sim.js `CFG`)나 판의 문 개수(levels.js `need`)를 바꾸면: sync.sh → valid → rules_check → greed_rates 20 → stage_rates 40 → guide_numbers 순서로 돌리고 공략 글 표를 맞춘다.
+- 규칙이나 판 배치를 고치면 옛 시간과 견줄 수 없으니 sim.js `RULES` 를 1 올리고 seeds → targets 를 다시 돌린다. sim.js 에는 Math.sin 같은 함수를 쓰지 않는다(엔진마다 끝자리가 달라 서버가 다시 돌린 결과가 어긋남).
 
 - `fonts.py`: 게임 글꼴 두 벌을 줄여 만든다. `python tools/dollshop/fonts.py <DoHyeon.ttf> <YeonSung.ttf>` (fonttools·brotli 필요). 연성체는 게임 글에 나오는 글자만 담으므로 글을 바꾼 뒤 다시 돌린다.
 

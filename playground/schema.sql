@@ -31,3 +31,7 @@ CREATE TABLE IF NOT EXISTS pgame (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT 
 -- board = d날짜(오늘의 탑) · w월요일(주간 리그) · e날짜(그날 끝없는 탑, 1위 따라 보기용) · all(끝없는 탑 전체 기간, 지우지 않음). h = 프로필 해시(anon 0) 또는 score.js 와 같은 익명 해시(anon 1, 오늘의 탑만)
 CREATE TABLE IF NOT EXISTS bgruns (board TEXT NOT NULL, h TEXT NOT NULL, anon INTEGER NOT NULL DEFAULT 0, nick TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, ih TEXT, seed INTEGER NOT NULL, own TEXT NOT NULL DEFAULT '', trace TEXT NOT NULL DEFAULT '[]', inputs TEXT NOT NULL, PRIMARY KEY (board, h));
 CREATE INDEX IF NOT EXISTS bgruns_top ON bgruns(board, score DESC, at);
+-- 얼음! 인형가게 판마다 가장 빠른 시간(2026-12-29, dsrun.js 가 처음 호출될 때 자동으로 만든다): board = 자리(t 테스터 전용, p 공개) + 규칙 번호 + '.' + 판. k = 걸음(1/60초) 수, rec = 서버가 다시 돌려 확인한 조작 기록. 날짜로 지우지 않음
+CREATE TABLE IF NOT EXISTS dsruns (board TEXT NOT NULL, h TEXT NOT NULL, nick TEXT NOT NULL, k INTEGER NOT NULL, at INTEGER NOT NULL, rec TEXT NOT NULL, PRIMARY KEY (board, h));
+CREATE INDEX IF NOT EXISTS dsruns_top ON dsruns(board, k, at);
+CREATE INDEX IF NOT EXISTS dsruns_h ON dsruns(h);

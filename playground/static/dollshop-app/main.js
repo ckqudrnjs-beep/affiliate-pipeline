@@ -2,7 +2,9 @@
 // 얼음! 인형가게: 화면·조작·연출. 규칙은 sim.js, 판 배치는 levels.js.
 import * as THREE from '/duel-app/vendor/three.module.js';
 import { CFG, newGame, step, kstDay, deliverPts, lit, starsFor } from './sim.js';
-import { LEVELS, THEMES } from './levels.js';
+import { LEVELS, THEMES, TARGET } from './levels.js';
+import * as Save from './save.js';
+import * as Rank from './rank.js';
 import { makeDoll, makeBearDoll, DOLL_LIST, makeCandy, makeOwner, makeOwnerRig, poseOwnerRig, loadOwnerAssets, makeRobo, makeRoboRig, makeCam, makeDuck, makeBlock, makeBlockAsset, loadShopAssets, furDoll, makeDoor, makeBox, canvasTex, mat, PHONE, candyColor, PEEP, SOFT, peep, ownerSkin, reachOwner, WEARS, markPile, GOLD, ghostOn } from './models.js';
 import { S as Snd } from './audio.js';
 import { buildRoom, preloadRoom, MOON } from './room.js';
@@ -13,12 +15,10 @@ const DEBUG = /dsdebug/.test(location.hash);
 if (PHONE) document.body.classList.add('touch');
 // ---------- 저장 ----------
 const LS = { get(k, d) { try { const v = localStorage.getItem('ds_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ds_' + k, JSON.stringify(v)); } catch (e) { /* 저장 못 함 */ } } };
-// 저장값이 깨져 있어도(null·음수·큰 수·글자) 첫 화면이 뜨게 걸러 읽음()
-const LSn = k => { const v = Math.floor(+LS.get(k, 0)); return v > 0 && v < 1e9 ? v : 0; };
-const cleanStars = o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) { const n = +k, v = Math.floor(+o[k]); if (Number.isInteger(n) && n >= 1 && n <= LEVELS.length && v >= 1) r[n] = Math.min(3, v); } return r; };
-let STARS = cleanStars(LS.get('stars', {}));
-// 다른 탭에서 받은 별과 합침(판마다 많은 쪽): 늦게 저장한 탭이 먼저 저장한 탭의 별을 덮어쓰지 않게
-const syncStars = () => { const o = cleanStars(LS.get('stars', {})); for (const n in o) STARS[n] = Math.max(STARS[n] || 0, o[n]); };
+// 별·숙제·최고 기록은 save.js 가 프로필 꾸러미에 둠. 안내를 몇 번 봤는지 같은 것만 이 기기의 LS 에
+Save.migrate(); let SV = Save.load(), STARS = Save.starsOf(SV);
+const syncStars = () => { SV = Save.load(); STARS = Save.starsOf(SV); };
+const saveUp = fn => { const v = Save.edit(fn); syncStars(); return v; };
 // ---------- 그리기 기본 ----------
 const canvas = $('c'), renderer = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: !PHONE, powerPreference: 'high-performance' }); } catch (e) { $('load').innerHTML = '이 브라우저에서는 3D 화면이 안 켜져요<br>다른 브라우저로 열어 주세요'; throw e; } })();
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
@@ -135,7 +135,7 @@ function build(n) {
   rings.length = 0; parts.length = 0; drops.length = 0;
   const stars = [0, 1, 2].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: '#ffffff', transparent: true, depthWrite: false })); sp.scale.setScalar(.21); sp.visible = false; (doll.userData.head || doll).add(sp); return sp; });
   blocks.forEach(b => b.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(peep); }));
-  ghostOn(true); document.body.classList.remove('leave'); V = { blocks, door, boxM, items, addItem, ducks, owners, cams, robo, doll, markM, shadowBlob, pileN: 0, held: 0, camX: lv.start[0], camZ: lv.start[1], shake: 0, freezeT: 0, lastPat: 0, sweat: 0, doorK: G.open ? 1 : 0, slowT: 0, tut: 0, intro: null, stars, ds: doll.scale.x, bp: { l: 0, h: 0, z: doll.userData.armZ || 0 }, toy: 0, boing: 9, flash: 0, dropT: 0, T0: G.T, Tw: G.T };
+  ghostOn(true); document.body.classList.remove('leave'); V = { blocks, door, boxM, items, addItem, ducks, owners, cams, robo, doll, markM, shadowBlob, pileN: 0, held: 0, camX: lv.start[0], camZ: lv.start[1], shake: 0, freezeT: 0, lastPat: 0, sweat: 0, doorK: G.open ? 1 : 0, slowT: 0, tut: 0, intro: null, stars, ds: doll.scale.x, bp: { l: 0, h: 0, z: doll.userData.armZ || 0 }, toy: 0, boing: 9, wt: 0, flash: 0, dropT: 0, T0: G.T, Tw: G.T };
   // 카메라 처음 자리
   camTo(true);
 }
@@ -210,7 +210,7 @@ function camTo(snap, dt = 1 / 60) {
 // 화면 밖 주인이 어느 쪽에 있는지 가장자리 화살표로 알려 줌(가까이 올수록 또렷)
 const arws = [], OWNER_FACES = (() => { const hd = '<svg viewBox="0 0 28 28"><circle cx="6.6" cy="18" r="2" fill="#eab994"/><circle cx="21.4" cy="18" r="2" fill="#eab994"/><circle cx="14" cy="18" r="7.4" fill="#f4cfae"/>', hat = '<path d="M6.6 13.4C7.4 6.6 13.6 2.8 20.6 5.6l3.4 6-3.4.6.6 1.4z" fill="#7fa8e2"/><path d="M10.6 6.6l1.4 7M15.4 4.8l1.4 8.6" stroke="#f1f6ff" stroke-width="2" fill="none"/><circle cx="24" cy="12.6" r="2.5" fill="#d8453e"/><rect x="5.6" y="12.2" width="16.8" height="3.3" rx="1.6" fill="#d8453e"/>', eye = '<circle cx="11" cy="18.4" r="1" fill="#24182a"/><circle cx="17" cy="18.4" r="1" fill="#24182a"/><g fill="none" stroke="#8a6a2e" stroke-width="1"><circle cx="11" cy="18.4" r="2.5"/><circle cx="17" cy="18.4" r="2.5"/><path d="M13.4 18.1h1.2"/></g>', mus = '<path d="M7.6 23.4c1.6-2.4 4.2-2.7 6.4-.9 2.2-1.8 4.8-1.5 6.4.9-2 1.7-4.6 1.6-6.4.2-1.8 1.4-4.4 1.5-6.4-.2z" fill="#f4f0e8" stroke="#b3a893" stroke-width=".6"/>', nose = '<circle cx="14" cy="21.2" r="1.7" fill="#e59a80"/></svg>', dye = (a, t) => hat.replace('#7fa8e2', a).replaceAll('#d8453e', t); return [hd + hat + eye + mus + nose, hd + '<path d="M6.4 17.6C5.6 11 9.4 8.6 14 8.6s8.4 2.4 7.6 9c-1.6-3.4-4-4.6-7.6-4.6s-6 1.2-7.6 4.6z" fill="#7a6656"/><g transform="rotate(-38 6.8 11.6)"><rect x="4.2" y="9.7" width="5.2" height="3.8" rx="1.2" fill="#e0709a"/><path d="M6.8 9.7v3.8" stroke="#5a463a" stroke-width="1.1"/></g><g transform="rotate(-14 10.6 8.2)"><rect x="8.0" y="6.3" width="5.2" height="3.8" rx="1.2" fill="#e0709a"/><path d="M10.6 6.3v3.8" stroke="#5a463a" stroke-width="1.1"/></g><g transform="rotate(10 16.4 7.7)"><rect x="13.8" y="5.8" width="5.2" height="3.8" rx="1.2" fill="#e0709a"/><path d="M16.4 5.8v3.8" stroke="#5a463a" stroke-width="1.1"/></g><g transform="rotate(36 21 11)"><rect x="18.4" y="9.1" width="5.2" height="3.8" rx="1.2" fill="#e0709a"/><path d="M21 9.1v3.8" stroke="#5a463a" stroke-width="1.1"/></g>' + eye + '<path d="M12.2 23.6q1.8 1 3.6 0" stroke="#7a3b34" stroke-width="1" fill="none" stroke-linecap="round"/>' + nose, hd + dye('#79b978', '#8a62d8') + '<path d="M6.8 19.6c.6 5.6 3.4 7.8 7.2 7.8s6.6-2.2 7.2-7.8c-1.8 2.4-4.2 3-7.2 3s-5.4-.6-7.2-3z" fill="#f1ece1" stroke="#b3a893" stroke-width=".6"/><circle cx="11" cy="18.6" r="1.1" fill="#24182a"/><circle cx="17" cy="18.6" r="1.1" fill="#24182a"/><path d="M8.8 16.7l3.6.4M15.6 17.1l3.6-.4" stroke="#cfc6b4" stroke-width="1.5" stroke-linecap="round"/>' + nose]; })(); /* 주인 셋의 얼굴 표시: 파란 모자·헤어롤·초록 모자(models.js 주인 차림과 같은 순서) */
 $('face').innerHTML = OWNER_FACES[0] + '<b></b>'; let faceI = 0; const faceTo = i => { i %= 3; if (i === faceI) return; faceI = i; $('face').firstElementChild.outerHTML = OWNER_FACES[i]; }; /* 의심 막대 얼굴도 가장자리 표시와 같은 주인 얼굴 */
-let HR = [], hrN = 0; const hudR = () => { if (hrN-- <= 0) { hrN = 20; HR = ['tl', 'tr', 'susw'].map(k => $(k).getBoundingClientRect()).filter(r => r.width && r.top < 150).map(r => [r.left, r.top, r.right, r.bottom]); } return HR; }; // 위쪽 판 이름·목숨·의심 막대 자리(표시가 덮지 않게)
+let HR = [], hrN = 0; const hudR = () => { if (hrN-- <= 0) { hrN = 20; HR = ['tl', 'tr', 'susw', $('clks').className === 'gone' ? 'clkb' : 'clk'].map(k => $(k).getBoundingClientRect()).filter(r => r.width && r.top < 150).map(r => [r.left, r.top, r.right, r.bottom]); } return HR; }; // 위쪽 판 이름·목숨·의심 막대 자리(표시가 덮지 않게)
 const cnds = [], risky = it => G.guards.some(g => Math.hypot(g.x - it.x, g.z - it.z) < 4); // 금빛 사탕 곁(4m)에 주인이 있음
 function arrows(dt = 1 / 60) {
   const p = G.p, play = mode === 'play' && p.held <= 0, c = scr(p.x, .5, p.z), pad = 30, top = portrait ? 118 : 72; let n = 0;
@@ -298,7 +298,7 @@ const keys = {}; let joy = null;
 // 멈추거나 새 판을 열 때는 누르던 것을 모두 놓은 것으로(떼는 신호가 빠지면 인형이 혼자 걸었음)
 const dropInput = () => { for (const k in keys) keys[k] = false; joy = null; $('joy').style.display = 'none'; $('joy').classList.remove('run'); };
 const skipPeek = () => { if (V.peek && V.peek.t >= .75) V.peek.t = Math.max(V.peek.t, V.peek.dur * .8); }; // 문이 열린 순간의 전체 보기: 다 빠진 화면이 잠깐은 남게(집고 손을 뗐다 바로 다시 누르는 버릇에 날아가지 않게)
-addEventListener('keydown', e => { keys[e.code] = true; const fb = (mode !== 'play' || paused) && document.activeElement?.tagName === 'BUTTON'; /* 단추에 초점이 있으면 Enter·Space 는 그 단추 것 */ if (!(fb && e.code === 'Space') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); else if (mode === 'play' && V && (V.intro || V.peek) && !e.repeat) { V.intro = null; skipPeek(); } if ((e.code === 'Enter' || e.code === 'Space') && !fb && !e.repeat && mode === 'res' && performance.now() - resAt > 400) $('resp').querySelector('.go')?.click(); });
+addEventListener('keydown', e => { keys[e.code] = true; const fb = (mode !== 'play' || paused) && document.activeElement?.tagName === 'BUTTON'; /* 단추에 초점이 있으면 Enter·Space 는 그 단추 것 */ if (!(fb && e.code === 'Space') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey) { if (mode === 'play' && !paused && V?.goal3 && !G.daily) $('clkr').click(); else if (mode === 'res' && performance.now() - resAt > 400) $('resp').querySelector('[data-a=again]')?.click(); } if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); else if (mode === 'play' && V && (V.intro || V.peek) && !e.repeat) { V.intro = null; skipPeek(); } if ((e.code === 'Enter' || e.code === 'Space') && !fb && !e.repeat && mode === 'res' && performance.now() - resAt > 400) $('resp').querySelector('.go')?.click(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { dropInput(); if (mode === 'play') togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') togglePause(true); });
@@ -326,7 +326,7 @@ function scr(x, y, z) { v3.set(x, y, z).project(cam); return { x: (v3.x * .5 + .
 function plus(t, x, y, z, color, ox = 0, oy = 0) { const s = scr(x, y, z), el = document.createElement('div'); el.className = 'plus'; el.textContent = t; el.style.left = (ox ? Math.max(34, Math.min(innerWidth - 34, s.x + ox)) : s.x) + 'px'; el.style.top = (s.y + oy) + 'px'; /* ox, oy = 화면에서 옆으로·아래로 비켜 띄울 거리(px) */ if (color) el.style.color = color; document.body.appendChild(el); setTimeout(() => el.remove(), 950); return el; }
 const bubs = [];
 function bubble(i) { if (!bubs[i]) { const b = document.createElement('div'); b.className = 'bub'; $('bubs').appendChild(b); bubs[i] = { el: b, t: 0, txt: '' }; } return bubs[i]; }
-function ownerSay(i, txt, cls, t = 1.6) { const b = bubble(i); b.txt = txt; b.t = t; b.el.className = 'bub ' + cls; b.el.textContent = txt; b.el.style.display = 'block'; b.hw = b.el.offsetWidth / 2 + 8; }
+function ownerSay(i, txt, cls, t = 1.6) { const b = bubble(i); b.txt = txt; b.t = t; b.el.className = 'bub ' + cls + (b.side ? ' side' + (b.sd > 0 ? ' rt' : '') : '') + (b.off ? ' off2' : ''); b.el.textContent = txt; b.el.style.display = 'block'; b.hw = b.el.offsetWidth / 2 + 8; }
 
 // ---------- 파티클(반짝이) ----------
 const parts = [];
@@ -401,7 +401,7 @@ function pose(dt) {
   // 짐(별사탕 탑)
   if (V.pileN !== p.carry) { while (u.pile.children.length > p.carry) { const cm = u.pile.children[u.pile.children.length - 1]; u.pile.remove(cm); killCandy(cm); } while (u.pile.children.length < p.carry) { const n = u.pile.children.length, cm = markPile(makeCandy(n + 3, !!G.door && n >= G.need)); cm.scale.setScalar(.85); cm.position.set((n % 2 ? .035 : -.035), .02 + n * .213, 0); cm.rotation.set(0, [.3, -.42, .12, -.24, .46, -.1][n % 6], [.05, -.09, .07, -.04][n % 4]); /* 날개가 이웃 사탕을 뚫지 않게 조금씩만 엇갈림 */ u.pile.add(cm); } V.pileN = p.carry; }
   { const nd = G.door ? G.need : 99, sw = Math.min(1, p.v); u.pile.children.forEach((cm, n) => { const gn = Math.max(0, n - nd + 1); cm.position.x = (n % 2 ? .04 : -.04) + Math.sin(G.t * 3 + n) * .01 * sw - lx * n * .35 + (gn ? .055 + (gn - 1) * .034 : 0); cm.position.z = -lz * n * .35; cm.rotation.z = gn ? -Math.min(.42, .15 + (gn - 1) * .05) : 0; }); } // 금빛(욕심) 사탕부터는 탑이 한쪽으로 기움. 기울기만 있고, 멈추면 그대로 멈춘다
-  V.shadowBlob.visible = true; V.shadowBlob.position.set(p.x, demo ? .05 : .032, p.z); V.shadowBlob.material.opacity = demo ? .42 : .25; if (V.shadowBlob.children[0]) { const rg = V.shadowBlob.children[0], s = p.held > 0 ? 0 : Math.min(1, Math.max(G.sus, G.eff)), k = s < .4 ? s / .4 : (s - .4) / .6; rg.visible = !demo; if (s < .4) rg.material.color.setRGB(1, .914 - .114 * k, .659 - .499 * k, THREE.SRGBColorSpace); else rg.material.color.setRGB(1, .8 - .57 * k, .16 + .03 * k, THREE.SRGBColorSpace); rg.material.opacity = .55 + .4 * s; rg.scale.setScalar(1 + .14 * s + (s > .6 ? Math.sin(G.t * 16) * .05 : 0)); const gr = V.shadowBlob.children[1], gd = G.door && p.held <= 0 && !demo ? Math.max(0, p.carry - G.need) : 0; if (gr) { gr.visible = gd > 0; if (gd > 0) { gr.material.opacity = gd >= 2 ? (Math.sin(G.t * (gd >= 3 ? 22 : 13)) > 0 ? .95 : .22) : .85; gr.scale.setScalar(1 + .05 * Math.min(3, gd - 1)); } } } if (p.held > 0 && V.heldPos) { warm.position.set(V.heldPos.x - .7, 2.5, V.heldPos.z + 1.5); warm.intensity = 1.5 + 3.2 * (V.held || 0); } else { warm.position.set(p.x + 1.2, 1.55, p.z - 1.5); warm.intensity = 1.5; }
+  V.shadowBlob.visible = true; V.shadowBlob.position.set(p.x, demo ? .05 : .032, p.z); V.shadowBlob.material.opacity = demo ? .42 : .25; if (V.shadowBlob.children[0]) { const rg = V.shadowBlob.children[0], s = p.held > 0 ? 0 : Math.min(1, Math.max(G.sus, G.eff)), k = s < .4 ? s / .4 : (s - .4) / .6; rg.visible = !demo; if (s < .4) rg.material.color.setRGB(1, .914 - .114 * k, .659 - .499 * k, THREE.SRGBColorSpace); else rg.material.color.setRGB(1, .8 - .57 * k, .16 + .03 * k, THREE.SRGBColorSpace); rg.material.opacity = .55 + .4 * s; if (V.fastT > G.t && s < .4) { rg.material.color.set('#4dff86'); rg.material.opacity = 1; } rg.scale.setScalar(1 + .14 * s + (s > .6 ? Math.sin(G.t * 16) * .05 : 0)); const gr = V.shadowBlob.children[1], gd = G.door && p.held <= 0 && !demo ? Math.max(0, p.carry - G.need) : 0; if (gr) { gr.visible = gd > 0; if (gd > 0) { gr.material.opacity = gd >= 2 ? (Math.sin(G.t * (gd >= 3 ? 22 : 13)) > 0 ? .95 : .22) : .85; gr.scale.setScalar(1 + .05 * Math.min(3, gd - 1)); } } } if (p.held > 0 && V.heldPos) { warm.position.set(V.heldPos.x - .7, 2.5, V.heldPos.z + 1.5); warm.intensity = 1.5 + 3.2 * (V.held || 0); } else { warm.position.set(p.x + 1.2, 1.55, p.z - 1.5); warm.intensity = 1.5; }
   { const g0 = demo && G.guards[0]; if (g0) { const dx = cam.position.x - g0.x, dz = cam.position.z - g0.z, dl = Math.hypot(dx, dz) || 1; faceL.position.set(g0.x + dx / dl * 1.7, 2.05, g0.z + dz / dl * 1.7); faceL.intensity = 3; } else faceL.intensity = 0; fill.intensity = demo ? 1.5 : .7; /* 첫 화면 곰이 내 인형 그림과 같은 색으로 보이게 앞빛을 더함 */ }
 }
 const NAIL = new THREE.MeshStandardMaterial({ color: '#f7d9cb', roughness: .35 }); // 손톱
@@ -414,7 +414,7 @@ function draw(dt) {
   { const wu = V.doll.userData, mv = p.held > 0 ? .5 : V.exit ? 1 : mode === 'title' ? .3 : Math.min(1, p.v / 3); if (wu.shapeTick) wu.shapeTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy); if (wu.wearTick) { wu.wearTick(dt, mv, p.held > 0 || V.exit ? 0 : V.toy, p.held > 0 ? V.held : 0);
     if (wu.wear === 'cape' && mode === 'play' && !(p.held > 0) && p.v > .6 && (V.glintT = (V.glintT || 0) - dt) <= 0) { V.glintT = .11; burst(p.x + (Math.random() - .5) * .3, .28 + Math.random() * .3, p.z + (Math.random() - .5) * .3, '#ffe08a', 1, .35, .13); } } }
   // 사탕
-  { const gd = !!G.door && G.open && mode === 'play'; for (const [it, m] of V.items) { if (!G.items.includes(it)) { world.remove(m); killCandy(m); V.items.delete(it); continue; } m.position.set(it.x, .35 + Math.sin(G.t * 3 + it.id) * .06, it.z); m.rotation.y += dt * 1.5;
+  { const gd = !!G.door && G.open && mode === 'play'; for (const [it, m] of V.items) { if (!G.items.includes(it)) { world.remove(m); killCandy(m); V.items.delete(it); continue; } m.position.set(it.x, .35 + Math.sin((G.t + V.wt) * 3 + it.id) * .06, it.z); m.rotation.y += dt * 1.5;
     const iu = m.userData; iu.fl.position.y = .05 - m.position.y; if (iu.gold !== gd) { iu.gold = gd; iu.a.visible = !gd; iu.b.visible = gd; const c = gd ? GOLD : candyColor(it.id); iu.gl.material.color.set(c); iu.g2.material.color.set(c); iu.gl.visible = gd; iu.gl.scale.setScalar(gd ? .95 : .82); iu.fl.material.color.set(c); iu.fl.scale.setScalar(gd ? 1.5 : 1); iu.fl.material.opacity = gd ? .8 : .3; if (gd) burst(it.x, .5, it.z, '#ffe9a0', 6, 1.5, .24); }
     if (gd && Math.random() < dt * 1.6) burst(it.x + (Math.random() - .5) * .3, .4 + Math.random() * .3, it.z + (Math.random() - .5) * .2, '#fff3c0', 1, .25, .11); } } // 문이 열리면 남은 사탕은 금빛(욕심 사탕)으로 바뀌어 반짝인다
   if (G.door && mode === 'play' && p.carry > G.need && !(p.held > 0) && (V.ggT = (V.ggT || 0) - dt) <= 0) { V.ggT = .2; const top = V.doll.userData.pile.children[p.carry - 1]; if (top) { top.getWorldPosition(v3); burst(v3.x + (Math.random() - .5) * .25, v3.y - Math.random() * .16 * (p.carry - G.need), v3.z + (Math.random() - .5) * .15, '#fff3c0', 1, .3, .12); } }
@@ -426,7 +426,7 @@ function draw(dt) {
   // 빛 두 개가 곰 위에서 겹치면 곰이 하얗게 날아가므로, 곰을 비추는 빛들의 세기 합을 한 개의 1.3배까지만(비평 3라운드 8번)
   { const bs = V.owners.map(o => o.b).concat(V.cams.map(c => c.b), V.robo ? [V.robo.b] : []); let n = 0; for (const b of bs) { const u = b.userData; u.hit = b.visible && lit(G, u.Lc || u.L, p.x, p.z); if (u.hit) n++; } const edge = !n && (V.exit || bs.some(b => { const L = b.userData.Lc || b.userData.L; return b.visible && L && lit(G, { ...L, range: L.range + 2.5, half: L.half + .22 }, p.x, p.z); })); /* 규칙의 빛 바로 밖(빛 끝자락)과 문 앞 불빛에서도 */ SOFT.value = n || edge ? 1 : SOFT.value * (1 - Math.min(1, dt * 8)); for (const b of bs) { const u = b.userData, Lq = u.Lc || u.L, dq = u.hit ? Math.hypot(p.x - Lq.x, p.z - Lq.z) : 9, kd = u.hit ? Math.max(.35, Math.min(1, dq / 5)) : 1, k = (u.hit && n > 1 ? 1.05 / n : 1) * kd * (V.exit ? .08 : 1) /* 나가는 장면에서는 손전등이 잦아듦(문 앞 인형이 하얗게 바래지 않게) */, a = Math.min(1, dt * 10); /* 5 m 안에서 곰을 비추면 가까울수록 빛을 줄임(가까운 빛에 곰이 하얗게 탔음). 인형 색 자체는 models.js softLit 이 지킴 */ u.sp.intensity += (u.i0 * k - u.sp.intensity) * a; u.floor.material.opacity += (.15 * Math.min(1, k * 1.25) - u.floor.material.opacity) * a; } }
   V.blocks.forEach(b => { const u = b.userData; if (u.train) u.train.children.forEach(car => { const a = G.t * .8 - car.userData.i * .45; car.position.set(Math.cos(a) * u.tr * u.sx, 0, Math.sin(a) * u.tr); car.rotation.y = -a; }); });
-  if (V.door) { const u = V.door.userData, k = V.doorK += ((G.open ? 1 : 0) - V.doorK) * Math.min(1, dt * 6); u.hinge.rotation.y = -.08 - 1.12 * k - (V.exit ? 1.05 * Math.min(1, V.exit.t / .3) : 0); /* 나갈 때는 문짝이 활짝 젖혀져 인형을 가리지 않음 */ u.glow.material.opacity = (.4 + Math.sin(G.t * 3) * .15) * (.15 + .85 * k); u.glow.material.emissiveIntensity = 1.8 * (.08 + .92 * k); u.fl.material.opacity = .5 * k; u.ex.material.opacity = k * (V.exit ? 1 - .85 * Math.min(1, V.exit.t / .35) : 1); /* 문 앞 번지는 빛이 나가는 인형 위에 겹쳐 하얗게 바래던 것 */ u.mk.visible = k > .5; u.mk2.visible = k <= .5;
+  if (V.door) { const u = V.door.userData, k = V.doorK += ((G.open ? 1 : 0) - V.doorK) * Math.min(1, dt * 6); u.hinge.rotation.y = -.08 - 1.12 * k - (V.exit ? 1.05 * Math.min(1, V.exit.t / .3) : 0); /* 나갈 때는 문짝이 활짝 젖혀져 인형을 가리지 않음 */ u.glow.material.opacity = (.4 + Math.sin((G.t + V.wt) * 3) * .15) * (.15 + .85 * k); u.glow.material.emissiveIntensity = 1.8 * (.08 + .92 * k); u.fl.material.opacity = .5 * k; u.ex.material.opacity = k * (V.exit ? 1 - .85 * Math.min(1, V.exit.t / .35) : 1); /* 문 앞 번지는 빛이 나가는 인형 위에 겹쳐 하얗게 바래던 것 */ u.mk.visible = k > .5; u.mk2.visible = k <= .5;
     const th = [G.need, G.star2, G.total]; u.stars.forEach((s, i) => { const sd = s.userData, dead = leftNow() < th[i], on = !dead && p.carry >= th[i] ? 1 : 0; if (on && !sd.on) sd.pop = 1; sd.on = on; sd.k += (on - sd.k) * Math.min(1, dt * 9); sd.dk += ((dead ? 1 : 0) - sd.dk) * Math.min(1, dt * 6); sd.pop = Math.max(0, sd.pop - dt * 2.2);
       s.material.color.copy(SLOT_C).lerp(SLOT_ON, sd.k).lerp(SLOT_DEAD, sd.dk); s.material.emissiveIntensity = 1.25 * sd.k; s.scale.setScalar(1 + Math.sin(sd.pop * Math.PI) * .55); s.rotation.z = sd.dk * .5; s.position.y = sd.y0 - sd.dk * .06; sd.gl.material.opacity = sd.k * (.62 + .18 * Math.sin(G.t * 4 + i * 2)); }); } // 문 위 별 3칸: 들고 있는 사탕 수만큼 켜지고, 주인이 먹어서 못 받게 된 칸은 꺼져서 기운다
   if (V.boxM) V.boxM.userData.glow.material.opacity = .5 + Math.sin(G.t * 4) * .2 + (p.carry ? .2 : 0);
@@ -435,7 +435,7 @@ function draw(dt) {
   const mk = G.mark; if (mk) { V.markM.position.set(mk.x, .025, mk.z); const left = 1 - (G.t - mk.t) / CFG.markLife; V.markM.material.opacity = .25 + .55 * left; V.markM.material.color.set(Math.hypot(p.x - mk.x, p.z - mk.z) > CFG.markR ? '#ffd0c0' : '#ffffff'); } else V.markM.material.opacity = Math.max(0, V.markM.material.opacity - dt * 2);
   stepParts(dt);
   // 말풍선 자리
-  bubs.forEach((b, i) => { if (!b || b.t <= 0) { if (b) b.el.style.display = 'none'; return; } b.t -= dt; const g = G.guards[i]; if (!g) { b.el.style.display = 'none'; return; } const mp = V.owners[i] ? V.owners[i].m.position : g, s = scr(mp.x, i % 3 === 1 ? 2.2 : 2.55, mp.z); const lim = portrait ? 156 : 112, side = !portrait && H < 520 && s.y < lim, hw = Math.max(46, b.hw || 0), bx = side ? s.x + (s.x > hw * 2 + 110 ? -1 : 1) * (hw + 90) : s.x; /* 낮은 가로 화면에서 머리가 화면 위로 나가면 말풍선이 얼굴을 덮어서 머리 옆 90px 로 뺌 */ if (b.side !== side) { b.side = side; b.el.classList.toggle('side', side); } let lx = Math.max(hw, Math.min(W - hw, bx)), ty = Math.max(lim, s.y), off = false; { const te = $('tip'); if (te.classList.contains('on')) { const r = te.getBoundingClientRect(); if (lx + hw > r.left && lx - hw < r.right && ty > r.top - 4 && ty - 48 < r.bottom + 4) { /* 안내 글을 덮지 않게 그 위로(낮은 가로 화면은 위쪽 가운데가 비어 있음) */ ty = r.top - 8; off = true; if (ty < 104) { const h = hudR(), l = h[0] ? h[0][2] : 0, rr = Math.min(...h.slice(1).map(q => q[0]), W); lx = Math.max(l + hw + 6, Math.min(rr - hw - 6, lx)); } } } } for (const r of hudR()) if (lx + hw > r[0] - 4 && lx - hw < r[2] + 4 && ty > r[1] && ty - 50 < r[3] + 2) { /* 위쪽 칸·의심 막대를 덮지 않게 옆이나 아래로 */ const sx = r[0] > W / 3 ? r[0] - hw - 8 : r[2] + hw + 8; if (Math.abs(sx - lx) < 110 && sx > hw && sx < W - hw) lx = sx; else ty = r[3] + 56; off = true; } { const te = $('tip'); if (off && te.classList.contains('on')) { const r = te.getBoundingClientRect(); if (lx + hw > r.left && lx - hw < r.right && ty > r.top - 2 && ty - 50 < r.bottom + 2) ty = r.bottom + 58; } } /* 위쪽 칸에 밀려 다시 안내 글을 덮으면 글 밑으로 */ if (b.off !== off) { b.off = off; b.el.classList.toggle('off2', off); } b.el.style.opacity = V.peek ? 0 : 1; b.el.style.left = lx + 'px'; b.el.style.top = ty + 'px'; });
+  bubs.forEach((b, i) => { if (!b || b.t <= 0) { if (b) b.el.style.display = 'none'; return; } b.t -= dt; const g = G.guards[i]; if (!g) { b.el.style.display = 'none'; return; } const mp = V.owners[i] ? V.owners[i].m.position : g, s = scr(mp.x, i % 3 === 1 ? 2.2 : 2.55, mp.z); const lim = portrait ? 156 : 112, side = !portrait && H < 520 && s.y < lim, hw = Math.max(46, b.hw || 0), free = d => { const x = s.x + d * (hw + 46); return x > hw + 4 && x < W - hw - 4 && !hudR().some(r => x + hw > r[0] - 4 && x - hw < r[2] + 4 && lim > r[1] && lim - 50 < r[3] + 2); }, pd = b.sd || (s.x > hw * 2 + 110 ? -1 : 1), sd = side ? (free(pd) ? pd : free(-pd) ? -pd : pd) : 0, bx = side ? s.x + sd * (hw + 46) : s.x; /* 낮은 가로 화면에서 머리가 화면 위로 나가면 말풍선이 얼굴을 덮어서 머리 바로 옆(위쪽 칸이 없는 쪽)으로 빼고 꼬리도 주인 쪽으로 */ if (b.side !== side || b.sd !== sd) { b.side = side; b.sd = sd; b.el.classList.toggle('side', side); b.el.classList.toggle('rt', sd > 0); } let lx = Math.max(hw, Math.min(W - hw, bx)), ty = Math.max(lim, s.y), off = false; { const te = $('tip'); if (te.classList.contains('on')) { const r = te.getBoundingClientRect(); if (lx + hw > r.left && lx - hw < r.right && ty > r.top - 4 && ty - 48 < r.bottom + 4) { /* 안내 글을 덮지 않게 그 위로(낮은 가로 화면은 위쪽 가운데가 비어 있음) */ ty = r.top - 8; off = true; if (ty < 104) { const h = hudR(), l = h[0] ? h[0][2] : 0, rr = Math.min(...h.slice(1).map(q => q[0]), W); lx = Math.max(l + hw + 6, Math.min(rr - hw - 6, lx)); } } } } for (const r of hudR()) if (lx + hw > r[0] - 4 && lx - hw < r[2] + 4 && ty > r[1] && ty - 50 < r[3] + 2) { /* 위쪽 칸·의심 막대를 덮지 않게 옆이나 아래로 */ const sx = r[0] > W / 3 ? r[0] - hw - 8 : r[2] + hw + 8; if (Math.abs(sx - lx) < 110 && sx > hw && sx < W - hw) lx = sx; else ty = r[3] + 56; off = true; } { const te = $('tip'); if (off && te.classList.contains('on')) { const r = te.getBoundingClientRect(); if (lx + hw > r.left && lx - hw < r.right && ty > r.top - 2 && ty - 50 < r.bottom + 2) ty = r.bottom + 58; } } /* 위쪽 칸에 밀려 다시 안내 글을 덮으면 글 밑으로 */ if (b.off !== off) { b.off = off; b.el.classList.toggle('off2', off); } b.el.style.opacity = V.peek ? 0 : 1; b.el.style.left = lx + 'px'; b.el.style.top = ty + 'px'; });
   V.frz = (V.frz || 0) + ((p.litBy && p.held <= 0 ? 1 : 0) - (V.frz || 0)) * Math.min(1, dt * 3);
   V.shake *= Math.pow(.02, dt); camTo(false, dt); document.body.classList.toggle('peek', !!V.peek); arrows(dt); peepAt(dt);
 }
@@ -457,7 +457,7 @@ function hudUpdate() {
   $('joy').classList.toggle('hid', p.held > 0); { let fi = faceI, bd = 1e9; if (p.held > 0) fi = Math.max(0, V.holdI || 0); else G.guards.forEach((g, i) => { const q = Math.hypot(g.x - p.x, g.z - p.z) - (p.litBy >> i & 1 ? 50 : 0) - (i % 3 === faceI ? 1.5 : 0); if (q < bd) { bd = q; fi = i; } }); faceTo(fi); } $('susw').classList.toggle('hot', s > .6); $('vig').classList.toggle('hot', s > .6); { const fb = $('face').lastElementChild, t = s > .6 ? '!' : s > .25 ? '?' : ''; if (fb && fb.textContent !== t) fb.textContent = t; }
   if (G.door) { const lf = leftNow(), key = p.carry + ':' + lf; if (V.pipKey !== key) { V.pipKey = key; const pp = $('pips').children; if ($('pips').classList.contains('cp')) { const th = [G.need, G.star2, G.total], nx = th.findIndex(t => p.carry < t && lf >= t); for (let i = 0; i < 3; i++) { const c = pp[i].classList, f = p.carry >= th[i]; c.toggle('on', f && !i); c.toggle('gold', f && i > 0); c.toggle('gone', lf < th[i]); } pp[3].textContent = nx < 0 ? '' : (nx ? nx > 1 ? '별 셋까지 ' : '별 둘까지 ' : '문까지 ') + (th[nx] - p.carry); } else for (let i = 0; i < pp.length; i++) { const c = pp[i].classList, f = i < p.carry; c.toggle('on', f && i < G.need); c.toggle('gold', f && i >= G.need); c.toggle('gone', i >= lf); } } } // 사탕 칸: 분홍 = 문 여는 사탕, 금빛 = 욕심 사탕, 별 칸까지 채우면 그 별
   [...$('lives').children].forEach((e, i) => e.classList.toggle('lost', i >= G.lives));
-  if (G.daily) { $('time').textContent = Math.max(0, Math.ceil(G.T - G.t)); $('lvt').textContent = G.score.toLocaleString() + '점'; }
+  clockUp(); if (G.daily) { $('time').textContent = Math.max(0, Math.ceil(G.T - G.t)); const db = V.db, up = db > 0 && G.score > db; $('lvt').textContent = G.score.toLocaleString() + (db && !up ? ' / ' + db.toLocaleString() : '') + '점'; if (up && !V.dbUp) { V.dbUp = 1; $('lvt').classList.add('topd'); Snd.record(); } } /* 오늘 내 최고를 달리는 중에도 보여 주고, 넘는 순간 한 번 알림 */
 }
 
 // ---------- 일어난 일 → 연출·소리 ----------
@@ -468,10 +468,10 @@ const TIPS = {
   robo: [[0, '태엽 로봇 눈빛도 <b>얼음!</b>']], back: [[0, '주인 머리 위에 <b>…!</b> 가 뜨면 곧 뒤돌아봐요']], cam: [[0, '<b>감시 카메라</b>는 이리저리 고개를 돌려요']],
 };
 let tipList = [], tipI = 0, tipHold = 0;
-function tipFor(html, sec = 4.5) { tip(html); tipHold = sec; }
+function tipFor(html, sec = 4.5) { if (V?.goal3) return; /* 다 아는 판을 다시 달릴 때는 배우는 글을 안 띄움 */ tip(html); tipHold = sec; }
 // 1판: 처음 사탕을 집어 주인이 돌아볼 때 화면이 느려지며 "손을 떼요!"를 익힌다(두 번 해내면 다시 안 나옴)
 const tutN = () => +LS.get('tut', 0) || 0;
-function tutHear() { if (G.n !== 1 || tutN() >= 2 || V.slowT > 0 || G.p.held > 0) return; V.slowT = 3.2; V.tut = 1; say('손을 떼요!', 'ice', 3); tipFor(PHONE ? '주인이 돌아봐요! <b>화면에서 손을 떼요</b>' : '주인이 돌아봐요! <b>방향키에서 손을 떼요</b>', 4); }
+function tutHear() { if (G.n !== 1 || V.goal3 || tutN() >= 2 || V.slowT > 0 || G.p.held > 0) return; V.slowT = 3.2; V.tut = 1; say('손을 떼요!', 'ice', 3); tipFor(PHONE ? '주인이 돌아봐요! <b>화면에서 손을 떼요</b>' : '주인이 돌아봐요! <b>방향키에서 손을 떼요</b>', 4); }
 function tutOk() { if (!V.tut) return; V.tut = 0; LS.set('tut', tutN() + 1); tipFor('잘했어요! 빛이 지나가면 <b>다시 걸어요</b>', 4); }
 // 금빛 사탕을 이고 들켰을 때 '들켰다!' 글 아래에 뜨는 큰 별 3칸: 들키기 직전에 켜져 있던 대로 뜨고, 주인이 하나 삼킬 때마다 못 받게 된 칸이 깨짐(왼쪽 위 작은 ✕만으로는 안 읽혀서.)
 function st3Html(e) { V.st3 = null; if (!e.eat || !G.door) return ''; const th = [G.need, G.star2, G.total], left = G.left + e.eat; V.st3 = { th, left }; return '<span class="st3">' + th.map(t => `<s class="${left < t ? 'dead' : e.n >= t ? 'on' : ''}"></s>`).join('') + '</span>'; }
@@ -482,7 +482,7 @@ function events(dt = DT, gdt = dt) {
   const p = G.p;
   for (const e of G.ev) {
     switch (e.k) {
-      case 'candy': V.pickAt = G.t; Snd.candy(e.n); burst(e.x, .5, e.z, '#ffe08a', 10, 2, .3); plus('+1', e.x, 1, e.z);
+      case 'candy': V.pickAt = G.t; { const d = splitUp(e.n); Snd.candy(e.n, d); if (d < 0) { V.fastT = G.t + .6; ring(p.x, p.z, '#4dff86', 3.4); } /* 늦음은 소리와 글만: 주황 고리는 '의심받는 중' 색이라 헷갈림 */ } burst(e.x, .5, e.z, '#ffe08a', 10, 2, .3); plus('+1', e.x, 1, e.z);
         if (G.door && e.n > G.need) { burst(e.x, .7, e.z, GOLD, 8, 2.2, .3); if (e.n === G.star2 || e.n === G.total) { const k = e.n === G.total ? 2 : 1; Snd.star(k); plus('★'.repeat(k + 1), p.x, 2.2, p.z, GOLD); } if (e.n === G.need + 1 && G.n <= 3 && !V.toldGold) { V.toldGold = 1; tipFor('<b>금빛 사탕</b>은 들키면 주인이 먹어요', 5); } else if (e.n === G.need + 1 && G.n > 3 && (+LS.get('gpre', 0) || 0) < 2) { LS.set('gpre', (+LS.get('gpre', 0) || 0) + 1); tipFor('금빛 사탕을 이면 빛이 오기 <b>전에</b> 멈춰요', 5); } }
         if (e.n === 4 && !G.daily && G.n > 3 && e.n !== G.need) { const k = +LS.get('hvy', 0) || 0; if (k < 2) { LS.set('hvy', k + 1); tipFor('많이 이면 <b>느리고 더 흔들려요</b>', 4); } } if (e.n === 4 && G.daily) tip('<b>상자</b>에 한 번에 많이 넣을수록 점수가 커져요'); break;
       case 'freeze': Snd.freeze(); break;
@@ -492,7 +492,7 @@ function events(dt = DT, gdt = dt) {
       case 'hear': Snd.rustle(); plus('바스락', e.x, .8, e.z, '#ffe9a8'); ring(e.x, e.z); ownerSay(e.i, '?', 'q', .9); tutHear(); if (G.n === 2 && !V.told) { V.told = 1; tipFor('사탕을 집으면 <b>바스락!</b> 주인이 돌아봐요', 4); } break;
       case 'track': ownerSay(e.i, '!', 'x', .9); break;
       case 'hmm': ownerSay(e.i, '흠…', 'say', 1); break;
-      case 'open': Snd.open(); Snd.star(0); if (G.items.length) { V.peek = { t: 0, dur: peekSeen.has(G.n) ? .9 : 1.5 }; peekSeen.add(G.n); } say('문 열렸다!', V.peek ? 'yel up' : 'yel', 1); if (G.n <= 3) tipFor('지금 나가도 통과! <b>금빛 사탕</b>을 더 집으면 별이 늘어요', 5.5); break;
+      case 'open': Snd.open(); Snd.star(0); if (G.items.length && !V.goal3) { V.peek = { t: 0, dur: peekSeen.has(G.n) ? .9 : 1.5 }; peekSeen.add(G.n); } say('문 열렸다!', V.peek ? 'yel up' : 'yel', 1); if (G.n <= 3) tipFor('지금 나가도 통과! <b>금빛 사탕</b>을 더 집으면 별이 늘어요', 5.5); break;
       case 'phew': Snd.phew(); plus('휴!', p.x, 1.7, p.z, '#bfe8ff'); break;
       case 'seen': plus('앗!', p.x, 1.7, p.z, '#ffb0a0'); V.shake = .18; break;
       case 'markMove': plus('자국 옮김', p.x, 1.4, p.z, '#ffffff'); break;
@@ -501,7 +501,7 @@ function events(dt = DT, gdt = dt) {
       case 'squeak': Snd.squeak(); break;
       case 'warn': Snd.warn(); ownerSay(e.i, '...!', 'x', 1.2); break;
       case 'turn': break;
-      case 'caught': { const lose = Math.max(1, Math.round(V.Tw - G.T)); V.Tw = G.T; V.byPick = G.t - (V.pickAt ?? -9) < 4; Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) V.goldTip = 1; say(G.daily ? '들켰다!<small>' + lose + '초 깎임' + (e.n ? `, 사탕 ${e.n}개 놓침` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES[i % 3]; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break; }
+      case 'caught': { const lose = Math.max(1, Math.round(V.Tw - G.T)); V.Tw = G.T; V.byPick = G.t - (V.pickAt ?? -9) < 4; Snd.caught(); V.shake = .35; V.slowT = 0; V.tut = 0; V.dropT = 0; V.toy = 0; p.caughtX = e.x; p.caughtZ = e.z; V.eatN = V.eatPend = e.eat || 0; if (e.eat && !G.daily) { V.goldTip = 1; V.noRec = 1; } say(G.daily ? '들켰다!<small>' + lose + '초 깎임' + (e.n ? `, 사탕 ${e.n}개 놓침` : '') + '</small>' : G.lives > 0 ? '들켰다!<small>' + (e.eat ? `금빛 사탕 ${e.eat}개를 주인이 먹었어요` : e.n ? `사탕 ${e.n}개를 떨어뜨렸어요` : '처음 자리로 돌아가요') + '</small>' + st3Html(e) : '들켰다!' + st3Html(e), 'red', e.eat ? 2.2 : 1.6); if (G.daily) { const t = $('time'); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit'); } { const i = G.guards.length ? G.guards.reduce((a, g, k) => Math.hypot(g.x - e.x, g.z - e.z) < Math.hypot(G.guards[a].x - e.x, G.guards[a].z - e.z) ? k : a, 0) : -1; V.holdI = i; if (i >= 0) { const L = e.eat ? EAT_LINES : CAUGHT_LINES[i % 3]; ownerSay(i, L[(G.stats.caught + G.n) % L.length], 'say', 2.1); } } tip(''); tipHold = 0; break; }
       case 'back': if (V.goldTip) { V.goldTip = 0; const k = +LS.get('gtip', 0) || 0; if (G.lives > 0 && k < 2) { LS.set('gtip', k + 1); tipFor('금빛 사탕을 이면 빛이 오기 <b>전에</b> 멈춰요', 6); } } break; /* 금빛을 이고 처음 들킨 두 번: 덜 봐준다는 것을 한 줄로 */
       case 'deliver': Snd.deliver(e.n); say(`+${e.add}<small>사탕 ${e.n}개 한 번에!</small>`, 'yel', 1.1); burst(V.boxM.position.x, .8, V.boxM.position.z, '#ffe28a', 16 + e.n * 3, 3, .4); break;
       case 'robo': tip('<b>태엽 로봇</b>이 나왔어요! 눈빛도 조심'); break;
@@ -530,28 +530,30 @@ const peekSeen = new Set(); let acc = 0, tacc = 0, last = 0, introSeen = -1; con
 // 판 시작 장면: 나가는 문 → 가게 주인 → 내 인형 순서로 훑어 준다(누르면 바로 넘어감)
 function introTarget() { const I = V.intro, k = I.t / I.dur, d = G.door, o = G.guards[0], p = G.p; return k < .3 ? [d.x, d.z + 1.2] : k < .62 && o ? [o.x, o.z + 1.2] : [p.x, p.z]; }
 function start(n) { bubs.forEach(b => { b.t = 0; b.el.style.display = 'none'; });
-  dropInput();
-  clearTimeout(resT); applyDoll(n); lvN = n; build(n); G.day = kstDay(); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
+  hrN = 0; dropInput(); syncStars(); /* 결과 창에서 프로필을 바꿨어도 지금 사람의 기록으로 */
+  $('pause').classList.add('off'); splT = 0; $('clks').className = 'gone'; $('clks').textContent = ''; /* 앞 판의 빠름·늦음이 새 판에 안 남게 */ clearTimeout(resT); lvN = n; build(n); G.day = kstDay(); if (n) G.rec = []; V.go = !n; V.wt = 0; V.goal3 = n && STARS[n] === 3; V.rec = V.goal3 ? recOf(n) : null; V.aim = V.goal3 ? aimOf(n, V.rec && V.rec[0]) : 0; $('clkg').textContent = V.aim ? '/ ' + t1(V.aim) : ''; if (n) LS.set('last', n); mode = 'play'; paused = FROZEN = false; Snd.init(); Snd.music(true);
   $('title').classList.add('off'); $('res').classList.add('off'); hud.classList.remove('off');
-  $('lvn').innerHTML = n ? `<span class="pl">${THEMES[G.lv.th].name} </span>${n}판` : '오늘의 가게'; $('lvt').textContent = n ? G.lv.name : '0점'; $('time').classList.toggle('off', !G.daily);
-  tipList = G.lv.hint ? (TIPS[G.lv.hint] || []) : G.daily ? [[0, '사탕을 모아 <b>상자</b>에 넣어요. 90초예요'], [6, '사탕을 집으면 주인이 돌아봐요. <b>손 떼고 얼음!</b>'], [14, '들키면 <b>8초</b>가 줄어요']] : []; tipI = 0; tipHold = 0; tip(''); $('tip').classList.toggle('lo', !!G.daily); /* 오늘의 가게는 글이 '여기에 담아요' 바닥 표시를 덮지 않게 조금 아래로 */
+  $('lvn').innerHTML = n ? `<span class="pl">${THEMES[G.lv.th].name} </span>${n}판` : '오늘의 가게'; $('lvt').textContent = n ? G.lv.name : '0점'; $('lvt').classList.remove('topd'); $('tl').classList.toggle('day', !n); V.db = n ? 0 : dayBest() || 0; $('time').classList.toggle('off', !G.daily); clockUp();
+  tipList = V.goal3 ? [] : G.lv.hint ? (TIPS[G.lv.hint] || []) : G.daily ? [[0, '사탕을 모아 <b>상자</b>에 넣어요. 90초예요'], [6, '사탕을 집으면 주인이 돌아봐요. <b>손 떼고 얼음!</b>'], [14, '들키면 <b>8초</b>가 줄어요']] : []; tipI = 0; tipHold = 0; tip(''); document.body.classList.toggle('timed', !!V.goal3); $('tip').classList.toggle('lo', !!G.daily); /* 오늘의 가게는 글이 '여기에 담아요' 바닥 표시를 덮지 않게 조금 아래로 */
   $('lives').classList.toggle('off', !!G.daily); { const pe = $('pips'); pe.classList.toggle('off', !G.door); if (G.door) { pe.style.setProperty('--pw', Math.max(4, Math.min(11, Math.floor(104 / G.total) - 2)) + 'px'); const cp = G.total > 10; pe.classList.toggle('cp', cp); V.pipKey = null; pe.innerHTML = cp ? '<b class="st"></b><b class="st"></b><b class="st"></b><em></em>' : Array.from({ length: G.total }, (_, i) => `<b${i === G.need - 1 || i === G.star2 - 1 || i === G.total - 1 ? ' class="st"' : ''}></b>`).join(''); } } /* 사탕이 11개를 넘으면 칸이 막대기처럼 가늘어져서 별 세 칸과 '문까지 3' 글로 바꿈 */
-  V.intro = G.door && introSeen !== n ? { t: 0, dur: 2.7 } : null; introSeen = n; if (V.intro) camTo(true);
-  say(n ? n + '판<small>' + G.lv.name + '</small>' : '오늘의 가게<small>90초</small>', '', V.intro ? 2.3 : 1.2);
+  V.intro = G.door && introSeen !== n && !V.goal3 ? { t: 0, dur: 2.7 } : null; introSeen = n; if (V.intro) camTo(true);
+  say(V.goal3 ? goal3Html(n) : n ? n + '판<small>' + G.lv.name + '</small>' : '오늘의 가게<small>' + (dayBest() ? `오늘 내 최고 ${dayBest().toLocaleString()}점` : lastDay() ? `${lastDay().w} ${lastDay().v.toLocaleString()}점` : '90초') + '</small>', '', V.intro ? 2.3 : V.goal3 ? 1.3 : 1.2);
   acc = 0; G.ev.length = 0;
 }
 let resAt = 0; // 결과 창이 뜬 때: 달리기(Space)를 누르던 손에 바로 넘어가지 않게
 let resT = 0; // 판이 끝난 뒤 결과 창을 띄우는 예약(그 사이에 다시 하기·처음으로를 누르면 지움)
 // 판이 끝난 순간 바로 별·점수를 남김(결과 창이 뜨기 전에 멈추거나 나가도 사라지지 않게). 판마다 한 번만
 function bank() {
-  if (!G || !G.over || G.bk || !(G.daily || G.win)) return; const B = G.bk = { s0: starSum() };
+  if (!G || !G.over || G.bk || !(G.daily || G.win)) return; syncStars(); const B = G.bk = { s0: starSum() };
   if (G.daily) {
-    const D = G.day || kstDay(), key = 'daily_' + D; B.day = D; B.late = D !== kstDay(); B.best = LSn(key); B.nb = G.score > B.best; if (B.nb) LS.set(key, G.score);
+    const D = G.day || kstDay(); B.day = D; B.late = D !== kstDay(); B.best = SV.d[D] || 0; B.nb = G.score > B.best;
     B.ch = dailyCh(D); B.was = chState(D); B.now = B.ch.map((c, i) => (B.was[i] || c.ok(G) ? 1 : 0)); B.gain = B.now.reduce((a, v, i) => a + (v && !B.was[i] ? 1 : 0), 0);
-    if (B.gain) { LS.set('dch', { d: D, done: B.now }); LS.set('dstar', LSn('dstar') + B.gain); }
+    if (B.nb || B.gain) saveUp(o => { Save.setDay(o, D, G.score); if (B.gain) Save.setHomework(o, D, B.now); });
     const sc = G.score; try { const PP = window.parent; if (!B.late && PP !== window && G.score > 0 && typeof PP.submitScore === 'function' && !DEBUG) B.sub = Promise.resolve(PP.submitScore(G.score, dayStr(D))).then(k => { if (k === 1) LS.set('rkok', dayStr(D) + '|' + sc); return k; }).catch(() => 0); } catch (e) { /* 다른 사이트 안 */ }
   } else {
-    syncStars(); if (G.stars > (STARS[G.n] || 0)) { STARS[G.n] = G.stars; LS.set('stars', STARS); }
+    const n = G.n, old = recOf(n), a = G.stars === 3 ? [G.k, ...G.at.slice(1, G.total + 1)] : null; B.old = old; B.first = (STARS[n] || 0) < 3; B.nr = !!a && (!old || a[0] < old[0]);
+    if (B.nr || G.stars > (STARS[n] || 0)) saveUp(o => { Save.setStar(o, n, G.stars); if (B.nr) Save.setRec(o, n, a); }); if (a) B.prev = (Rank.rv(n) || {}).up, B.up = B.nr && G.rec ? Rank.send(n, G.k, G.rec) : Rank.near(n, old[0]);
+    if (a && old && !B.nr) MISS.k = MISS.n === n ? MISS.k + 1 : 1; else MISS.k = 0; MISS.n = n;
     try { const PP = window.parent; if (PP !== window && typeof PP.nrPlay === 'function' && !DEBUG) PP.nrPlay('dollshop', 0); } catch (e) { /* */ }
   }
 }
@@ -561,22 +563,21 @@ function showResult() {
   const P = $('resp'), st = G.stats; let h = '';
   if (G.daily) {
     const { s0, best, nb, ch, was, now, gain, sub, late, day } = G.bk;
-    h = `<h2>오늘의 가게</h2><div class="big">${G.score.toLocaleString()}점</div><div class="best">${nb ? '오늘 내 최고 기록' : `오늘 내 최고는 ${best.toLocaleString()}점`}</div>
+    h = `<h2>오늘의 가게</h2><div class="big">${G.score.toLocaleString()}점</div><div class="best">${nb ? (best ? `새 최고 점수! 아까보다 ${(G.score - best).toLocaleString()}점 더` : '오늘 내 최고 기록') : G.score === best ? '오늘 내 최고와 똑같아요' : `오늘 내 최고 ${best.toLocaleString()}점까지 ${(best - G.score).toLocaleString()}점`}${(y => (y ? `<br>${y.w} ${y.v.toLocaleString()}점${G.score > y.v ? `보다 ${(G.score - y.v).toLocaleString()}점 위` : ''}` : ''))(lastDay(day))}</div>
     <div class="r"><span>상자에 넣은 사탕</span><span>${st.delivered}개</span></div>${st.perfect ? `<div class="r"><span>코앞에서 얼음</span><span>${st.perfect}번</span></div>` : ''}${st.caught ? `<div class="r"><span>들킴</span><span>${st.caught}번, ${Math.max(1, Math.round(V.T0 - G.T))}초 깎임</span></div>` : ''}
     ${chHtml(ch, now, was)}${gain ? `<div class="say">숙제 ${gain}개 끝! <b>별 ${gain}개</b> 받았어요</div>` : ''}${newDolls(s0, starSum())}
     <ol class="rkl" id="rkr"><li class="mu">순위 불러오는 중</li></ol><div class="goal" id="rkg"></div>
     ${G.why === 'quit' ? `<div class="say">여기까지 점수를 남겼어요</div>` : ''}
-    <button class="go" data-a="again">한 번 더</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
+    <button class="go" data-a="again">한 번 더<small>${(i => i >= 0 ? '남은 숙제: ' + ch[i].t : `내 최고 ${Math.max(best, G.score).toLocaleString()}점`)(now.findIndex(v => !v))}</small></button><div class="row2"><button data-a="menu">처음으로</button></div>`;
     { const my = Math.max(best, G.score), g0 = G; let k = 1; Promise.resolve(sub).then(v => { k = v; return rankLoad(true, day); }).then(list => { const el = $('rkr'); if (!el || G !== g0) return; const me = myNick(); const [od, os] = String(LS.get('rkok', '')).split('|'), sent = od === dayStr(day) && +os >= my || !!(me && list && list.some(x => x.nick === me && x.score >= my)); /* 서버가 받은 점수만 내 줄·내 등수로 */
-        if (sub && sent && me && list && !list.some(x => x.nick === me && x.score >= my) && (list.length < 10 || my > list[list.length - 1].score)) list = list.filter(x => x.nick !== me).concat([{ nick: me, score: my }]).sort((a, b) => b.score - a.score).slice(0, 10); el.innerHTML = rankRows(list, 5); topFit(); $('rkg').innerHTML = late ? '밤 12시가 지나 순위에는 못 올렸어요. 내 최고 기록에는 남겼어요.' : sent ? goalLine(list, my) : sub && k === 0 ? '순위 서버가 바빠요. 점수는 이 기기에 두었다가 다시 올릴게요.' : sub && k === 2 ? '이 점수는 순위에 못 올렸어요. 내 최고 기록에는 남겼어요.' : ''; }); }
+        if (sub && sent && me && list && !list.some(x => x.nick === me && x.score >= my) && (list.length < 10 || my > list[list.length - 1].score)) list = list.filter(x => x.nick !== me).concat([{ nick: me, score: my }]).sort((a, b) => b.score - a.score).slice(0, 10); el.innerHTML = rankRows(list, 5); topFit(); $('rkg').innerHTML = late ? '밤 12시가 지나 순위에는 못 올렸어요.' + (nb ? ' 내 최고 기록에는 남겼어요.' : '') : sent ? goalLine(list, my) : sub && k === 0 ? '순위 서버가 바빠요. 점수는 이 기기에 두었다가 다시 올릴게요.' : sub && k === 2 ? '이 점수는 순위에 못 올렸어요. 내 최고 기록에는 남겼어요.' : ''; }); }
   } else if (G.win) {
     const s0 = G.bk.s0;
-    const next = G.n < LEVELS.length ? G.n + 1 : 0;
-    h = `<h2>${G.n}판 통과</h2><div class="stars">${[0, 1, 2].map(i => `<i class="${i < G.stars ? 'on' : ''}" style="animation-delay:${.35 + i * .18}s">★</i>`).join('')}</div>
-    <div class="r"><span>챙긴 사탕</span><span>${G.got}/${G.total}</span></div>${G.eaten ? `<div class="r"><span>주인이 먹은 금빛 사탕</span><span>${G.eaten}개</span></div>` : ''}${st.caught ? `<div class="r"><span>들킴</span><span>${st.caught}번</span></div>` : ''}<div class="r"><span>걸린 시간</span><span>${G.t.toFixed(1)}초</span></div>
-    <div class="say">${G.stars === 3 ? '하나도 안 남기고 싹 쓸어 왔어요' : G.stars === 2 ? `${G.total}개를 다 들고 나오면 <b>★★★</b>` : `<b>${G.star2}개</b> 들고 나오면 ★★, ${G.total}개 다면 <span class="nw">★★★</span>`}</div>${newDolls(s0, starSum())}
-    ${next ? '<button class="go" data-a="next">다음 판</button>' : '<button class="go" data-a="daily">오늘의 가게 하러 가기</button>'}<div class="row2"><button data-a="again">다시 하기</button><button data-a="menu">처음으로</button></div>`;
-    [0, 1, 2].forEach(i => i < G.stars && setTimeout(() => Snd.star(i), 200 + i * 180));
+    const nl = G.n < LEVELS.length ? LEVELS[G.n] : null, T = timeWords(G), more = G.total - G.got, nr = G.stars === 3 && G.bk.nr && G.bk.old, hot = G.stars < 3 ? more === 1 : (T.near || nr || !G.bk.old && Object.keys(SV.b).length === 1) && MISS.k < 2; /* 한 끗 차이면 '바로 다시'에, 아니면 '다음 판'에 색. 두 번 이어 못 줄이면 다음 판으로. 태어나서 첫 기록이면 시간 겨루기가 있다는 것을 알게 '바로 다시'에 */
+    h = `<h2>${nr ? '새 기록!' : G.n + '판 통과'}</h2><div class="stars">${[0, 1, 2].map(i => `<i class="${i < G.stars ? 'on' : ''}" style="animation-delay:${.35 + i * .18}s">★</i>`).join('')}</div>
+    ${G.stars === 3 ? `<div class="sw${nr ? ' nr' : ''}">싹쓸이 <b id="swk">${sec(nr ? G.bk.old[0] : G.k)}초</b></div><div class="say">${T.html}</div>${Rank.on() ? '<div class="say rv" id="rv"></div>' : ''}` : `<div class="r"><span>챙긴 사탕</span><span>${G.got}/${G.total}</span></div>${G.eaten ? `<div class="r"><span>주인이 먹은 금빛 사탕</span><span>${G.eaten}개</span></div>` : ''}<div class="say"><b>${more}개</b>만 더 챙기면 <span class="nw">★★★</span>${T.keep}</div>`}${newDolls(s0, starSum(), nr)}
+    <div class="two"><button class="${hot ? 'go' : ''}" data-a="again">바로 다시${G.stars === 3 ? `<small id="agt">${aimTxt(G.n, G.bk.nr ? G.k : G.bk.old[0])}</small>` : ''}</button>${nl ? `<button class="${hot ? '' : 'go'}" data-a="next">다음 판<small>${nl.name}</small></button>` : `<button class="${hot ? '' : 'go'}" data-a="daily">오늘의 가게</button>`}</div><div class="row2"><button data-a="menu">처음으로</button></div>`;
+    [0, 1, 2].forEach(i => i < G.stars && setTimeout(() => Snd.star(i), 200 + i * 180)); setTimeout(rivalUp, 0, G); if (nr) rollDown(G);
   } else {
     Snd.lose();
     h = `<h2>들켰어요</h2><div class="say">주인이 인형을 진열대에 도로 꽂으러 가요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : V.byPick ? '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.' : '빛이 닿아도 가만히 있으면 몰라요.<br>빛이 오면 <b style="color:var(--red);font-weight:400">바로 손을 떼</b> 보세요.'}</div><button class="go" data-a="again">다시 하기</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
@@ -584,6 +585,51 @@ function showResult() {
   $('res').classList.toggle('day', !!G.daily); P.innerHTML = h; { const im = $('resd'); im.classList.add('off'); if (SHOPA?.bear && (G.win || G.daily)) { im.src = G.daily ? $('dayimg').src : towerPhoto(Math.min(G.got, 16), G.need); im.classList.remove('off'); im.onload = topFit; } } $('res').classList.toggle('low', !G.daily && !G.win); $('res').classList.remove('off'); topFit(); hud.classList.add('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   P.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Snd.click(); const a = b.dataset.a; if (a === 'again') start(lvN); else if (a === 'next') start(lvN + 1); else if (a === 'daily') start(0); else menu(); });
 }
+// 새 기록: 큰 숫자가 옛 기록에서 새 기록까지 또르르 내려감
+function rollDown(g) {
+  const a = ten(g.bk.old[0]), b = ten(g.k), t0 = performance.now() + 750, T = Math.min(900, 300 + (a - b) * 25); let last = a;
+  const f = () => { const el = $('swk'); if (!el || G !== g || mode !== 'res') return; const u = Math.max(0, Math.min(1, (performance.now() - t0) / T)), v = Math.round(a + (b - a) * (1 - (1 - u) * (1 - u))); if (v !== last) { last = v; el.textContent = t1(v) + '초'; Snd.tick(); } if (u < 1) requestAnimationFrame(f); else { el.textContent = t1(b) + '초'; el.classList.add('hit'); Snd.record(); } };
+  requestAnimationFrame(f);
+}
+// ---------- 판마다 가장 빠른 시간 ----------
+// 사탕을 하나도 안 남기고 나온 판만 기록. 걸음(1/60초) 수로 재고 0.1초 단위(올림)로 보여 줌. 목표 시간은 levels.js TARGET(자동 손으로 잰 값)
+const MISS = { n: 0, k: 0 }, ten = k => Math.ceil(k / 6 - 1e-9), sec = k => (ten(k) / 10).toFixed(1), t1 = t => (t / 10).toFixed(1);
+const recOf = n => SV.b[n] ? Save.dec(SV.b[n]) : null;
+const goalOf = (n, k) => { for (const t of TARGET[n - 1] || []) if (!k || ten(k) > t * 10) return Math.round(t * 10); return 0; }; // 아직 못 넘은 다음 목표(0.1초 단위). 다 넘었으면 0
+// 다음에 넘을 상대 하나: 바로 위 사람과 목표 시간 가운데 내 기록에 더 가까운 쪽(사람은 3초 안일 때). 목표를 다 넘었으면 그 사람
+const rival = (n, k, r = Rank.rv(n)) => (r && r.up && r.up.k <= k && (!goalOf(n, k) || ten(k) > ten(r.up.k) && ten(k) - ten(r.up.k) <= Math.min(30, ten(k) - goalOf(n, k))) ? r.up : null);
+const aimOf = (n, k) => { const u = k && rival(n, k); return u ? Math.min(ten(u.k), ten(k) - 1) /* 같은 시간이면 0.1초 앞 */ : goalOf(n, k) || (k ? ten(k) : 0); }; // 이번에 넘을 시간 하나(0.1초 단위): 시작 글·시계 옆·'바로 다시' 단추가 모두 이 숫자를 씀
+const aimTxt = (n, k) => { const a = aimOf(n, k); return a ? (a === ten(k) && !rival(n, k) ? '내 기록 ' : '목표 ') + t1(a) + '초' : ''; };
+function goal3Html(n) { const r = recOf(n), g = goalOf(n, r && r[0]), u = r && rival(n, r[0]); return (u ? `<span class="nk">${esc(u.nick)}</span> ${sec(u.k)}초` : g ? `목표 ${t1(g)}초` : `${n}판`) + (r ? `<small>내 기록 ${sec(r[0])}초</small>` : ''); }
+function timeWords(g) { // 결과 창의 글과 '한 끗 차이'인지
+  const B = g.bk, n = g.n, k = g.k, old = B.old, best = old && !B.nr ? old[0] : k, G0 = goalOf(n, best), gap = G0 ? ten(best) - G0 : 0, goal = '<span id="rvg">' + (G0 ? `${old && B.nr ? '다음 목표' : '목표'}까지 <b>${t1(gap)}초</b>` : '목표 시간을 다 넘었어요') + '</span>';
+  if (g.stars < 3) return { keep: V.noRec && V.goal3 ? '<br>금빛 사탕을 먹혀서 기록은 안 남았어요' : V.goal3 ? '<br>다 챙겨야 기록이 남아요' : '' };
+  if (!old) return { html: goal, near: G0 && gap <= 10 };
+  if (B.nr) { const d = ten(old[0]) - ten(k); return { html: (d ? `내 기록 <b>${t1(d)}초</b> 줄였어요` : '내 기록을 아주 조금 줄였어요') + goal, near: G0 && gap <= 10 }; }
+  const d = ten(k) - ten(old[0]); return { html: d > 30 && G0 ? `내 기록 ${sec(old[0])}초, 다음 목표 <b>${t1(G0)}초</b>` : d ? `내 기록에 <b>${t1(d)}초</b> 모자라요` : '내 기록과 거의 같아요', near: d <= 10 };
+}
+// 서버 답이 오면 결과 창에 바로 위 사람 한 줄(진짜 기록만). 3초 안이면 목표 대신 그 사람, 멀면 목표를 그대로 둠
+function rivalUp(g) {
+  const B = g.bk, p = B.up; if (!p) return; p.then(r => {
+    const el = $('rv'); if (!r || !el || G !== g || mode !== 'res') return; const best = B.old && !B.nr ? B.old[0] : g.k, u = rival(g.n, best, r), t = $('rvg'), ag = $('agt'), pv = B.nr && B.prev && ten(B.prev.k) > ten(g.k) && !(B.old && ten(B.old[0]) < ten(B.prev.k)) && B.prev.nick !== myNick() ? B.prev : null; let h = ''; if (ag) ag.textContent = aimTxt(g.n, best);
+    if (r.fail === 1) h = B.nr ? '순위는 잠시 뒤에 다시 불러올게요. 내 기록은 남겼어요' : ''; else if (r.fail) h = B.nr ? '이 기록은 순위에는 못 올렸어요. 내 기록에는 남겼어요' : '';
+    else if (u) { const d = ten(best) - ten(u.k), nk = `<span class="nw">${esc(u.nick)}</span>`, w = u.k === best ? `${nk}, ${g.k > best ? '내 기록과 ' : ''}똑같이 ${sec(u.k)}초` : `바로 위 ${nk} ${sec(u.k)}초, ` + (d ? `<b>${t1(d)}초</b> 차이` : '아주 조금 차이'); if (t) t.innerHTML = w; else h = w; if (d <= 10 && MISS.k < 2) document.querySelectorAll('#resp .two button').forEach(b => b.classList.toggle('go', b.dataset.a === 'again')); if (r.need) h = '프로필을 만들면 이 기록을 순위에 올릴 수 있어요'; }
+    else if (r.need) h = B.nr ? '프로필을 만들면 이 기록을 순위에 올릴 수 있어요' : ''; else if (r.others && r.rank === 1) h = B.old && !B.nr ? `이 판 1등은 내 ${sec(best)}초` : '지금 이 판에서 <b>가장 빨라요</b>'; else if (!r.others && !goalOf(g.n, best)) h = '아직 다른 사람 기록이 없어요';
+    if (pv && !r.fail && !r.need) h = `<span class="nw">${esc(pv.nick)}</span> ${sec(pv.k)}초를 <b>앞질렀어요</b>` + (r.rank === 1 ? '<br>지금 이 판 1등이에요' : ''); /* 방금 넘은 사람(서버가 알려 준 진짜 기록) */
+    el.innerHTML = h; topFit();
+  });
+}
+// 시계 한 줄: ★★★를 받아 본 판에서만. 금빛 사탕을 먹힌 판은 기록이 안 되니 '처음부터'로 바뀜
+let splT = 0;
+function clockUp() {
+  const c = $('clk'), on = mode === 'play' && !!V.goal3 && !G.daily; c.classList.toggle('off', !on); if (!on) return;
+  c.classList.toggle('no', !!V.noRec); if (!V.noRec) { $('clkt').textContent = (Math.floor(G.k / 6) / 10).toFixed(1); let a = V.aim; const me = V.rec ? ten(V.rec[0]) : 0; if (a && G.k > a * 6 && me > a) a = me; /* 목표는 지났어도 내 기록은 아직 깰 수 있음 */ const lf = a * 6 - G.k, tk = Math.ceil(lf / 20); if (V.aimNow !== a) { V.aimNow = a; $('clkg').textContent = a ? '/ ' + t1(a) : ''; } c.classList.toggle('near', a > 0 && lf >= 0 && lf <= 60); c.classList.toggle('past', a > 0 && lf < 0); if (a && !G.over && tk !== V.tk) { if (tk >= 1 && tk <= 3 && G.p.carry > 0 && G.p.carry === leftNow() && !(G.p.held > 0)) Snd.near(); V.tk = tk; } /* 다 챙기고 문으로 뛰는 마지막 1초: 똑딱 세 번 */ } else if ($('clks').textContent) { $('clks').textContent = ''; splT = 0; }
+  if (splT > 0 && G.p.held > 0) splT = 0; if (splT <= 0 || G.t > splT) $('clks').className = 'gone';
+}
+function splitUp(n) { // 사탕 n개째: 지난 최고 기록의 n개째와 견줌(길이 달라도 뜻이 통함). 돌려주는 값: 빠르면 -1, 늦으면 1(소리와 발밑 고리 색)
+  if (!V.goal3 || V.noRec || !V.rec || !V.rec[n]) return 0; const d = Math.round((G.at[n] - V.rec[n]) / 6), e = $('clks'); hrN = 0; e.className = ''; void e.offsetWidth; e.textContent = d ? `${t1(Math.abs(d))}초 ${d < 0 ? '빠름' : '늦음'}` : '똑같음'; e.className = d > 0 ? 'late' : 'fast'; splT = G.t + 1.1; return Math.sign(d);
+}
+const moved = () => { const i = input(); if (i.x || i.z) { V.go = 1; if (V.goTip) tip(''); } return V.go; };
 // ---------- 오늘의 순위: 사이트 서버에 실제로 올라온 기록만 보여 줌(지어낸 기록 없음) ----------
 const dayStr = (d = kstDay()) => { return `${Math.floor(d / 10000)}-${String(Math.floor(d / 100) % 100).padStart(2, '0')}-${String(d % 100).padStart(2, '0')}`; };
 let RK = { t: -1e9, list: null, day: 0 };
@@ -616,27 +662,28 @@ const CH_POOL = [
 ];
 // 27가지 묶음이 날마다 하나씩 돈다(한국 날짜 기준)
 const dailyCh = (day = kstDay()) => { const d = Math.floor(Date.UTC(Math.floor(day / 10000), Math.floor(day / 100) % 100 - 1, day % 100) / 864e5); return CH_POOL.map((p, i) => p[Math.floor(d / 3 ** i) % 3]); };
-const chState = (day = kstDay()) => { const o = LS.get('dch', null); return o && o.d === day && Array.isArray(o.done) ? o.done : [0, 0, 0]; };
+const chState = (day = kstDay()) => Save.homework(SV, day);
 const chHtml = (ch, done, was) => `<div class="chl">${ch.map((c, i) => `<div class="${done[i] ? 'on' : ''}${was && done[i] && !was[i] ? ' new' : ''}"><i></i>${c.t}</div>`).join('')}</div>`;
-const dayBest = () => LSn('daily_' + kstDay());
+const dayBest = () => SV.d[kstDay()] || 0;
+// 지난 오늘의 가게 점수(어제, 어제 안 했으면 가장 최근 날)
+const lastDay = (day = kstDay()) => { const k = Object.keys(SV.d).map(Number).filter(d => d < day).sort((a, b) => b - a)[0]; return k ? { w: Save.dayIx(day) - Save.dayIx(k) === 1 ? '어제' : '지난번', v: SV.d[k] } : null; };
 function todayPanel() { // 첫 화면 공책 줄에는 지금 1등만, 자세한 것은 '오늘의 가게' 쪽에
-  const b = dayBest(); $('dbest').textContent = '90초';
-  $('today').innerHTML = `<div><h3>오늘 순위</h3><ol class="rkl" id="rkl"><li class="mu">순위 불러오는 중</li></ol>${b ? `<p>오늘 내 최고는 ${b.toLocaleString()}점</p>` : ''}</div><div><h3>오늘 숙제</h3><p>하나 할 때마다 별 1개를 받아요.</p>${chHtml(dailyCh(), chState())}</div>`;
-  rankLoad().then(list => { const el = $('rkl'); if (el) el.innerHTML = rankRows(list, 5); if (list) $('dbest').textContent = list.length ? `1등 ${(+list[0].score).toLocaleString()}점` : '90초'; });
+  const b = dayBest(); const y = lastDay(), z = !b && y ? `${y.w} ${y.v.toLocaleString()}점` : '90초'; $('dbest').textContent = z;
+  $('today').innerHTML = `<div><h3>오늘 순위</h3><ol class="rkl" id="rkl"><li class="mu">순위 불러오는 중</li></ol>${b || y ? `<p>${b ? `오늘 내 최고는 ${b.toLocaleString()}점` : ''}${b && y ? '<br>' : ''}${y ? `${y.w} 내 점수는 ${y.v.toLocaleString()}점` : ''}</p>` : ''}</div><div><h3>오늘 숙제</h3><p>하나 할 때마다 별 1개를 받아요.</p>${chHtml(dailyCh(), chState())}</div>`;
+  rankLoad().then(list => { const el = $('rkl'); if (el) el.innerHTML = rankRows(list, 5); if (list) $('dbest').textContent = list.length ? `1등 ${(+list[0].score).toLocaleString()}점` : z; });
 }
 const iga = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 // 다음 인형까지 남은 별(모으는 재미가 판마다 보이게)
 const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0 || DEBUG) return ''; const d = DOLL_LIST[i]; return `<div class="nx">별 <b>${d.need - sum}개</b> 더 모으면 새 인형이 와요</div>`; };
-const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.slice(0, 2).map(x => SHOPA?.bear ? `<img alt="" src="${photo(makeBearDoll(x, SHOPA, wearId()), 200, .35, .1, .75)}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
+const newDolls = (s0, s1, only) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.slice(0, 2).map(x => SHOPA?.bear ? `<img alt="" src="${photo(makeBearDoll(x, SHOPA, wearId()), 200, .35, .1, .75)}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + (only ? '' : nextDoll(s1)); }; // only: 새 기록 창에서는 '별 몇 개 더'를 빼서 글을 줄임
 // ---------- 모으는 인형 ----------
 const CFG0 = { ...CFG };
-const starSum = () => Object.values(STARS).reduce((a, b) => a + (+b || 0), 0) + LSn('dstar');
+const starSum = () => Object.values(STARS).reduce((a, b) => a + (+b || 0), 0) + Save.homeworkStars(SV);
 // 차림: 5락실 코인 상점에서 고른 것(겉모습만). 게임 페이지 안에서 열렸을 때만 읽는다
 const WEAR_DBG = DEBUG && (location.hash.match(/wear=(\w+)/) || [])[1];
 function wearId() { if (WEAR_DBG) return WEAR_DBG; try { const PP = window.parent; if (PP !== window && PP.Bonus && typeof PP.Bonus.design === 'function') { const w = String(PP.Bonus.design('dollshop') || 'base'); return WEARS[w] ? w : 'base'; } } catch (e) { /* 다른 사이트 안 */ } return 'base'; }
 const inSite = () => { try { const PP = window.parent; return PP !== window && !!PP.Bonus; } catch (e) { return false; } };
 function curDoll() { const id = LS.get('doll', 'som'), d = DOLL_LIST.find(x => x.id === id); return d && (starSum() >= d.need || DEBUG) ? d : DOLL_LIST[0]; }
-function applyDoll(n) { Object.assign(CFG, CFG0); if (!n) return; const m = curDoll().mod; for (const k in m) CFG[k] = CFG0[k] * m[k]; }
 // 인형 사진: 진짜 인형 모델을 작은 그림으로 찍어 둠(처음 열 때 한 번). 아직 못 모은 인형은 그림자 모양
 const THUMB = {};
 const LOCKM = new THREE.MeshBasicMaterial({ color: '#5b7d74' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
@@ -719,13 +766,16 @@ function dollUI() {
 const LOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function menu() {
   syncStars(); clearTimeout(resT); mode = 'title'; build(-1); Snd.music(false); Snd.light(false, 0); hud.classList.add('off'); $('res').classList.add('off'); $('pause').classList.add('off'); $('pick').classList.add('off'); $('title').classList.remove('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
-  const open = n => n === 1 || (STARS[n - 1] || 0) > 0 || DEBUG;
-  let nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; $('play').textContent = `${nx}판 시작`; $('play').onclick = () => { Snd.init(); start(nx); };
-  { /* 건물 한 채: 위층부터 다락방·백화점·창고·가게. 깬 판은 창문에 불이 켜짐 */ const grid = $('grid'), F = [], tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); for (const L of LEVELS) { let f = F[F.length - 1]; if (!f || f.th !== L.th) F.push(f = { th: L.th, h: '' }); const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); f.h += `<button class="lv ${o ? '' : 'lock'} ${s ? 'lit' : ''} ${L.n === nx ? 'now' : ''}" data-n="${L.n}" title="${L.name}" aria-label="${L.n}판 ${L.name}${s ? ` 별 ${s}개` : ''}" ${o ? '' : 'disabled'}>${L.n}<small>${o ? '★'.repeat(s) : LOCK}</small></button>`; }
+  const open = n => n === 1 || (STARS[n - 1] || 0) > 0 || n % 10 === 1 && (STARS[3] || 0) > 0 || DEBUG; /* 3판을 깨면 네 장소의 첫 판이 모두 열림: 잘하는 사람은 건너뛰게 */
+  let nx = Math.max(1, Math.min(LEVELS.length, Math.floor(+LS.get('last', 1)) || 1)); if (!open(nx)) nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; if ((STARS[nx] || 0) > 0) { nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; } $('play').textContent = `${nx}판 시작`; $('play').onclick = () => { Snd.init(); start(nx); };
+  { /* 건물 한 채: 위층부터 다락방·백화점·창고·가게. 깬 판은 창문에 불이 켜짐 */ const grid = $('grid'), F = [], tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); for (const L of LEVELS) { let f = F[F.length - 1]; if (!f || f.th !== L.th) F.push(f = { th: L.th, h: '' }); const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); f.h += `<button class="lv ${o ? '' : 'lock'} ${s ? 'lit' : ''} ${L.n === nx ? 'now' : ''}" data-n="${L.n}" title="${L.name}" aria-label="${L.n}판 ${L.name}${s ? ` 별 ${s}개` : ''}" ${o ? '' : 'disabled'}>${L.n}<small>${o ? '★'.repeat(s) : LOCK}</small>${SV.b[L.n] ? `<em>${sec(recOf(L.n)[0])}초</em>` : ''}</button>`; }
     grid.innerHTML = '<div class="roof"></div>' + F.reverse().map(f => `<section class="fl ${f.th}"><h3>${THEMES[f.th].name}</h3><div>${f.h}</div></section>`).join(''); grid.querySelectorAll('.lv:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); $('pick').classList.add('off'); start(+b.dataset.n); });
     $('pickn').textContent = $('picksum').textContent = `★ ${tot}`; }
-  $('day').classList.add('off'); $('dollpick').classList.add('off'); dollUI(); todayPanel();
+  $('day').classList.add('off'); $('dollpick').classList.add('off'); dollUI(); todayPanel(); beatLine(); Rank.resend().then(() => mode === 'title' && beatLine());
 }
+// 내가 시간을 남긴 뒤에 더 빠른 사람이 나온 판이 있으면 첫 화면 설명 자리에 한 줄(누르면 그 판)
+const SUB = $('sub').innerHTML;
+function beatLine() { Rank.beat().then(b => { const el = $('sub'); if (!b || mode !== 'title' || !(STARS[b.n] === 3)) { if (el.dataset.b) { el.innerHTML = SUB; el.dataset.b = ''; } return; } const d = Math.round(b.d / 6); el.dataset.b = '1'; el.innerHTML = `<button>${b.n}판은 <span class="nw">${esc(b.nick)} 님이</span><br>${d ? t1(d) + '초' : '아주 조금'} 앞서 있어요</button>`; el.firstChild.onclick = () => { Snd.init(); start(b.n); }; }).catch(() => {}); }
 $('daily').onclick = () => { Snd.init(); Snd.click(); $('day').classList.remove('off'); $('day').scrollTop = 0; };
 $('dayback').onclick = () => { Snd.click(); $('day').classList.add('off'); };
 $('dgo').onclick = () => { $('day').classList.add('off'); start(0); };
@@ -735,11 +785,12 @@ $('dollbtn').onclick = () => { Snd.init(); Snd.click(); $('dollpick').classList.
 $('dollback').onclick = () => { Snd.click(); $('dollpick').classList.add('off'); };
 function togglePause(force) { if (mode !== 'play') return; if (G && G.over) { showResult(); return; } /* 이미 끝난 판은 멈추지 않고 결과로 */ paused = force === true ? true : !paused; $('pause').classList.toggle('off', !paused); if (paused) { dropInput(); Snd.light(false, 0); Snd.music(false); } else { Snd.init(); Snd.music(true); last = performance.now(); } }
 $('pz').onclick = () => { $('pz').blur(); togglePause(); }; $('resume').onclick = () => togglePause();
-function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더 누르기'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; if (btn.id === 'tomenu') { showResult(); return; } bank(); /* 다시 하기·나가기는 점수만 남기고 바로 그 일을 함 */ } go(); }; }
+function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = btn.id === 'clkr' ? '한 번 더!' : '한 번 더 누르기'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; if (btn.id === 'tomenu') { showResult(); return; } bank(); /* 다시 하기·나가기는 점수만 남기고 바로 그 일을 함 */ } go(); }; }
 twoTap($('tomenu'), '처음으로', () => menu());
 twoTap($('redo'), '다시 하기', () => { $('pause').classList.add('off'); start(lvN); }); // 별 3개를 놓친 판을 멈춤 창에서 바로 다시(두 번 눌러야 함)
+twoTap($('clkr'), '처음부터', () => start(lvN));
 // 사이트 안(같은 사이트 창)에서 열렸으면 멈춤 화면에 '5락실로 나가기'
-try { const PP = window.parent; if (PP !== window && typeof PP.__dsClose === 'function') { $('leave').classList.remove('off'); twoTap($('leave'), '5락실로 나가기', () => PP.__dsClose()); } } catch (e) { /* 다른 사이트 안 */ }
+try { const PP = window.parent; if (PP !== window && typeof PP.__dsClose === 'function') { document.body.classList.add('in5'); $('leave').classList.remove('off'); twoTap($('leave'), '5락실로 나가기', () => PP.__dsClose()); } } catch (e) { /* 다른 사이트 안 */ }
 const sndIcon = () => { $('snd').innerHTML = Snd.muted ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/></svg>'; };
 $('snd').onclick = () => { Snd.init(); Snd.toggle(); sndIcon(); $('snd').blur(); }; sndIcon();
 
@@ -757,6 +808,7 @@ function frame(now) {
   if (mode === 'title' && G) { tacc += dt; let n = 0; while (tacc >= DT && n++ < 6) { G.p.carry = portrait ? 4 : 5; G.p.face = portrait ? .45 : .3; step(G, STILL, DT); tacc -= DT; } G.ev.length = 0; }
   if (mode === 'play' && !paused) {
     if (V.intro) { V.intro.t += dt; if (V.intro.t >= V.intro.dur) V.intro = null; hudUpdate(); }
+    else if (!V.go && !moved()) { V.wt += dt; if (V.wt > 2 && !V.goTip) { V.goTip = 1; tip(PHONE ? '밀면 <b>시계가 가요</b>' : '걸으면 <b>시계가 가요</b>'); } acc = 0; hudUpdate(); } /* 첫 손을 댈 때까지 주인도 시계도 기다림: 서서 주인을 구경하며 때를 고를 수 없게 */
     else if (V.peek) { V.peek.t += dt; if (V.peek.t >= V.peek.dur) { V.peek = null; V.slowT = Math.max(V.slowT, .5); } acc = 0; hudUpdate(); } /* 돌아온 뒤 잠깐은 느리게: 누르고 있던 손 때문에 바로 들키지 않게 */
     else {
       const slow = V.slowT > 0; if (slow) { V.slowT -= dt; if ((G.p.still && !G.p.push) || G.p.held > 0) V.slowT = 0; } $('vig').classList.toggle('slow', slow);
@@ -764,7 +816,7 @@ function frame(now) {
     }
   }
   if (G && V && !FROZEN) draw((mode === 'play' && !paused) || mode === 'title' ? dt : dt * .3);
-  if (msgT > 0 && !FROZEN) { msgT -= dt; if (msgT <= 0) $('msg').className = 'gone'; }
+  if (msgT > 0 && !FROZEN && !(mode === 'play' && V.goal3 && !V.go)) { /* 목표 글은 첫 손을 댈 때까지 */ msgT -= dt; if (msgT <= 0) $('msg').className = 'gone'; }
   if (FREE) { cam.position.set(FREE[0], FREE[1], FREE[2]); cam.lookAt(FREE[3], FREE[4], FREE[5]); }
   renderer.render(scene, cam);
 }
@@ -772,4 +824,4 @@ function frame(now) {
 [OWNA, SHOPA] = await Promise.all([loadOwnerAssets(), loadShopAssets(), preloadRoom('shop')]); TOY_MATS.forEach(peep); TOY_PEEP.value = PEEP; if (SHOPA) peep(SHOPA.atlas); if (SHOPA) { new THREE.ImageLoader().load('/dollshop-app/assets/env.jpg', img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#566088'; x.fillRect(0, 0, c.width, c.height); const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; scene.environment = t; }); /* 밤이라 둘레 비침은 어둡고 푸르게 */ } if (!SHOPA?.bear || !OWNA) { /* 그림 묶음을 못 받음: '여는 중'에 멈춰 있지 않게 */ const l = $('load'); l.innerHTML = '<div>가게 문이 안 열려요.<br>인터넷을 확인하고 다시 열어 주세요.<button class="go">다시 열기</button></div>'; l.querySelector('button').onclick = () => location.reload(); } else { menu(); $('load').remove(); }
 requestAnimationFrame(frame);
 if (DEBUG) window.__cam = cam;
-window.__ds = { V: () => V, cam: DEBUG ? () => cam : null, hid: DEBUG ? d => hidden(d) : null, look: DEBUG ? (...a) => { FREE = a.length ? a : null; } : null, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio() }), T: THREE, S: () => G && { over: mode === 'res', n: G.n, score: G.score, t: G.t, mode, play: mode === 'play' }, G: () => G, start, menu, bot: DEBUG ? on => { BOT.on = on; } : null, god: DEBUG ? on => { for (const k of ['susMove', 'susRun', 'susWob']) CFG[k] = on ? 0 : CFG0[k]; } : null, skip: DEBUG ? () => { if (V) V.intro = null; } : null, hold: DEBUG ? on => { paused = FROZEN = !!on; } : null, drops: DEBUG ? () => drops : null, scr: DEBUG ? (x, y, z) => scr(x, y, z) : null, step: DEBUG ? () => { step(G, STILL, DT); G.ev.length = 0; } : null, fast: DEBUG ? (inp, n = 1) => { for (let i = 0; i < n && mode === 'play'; i++) { step(G, inp || STILL, DT); events(); if (V.peek && (V.peek.t += DT) >= V.peek.dur) V.peek = null; draw(DT); if (msgT > 0 && (msgT -= DT) <= 0) $('msg').className = 'gone'; } hudUpdate(); } : null };
+window.__ds = { beat: () => { Rank.beat(1).then(beatLine); }, V: () => V, cam: DEBUG ? () => cam : null, hid: DEBUG ? d => hidden(d) : null, look: DEBUG ? (...a) => { FREE = a.length ? a : null; } : null, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: renderer.getPixelRatio() }), T: THREE, S: () => G && { over: mode === 'res', n: G.n, score: G.score, t: G.t, mode, play: mode === 'play' }, G: () => G, start, menu, bot: DEBUG ? on => { BOT.on = on; } : null, god: DEBUG ? on => { for (const k of ['susMove', 'susRun', 'susWob']) CFG[k] = on ? 0 : CFG0[k]; } : null, skip: DEBUG ? () => { if (V) V.intro = null; } : null, hold: DEBUG ? on => { paused = FROZEN = !!on; } : null, drops: DEBUG ? () => drops : null, scr: DEBUG ? (x, y, z) => scr(x, y, z) : null, step: DEBUG ? () => { step(G, STILL, DT); G.ev.length = 0; } : null, fast: DEBUG ? (inp, n = 1) => { V.go = 1; for (let i = 0; i < n && mode === 'play'; i++) { step(G, inp || STILL, DT); events(); if (V.peek && (V.peek.t += DT) >= V.peek.dur) V.peek = null; draw(DT); if (msgT > 0 && (msgT -= DT) <= 0) $('msg').className = 'gone'; } hudUpdate(); } : null };

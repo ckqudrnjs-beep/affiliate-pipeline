@@ -36,7 +36,7 @@ class Parts(unittest.TestCase):
         self.assertIn('e.leg ? " leg"', JS)
         en = (APP / "island-en.js").read_text(encoding="utf-8")
         self.assertIn("(머리 {n} · 다리 {n})", en)
-        self.assertIn("{n}발 맞음 (다리 {n})", en)
+        self.assertIn("{n}발 (다리 {n})", en)
 
 
 if __name__ == "__main__":
