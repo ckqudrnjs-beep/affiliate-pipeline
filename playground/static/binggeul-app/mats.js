@@ -97,3 +97,18 @@ export function gummy(color, U, rain) {
   };
   m.customProgramCacheKey = () => 'gummy' + LOW; return lit(m);
 }
+
+// 단지 입에서 넘쳐 배를 타고 흐르는 꿀 한 겹: 옆모습(반지름, 높이)을 따라 납작하게 붙고, 줄기마다 길이·굵기가 다르고 끝에 방울이 맺힌다
+export function honeyCoat(belly, low) {
+  const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, near = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+  const P = [[0.8, 1.44], [0.83, 1.57], [0.9, 1.635], [0.97, 1.61], [1.005, 1.54], [0.97, 1.46], [0.89, 1.38], [0.91, 1.3], ...[...belly].reverse().filter(p => p[1] < 1.29)], S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+  const at = s => { let i = 1; while (i < P.length - 1 && S[i] < s) i++; const t = Math.min(1, (s - S[i - 1]) / (S[i] - S[i - 1])), a = P[i - 1], b = P[i], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [a[0] + dx * t, a[1] + dy * t, -dy / l, dx / l]; };
+  const RUN = [[1.22, 0.86, 0.2], [1.74, 0.3, 0.13], [0.62, 0.46, 0.16], [2.5, 0.6, 0.18], [3.5, 0.36, 0.2], [4.35, 0.66, 0.17], [5.35, 0.42, 0.2]], N = low ? 84 : 150, M = low ? 14 : 24, pos = [], idx = [];   // 줄기 [자리, 길이, 굵기]
+  for (let i = 0; i <= N; i++) {
+    const a = i / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); let len = 0.5 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), run = 0; for (const [c, l, w] of RUN) { const q = Math.exp(-((near(a, c) / w) ** 4)); if (q * l > 0.02) { len += l * q; run = Math.max(run, q); } }
+    for (let j = 0; j <= M; j++) { const t = j / M, [r, y, nr, ny] = at(len * t), end = Math.sqrt(Math.max(0, 1 - t ** 10)), bead = smooth(0.62, 0.9, t) * run, th = (0.03 + 0.028 * run + 0.05 * bead) * end * (0.7 + 0.3 * smooth(0, 0.12, t)) - 0.012 * (1 - end), k = r + nr * th; pos.push(ca * k, y + ny * th, sa * k); }
+  }
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const n = g.attributes.normal; for (let j = 0; j <= M; j++) { const e = N * (M + 1) + j, x = n.getX(j) + n.getX(e), y = n.getY(j) + n.getY(e), z = n.getZ(j) + n.getZ(e), l = Math.hypot(x, y, z) || 1; n.setXYZ(j, x / l, y / l, z / l); n.setXYZ(e, x / l, y / l, z / l); } return g;
+}
