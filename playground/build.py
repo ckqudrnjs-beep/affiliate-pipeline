@@ -663,7 +663,7 @@ setInterval(dayRoll,20000);document.addEventListener('visibilitychange',()=>{if(
 window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;else if(kNow()!==KST)KST=kNow();score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}
 // 서버가 받은 뒤에만 '오늘 최고'로 적는다(2026-12-06): 먼저 적어 두면 올리기가 실패했을 때 그 기록이 다시는 안 올라갔다
-const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}return k};
+const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){unpend(score);if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}return k};
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
 async function post(score){try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:G,day:KST,score,nick:myNick(),code:(window.Profile&&Profile.code())||undefined})});
 const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;if(k&&window.Profile&&Profile.code())try{localStorage.setItem('nr_bp_'+G,bpk())}catch(e){}return k}catch(e){return 0}}
@@ -671,6 +671,8 @@ const j=await r.json().catch(()=>({}));const k=r.ok&&j.ok?1:r.status===400?2:0;i
 // 그래서 프로필이 있고 오늘 이 프로필로 이 게임 기록을 아직 안 보냈으면, 게임을 열 때 이 기기 오늘 최고를 복구 코드와 함께 한 번 보낸다(서버가 같은 별명 익명 줄을 프로필 줄로 옮김).
 function bpk(){return KST+'|'+String((window.Profile&&Profile.code())||'').slice(-4)}
 // 같은 날 이미 대기 중인 더 높은 기록은 낮은 점수로 덮지 않는다(2026-12-15 시험관: 5,731점 실패 뒤 785점 실패 → 785 로 덮여 높은 기록이 사라짐)
+// 올리기에 성공하면 그 점수 이하로 기다리던 기록은 지운다(안 지우면 다음에 열 때 같은 점수를 또 보냄)
+function unpend(score){try{const o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(o&&o.d===KST&&o.s<=score)localStorage.removeItem('nr_pend_'+G)}catch(e){}}
 function pend(score){try{let o=null;try{o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null')}catch(e){}if(o&&o.d===KST&&o.s>score)score=o.s;localStorage.setItem('nr_pend_'+G,JSON.stringify({d:KST,s:score}))}catch(e){}}
 // 대기 기록은 서버가 받은 뒤에만 지운다(2026-12-28): 먼저 지우면 올리는 사이에 창을 닫았을 때 그 기록이 사라진다. 받으면 '오늘 최고'로도 적는다
 function kept(v){try{const b='nr_best_'+G+'_'+KST;if(v>(+localStorage.getItem(b)||0))localStorage.setItem(b,v);const o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(!o||o.d!==KST||!(o.s>v))localStorage.removeItem('nr_pend_'+G)}catch(e){}}
