@@ -1157,7 +1157,7 @@ function clearPlay() { WAS = null; DAYCARD = null; SEL = null; MOVES = []; PEND 
 /* mid = 판을 두다가 규칙 창에서 연 것(끝나면 두던 판으로 돌아감). then = 끝난 뒤 할 일(첫 판 시작) */
 function tutStart(mid, then) {
   if (REPLAY) return;
-  GEN++; TUT = { step: 0, done: 0, then: then || null, back: mid && SCR === 'game' ? { S, LAST, BEST, MOD, HINTS, GAINED, MODE, CUR, HIST, TURN, REWOUND, PAID } : null };
+  GEN++; TUT = { step: 0, done: 0, then: then || null, back: mid && SCR === 'game' ? { S, LAST, BEST, MOD, HINTS, GAINED, MODE, CUR, HIST, TURN, REWOUND, PAID, WAS } : null };
   SCR = 'game'; TALK = null; MODE = 'quick'; CUR = -1; MOD = { map: 'moss' }; POP = null; tutStep(0);
 }
 function tutStep(i) {
@@ -1167,7 +1167,7 @@ function tutStep(i) {
 function tutNext() { if (TUT) tutStep(TUT.step + 1); }
 function tutEnd() {
   const T = TUT; if (!T) return; TUT = null; TUTSEEN = 1; try { localStorage.setItem('bt_tut2', '1'); } catch (e) {} GEN++; clearPlay();
-  if (T.back) { MODE = T.back.MODE; CUR = T.back.CUR; MOD = T.back.MOD; applyBoard(); if (W) layout(); S = T.back.S; LAST = T.back.LAST; BEST = T.back.BEST; HINTS = T.back.HINTS; GAINED = T.back.GAINED; HIST = T.back.HIST; TURN = T.back.TURN; REWOUND = T.back.REWOUND; PAID = T.back.PAID; if (S.over) CARDAT = performance.now(); if (S.over && S.over.win === 'r' && TURN === null) findTurn(300); calcDanger(); if (!S.over && S.turn === 'r') botTurn(); }
+  if (T.back) { MODE = T.back.MODE; CUR = T.back.CUR; MOD = T.back.MOD; applyBoard(); if (W) layout(); S = T.back.S; LAST = T.back.LAST; BEST = T.back.BEST; HINTS = T.back.HINTS; GAINED = T.back.GAINED; HIST = T.back.HIST; TURN = T.back.TURN; REWOUND = T.back.REWOUND; PAID = T.back.PAID; WAS = T.back.WAS; if (S.over) CARDAT = performance.now(); if (S.over && S.over.win === 'r' && TURN === null) findTurn(300); calcDanger(); if (!S.over && S.turn === 'r') botTurn(); }
   else if (T.then) T.then(); else toMap();
 }
 /* 따라 하기 글(아래 글 칸 안) */
@@ -1461,13 +1461,14 @@ bankLoad();
 const DAYBLANK = d => ({ d, p: [0, 1, 2].map(() => ({ m: 0, el: 0, ok: 0, end: 0, pt: 0 })), sent: 0 });
 let DAYREC = { now: DAYBLANK(dayStr()), last: '', run: 0, all: 0 };
 function dayRead() { try { const v = JSON.parse(localStorage.getItem('bt_day1') || 'null'), n = (q, b) => typeof q === 'number' && Number.isFinite(q) ? Math.max(0, Math.min(b, q)) : 0; if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-  const okd = q => typeof q === 'string' && /^\d{4}-\d\d-\d\d$/.test(q), R = { now: null, last: okd(v.last) ? v.last : '', run: n(v.run, 1e5) | 0, all: n(v.all, 1e5) | 0 };
+  const okd = q => typeof q === 'string' && /^\d{4}-\d\d-\d\d$/.test(q), R = { now: null, last: okd(v.last) && v.last <= dayStr() ? v.last : '', run: n(v.run, 1e5) | 0, all: n(v.all, 1e5) | 0 };
   if (v.now && okd(v.now.d) && Array.isArray(v.now.p) && v.now.p.length === 3) R.now = { d: v.now.d, sent: n(v.now.sent, 4) | 0, p: v.now.p.map(q => ({ m: n(q && q.m, 999) | 0, el: n(q && q.el, 36e5), ok: q && q.ok ? 1 : 0, end: q && q.end ? 1 : 0, pt: n(q && q.pt, 1200) | 0 })) }; return R; } catch (e) { return null; } }
 { const R = dayRead(); if (R) DAYREC = { ...R, now: R.now || DAYREC.now }; }
 /* 다른 창에서 푼 것과 합침: 끝난 문제는 끝난 대로, 틀린 수와 시간은 많은 쪽 */
 function daySyncRec() { const R = dayRead(); if (!R) return; if (R.last > DAYREC.last || (R.last === DAYREC.last && R.all > DAYREC.all)) { DAYREC.last = R.last; DAYREC.run = R.run; DAYREC.all = R.all; }
   const D = DAYREC.now; if (!R.now || R.now.d !== D.d) return; if (!D.sent) D.sent = R.now.sent; D.p.forEach((q, i) => { const o = R.now.p[i]; if (q.end) return; if (o.end) Object.assign(q, o); else { q.m = Math.max(q.m, o.m); q.el = Math.max(q.el, o.el); } }); }
-function daySave() { daySyncRec(); try { localStorage.setItem('bt_day1', JSON.stringify(DAYREC)); } catch (e) {} }
+/* 어제부터 켜 둔 창이 오늘 기록을 덮지 않게: 저장된 날이 더 새것이면 그날 것을 남김 */
+function daySave() { daySyncRec(); const R = dayRead(), keep = R && R.now && R.now.d > DAYREC.now.d && R.now.d <= dayStr(); try { localStorage.setItem('bt_day1', JSON.stringify(keep ? { ...DAYREC, now: R.now } : DAYREC)); } catch (e) {} }
 addEventListener('pagehide', dayQuit); let HIDT = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { HIDT = Date.now(); daySave(); return; } /* 창을 가려 둔 동안도 푸는 시간에 넣음(사진 찍어 두고 천천히 풀기 막기) */ if (HIDT && MODE === 'day' && DAY && !DAYCARD && !TUT && !DAY.D.p[DAY.i].end) DAY.D.p[DAY.i].el = Math.min(36e5, DAY.D.p[DAY.i].el + Math.max(0, Date.now() - HIDT)); HIDT = 0; });
 /* 오늘 기록(날이 바뀌었으면 새로) */
 function dayNow() { const d = dayStr(); if (DAYREC.now.d !== d && !(MODE === 'day' && DAY)) DAYREC.now = DAYBLANK(d); daySyncRec(); return DAYREC.now; }
@@ -1516,7 +1517,7 @@ function dayRetry() { if (BUSY || !DAY.used) return; dayBad(); dayPut(); }
 /* 결과는 정해진 순간 저장하고, 카드는 장면이 끝난 뒤에 */
 function dayRecord(ok) {
   const D = DAY.D, q = D.p[DAY.i]; if (q.end) return; q.ok = ok; q.end = 1; q.pt = ok && !DAY.free ? dayPts(q) : 0; if (DAY.free) return; if (ok) { progSync(); PROG.xp += 20; saveProg(); }
-  if (dayDone(D) && DAYREC.last !== D.d) { DAYREC.run = DAYREC.last && dayNum(D.d) - dayNum(DAYREC.last) === 1 ? DAYREC.run + 1 : 1; DAYREC.all++; DAYREC.last = D.d; }
+  if (dayDone(D) && D.d > DAYREC.last) { DAYREC.run = DAYREC.last && dayNum(D.d) - dayNum(DAYREC.last) === 1 ? DAYREC.run + 1 : 1; DAYREC.all++; DAYREC.last = D.d; }
   daySave(); if (dayDone(D)) daySend(D);
 }
 const dayWin = () => { const g = GEN; setTimeout(() => { if (g === GEN) { SND.win(); DAYCARD = { ok: 1, t0: performance.now() }; } }, 500); };
