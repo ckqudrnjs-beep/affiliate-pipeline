@@ -1262,12 +1262,12 @@ window.ISLE_SIM = (() => {
   function canSee(st, a, b) {
     const lo = leanOffset(st, a, _lo);
     const ox = a.x + lo[0], oy = eyeOf(a) + lo[1], oz = a.z + lo[2];
-    let dx = b.x - ox, dy = (b.y + (b.downed ? 0.45 : b.crouch ? 0.9 : 1.3)) - oy, dz = b.z - oz;
+    const ty = b.y + (b.downed ? 0.45 : b.crouch ? 0.9 : 1.3); let dx = b.x - ox, dy = ty - oy, dz = b.z - oz;
     const d = Math.hypot(dx, dy, dz); if (d < 0.01) return true;
     dx /= d; dy /= d; dz /= d;
     const r = castRay(st, ox, oy, oz, dx, dy, dz, d - 0.3, a.id, false);
     if (r.hit) return false;
-    if (st.smokes && st.smokes.length && smokeBlocks(st, ox, oy, oz, b.x, oy + dy, b.z)) return false;   // 12/16: 연기 너머는 안 보임
+    if (st.smokes && st.smokes.length && smokeBlocks(st, ox, oy, oz, b.x, ty, b.z)) return false;   // 12/16: 연기 너머는 안 보임
     // 덤불 속에 앉아 있으면 멀리선 안 보임
     if (b.inBush && b.crouch && d > 12) return false;
     return true;
@@ -2090,7 +2090,7 @@ window.ISLE_SIM = (() => {
     st.fighters.push(newFighter(0, opts.playerName || "나", false));
     names.forEach((n, i) => { const f = newFighter(i + 1, n, true); f.ai = newAI(R); st.fighters.push(f); });
     // 같이 하기 방(12/13): 사람 여럿이면 1..n-1 도 사람(이름은 방 별명). 난수 쓰는 순서는 혼자 할 때와 같게
-    if (opts.humans && opts.humans.length) opts.humans.slice(0, 8).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).slice(0, 12); if (i > 0) { f.isBot = false; f.ai = null; } });
+    if (opts.humans && opts.humans.length) opts.humans.slice(0, 8).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).replace(/[<>&"'`]/g, "").slice(0, 12) || f.name; if (i > 0) { f.isBot = false; f.ai = null; } });
     if (opts.touch) opts.touch.slice(0, 8).forEach((t, i) => { const f = st.fighters[i]; if (f && !f.isBot && t) f.rcMul = RC_TOUCH; });   // 12/17 폰(터치)은 무늬 크기 0.55배(모양 같음)
     // 팀: 자리 순서대로 채움(방에선 사람이 앞자리라 친구끼리 먼저 한 팀, 빈 자리는 봇). 혼자(각자)는 팀 = 자기 번호
     if (st.teamMode) st.fighters.forEach((f, i) => { f.team = Math.floor(i / st.teamSize); });
@@ -2733,7 +2733,7 @@ window.ISLE_SIM = (() => {
     const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, totalN - 1);
     st.fighters.push(newFighter(0, opts.playerName || "나", false));
     names.forEach((n, i) => { const f = newFighter(i + 1, n, true); f.ai = newAI(R); st.fighters.push(f); });
-    if (opts.humans && opts.humans.length) opts.humans.slice(0, totalN).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).slice(0, 12); if (i > 0) { f.isBot = false; f.ai = null; } });
+    if (opts.humans && opts.humans.length) opts.humans.slice(0, totalN).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).replace(/[<>&"'`]/g, "").slice(0, 12) || f.name; if (i > 0) { f.isBot = false; f.ai = null; } });
     if (opts.touch) opts.touch.slice(0, totalN).forEach((t, i) => { const f = st.fighters[i]; if (f && !f.isBot && t) f.rcMul = RC_TOUCH; });
     st.fighters.forEach((f, i) => { f.team = Math.floor(i / teamSize); });
     const RL = rng(seed * 53 + 11);
@@ -3019,18 +3019,38 @@ window.ISLE_SIM = (() => {
     for (const idx of collidersNear(w, x, z)) { const c = w.colliders[idx]; if (c.vo || c.nm) continue; if (c.y1 > fy + 0.3 && c.y0 < fy + 1.9 && insideXZ(c, x, z, c.y1 > fy + 0.85 ? rad : 0.4)) return true; }
     return Math.abs(groundAt(w, x, z, fy + 0.4) - fy) > 0.45;
   }
-  function spawnPickup(st, item, x, z, hy) {
-    const w = st.world;
+  function spawnPickup(st, item, x, z, hy, by) {   // by: 떨군 사람. 방 안에서 떨군 것은 방 안, 벽 밖에서 떨군 것은 밖에 남김
+    const w = st.world, bi = by ? roomAt(w, by.x, by.z, 0) : -1;
     if (w.town) {   // 소금장터: 높이를 따짐(2층·옥상에서 쓰러지면 그 층에 떨굼)
-      const fy = hy != null ? groundAt(w, x, z, hy + 0.4) : TOWN.G, bad = (x, z) => townBad(w, x, z, fy, item.kind === "weapon" ? 0.8 : 0.4);
-      for (let k = 0; k < 8 && bad(x, z); k++) { x += (st.R() - 0.5) * 2; z += (st.R() - 0.5) * 2; }
-      if (bad(x, z)) for (let d = 0.6, done = false; d <= 14 && !done; d += 0.6) for (let a = 0; a < 8; a++) { const qx = x + Math.cos(a * Math.PI / 4) * d, qz = z + Math.sin(a * Math.PI / 4) * d; if (!bad(qx, qz)) { x = qx; z = qz; done = true; break; } }
+      const fy = by ? groundAt(w, by.x, by.z, hy + 0.4) : hy != null ? groundAt(w, x, z, hy + 0.4) : TOWN.G, bad = (x, z) => townBad(w, x, z, fy, item.kind === "weapon" ? 0.8 : 0.4);
+      let put = false;
+      const far = (x, z) => bi >= 0 ? roomAt(w, x, z, -0.35) !== bi : by && roomAt(w, x, z, 0) >= 0;
+      if (by) {   // 떨군 사람과 같은 쪽(같은 방 안 / 벽 밖)에서 가까운 빈자리
+        const ox = x, oz = z; let ok = !far(x, z) && !bad(x, z);
+        for (const rad of [item.kind === "weapon" ? 0.8 : 0.4, 0.4]) for (const [cx, cz] of [[ox, oz], [by.x, by.z]]) for (let d = 0; d <= 4 && !ok; d += 0.4) for (let a = 0; a < 12 && !ok; a++) { const qx = cx + Math.cos(a * Math.PI / 6) * d, qz = cz + Math.sin(a * Math.PI / 6) * d; if (!far(qx, qz) && !townBad(w, qx, qz, fy, rad)) { x = qx; z = qz; ok = true; } }
+        if (!ok) { x = by.x; z = by.z; }   // 둘레가 꽉 찼으면 서 있던 자리
+        put = true;
+      }
+      if (!put) for (let k = 0; k < 8 && bad(x, z); k++) { x += (st.R() - 0.5) * 2; z += (st.R() - 0.5) * 2; }
+      if (!put && bad(x, z)) for (let d = 0.6, done = false; d <= 14 && !done; d += 0.6) for (let a = 0; a < 8; a++) { const qx = x + Math.cos(a * Math.PI / 4) * d, qz = z + Math.sin(a * Math.PI / 4) * d; if (!bad(qx, qz)) { x = qx; z = qz; done = true; break; } }
       if (st.teamMode && item.kind === "bandage") return null;
       const ri = roomAt(w, x, z, 0), p = { id: st.nextPickupId++, ...item, x, z, y: groundAt(w, x, z, fy + 0.4), taken: false };
       if (ri >= 0) p.room = ri;
       ruleItem(st, p); st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
       return p;
     }
+    // 집 안에서 떨군 것은 그 방 안에 남김(지붕 때문에 '못 줍는 자리'로 보고 몇 m 밖으로 옮기던 것). 벽에서 조금 떼고, 살림과 겹치면 방 안에서 빈자리를 찾음
+    if (hy != null && bi >= 0) { const ri = bi, r = ri >= 0 ? w.rooms[ri] : null;
+      if (r && Math.abs(hy - r.fy) < 1) {
+        const mh = r.hw - 0.45, md = r.hd - 0.45, put = (lx, lz) => { lx = Math.max(-mh, Math.min(mh, lx)); lz = Math.max(-md, Math.min(md, lz)); return [r.x + lx * r.cos + lz * r.sin, r.z - lx * r.sin + lz * r.cos]; };
+        const full = q => { for (const idx of collidersNear(w, q[0], q[1])) { const c = w.colliders[idx]; if (c.vo || c.nm) continue; if (c.y1 > r.fy + 0.3 && c.y0 < r.fy + 1.6 && insideXZ(c, q[0], q[1], 0.25)) return true; } return false; };
+        const L = roomLocal(r, x, z); let q = put(L[0], L[1]);
+        for (let d = 0.5; full(q) && d <= 3; d += 0.5) for (let a = 0; a < 8 && full(q); a++) q = put(L[0] + Math.cos(a * Math.PI / 4) * d, L[1] + Math.sin(a * Math.PI / 4) * d);
+        if (st.teamMode && item.kind === "bandage") return null;
+        const p = { id: st.nextPickupId++, ...item, x: q[0], z: q[1], y: r.fy, taken: false, room: ri };
+        ruleItem(st, p); st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
+        return p;
+      } }
     // 못 줍는 자리(벽·바위 속, 등대·바위·벽 꼭대기, 깊은 물)면 옮김. 난수로 8번, 그래도 안 되면 둘레를 차례로 찾음(12/14 점검)
     const bad = (x, z) => { const g = heightAt(w, x, z); return blockedAt(w, x, z, 0.5) || g < -1.2 || groundAt(w, x, z, 99) > g + 0.6; };
     for (let k = 0; k < 8 && bad(x, z); k++) { x += (st.R() - 0.5) * 3; z += (st.R() - 0.5) * 3; }
@@ -3187,7 +3207,7 @@ window.ISLE_SIM = (() => {
       const log = tgt.hitLog || (tgt.hitLog = {}), prev = log[att.id], fr = prev && st.time - prev.t < 20;
       log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), leg: (fr ? prev.leg || 0 : 0) + (opt.leg ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
     }
-    if (att) att.dmgDone += dmg;
+    if (att && att !== tgt) att.dmgDone += dmg;
     if (tgt.healT > 0) tgt.healT = 0;   // 맞으면 붕대 끊김
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, leg: !!opt.leg, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, on: opt.on, armor: tgt.armor > 0, zone: !!opt.zone });
     if (tgt.ai && att && att !== tgt) { tgt.ai.threat = att.id; tgt.ai.threatT = st.time; }
@@ -3238,7 +3258,7 @@ window.ISLE_SIM = (() => {
     if (st.range) return rangeDown(st, att, tgt, opt, hits, heads, dist);
     if (st.duel) return;   // 결투장: 줍는 물건 떨구지 않고 라운드 종료는 updateDuel 이 판정
     // 가진 물건을 그 자리에 떨굼
-    const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz, tgt.y);
+    const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz, tgt.y, tgt);
     tgt.slots.forEach((s, i) => { if (s) drop({ kind: "weapon", w: s.w, tier: s.tier, mag: s.mag }, i ? 0.9 : -0.9, 0.3); });
     for (const a in tgt.ammo) if (tgt.ammo[a] > 0) drop({ kind: "ammo", ammo: a, n: tgt.ammo[a] }, (st.R() - 0.5) * 2, (st.R() - 0.5) * 2);
     if (tgt.bandages) drop({ kind: "bandage", n: tgt.bandages }, 0.4, -0.8);
@@ -3274,6 +3294,13 @@ window.ISLE_SIM = (() => {
   function sameTeam(st, a, b) { return st.teamMode && a.team === b.team; }
 
   // ───────── 줍기 (사람·봇 모두 여기 하나) ─────────
+  // 12/29 첫 두 판(혼자 하는 8명 판, 화면이 정함): 가장 가까운 총은 벌떼, 그 옆 탄은 벌떼 탄. 첫 총을 주울 때 여유 총알을 탄창 4개분까지(pickUp). 봇 규칙·난수는 그대로
+  function firstMatch(st) {   // 2층 물건은 빼고 땅에 있는 것만
+    const p = st.fighters[0], near = (k, a) => { let b = null, bd = 1e9; for (const q of st.pickups) if (!q.taken && q.kind === k && q.y < heightAt(st.world, q.x, q.z) + 1.6) { const d = Math.hypot(q.x - a.x, q.z - a.z); if (d < bd) { bd = d; b = q; } } return b; };
+    const g = near("weapon", p); if (!g) return;
+    st.first = 1; g.w = "smg"; g.tier = 0; delete g.mag;
+    const a = near("ammo", g); if (a && Math.hypot(a.x - g.x, a.z - g.z) < 6) { a.ammo = WEAPONS.smg.ammo; a.n = AMMO_BOX[a.ammo]; }
+  }
   function pickUp(st, f, p) {
     if (p.taken || !f.alive) return false;
     if (st.range) return rangeTake(st, f, p);
@@ -3282,7 +3309,8 @@ window.ISLE_SIM = (() => {
       const slot = slotOf(p.w), old = f.slots[slot];
       f.slots[slot] = { w: p.w, tier: p.tier || 0, mag: p.mag != null ? p.mag : def.mag };
       f.cur = slot; f.reloadT = 0; f.fireCd = 0.35;
-      if (old) spawnPickup(st, { kind: "weapon", w: old.w, tier: old.tier, mag: old.mag }, f.x + 0.6, f.z + 0.6, f.y);
+      if (st.first === 1 && !f.isBot) { st.first = 2; if (def.ammo) f.ammo[def.ammo] = Math.max(f.ammo[def.ammo] || 0, Math.min(def.mag * 4, ammoMax(def.ammo))); }
+      if (old) spawnPickup(st, { kind: "weapon", w: old.w, tier: old.tier, mag: old.mag }, f.x + 0.6, f.z + 0.6, f.y, f);
     } else if (p.kind === "ammo") f.ammo[p.ammo] = Math.min((f.ammo[p.ammo] || 0) + p.n, ammoMax(p.ammo));
     else if (p.kind === "bandage") { if (f.bandages >= 1 || f.healUsed) return false; f.bandages = 1; }   // 12/16 BK: 붕대는 한 판에 한 번만
     else if (p.kind === "vest") { if (f.armor >= 50) return false; f.armor = 50; }
@@ -3514,12 +3542,12 @@ window.ISLE_SIM = (() => {
       f.healT -= dt;
       if (f.healT <= 0) { f.hp = Math.min(100, f.hp + 30); f.bandages = 0; f.healUsed = true; st.events.push({ type: "healed", f: f.id }); }
     } else if (inp.heal && f.bandages > 0 && f.hp < 100 && f.reloadT <= 0 && f.fallT <= 0) { f.healT = 2.6; st.events.push({ type: "heal", f: f.id }); }
+    if (f.veh >= 0 && f.seat === 0) { inp.fire = false; inp.throw = false; inp.smoke = false; inp.flash = false; }   // 운전 중엔 못 쏘고 못 던짐(지프·오토바이 모두)
     // 투척
     if (inp.throw && f.frags > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0) throwFrag(st, f);
     else if (inp.smoke && f.smokes > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0 && !(f.veh >= 0 && f.seat === 0)) throwSmoke(st, f);
     else if (inp.flash && f.flashes > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0 && !(f.veh >= 0 && f.seat === 0)) throwFlash(st, f);
     // 쏘기
-    if (f.veh >= 0 && f.seat === 0) { inp.fire = false; inp.throw = false; inp.smoke = false; inp.flash = false; }   // 운전 중엔 못 쏨(지프·오토바이 모두)
     const firing = inp.fire && f.fallT <= 0 && f.healT <= 0;
     if (wpn.arrow) {   // 활: 누르는 동안 당기고 놓으면 쏨. 장전·붕대·무기 바꾸기는 당기던 것을 물림
       const can = slot && slot.mag > 0 && f.reloadT <= 0 && f.fireCd <= 0 && f.healT <= 0 && f.fallT <= 0 && !(f.veh >= 0 && f.seat === 0) && !inp.undraw;   // undraw = 놓은 게 아니라 물린 것(창을 벗어남·손가락 놓침·수류탄 고름)
@@ -5170,7 +5198,7 @@ window.ISLE_SIM = (() => {
     WEAPONS, heft, heftOf, drawT, LEG_MUL, legTop, THROW, fragDmg, SMOKE, FLASH, ARROW, drawPow, fallMul, SPEC_IDS, LOAD_P, LOAD_S, flashOn, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, TIDE, TIDE_MAP_IDS, tideLevel, tideNext, setSea, topAt, duelRule, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, collidersNear, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rayShot, rockShape, rockForm, rockVar, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
-    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
+    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, firstMatch, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
     VEH, leanOf, turnRate, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     RANGE, rgAt, rgDS, inRange, rangeRun, shotsToDrop,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt, DOOR, stepDoors, resetDoors, doorAim, doorUse, doorFirst, doorBreak, doorSet, doorPose, LAG_MAX, lagBack, lagFwd,

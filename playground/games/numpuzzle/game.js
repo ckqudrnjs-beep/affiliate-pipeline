@@ -41,7 +41,7 @@ function bumpStreak(){const s=ld('np_st')||{n:0,best:0};if(s.last===KST)return s
 function dots(pop){$('np-dots').innerHTML=[0,1,2,3,4].map(i=>{const r=S().res[i];return '<i class="'+(r?r.s:i===S().r?'cur':'')+(i===pop?' pop':'')+'"></i>'}).join('')}
 function msg(t,err){const m=$('np-msg');m.textContent=t||'';m.classList.toggle('err',!!err)}
 const DAY=(+KST.slice(5,7))+'월 '+(+KST.slice(8))+'일',q=i=>document.querySelector('.np-tile[data-i="'+i+'"]'),vib=v=>{try{if(navigator.vibrate)navigator.vibrate(v)}catch(e){}};
-function startRound(slide){const s=S();cur=(P?P.pz:PZ)[s.r];tiles=cur.nums.map(v=>({v}));hist=[];log=[];sel=-1;op='';hintR=false;giveArm=0;s.r0=s.r0!=null&&s.rr===s.r?s.r0:el();s.rr=s.r;save();
+function startRound(slide){const s=S();cur=(P?P.pz:PZ)[s.r];tiles=cur.nums.map(v=>({v}));hist=[];log=[];sel=-1;op='';hintR=s.hr===s.r;giveArm=0;s.r0=s.r0!=null&&s.rr===s.r?s.r0:el();s.rr=s.r;save();
  $('np-stage').textContent=(P?'연습 · ':'')+(s.r+1)+'단계 '+LV[s.r];$('np-target').textContent=cur.t;$('np-ban').hidden=true;dots();draw();msg('');
  const tg=$('np-tg'),bd=$('np-board');tg.classList.remove('ok','on','gv');$('np-log').classList.remove('sol');bd.classList.remove('in');void bd.offsetWidth;tg.classList.add('on');if(slide)bd.classList.add('in')}
 // 효과(2026-11-14 품질 개편): 웹오디오 효과음 + 합치기·정답 입자. 규칙·점수는 그대로.
@@ -70,7 +70,7 @@ function reset(){if(busy)return;if(hist.length){hist=[hist[0]];undo()}}
 function hint(){if(busy)return;clearHint();let nums=live().map(i=>tiles[i].v),M=solveAll(nums),e=M.get(cur.t);
  if(!e||live().length<2){reset();nums=live().map(i=>tiles[i].v);e=solveAll(nums).get(cur.t)}if(!e)return;
  const [a,o,b]=e.path[0],L=live(),ia=L.find(i=>tiles[i].v===a),ib=L.find(i=>i!==ia&&tiles[i].v===b);
- hintR=true;sel=-1;op='';draw();[ia,ib].forEach(i=>{const t=document.querySelector('.np-tile[data-i="'+i+'"]');if(t)t.classList.add('hint')});
+ hintR=true;{const s=S();s.hr=s.r;save()}sel=-1;op='';draw();[ia,ib].forEach(i=>{const t=document.querySelector('.np-tile[data-i="'+i+'"]');if(t)t.classList.add('hint')});
  const ob=document.querySelector('.np-op[data-op="'+o+'"]');if(ob)ob.classList.add('hint');msg('💡 '+a+' '+o+' '+b+' 부터 해 보세요 (이 판은 💡 표시)')}
 function give(){if(busy)return;const b=$('np-give');if(!giveArm){giveArm=1;b.textContent='정말 포기?';b.classList.add('warn');setTimeout(()=>{giveArm=0;b.textContent='🏳 포기';b.classList.remove('warn')},3000);return}
  giveArm=0;b.textContent='🏳 포기';b.classList.remove('warn');const e=solveAll(cur.nums).get(cur.t);log=(e?e.path:cur.path).map(([a,o,c,r])=>a+' '+o+' '+c+' = '+r);sel=-1;op='';draw();/* 풀이는 큰 칩 + 분홍 간판으로 3.2초 보여 준다(기록에 들어가는 몫은 예전과 같은 2600ms) */
@@ -104,7 +104,10 @@ function result(){const fresh=AU&&S().done&&!result.p,s=S(),g1=grid(s),st=streak
 // 시작할 때 판 전체가 화면에 들어오게(사이트 머리줄이 위에 붙어 있으면 그 높이만큼 뺀다)
 function toView(){const h=document.querySelector('header'),hp=h?getComputedStyle(h).position:'',y=root.getBoundingClientRect().top-(/sticky|fixed/.test(hp)?h.offsetHeight:0)-6;if(Math.abs(y)>4)scrollBy({top:y,behavior:'smooth'})}
 function practice(){P={el:0,r:0,res:[],on:1,pz:gen('numpuzzle-p'+Date.now()+Math.random())};$('np-res').hidden=true;$('np-board').hidden=false;$('np-start').hidden=true;since=0;run();startRound(1);toView()}
-function begin(){D.on=1;save();$('np-start').hidden=true;run();startRound();toView()}
+// 다른 창에서 오늘 판을 더 풀었으면 그 기록을 받아 이어 간다(이 창의 옛 기록이 덮어쓰지 않게)
+function ahead(){const o=ld(DK);return !!o&&((o.done&&!D.done)||(o.res||[]).length>(D.res||[]).length||(o.on&&!D.on))}
+addEventListener('storage',e=>{if(e.key===DK&&!P&&ahead())location.reload()});
+function begin(){if(ahead()){location.reload();return}D.on=1;save();$('np-start').hidden=true;run();startRound();toView()}
 // 조작
 $('np-tiles').addEventListener('click',e=>{const b=e.target.closest('.np-tile');if(b)tapTile(+b.dataset.i)});
 document.querySelectorAll('.np-op').forEach(b=>b.onclick=()=>{if(busy)return;clearHint();op=op===b.dataset.op?'':b.dataset.op;msg(sel<0&&op?'먼저 숫자 하나를 누르세요':'');draw()});

@@ -60,7 +60,8 @@ def ask_many(job: str, reqs: list[Req], need_each: float) -> dict[str, dict]:
     if time.monotonic() > _T0 + RUN_MIN * 60:  # 실행 시간 상한이 지났으면 새 배치를 만들지 않는다(만들고 곧 취소해도 돈이 샘)
         raise cj.BudgetError(f"[{job}] 실행 {RUN_MIN}분 상한 지남 → 새 배치 안 만듦")
     cj.check_budget(d, job, need_each * len(reqs))
-    b = client.beta.messages.batches.create(requests=[{"custom_id": r.cid, "params": r.params()} for r in reqs])
+    # 자동 다시 보내기를 끈다: 응답만 끊기면 같은 배치가 두 번 생겨 하나는 장부에 안 남는다
+    b = client.with_options(max_retries=0).beta.messages.batches.create(requests=[{"custom_id": r.cid, "params": r.params()} for r in reqs])
     print(f"[{job}] 배치 {b.id} 요청 {len(reqs)}개")
     deadline = min(time.monotonic() + WAIT_MIN * 60, _T0 + RUN_MIN * 60)
     canceled, errs = False, 0

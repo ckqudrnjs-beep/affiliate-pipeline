@@ -18,15 +18,16 @@ function rate(ms){return ms<180?['번개 손','#ffd23f']:ms<220?['치타급','#2
 function burst(col,n,sp){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(.3+Math.random())*(sp||1);fx.push({x:W/2,y:H*.43,vx:Math.cos(a)*v*260,vy:Math.sin(a)*v*260,t:0,l:.5+Math.random()*.5,col})}}
 function arm(){look();st='wait';msg='';S.arm();tm=setTimeout(()=>{st='go';goPend=true;S.go();if(tg){tone(150,.38,.13,'sawtooth',62);tone(96,.42,.1,'square',50)}},1200+Math.random()*2500)}
 function tap(e){ac();
- if(st==='done'&&performance.now()-doneAt<1200)return; // 5회째 직후 연타로 결과가 사라지지 않게
+ if(st==='done'&&performance.now()-doneAt<1200)return;
+ if(st==='idle'&&performance.now()-hitAt<350)return; // 두 손가락이 거의 같이 닿아도 방금 잰 기록이 바로 사라지지 않게 // 5회째 직후 연타로 결과가 사라지지 않게
  if(st==='idle'||st==='done'){kick=.5;if(st==='done'){rs=[];again.hidden=true;sh.hidden=true;log.textContent=''}arm();return}
  if(st==='wait'){clearTimeout(tm);st='idle';shake=1;msg='foul';msgT=0;S.foul();try{navigator.vibrate&&navigator.vibrate([40,40,40])}catch(er){}return}
  if(st==='go'){if(goPend)return;const ms=Math.max(1,Math.round((e&&e.timeStamp&&e.timeStamp>t0?e.timeStamp:performance.now())-t0));rs.push(ms);S.hit(ms);burst(pc[1],26);flash=rs.length>=4?.45:.75;kick=1;shake=Math.max(shake,.3);try{navigator.vibrate&&navigator.vibrate(12)}catch(er){}msg='ms';msgT=0;
   log.textContent=rs.map((v,i)=>(i+1)+'회 '+v).join(' · ')+' (ms)'; // 휴대폰 한 줄에 5회째까지 다 보이게(12/21 BK: 마지막 기록이 '5…'로 잘림)
   if(rs.length>=5){const avg=Math.round(rs.reduce((a,b)=>a+b)/5);st='done';doneAt=performance.now();newBest=false;if(window.Bonus)Bonus.played('reaction');sh.hidden=false;again.hidden=false;sh.dataset.r=avg;
    if(!best||avg<best){newBest=best>0;best=avg;msg='best';if(newBest)S.best();try{localStorage.setItem('rx_best',avg)}catch(er){}}setTimeout(()=>{S.done();burst('#ffd23f',40,1.4);burst('#ff3d9a',30,1.2)},250)}
-  else st='idle'}}
-cab.addEventListener('pointerdown',e=>{e.preventDefault();try{cab.focus({preventScroll:true})}catch(er){}tap(e)});
+  else{st='idle';hitAt=performance.now()}}}
+let hitAt=0;cab.addEventListener('pointerdown',e=>{e.preventDefault();if(e.isPrimary===false)return;try{cab.focus({preventScroll:true})}catch(er){}tap(e)});
 // 스페이스·엔터: 칸 또는 빈 곳(body)에 포커스일 때만. 입력창·버튼에 포커스면 손대지 않음
 addEventListener('keydown',e=>{const ae=document.activeElement;if((e.key===' '||e.key==='Enter')&&(ae===cab||((ae===document.body||!ae)&&(()=>{const b=cab.getBoundingClientRect(),v=Math.min(b.bottom,innerHeight)-Math.max(b.top,0);return v>=b.height*.5})()))){e.preventDefault();if(!e.repeat)tap(e)}});
 again.onclick=()=>{rs=[];again.hidden=true;sh.hidden=true;log.textContent='';st='idle';ac();arm()};

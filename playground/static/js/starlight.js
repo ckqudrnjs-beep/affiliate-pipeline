@@ -931,8 +931,9 @@ function mkDom() {
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('resize', () => { if (ov.hidden) return; const was = lay.rot; layout(); if (lay.rot !== was) holdForTurn(); }); // 창 크기·기기 돌리기로 판 방향이 바뀌면 멈춤(횟수 제외)
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
-  addEventListener('blur', () => { if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
+  const relKeys = () => { for (const k in keys) keys[k] = 0; }; /* 창을 떠나면 keyup 이 안 오니 눌린 키를 뗌 */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) relKeys(); if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
+  addEventListener('blur', () => { relKeys(); if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
   input();
   for (let i = 0; i < 70; i++) stars.push({ x: Math.random(), y: Math.random(), l: i % 3 });
   for (let i = 0; i < 24; i++) junk.push({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, k: i % 4, r: Math.random() * TAU, vr: (Math.random() - .5) * 1.2 }); // r4: 먼 잔해 24개
@@ -1407,7 +1408,7 @@ function update(dt) {
       continue;
     }
     if (e.st === 'elite') { updElite(e, dt); diving++; if (G.dead <= 0 && Math.hypot(e.x - G.px, e.y - G.py) < 24 && G.inv <= 0 && !G.god) hitPlayer(); continue; }
-    if (e.st === 'dive' && e.d < 0) { e.d += e.spd * dt; if (e.d < 0) { const p = slotPos(e); e.x = p[0]; e.y = p[1]; diving++; continue; } }
+    if (e.st === 'dive' && e.d < 0) { e.d += e.spd * dt; if (e.d < 0) { if (!e.oneShot) { const p = slotPos(e); e.x = p[0]; e.y = p[1]; } diving++; continue; } } /* 모선 출격·조각 기체는 기다리는 동안 제자리 */
     if (e.st === 'enter' || e.st === 'dive') {
       e.d += (e.st === 'enter' ? D.enter * (e.spdK || 1) : e.spd) * dt; const done = pathAt(e.path, e);
       if (e.type === 'jelly' && e.st === 'dive') e.x += Math.sin(e.d / 26 + e.ph) * 1.4;
@@ -1898,7 +1899,7 @@ function contBtn() {
 }
 function cont() {
   if (!G || G.mode !== 'over' || G.cont || !opts.bonus || !opts.bonus.spend()) return false;
-  G.cont = 1; G.mode = 'play'; window.__toastHold = true; G.ldT = undefined; G.lives = 3; G.dead = 0; G.inv = 3; G.px = W / 2; G.py = H - 70; G.eb = []; G.beams = []; G.bombs = Math.max(G.bombs, 2);
+  G.cont = 1; G.mode = 'play'; G.result = null; window.__toastHold = true; G.ldT = undefined; G.lives = 3; G.dead = 0; G.inv = 3; G.px = W / 2; G.py = H - 70; G.eb = []; G.beams = []; G.bombs = Math.max(G.bombs, 2);
   if (ptr && !ptr.mouse) { ptr.sx = ptr.tx; ptr.sy = ptr.ty; ptr.px = G.px; ptr.py = G.py; }
   G.texts.push({ x: W / 2, y: H * .45, t: 0, s: 'CONTINUE!', col: C.ye, big: 1 }); SFX.life();
   panel.hidden = true; panel.onclick = null; last = performance.now(); return true;
