@@ -2,15 +2,33 @@
 
 규칙(static/binggeul-app/sim.js)과 서버(functions/api/bgrun.js·score.js)를 node 로 직접 돌린다. 서버 쪽은 node:sqlite(22.5+)로 D1 을 흉내 내 실제 SQL 을 실행한다.
 밸런스 숫자는 자주 바뀌므로 점수·단계 숫자를 적어 두지 않는다: 시험 안에서 봇(tools/binggeul_bot.mjs)으로 판을 만들고 결과끼리 비교한다."""
+import importlib.util
 import json
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PG = ROOT / "playground"
+
+
+def load_build():
+    spec = importlib.util.spec_from_file_location("pg_build_binggeul", PG / "build.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+# 사이트 공용 스크립트(Bonus·Profile)를 node 에서 돌리기 위한 가짜 화면
+PRE = """
+const LS={};globalThis.localStorage={getItem:k=>k in LS?LS[k]:null,setItem:(k,v)=>{LS[k]=String(v)}};
+const el=()=>({style:{},classList:{add(){},remove(){},toggle(){}},append(){},appendChild(){},remove(){},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}});
+globalThis.window=globalThis;globalThis.location={pathname:"/",origin:""};globalThis.addEventListener=()=>{};globalThis.dispatchEvent=()=>{};
+globalThis.document={readyState:"loading",body:el(),createElement:el,getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
+"""
 
 MAIN_JS = r"""
 import fs from "node:fs";
@@ -125,6 +143,12 @@ if (DatabaseSync) {
   const wk = mkrun("week", "casual"), en = mkrun("endless", "casual"), en2 = mkrun("endless", "dumb");
   T.weekAnon = await send({ ...wk, nick: A }); T.week = await send({ ...wk, nick: P, code }); T.weekWant = wk.run.score;
   T.endAnon = await send({ ...en, nick: A }); T.end = await send({ ...en, nick: P, code }); T.end2 = await send({ ...en2, nick: P2, code: code2 }, "2.2.2.2"); T.endWant = [en.run.score, en2.run.score];
+  // 친구 링크: 그 점수와 똑같은 판의 입력만, 별명 없이. 7일 지난 판·주간 판·틀린 점수는 안 줌. 지난주 내 자리는 프로필이 있을 때만
+  { const fr = async (score, key = hi.key, kind = "day") => { const r = await send({ a: "friend", kind, key, score }, "7.7.7.7"); return r.s !== 200 ? r.s : r.j.friend && [r.j.friend.score, S.finalScore(S.replay(r.j.friend.seed, r.j.friend.opts, r.j.friend.inputs)), "nick" in r.j.friend, "h" in r.j.friend]; };
+    const last = async who => { const r = await send({ a: "last", kind: "week", key: wk.key, ...who }, "7.7.7.7"); return r.s === 200 ? r.j.last : r.s; }, t0 = now;
+    T.friend = [await fr(T.hi), await fr(T.hi + 1), await fr("x"), await fr(wk.run.score, wk.key, "week"), await fr(T.hi, wk.key)];
+    now = t0 + 7 * 864e5; T.friend.push(await fr(T.hi)); T.last = [await last({ nick: P, code }), await last({ nick: A }), await last({ nick: P2, code: code2 })];
+    now = t0 + 8.6 * 864e5; T.friend.push(await fr(T.hi)); now = t0 - 864e5; T.friend.push(await fr(T.hi)); now = t0 + 30 * 864e5; T.last.push(await last({ nick: P, code })); now = t0; }
   // 테스터 '순위 제외' · 지운 프로필은 순위에 안 보이고, 되돌리면 다시 보임
   const top = async (kind) => (await send({ a: "top", kind, key: S.boardOf(kind).board })).j;
   db.exec("CREATE TABLE IF NOT EXISTS testers (h TEXT PRIMARY KEY, nick TEXT NOT NULL, t TEXT NOT NULL, hide INTEGER NOT NULL DEFAULT 0)");
@@ -326,6 +350,52 @@ class BinggeulTest(unittest.TestCase):
         src = (PG / "functions/api/bgrun.js").read_text(encoding="utf-8")
         ddl = re.search(r"CREATE TABLE IF NOT EXISTS bgruns \([^\"]+\)", src)[0]
         self.assertIn(ddl + ";", (PG / "schema.sql").read_text(encoding="utf-8"))
+
+    def test_friend_link_and_last_week_are_read_only(self):
+        t = self.m["T"]
+        hi = t["hi"]
+        self.assertEqual(t["friend"], [[hi, hi, False, False], None, 400, 400, 400, [hi, hi, False, False], 400, 400])
+        self.assertEqual(t["last"], [{"score": t["weekWant"], "rank": 1, "total": 1}, None, None, 400])
+
+    def test_ribbon_bag_merges_same_way_on_device_and_server(self):
+        b = load_build()
+        pairs = [[None, None], [{"n": 2, "wk": 20261221, "d": {"20261228": 12}}, None], [None, {"n": 1, "wk": 20261221, "d": {}}],
+                 [{"n": 2, "wk": 20261221, "d": {"20261228": 12, "20261229": 3}}, {"n": 1, "wk": 20261228, "d": {"20261228": 9, "20261230": 0.5, "20261231": 7}}],
+                 [{"n": 3, "wk": 20261228, "d": {str(20261201 + i): i + 1 for i in range(18)}}, {"n": 3, "wk": 20261214, "d": {str(20261212 + i): 2 for i in range(18)}}]]
+        js = PRE + b.BONUS_JS + b.PROFILE_JS + """
+import(process.argv[1]).then(S=>{const P=JSON.parse(process.argv[2]),o=[];for(const [a,c] of P){const A=a&&S.cleanBg(a),C=c&&S.cleanBg(c),x=S.mergeBg(A,C),y=S.mergeBg(C,A),d=Profile.mergeAll(Object.assign({coins:1},A&&{bg:A}),Object.assign({coins:1},C&&{bg:C}),{coins:1}).bg;o.push([x||null,y||null,d||null])}
+o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1])||null);console.log(JSON.stringify(o))})"""
+        r = subprocess.run(["node", "-e", js, (PG / "functions/api/profile.js").as_uri(), json.dumps(pairs)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        for i, (x, y, d) in enumerate(o[:-2]):
+            self.assertEqual(x, y, i)
+            self.assertEqual(x, d, i)
+        self.assertEqual((o[3][0]["n"], o[3][0]["wk"], o[3][0]["d"]["20261228"], len(o[4][0]["d"])), (2, 20261228, 12, 21))
+        self.assertEqual(o[-2:], [{"n": 0, "wk": 0, "d": {"20261228": 999}}, None])
+
+    def test_outfits_in_shop(self):
+        b = load_build()
+        ds = [d for d in b.DESIGNS if d["g"] == "binggeul"]
+        self.assertEqual({d["id"]: d["p"] for d in ds}, {"jang": 5, "book": 8, "knit": 11, "jagae": 50})
+        self.assertEqual([d["id"] for d in ds if d.get("leg")], ["jagae"])
+        skins = (PG / "static/binggeul-app/skins.js").read_text(encoding="utf-8")
+        ui = (PG / "static/binggeul-app/ui.js").read_text(encoding="utf-8")
+        for d in ds:
+            self.assertRegex(skins, rf"\b{d['id']}\b", "모형이 있어야 해요")
+            self.assertIn(f"{d['id']}: '", ui, "옷 고르기 화면의 한 줄 소개")
+        for i in ["base"] + [d["id"] for d in ds]:
+            p = PG / "static/img/shop" / f"binggeul-d-{i}.webp"
+            self.assertLess(p.stat().st_size, 40000, p.name)
+            self.assertEqual(p.read_bytes()[8:12], b"WEBP", p.name)
+        self.assertEqual(b.ACH["bg5"][1], 3)
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            b.build(d)
+            page = (d / "games/binggeul.html").read_text(encoding="utf-8")
+            self.assertIn('"id": "jagae"', page)
+            self.assertIn("noindex", page, "game.js 는 noindex 인 동안 친구에게 보내기를 숨겨요")
+            self.assertNotIn('"g": "binggeul"', (d / "bonus.html").read_text(encoding="utf-8"), "테스터 전용 게임의 옷은 전체 상점에 안 나와요")
 
     def test_page_and_dev_files(self):
         js = (PG / "games/binggeul/game.js").read_text(encoding="utf-8")

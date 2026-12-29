@@ -29,6 +29,8 @@ window.bgOther=[['numpuzzle','오늘의 숫자 퍼즐'],['tower','하늘 탑 쌓
 // 돌려주는 값: {list, total, rank?, ghost?, saved, anon?, need?} · {reject:true} 서버가 틀린 기록(400)·남의 판(409)·이미 닫힌 판이라고 함(다시 안 보냄) · {limit:true} 하루 확인 횟수 넘음 · null 연결 실패(다음에 다시 보냄)
 async function call(b){try{const r=await fetch('/api/bgrun',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({nick:myNick(),code:(window.Profile&&Profile.code())||undefined},b)),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
  const j=await r.json().catch(()=>null);return {s:r.status,j:r.ok&&j&&Array.isArray(j.list)?j:null}}catch(e){return {s:0,j:null}}}
+const FR=(()=>{const q=new URLSearchParams(location.search),t=q.get('t')||'',f=q.get('f')||'';return /^20\d{6}\.\d{1,3}$/.test(t)&&/^[1-9]\d{0,8}$/.test(f)?{key:'d'+t,score:+f}:null})();
+if(FR){const n=Math.floor(FR.score/1e5);if(n>0)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
 window.bgRank={
  // 지금 프로필의 표(복구 코드를 그대로 넘기지 않음). 본체가 못 올린 기록을 사람마다 따로 두는 데 씀
  who(){try{const c=window.Profile&&Profile.code();if(!c)return '';let h=2166136261;for(const x of String(c))h=Math.imul(h^x.charCodeAt(0),16777619)>>>0;return h.toString(36)}catch(e){return ''}},
@@ -38,6 +40,20 @@ window.bgRank={
  async submit(run,key,dev){const slim={v:run.v,kind:run.kind,seed:run.seed,opts:run.opts,score:run.score,inputs:run.inputs};
   const r=await call({a:'run',kind:run.kind,key,run:slim,dev});if(r.s===400||r.s===409||r.s===413)return {reject:true};if(r.s===429)return {limit:true};
   return r.j?Object.assign(r.j,{saved:!!r.j.saved&&!r.j.anon}):null},
+ // 리본·출석 도장(nr_bonus.bg): 프로필을 따라 다른 기기로도 간다. v 를 주면 저장
+ bag(v){try{return window.Bonus&&Bonus.bg?Bonus.bg(v):null}catch(e){return null}},
+ // 탑 옷(꾸미기): 값과 가진 것은 사이트 상점과 같은 자리
+ shop(){try{const s=Bonus.state(),L=DESIGNS.filter(d=>d.g==='binggeul');return {coins:s.coins,cur:Bonus.design('binggeul'),items:[{id:'base',name:DGAMES.binggeul[1],p:0,own:true}].concat(L.map(d=>({id:d.id,name:d.name,p:d.p,leg:!!d.leg,own:!!s.own['d:binggeul:'+d.id]}))).map(d=>Object.assign(d,{pic:'/img/shop/binggeul-d-'+d.id+'.webp?v='+SPV}))}}catch(e){return null}},
+ wear(id){try{Bonus._hush=1;return Bonus.setDesign('binggeul',id)}catch(e){return false}finally{Bonus._hush=0}},
+ // 지난주 주간 리그의 내 자리 {score, rank, total}
+ async last(key){const j=(await call({a:'last',kind:'week',key})).j;return j&&j.last||null},
+ // 친구 링크: 주소의 ?t=(판 날짜.규칙 판)&f=(점수). 별명·코드·입력은 주소에 없다
+ friend(){return FR},
+ async friendRun(key,score){const r=await call({a:'friend',kind:'day',key,score});return r.j&&r.j.friend||null},
+ // 보낼 글과 주소. 테스터 전용(noindex)인 동안에는 친구가 못 여니 null = 단추를 숨김
+ link(r){if(document.querySelector('meta[name="robots"][content*="noindex"]'))return null;const m=/^d(\d{8}\.\d{1,3})$/.exec(r.key);return m?{text:r.win?'빙글 탑 30단계 완주했어. 같은 탑에서 이겨 봐!':'빙글 탑 '+r.stage+'단계까지 갔어. 같은 탑에서 이겨 봐!',url:location.origin+'/games/binggeul?t='+m[1]+'&f='+r.score+'&s=bgf'}:null},
+ shared(){try{shareOk()}catch(e){}},
+ king(){try{Bonus.ach('bg5')}catch(e){}},
  // 끝 화면의 '오늘의 다른 도전' 한 칸: 날짜마다 하나씩 바뀌는, 모두가 하는 순위 게임(판이 끝난 뒤에만 보임)
  other(){try{const L=window.bgOther||[];if(!L.length)return null;const d=Math.floor((Date.now()+9*3600e3)/864e5);return L[d%L.length]}catch(e){return null}}
 };

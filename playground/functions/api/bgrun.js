@@ -1,6 +1,8 @@
 // 빙글 탑 순위(2026-12-27). 화면이 보낸 점수는 믿지 않고, 입력 기록을 게임과 같은 규칙(static/binggeul-app/sim.js)으로 처음부터 다시 돌려 나온 점수만 저장한다.
 // POST /api/bgrun {a:"top", kind, key, nick?, code?}      → {list:[{nick, score, me, t?}], total, rank?, ghost?, rival?}
 // POST /api/bgrun {a:"next", kind, key, score}          → {list:[], rival|null}  판 도중 상대를 넘었을 때 그 위 사람
+// POST /api/bgrun {a:"friend", kind:"day", key, score}  → {list:[], friend:{seed, opts, inputs, score}|null}  친구가 보낸 링크의 판(그 점수와 똑같은 줄). 별명은 안 돌려줌. 7일 안의 오늘의 탑만
+// POST /api/bgrun {a:"last", kind:"week", key, code}     → {list:[], last:{score, rank, total}|null}  지난주 주간 리그의 내 자리(프로필이 있을 때만)
 // POST /api/bgrun {a:"run", kind, key, run, nick, code?, dev?}  → {saved, anon?, need?, list, total, rank?, ghost?}  · 틀린 기록 400, 남의 판 베끼기 409, 하루 확인 횟수 넘음 429
 //   run = {v:1, kind, seed, opts:{mod, endless}, score, inputs:[[틱, 0, 층, ±1, 겨눈 줄(-1~5)] 돌리기 | [틱, 3, 층, ±1, 겨눈 줄] 잡으면서 돌리기 | [틱, 1, 층, 자리] 앉히기 | [틱, 2, 1|0, 겨눈 줄] 잡기·놓기, …]}
 // - 판 이름(key)·씨앗·조건은 게임과 같은 식(sim.js boardAt)으로 서버가 다시 만든다. 보낸 씨앗·조건이 다르면 400 bad, 이미 닫힌 판이면 400 closed.
@@ -55,6 +57,12 @@ export function sameRun(a, b) {
   return n >= Math.max(a.length, b.length) * SAME;
 }
 
+// 이미 닫힌 판을 읽기만 할 때: 그 판이 열려 있던 날의 정오로 본 판(규칙 판이 다르면 null). days = 며칠 지난 판까지
+export function pastBoard(key, days, now = Date.now()) {
+  const m = /^[dw](\d{4})(\d\d)(\d\d)\./.exec(String(key)); if (!m) return null;
+  const t0 = Date.UTC(+m[1], m[2] - 1, +m[3]) - 9 * 3600e3;
+  return now >= t0 && now < t0 + (days + 1) * 864e5 ? boardAt(key, new Date(t0 + 12 * 3600e3)) : null;
+}
 let ready = false;
 async function ensure(db) {
   if (ready) return;
@@ -141,7 +149,20 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const text = await request.text();
   if (text.length > MAXBODY) return json({ error: "big" }, 413);
   let b; try { b = JSON.parse(text); } catch { return json({ error: "bad" }, 400); }
-  if (!b || (b.a !== "top" && b.a !== "run" && b.a !== "next") || (b.a === "next" && !Number.isSafeInteger(b.score)) || !b.kind || b.kind !== kindOf(b.key)) return json({ error: "bad" }, 400);
+  if (!b || (b.a !== "top" && b.a !== "run" && b.a !== "next" && b.a !== "friend" && b.a !== "last") || ((b.a === "next" || b.a === "friend") && !Number.isSafeInteger(b.score)) || !b.kind || b.kind !== kindOf(b.key)) return json({ error: "bad" }, 400);
+  if (b.a === "friend" || b.a === "last") {   // 읽기만: 순위·기록에는 아무 영향이 없다
+    const P = b.kind === (b.a === "friend" ? "day" : "week") ? pastBoard(b.key, b.a === "friend" ? 7 : 20) : null;
+    if (!P) return json({ error: "closed" }, 400);
+    await ensure(env.DB);
+    if (b.a === "friend") {
+      const r = await env.DB.prepare("SELECT r.score, r.inputs" + FROM + " AND r.score = ? ORDER BY r.at LIMIT 1").bind(P.board, b.score).first();
+      return json({ list: [], friend: r ? { seed: P.seed, opts: P.opts, inputs: JSON.parse(r.inputs), score: r.score } : null });
+    }
+    const me = await who(env, request, b, kst()), r = me.anon ? null : await env.DB.prepare("SELECT r.score, r.at" + FROM + " AND r.h = ?").bind(P.board, me.h).first();
+    if (!r) return json({ list: [], last: null });
+    const n = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN r.score > ? OR (r.score = ? AND r.at < ?) THEN 1 ELSE 0 END), 0) AS up" + FROM).bind(r.score, r.score, r.at, P.board).first();
+    return json({ list: [], last: { score: r.score, rank: n.up + 1, total: n.total } });
+  }
   const B = boardAt(b.key);
   if (!B) return json({ error: "closed" }, 400);   // 이미 닫힌 판, 옛 규칙 판, 또는 기기 시계가 많이 다름
   // 오늘의 탑은 그 판의 날짜로 사람을 구별하고 저장한다: 자정을 넘겨 끝낸 판이 어제 순위에 그대로 들어가고, 어제 올린 내 줄과 같은 줄이 된다

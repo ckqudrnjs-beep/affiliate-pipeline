@@ -822,14 +822,20 @@ DESIGNS = [
     {"g": "dollshop", "id": "pack", "name": "꼬마 배낭", "icon": "🎒", "p": 8},
     {"g": "dollshop", "id": "muffler", "name": "사탕 줄무늬 목도리", "icon": "🧣", "p": 11},
     {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1, "say": "밤하늘을 담은 벨벳 망토예요. 금빛 별이 은은하게 빛나고, 걸으면 뒤로 펄럭여요."},
+    # 빙글 탑(12/29): 층 옆벽·바닥·테두리·난간·꿀단지를 한 벌로 갈아입는다. 겉모습만(binggeul-app/skins.js)
+    {"g": "binggeul", "id": "jang", "name": "장독대 탑", "icon": "🏺", "p": 5},
+    {"g": "binggeul", "id": "book", "name": "헌책 탑", "icon": "📚", "p": 8},
+    {"g": "binggeul", "id": "knit", "name": "뜨개 탑", "icon": "🧶", "p": 11},
+    {"g": "binggeul", "id": "jagae", "name": "자개 탑", "icon": "🐚", "p": 50, "leg": 1, "say": "층을 돌릴 때마다 자개 빛깔이 달라져요."},
 ]
 # 게임 이름, 기본 모습 이름, 그림이 없을 때 이모지, 상점에서 부르는 종류 이름
-DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸", "차림"]}
+DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸", "차림"], "binggeul": ["빙글 탑", "돌 탑", "🍯", "탑 옷"]}
 # 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
 ACH["sc8"] = ["별사탕 합치기 무지개별 만들기", 3]  # 2026-11-14 별사탕 합치기
 ACH["prof"] = ["별명(프로필) 만들어 코인·기록 지키기", 3]  # 2026-12-24 기록 지키기(BK '기록을 최우선으로 보호')
+ACH["bg5"] = ["빙글 탑 꼬마 왕 처음 막기", 3]  # 2026-12-29 빙글 탑 5단계를 넘김(출석 1 + 첫 판 1 + 이것 3 = 첫날 장독대 탑)
 # 코인 쓰임 1단계(BK 2026-11-14 "코인을 모아야 하는 이유"): 오늘의 미션·첫 플레이 보너스·아바타 30종·칭호·출석 보호권·통통 이어하기
 # 하루에 버는 양 ≈ 출석 1 + 미션 3 + 다 깨면 1 = 🪙5. 쓰는 곳은 모두 꾸미기·편의(점수·능력 영향 없음).
 MISSIONS = {"p": "게임 2가지 해 보기", "v": "밸런스 질문 1개 투표하기", "r": "순위 게임에서 오늘 기록 남기기"}  # 옛 고정 미션(12/24 전). 아래 칸 나누기로 바뀜
@@ -1036,7 +1042,7 @@ def shared_text(skip=frozenset()) -> tuple[str, str]:
 
 
 # 업적 → 그 업적을 따는 게임. 잠시 내린(down) 게임의 업적은 내려가 있는 동안 출석 화면 목록에서 뺀다(이미 받은 코인·기록은 그대로).
-ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy"}
+ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy", "bg5": "binggeul"}
 
 
 # 상점 그림(2026-12-27): 실제 게임 화면에서 찍은 작은 사진. shopshots.py 가 만든다. 파일이 없으면 이모지가 대신 보인다.
@@ -1108,6 +1114,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  buy(k,p,name){ld();if(own(k,p))return true;if(s.coins<p){B.toast('🪙 코인이 '+(p-s.coins)+'개 모자라요');return false}s.coins-=p;s.own[k]=1;sv();if(!B._hush)B.toast('✨ '+name+' 획득! (🪙 -'+p+')');return true},
  skin(){ld();return SKINS.find(k=>k.id===s.skin&&own('c:'+k.id,k.p))||SKINS[0]},
  setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();lk();B.render();return true},
+ bg(v){ld();if(v){s.bg=v;sv()}return s.bg||null},/* 빙글 탑 리본·출석 도장(게임이 읽고 쓴다) */
  design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
  setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kd(d))||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();lk();B.render();return true},
  mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},c:{},t:{},v:0,r:0,got:{}};const m=s.mis;m.p=m.p||{};m.c=m.c||{};m.t=m.t||{};m.got=m.got||{};return m},
@@ -1438,8 +1445,10 @@ const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))r
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
 // 네온 듀얼 환불(12/26)을 두 기기가 서로 모르고 각각 받았으면 한 번 치를 뺀다(돌려준 표시 ach.nd<번호> 가 양쪽에 새로 생김)
 const ND=(L,S,b)=>{const a=x=>isO(x.ach)?x.ach:{},l=a(L),s=a(S),p=a(b);return (typeof DBACK==='undefined'?[]:DBACK).reduce((t,d,i)=>t+(l['nd'+i]&&s['nd'+i]&&!p['nd'+i]?d[1]:0),0)};
+// 빙글 탑 리본(nr_bonus.bg) 합치기: 받은 수·주는 큰 쪽, 날짜 도장은 합집합. 서버 profile.js mergeBg 와 같은 규칙
+const MG=(a,b)=>{const ok=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,d=Object.assign({},ok(a.d)?a.d:{}),e=ok(b.d)?b.d:{};for(const k in e)d[k]=Math.max(n(d[k]),n(e[k]));const o={};Object.keys(d).sort().slice(-21).forEach(k=>o[k]=d[k]);return {n:Math.max(n(a.n),n(b.n)),wk:Math.max(n(a.wk),n(b.wk)),d:o}};
 const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
- for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
+ for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='bg'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
   if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p)-ND(L,S,b))):Math.max(N(l),N(s));
   else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
   else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
@@ -1448,7 +1457,7 @@ const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,
  // 환불을 더해 상한 199를 넘으면, 이 기기에서 새로 받은 환불을 넘는 만큼 물러 다음에 다시 받게 한다(표시만 남고 코인이 사라지지 않게)
  if(b&&isO(o.ach)&&typeof DBACK!=='undefined'){let c=N(S.coins)+N(L.coins)-N(b.coins)-ND(L,S,b);const la=isO(L.ach)?L.ach:{},sa=isO(S.ach)?S.ach:{},ba=isO(b.ach)?b.ach:{};if(c>199){DBACK.forEach((d,i)=>{const n='nd'+i;if(c>199&&la[n]&&!sa[n]&&!ba[n]){delete o.ach[n];c-=d[1]}});o.coins=Math.max(0,Math.min(199,c))}}
  const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
- const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
+ const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;const mg=MG(L.bg,S.bg);if(mg)o.bg=mg;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
 const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
 // 보냈지만 답을 아직(또는 끝내) 못 받은 모습들(nr_ppend, 16개까지). 저장마다 짧은 이름(sid)을 붙이고 서버는 받아 적은 이름을 q 에 남긴다
 // → 서버 것이 어느 모습까지 담고 있는지 알 수 있어서, 답이 끊긴 저장의 코인이 두 번 더해지거나 두 번 빠지지 않는다
