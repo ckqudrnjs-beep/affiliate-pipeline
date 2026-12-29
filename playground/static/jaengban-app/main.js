@@ -127,9 +127,9 @@ function start(n) { sfL = sfD = sfN = sfB = sfT = sfO = 0; thN = ltQ = ltN = ltO
 let lastBeep = 9;
 function finish() {
   if (NP.on) { NP.mine(); return; }
-  GR.secs.tick(R); state = 'end'; vib(40); over = true; endT = time; tip(''); evQ = null; $('evb').className = ''; const res = results(R), me = res.find(r => r.me), k = R.karts[0]; lastRes = res; const G = GR.finish(ci, me, k); best = GR.best(ci);
+  GR.secs.tick(R); state = 'end'; pip = null; $('mir').style.display = 'none'; vib(40); over = true; endT = time; tip(''); evQ = null; $('evb').className = ''; const res = results(R), me = res.find(r => r.me), k = R.karts[0]; lastRes = res; const G = GR.finish(ci, me, k); best = GR.best(ci);
   Snd.music(false); Snd.finish(G.nb || G.up); msg('배달 도착!', 'yel');
-  const mates = '<div class="mates">같이 달린 배달꾼 <br>' + res.filter(r => !r.me).map(r => '<span class="nw">' + r.name + ' ' + fmt(r.rec) + '</span>').join(' ') + '</div>' + (GR.saved() ? '' : '<div class="mates">5락실 프로필을 만들면 휴대폰을 바꿔도 기록이 남아요</div>');
+  const mates = '<div class="mates">같이 달린 배달꾼 <br>' + res.filter(r => !r.me).map(r => '<span class="nw">' + r.name + ' ' + fmt(r.rec) + '</span>').join(' ') + '</div>' + (GR.saved() || (GR.runsAll() > 1 && !/도장/.test(G.order)) ? '' : '<div class="mates">5락실 프로필을 만들면 휴대폰을 바꿔도 기록이 남아요</div>');
   $('bp').innerHTML = '<div><h2>' + T.co.name + ' 영수증</h2><div class="big">' + fmt(me.rec) + '</div>' + G.head + G.order + '<div class="rk">' + G.rows + '</div></div><div class="b"><hr>' + G.worst + mates + '<button class="go" type="button" id="again">다시 배달' + (Q.phone ? '' : '<small>Enter</small>') + '</button>' + '<div class="two">' + (GR.openDay() ? '<button class="tdb" type="button" id="totd">오늘의 주문서</button>' : '') + '<button class="x" type="button" id="tocs">다른 맵 고르기</button></div></div>';
   setTimeout(() => { if (state !== 'end') return; $('hud').classList.add('off'); $('re').classList.add('off'); $('bill').classList.remove('off'); $('again').onclick = () => start(); $('tocs').onclick = toTitle; if ($('totd')) $('totd').onclick = () => { toTitle(); pickCourse(GR.today()); }; if (G.up) setTimeout(() => Snd.finish(true), 500); }, DEBUG ? 1 : 900);
 }
