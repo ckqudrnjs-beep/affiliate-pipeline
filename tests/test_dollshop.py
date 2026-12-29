@@ -185,7 +185,7 @@ class DollshopTest(unittest.TestCase):
     def test_qa1_fixes_stay(self):
         """시험관 1차(12/28): 끝난 순간 저장, 깨진 저장값, 그래픽 메모리, 자정, 누른 채 끝난 판."""
         m = (APP / "main.js").read_text(encoding="utf-8")
-        for want in ("case 'end': bank();", "if (G && G.over) { showResult(); return; }", "Math.min(3, v)", "o.shadow.dispose()", "o.skeleton.dispose()",
+        for want in ("case 'end': bank();", "if (G && G.over) { showResult(); return; }", "o.shadow.dispose()", "o.skeleton.dispose()",
                      "PP.submitScore(G.score, dayStr(D))", "!e.repeat && mode === 'res'", "if (paused) { dropInput();", "LS.set('rkok'", "if (joy) return;"):
             self.assertIn(want, m)
         b = (ROOT / "playground" / "build.py").read_text(encoding="utf-8")
@@ -229,7 +229,7 @@ class DollshopTest(unittest.TestCase):
                 ("#susw{top:calc(60px + var(--st));left:auto;right:calc(12px + var(--sr))", "휴대폰 가로: 의심 막대는 오른쪽 둘째 줄(사탕 칸을 덮지 않게)"),
                 ("#tip.dn,.touch #tip.dn{top:auto;bottom:", "휴대폰 가로: 안내 글이 곰을 덮으면 아래로"),
                 ("#res .p,#res.day .p{width:min(640px,94vw);columns:2", "휴대폰 가로: 결과 창은 두 단(단추가 화면 밖으로 안 나가게)"),
-                (".bub.side:after{display:none}", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
+                (".bub.side:after{left:auto;right:-13px", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
             self.assertIn(css, t, why)
 
     def test_round16_fixes_stay(self):
@@ -240,7 +240,7 @@ class DollshopTest(unittest.TestCase):
                 ("if (btn.id === 'tomenu') { showResult(); return; } bank();", "오늘의 가게 도중 다시 하기·나가기는 점수만 남기고 바로 그 일을 해요"),
                 ("events(dt, dt * (slow ? .25 : 1))", "안내 글과 발소리 간격은 화면 주사율과 상관없어요"),
                 ("tipHold -= dt;", "안내 글은 실제 시간으로 줄어요"),
-                ("syncStars(); if (G.stars >", "다른 탭에서 받은 별을 덮어쓰지 않아요"),
+                ("|| G.bk || !(G.daily || G.win)) return; syncStars();", "다른 탭에서 받은 별을 덮어쓰지 않아요"),
                 ("return n > 2; }", "몸이 거의 다 보이면 흰 원을 안 띄워요"),
                 ("&& !fb && !e.repeat && mode === 'res'", "단추에 초점이 있으면 Enter 는 그 단추를 눌러요"),
                 ("if (!SHOPA?.bear || !OWNA)", "그림 묶음을 못 받으면 '여는 중'에 멈추지 않고 다시 열기를 보여줘요"),

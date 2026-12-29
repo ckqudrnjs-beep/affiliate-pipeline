@@ -84,6 +84,7 @@ async function reissueCode(env, h) {
     if (mv[1] && mv[1].meta && mv[1].meta.changes === 0) return null;   // 그사이 다른 발급이 먼저 옮김: 없는 코드를 돌려주지 않는다
     try { await env.DB.prepare("UPDATE OR IGNORE scores SET h = ? WHERE h = ?").bind("p" + nh.slice(0, 31), "p" + h.slice(0, 31)).run(); } catch { /* 표 없음 */ }   // 오늘 순위 줄도 새 코드로(같은 별명 두 줄 안 뜨게)
     try { await env.DB.prepare("UPDATE OR IGNORE bgruns SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 표 없음 */ }
+    try { await env.DB.prepare("UPDATE OR IGNORE dsruns SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 표 없음 */ }
     for (const t of ["sky_saves", "sky_rank"]) { try { await env.DB.prepare(`UPDATE ${t} SET h = ? WHERE h = ?`).bind(nh, h).run(); } catch { /* 표 없음 */ } }   // 12/24: 하늘 저장이 옛 코드에 남아 사라져 보이던 것
     try { await ensurePlays(env.DB); await env.DB.prepare("UPDATE pgame SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 게임 기록 표 문제는 재발급을 막지 않음 */ }
     return { code: code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8), h: nh };
