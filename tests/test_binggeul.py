@@ -428,6 +428,18 @@ o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1
         self.assertNotIn("submitScore", js)  # 확인 안 된 점수를 보내는 길은 쓰지 않는다
         self.assertTrue(json.loads((PG / "games/binggeul/meta.json").read_text(encoding="utf-8"))["hidden"])
 
+    def test_blocked_stats_script_does_not_cover_game(self):
+        # 12/29: Cloudflare 가 끼우는 통계 스크립트를 광고 차단기가 막으면 '불러오다가 멈췄어요'가 멀쩡한 게임을 가렸다
+        html = (PG / "static/binggeul-app/index.html").read_text(encoding="utf-8")
+        line = next(x for x in html.splitlines() if x.startswith("addEventListener('error'"))
+        code = """let h,n=0;const window={__load:{fail(){n++}}},location={origin:'https://5raksil.com'},addEventListener=(t,f)=>{h=f};
+%s
+const hit=e=>{n=0;h(e);return n},s=src=>({target:{tagName:'SCRIPT',src}});
+console.log(JSON.stringify([hit(s('https://static.cloudflareinsights.com/beacon.min.js')),hit({message:'x',filename:'chrome-extension://a/b.js'}),hit({message:'Script error.',filename:''}),
+hit(s('https://5raksil.com/binggeul-app/main.js')),hit({message:'x',filename:'https://5raksil.com/binggeul-app/sim.js'})]))""" % line
+        out = subprocess.run(["node", "-e", code], capture_output=True, text=True, timeout=30)
+        self.assertEqual(json.loads(out.stdout or "null"), [0, 0, 0, 1, 1], out.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
