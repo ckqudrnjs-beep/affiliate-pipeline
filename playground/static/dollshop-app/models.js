@@ -370,6 +370,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     const a = new THREE.Vector3(.08 * sx, hy + .017, .124), b = new THREE.Vector3(.122 * sx, hy + .012, .004), tp = new THREE.Mesh(new THREE.CylinderGeometry(.0036, .0036, a.distanceTo(b), 5), glM); tp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); put(tp, HD, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   }
   const brg = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .026, 6), glM); brg.rotation.z = Math.PI / 2; if (!tall) put(brg, HD, 0, hy + .02, .129);
+  let tail = null;
   if (curl) {
     put(sp(hairM, .131, .098, .128, 20), HD, 0, hy + .062, -.018); const rl = mat('#d77f8f', { r: .6 }), rd = mat('#f3e6da', { r: .7 });
     const roll = (x, y, z, rx, rz) => { const q = new THREE.Group(); mesh(new THREE.CylinderGeometry(.034, .034, .088, 12), rl, 0, 0, 0, 1, 1, 1, q); for (const e of [-1, 1]) mesh(new THREE.CylinderGeometry(.026, .026, .004, 12), rd, 0, e * .045, 0, 1, 1, 1, q); mesh(new THREE.TorusGeometry(.0375, .008, 6, 14), hairM, 0, 0, 0, 1, 1, 1, q).rotation.x = Math.PI / 2; q.rotation.set(rx, 0, rz); put(q, HD, x, y, z); };
@@ -377,8 +378,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     put(sp(mat('#b8434a', { r: .5 }), .024, .0095, .008, 10), HD, 0, hy - .073, .1055);
   } else {
   const band = ring(.104, .027, trim); band.rotation.x = Math.PI / 2 - .1; put(band, HD, 0, hy + .068, .0);
-  const cap = new THREE.Mesh(taperTube([[0, hy + .06, 0], [.004, hy + .15, -.012], [.07, hy + .218, -.022], [.166, hy + .205, -.026], [.232, hy + .12, -.02], [.25, hy + .03, -.014]], .106, .026), pyjama(O, null, 1)); put(cap, HD, 0, 0, 0);
-  put(sp(trim, .05, .05, .05, 12), HD, .252, hy + .008, -.014);
+  const cap = new THREE.Mesh(taperTube([[0, hy + .06, 0], [.004, hy + .15, -.012], [.07, hy + .218, -.022], [.166, hy + .205, -.026], [.232, hy + .12, -.02], [.25, hy + .03, -.014]], .106, .026), pyjama(O, null, 1)); cap.castShadow = true; tail = new THREE.Group(); const pom = sp(trim, .05, .05, .05, 12); pom.position.set(.252, hy + .008, -.014); tail.add(cap, pom); put(tail, HD, 0, 0, 0); tail.userData.q0 = tail.quaternion.clone(); /* 모자 꼬리: 몸을 돌리면 한 박자 늦게 따라옴 */
   }
   // 손전등(오른손): 노란 몸통 + 넓은 머리 + 밝은 유리. 팔을 뻗은 쪽이 곧 빛이 나가는 쪽
   const torch = new THREE.Group(), lens = new THREE.Object3D(), ty = mat('#ffc93c', { r: .45, m: .1 }), tr = mat('#e2574c', { r: .5 });
@@ -389,7 +389,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
   const chain = sd => ['DEF-upper_arm' + sd, 'DEF-forearm' + sd, 'DEF-hand' + sd].map(n => { const b = bones[n]; if (!b) return null; const q = b.getWorldQuaternion(new THREE.Quaternion()); return { b, q, d: new THREE.Vector3(0, 1, 0).applyQuaternion(q).normalize() }; }).filter(Boolean), arm = chain('R'), armL = chain('L');
   if (bones[HD]) bones[HD].scale.setScalar(HEAD_S);
   const mixer = new THREE.AnimationMixer(body), walk = mixer.clipAction(A.walk), idle = mixer.clipAction(A.idle); walk.play(); idle.play(); walk.weight = 0; idle.weight = 1;
-  root.userData = { rig: true, mixer, walk, idle, bones, torch, lens, head: bones[HD], spine: bones[S1], neck: bones['DEF-neck'], arm, armL, brows, shout, kind: v % 3, lean: 0, hold: 0 };
+  root.userData = { rig: true, mixer, walk, idle, bones, torch, lens, head: bones[HD], spine: bones[S1], neck: bones['DEF-neck'], arm, armL, brows, shout, tail, kind: v % 3, lean: 0, hold: 0 };
   if (curl) root.scale.set(1.13, .87, 1.13); if (tall) root.scale.set(.93, 1.09, .93);
   return root;
 }
@@ -410,7 +410,10 @@ export function reachOwner(m, at, k = 1) {
 }
 export function poseOwnerRig(m, dt, walking, speed, rel = 0, peer = 0, hold = 0) {
   const u = m.userData; if (!(dt > 0) && u.posed) return; u.posed = true; // 시간이 0인 프레임은 (처음 한 번 말고는) 건너뜀: 믹서는 값이 안 바뀌면 뼈를 다시 쓰지 않아서, 아래에서 덧곱하는 고개·허리 회전이 그대로 쌓임
-  const w = u.walk.weight + ((walking ? 1 : 0) - u.walk.weight) * Math.min(1, dt * 6); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = speed / 1.5; u.mixer.update(dt);
+  const ry = m.rotation.y, dy = u.ry === undefined ? 0 : Math.atan2(Math.sin(ry - u.ry), Math.cos(ry - u.ry)); u.ry = ry; u.rate = (u.rate || 0) + (Math.max(-6, Math.min(6, dt > 0 ? dy / dt : 0)) - (u.rate || 0)) * Math.min(1, dt * 12); const spin = !walking && !hold ? Math.min(1, Math.abs(u.rate) / 1.6) : 0; /* 제자리에서 돌 때도 발을 옮겨 디딤(발이 붙은 채 빙 돌지 않게) */
+  const w = u.walk.weight + ((walking ? 1 : spin * .5) - u.walk.weight) * Math.min(1, dt * 7); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = walking ? speed / 1.4 : spin ? .9 : speed / 1.4; u.mixer.update(dt);
+  { const ph = u.walk.time / u.walk.getClip().duration * Math.PI * 2, sw = Math.sin(ph) * w; if (u.spine) { u.spine.quaternion.multiply(_q1.setFromAxisAngle(_AY, .09 * sw)).multiply(_q1.setFromAxisAngle(_AZ, .035 * sw)); } if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AY, -.07 * sw - Math.max(-.3, Math.min(.3, -u.rate * .12)))); /* 고개가 몸보다 먼저 돌아감 */
+    if (u.tail) { const goal = Math.max(-.9, Math.min(.9, -u.rate * .22)) + .1 * Math.sin(ph) * w; u.tv = (u.tv || 0) + ((goal - (u.ta || 0)) * 90 - (u.tv || 0) * 8) * Math.min(dt, .033); u.ta = (u.ta || 0) + u.tv * Math.min(dt, .033); u.tail.quaternion.copy(u.tail.userData.q0).multiply(_q2.setFromAxisAngle(_AY, u.ta)); } }
   u.lean += (peer - u.lean) * Math.min(1, dt * 7);
   if (u.spine && u.lean > .002) { u.spine.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN)); if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN * .5)); }
   { const h = .2 * (1 - u.hold); if (u.bones['DEF-spine003']) u.bones['DEF-spine003'].quaternion.multiply(_q1.setFromAxisAngle(_AX, h)); if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AX, -h * .85)); } // 구부정한 어깨

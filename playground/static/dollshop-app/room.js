@@ -300,6 +300,9 @@ export function buildRoom(world, G, th, A, r) {
     // 바닥 소품: 깔개 사이 빈 바닥에 납작한 것들(퍼즐 매트·아이 그림·사방치기·별 스티커·편 골판지). 걸리지 않고, 빛나는 사탕과 헷갈리지 않게 색을 눌러 둠
     { const KS = { shop: [0, 1, 2], mall: [5, 6, 3], ware: [4, 9, 10], attic: [7, 8, 4] }[th] || [0, 1], SZ = [[1.3, 1.3], [1.5, 1.5], [1.15, 2.3], [1.5, 1.5], [1.7, 1.7], [1.15, 2.3], [1.7, 1.7], [1.6, 1.6], [1.5, 1.5], [1.3, 2.6], [1.6, 1.6]], LONG = [2, 5, 9], SPIN = [1, 3, 6, 8, 10], spot = [], k1 = Math.floor(r() * KS.length); /* 장소마다 다른 소품: 가게 = 퍼즐 매트·아이 그림·사방치기·별 스티커, 백화점 = 발자국 길·색종이·별 스티커, 창고 = 편 상자·바퀴 자국·포장 딱지, 다락방 = 옛 신문·옛 사진·편 상자 */
       for (const [f, x, z] of cand) { if (spot.length >= (w > 21 ? 3 : 2) || f < .8) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.4) || spot.some(q => Math.hypot(q[1] - x, q[2] - z) < 3)) continue; spot.push([f, x, z]); }
+      /* 앞쪽 길(휴대폰 세로 화면 아래쪽에 늘 보이는 자리)에도 띄엄띄엄 하나씩 */
+      { const front = [], fc = []; for (let x = x0 + 1.3; x <= x1 - 1.3; x += .7) for (const e of [.8, 1.1, 1.5, 2, 2.5]) fc.push([Math.min(1, free(x, z1 - e)) + r() * .35, x, z1 - e]); fc.sort((p, q) => q[0] - p[0]);
+        for (const [f, x, z] of fc) { if (f < .75 || front.length >= Math.ceil(w / 7)) break; if (got.some(q => Math.hypot(q[1] - x, q[2] - z) < 3.1) || spot.concat(front).some(q => Math.hypot(q[1] - x, q[2] - z) < 4.6)) continue; front.push([Math.min(f, 1.2), x, z]); } spot.push(...front); }
       spot.forEach(([f, x, z], i) => { let k = KS[(i + k1) % KS.length]; if (LONG.includes(k) && f < 1.25) k = KS.find(q => !LONG.includes(q)); const [sw, sd] = SZ[k], g = new THREE.PlaneGeometry(sw, sd); g.rotateX(-Math.PI / 2);
         const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: deco(k, i % 2), roughness: 1, transparent: true, depthWrite: false })); me.position.set(x, .012, z); me.rotation.y = SPIN.includes(k) ? r() * TAU : (r() < .5 ? Math.PI / 2 : 0) + (r() - .5) * .5; me.receiveShadow = true; me.renderOrder = 1; room.add(me); }); }
     // 지붕창 달빛 자국(창고·다락방): 방 한가운데 바닥에도 푸른 달빛이 떨어짐. 손전등(노란 빛)과 색이 달라 헷갈리지 않음
@@ -308,6 +311,11 @@ export function buildRoom(world, G, th, A, r) {
       sk.forEach(([x, z]) => { const a = 1.25, b = 1.7, sx = .55; bag.add(lightM, quad([x - a, .022, z + b], [x + a, .022, z + b], [x + a + sx, .022, z - b], [x - a + sx, .022, z - b])); }); } }
   // 진열대 밑 그늘(그림자가 없는 기기에서도 물건이 바닥에 붙어 보이게)
   { const aoM = new THREE.MeshBasicMaterial({ map: aoTex(), transparent: true, depthWrite: false, opacity: .62 }); for (const b of G.blocks) { const g = new THREE.PlaneGeometry(b.w + .9, b.d + .9); g.rotateX(-Math.PI / 2); bag.add(aoM, g, M4(b.x, .016, b.z)); } }
+  // 앞쪽 가장자리(걸어 다니는 칸 밖): 치우다 만 장난감 무더기가 띄엄띄엄. 휴대폰 세로 화면 아래쪽이 빈 마루로만 차지 않게. 낮아서 길을 가리지 않음
+  { let sd = Math.round((w * 31 + d * 17 + G.blocks.length * 7) * 97) % 2147483646 + 1; const q = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (let i = 0; i < 4; i++) q();
+    const FK = { shop: ['blocks', 'ball', 'bear', 'drum', 'rings'], mall: ['gift', 'gift', 'bear', 'ball'], ware: ['gift', 'blocks', 'bear', 'drum'], attic: ['bear', 'blocks', 'drum', 'rings', 'gift'] }[th] || ['bear', 'ball'];
+    for (let x = xl + 1 + q() * 1.4; x < xr - .8; x += 2.2 + q() * 1.4) { const n = 2 + Math.floor(q() * 2.6); let u = x;
+      for (let i = 0; i < n && u < xr - .5; i++) { const kind = FK[Math.floor(q() * FK.length)], h = (kind === 'gift' ? .46 : kind === 'bear' ? .5 : .38) * (.85 + q() * .3); toys.one(A, kind, Math.floor(q() * 30), u, .004, z1 + .58 + q() * .5, .62, h, .6, (q() - .5) * 1.3 + (kind === 'bear' ? .1 : 0), 1, kind === 'bear' ? (q() < .3 ? 'lay' : 'sit') : ''); u += .42 + q() * .26; } } }
   bag.build(room, false);
   const tm = toys.build(false); room.add(tm);
   return { room, toys: tm, wins, zb, xl, xr };
