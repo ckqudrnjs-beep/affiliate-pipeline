@@ -8,7 +8,7 @@ export const pack = D => { const c = {}; for (const id in D.c) { const r = D.c[i
 // 배달 장부: dy = {날 번호: [맵, 그날 가장 빠른 기록]} 최근 40일, st = 도장 수(줄지 않음)
 export function days(a, b) {
   const dy = {}; for (const q of [a, b]) if (isO(q) && isO(q.dy)) for (const d in q.dy) { const v = q.dy[d]; if (/^\d{5}$/.test(d) && Array.isArray(v) && typeof v[0] === 'string' && okT(v[1]) && (!dy[d] || (v[0] === dy[d][0] && v[1] < dy[d][1]))) dy[d] = [v[0], v[1]]; }
-  const K = Object.keys(dy).sort(); for (const d of K.slice(0, -40)) delete dy[d]; return { dy, st: Math.max(0, Math.floor(+(a && a.st)) || 0, Math.floor(+(b && b.st)) || 0, K.length) };
+  const K = Object.keys(dy).sort(); for (const d of K.slice(0, -40)) delete dy[d]; return { dy, st: Math.min(1e5, Math.max(0, Math.floor(+(a && a.st)) || 0, Math.floor(+(b && b.st)) || 0, K.length)) };
 }
 // 꾸러미 b 에서 더 좋은 것을 D 로. 이 기기 기록과 사실상 같으면 이 기기 것을 둔다(그림자가 기록 값으로 짝을 찾는다)
 export function pull(D, b) {

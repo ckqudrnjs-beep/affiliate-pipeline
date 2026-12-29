@@ -40,6 +40,9 @@ const put = data => m.onRequestPost({ request: { json: async () => ({ a: "put", 
 await put({ coins: 1, jb: B }); out.db = JSON.parse(row.data).jb; await put({ coins: 2 }); out.dbNone = JSON.parse(row.data).jb;
 // 장부는 40일까지만, 도장 수는 줄지 않는다
 const many = {}; for (let i = 0; i < 60; i++) many[20700 + i] = ["jang", 60]; const L = m.cleanJb({ c: A.c, dy: many, st: 3 }); out.forty = [Object.keys(L.dy).length, Object.keys(L.dy)[0], L.st]; out.badDay = m.cleanJb({ c: A.c, dy: { x: ["jang", 60], 20800: ["../", 60], 20801: ["jang", "1"] } }).dy === undefined;
+// 프로필을 지우고 떠나면 맵 기록에 옛 주인 표시가 남아, 다음 사람 게임이 치워 둔다
+globalThis.fetch = async (u, q) => { const a = JSON.parse(q.body).a; return { ok: true, status: 200, json: async () => a === 'get' ? { data: {}, rev: 9 } : { ok: true, rev: 9 } }; }; globalThis.confirm = () => true;
+st.nr_pcode = "ABCD-EFGH-JKLM"; st.nr_nick = "🐱 테스터"; st.jb_rec3 = JSON.stringify({ c: { jang: { n: 1, rec: 60, laps: [] } } }); out.byeR = await P.forget(true); out.bye = [st.nr_pcode === undefined, JSON.parse(st.jb_rec3).o === me];
 const od = await import(process.argv[3]), gh = await import(process.argv[4]), road = await import(process.argv[5]), sim = await import(process.argv[6]), fs = await import("node:fs");
 out.turn = [od.dayNo(Date.parse("2026-12-29T14:59:59Z")) + 1 === od.dayNo(Date.parse("2026-12-29T15:00:00Z")), od.dateOf(od.dayNo(Date.parse("2026-12-29T15:00:00Z"))), new Set(Array.from({ length: 10 }, (_, i) => od.mapOf(20800 + i, 10))).size];
 out.past = od.past({ 20790: ["jang", 62], 20800: ["jang", 61], 20805: ["sea", 90], 20810: ["jang", 60] }, 20810, "jang");
@@ -87,6 +90,7 @@ class JaengbanKeep(unittest.TestCase):
         self.assertEqual(o["pull"], [9, 60.50004, 70.25, 1, 1])  # 사실상 같은 기록은 이 기기 값 그대로(그림자 짝)
         self.assertTrue(o["packSame"])
         self.assertTrue(o["tagSame"])
+        self.assertEqual(o["bye"], [True, True], o["byeR"])
         self.assertEqual([o["mine"], o["other"], o["fresh"], o["deleted"], o["left"]], [False, True, False, True, ""])
 
 
