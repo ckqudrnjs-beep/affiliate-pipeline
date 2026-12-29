@@ -3,7 +3,7 @@
    node tools/teotbat_story_check.js [판 수]     검사(기본 3000판)
    node tools/teotbat_story_check.js --read 1    고르기를 모두 1번으로 1~24일 읽기(2, 3도 됨 · 0 = 이야기책처럼 고른 뒤 갈래를 모두) */
 'use strict';
-const path=require('path'),ST=require(path.join(__dirname,'../playground/static/js/teotbat-story.js')),{SC,BY,TALKS,TS,RAIN,ORDER,NEWS,REST,TALK_END,WAITT,EARLY,HANDL,HOOK,ASK,SWAP,LOST,CORNER}=ST._;
+const path=require('path'),ST=require(path.join(__dirname,'../playground/shelf/teotbat/js/teotbat-story.js')),{SC,BY,TALKS,TS,RAIN,ORDER,NEWS,REST,TALK_END,WAITT,EARLY,HANDL,HOOK,ASK,SWAP,LOST,CORNER}=ST._;
 const FACE=['','(웃음) ','(속상) '];
 const args=process.argv.slice(2);
 
@@ -133,7 +133,7 @@ const big=[];for(const w of [1,2,3]){const t=read(w),out=require('child_process'
  const per=t.split('\n## ').slice(1).map(x=>x.split('\n').slice(1).filter(l=>l&&!/^\s*(〔고르기|\d\)|→)|^〔[^〕]*〕$/.test(l)).map(l=>l.replace(/^〔[^〕]*한 그릇〕 /,'')).join('').replace(/\s/g,'').length);if(per[22]>1100)err('23일 글 양',per[22]+'자 (읽기 '+w+')');if(w<3)big.push(per);
  const tw=(t.match(/두 번|세 번/g)||[]).length;if(tw>9)err('두 번·세 번',tw+'번 (읽기 '+w+')')}
 for(const e of SC)if(![1,2,3,7].includes(e.d))for(const s of [...e.pre,...e.post])if(/까치(가|소리)/.test(s.t||'')&&!/kkachi|button|d21_seat/.test(e.id))err('까치',e.id+' '+s.t);
-const srcs=require('fs').readFileSync(path.join(__dirname,'../playground/static/js/teotbat-story.js'),'utf8');must(!/rumor|Math\.random/.test(srcs),'저절로 바뀌는 말·무작위 없음');
+const srcs=require('fs').readFileSync(path.join(__dirname,'../playground/shelf/teotbat/js/teotbat-story.js'),'utf8');must(!/rumor|Math\.random/.test(srcs),'저절로 바뀌는 말·무작위 없음');
 // 7 말버릇: 그 사람이 나오는 장면 셋에 하나까지
 const CATCH={sunja:/됐어 됐어/,manseok:/이거지/,mikyung:/전해/,bonggu:/귀 막아/,doyun:/근데요, 있잖아요/,jiyoung:/아, 죄송해요/,junho:/영상에선/,jeongho:/출발합니다/};
 for(const w in CATCH){const g={};for(const {id,s} of all)if(s.w===w)(g[id]=g[id]||[]).push(s.t);const n=Object.keys(g).length,c=Object.values(g).filter(l=>l.some(t=>CATCH[w].test(t))).length;info.push(ST.NAME[w]+' '+c+'/'+n);if(c>Math.ceil(n/3))err('말버릇',w+' '+c+'/'+n)}

@@ -2,7 +2,7 @@
 
 서버(functions/api/profile.js cleanTb·mergeTb·put)가 텃밭 저장 사본(nr_bonus.tb)을
 ① 받아 두고 ② 옛 기기가 덮어써도 진행도가 뒤로 가지 않게 하며 ③ 사본 때문에 프로필 전체 저장이 거절되지 않는지 node 로 본다.
-게임 쪽(static/js/teotbat.js)의 저장 고르기(이 기기 → 하루 시작 백업 → 프로필 사본)도 함께 본다."""
+게임 쪽(shelf/teotbat/js/teotbat.js)의 저장 고르기(이 기기 → 하루 시작 백업 → 프로필 사본)도 함께 본다."""
 import json
 import shutil
 import subprocess
@@ -133,7 +133,7 @@ console.log(JSON.stringify(out));
 class T(unittest.TestCase):
     def test_naengi_drawn_where_tapped(self):
         # 냉이 그림이 누르는 자리(herbSpots)를 따라가야 한다: 셋 중 하나라도 ngp 를 안 넘기면 옛 자리에 그려진다
-        js = ROOT / "playground" / "static" / "js"
+        js = ROOT / "playground" / "shelf" / "teotbat" / "js"
         self.assertIn("ngp:g3.map", (js / "teotbat.js").read_text(encoding="utf-8"))
         self.assertIn("ngp:o.ngp", (js / "teotbat-skin.js").read_text(encoding="utf-8"))
         self.assertIn("(st.ngp || L.ng).forEach", (js / "teotbat-fa-field.js").read_text(encoding="utf-8"))
@@ -164,7 +164,7 @@ class T(unittest.TestCase):
         self.assertEqual(o["afterNone"], 5012, "사본 없는 저장이 와도 서버 사본은 남아야 함")
 
     def test_client_picks_best_save(self):
-        r = subprocess.run(["node", "-e", CLIENT_JS, str(PG / "static/js/teotbat.js")], capture_output=True, text=True, check=True)
+        r = subprocess.run(["node", "-e", CLIENT_JS, str(PG / "shelf/teotbat/js/teotbat.js")], capture_output=True, text=True, check=True)
         o = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertTrue(o["freshValid"])
         self.assertEqual(o["main"], 4)
@@ -189,7 +189,7 @@ class T(unittest.TestCase):
     def test_every_market_phase_is_savable(self):
         """(시험관 3-1) 게임이 쓰는 장터 단계(ph)가 전부 MK_PH 에 있고, 서버 사본 검사(profile.js)와 목록이 같다"""
         import re
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         prof = (PG / "functions/api/profile.js").read_text(encoding="utf-8")
         lst = re.search(r"const MK_PH=\[([^\]]*)\]", src).group(1)
         allowed = re.findall(r"'(\w+)'", lst)
@@ -203,14 +203,14 @@ class T(unittest.TestCase):
 
     def test_shop_ignores_carried_taps(self):
         """(시험관 3-2) 장 끝 대사를 빠르게 넘기던 손가락이 가게 물건을 사지 않게"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         self.assertRegex(src, r"shopM=\(\)=>\(?\{k:'shop',t0:clock")
         self.assertIn("(clock-modal.t0<.6||(ptr.s0??0)<modal.t0)", src)
 
     def test_no_daily_cap_and_no_clock(self):
         """(기획 2판 5장) 하루 3일 제한과 180초 시계를 없앴다: 옛 시험(기기 날짜 돌리기로 제한 풀기)은 제한과 함께 사라짐.
         하루는 마루에 앉아야만 끝난다"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         for gone in ("capped", "noCap", "rmax", "const DAY=180", "S.f+=dt"):
             self.assertNotIn(gone, src)
         self.assertIn("쉬어도 그대로 있다", src)
@@ -218,7 +218,7 @@ class T(unittest.TestCase):
     def test_market_regressions_in_source(self):
         """(시험관 2-2·2-3) '누구 줄까' 더블탭 null 막기, 장 도중 새로고침 때 덤 기록·판 수도 장 시작으로 — 소스에 남아 있는지
         (실제 동작은 브라우저 스크립트로 확인: 제작-6차 보고)"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("const mm=modal;if(!mm||mm.k!=='who')return;", src)
         self.assertIn("S.dum=JSON.parse(S.mk.dum0)", src)
         self.assertIn("S.mk.earned=0;S.mk.served=0;", src)
@@ -226,7 +226,7 @@ class T(unittest.TestCase):
 
     def test_day8_contest_in_source(self):
         """(기획 장날 2차 결정) 8일째 '두 무리 마지막 한 단' — 두 번, 한 단만 맡아 두고, 진 쪽은 기쁘게 바꾸며 실패 문구가 없다"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("contest:last?pid:''", src)
         self.assertIn("m.cres={pid:c.contest,t}", src)
         self.assertIn("bk('swap'", src)   # 바꿔 사는 말은 이야기 자료(BARK.swap)
@@ -235,7 +235,7 @@ class T(unittest.TestCase):
 
     def test_round6_in_source(self):
         """(비평 라운드 5) 빈 가게면 다음 손님 당김, 장 사진 주인공·공책으로, 괭이 손맛, 사장님 약속"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("if(m.er>1.2&&m.q.length", src)
         self.assertIn("m.q.forEach(o=>o.at-=dd)", src)
         self.assertIn("HP.note={x:x0-p*2+B.w/2", src)
@@ -251,7 +251,7 @@ class T(unittest.TestCase):
 
     def test_round7_in_source(self):
         """(비평 라운드 6) 누구 줄까 몫을 장 시작부터 맡아 둠, 8일 까치·순자 덤, 글자 겹침 막기, 된장국 그림"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("if(m.q.some(o=>o.pick)){const h=SELL.filter(t=>inv(t)>0&&t!=='naengi');m.resv=", src)
         self.assertIn("m.magDone=S.day!==3&&S.day!==8;", src)
         self.assertNotIn("sunja8", src)   # 2판 8일엔 순자 덤 대신 말씨 손님
@@ -264,7 +264,7 @@ class T(unittest.TestCase):
 
     def test_round8_pairs_reserved_in_source(self):
         """(비평 라운드 7) 8일째 두 무리 짝 몫을 장 시작부터 맡아 두고, 짝 손님은 고를 때까지 기다려 준다"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("function nextPair()", src)
         self.assertIn(" nextPair();\n", src)
         self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest])&&!DLG.length&&!modal&&!(S.day===3&&!m.st.served))c.pat-=dt;", src)
@@ -274,7 +274,7 @@ class T(unittest.TestCase):
 
     def test_story_text_is_not_in_code(self):
         """(2판) 이야기 글은 teotbat-story.js 한 곳에만. 일찍 마쳐도 그날 꼭 볼 장면은 마치기 전에, 나머지는 저녁에(3회차: tests/test_teotbat_evening.py)"""
-        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (PG / "shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         for w in ("say('sunja'", "say('boss'", "say('kid'", "say('phone'"):
             self.assertNotIn(w, src)
         self.assertIn("nx({slot:'eve'}", src)
@@ -282,7 +282,7 @@ class T(unittest.TestCase):
         self.assertIn("nx({slot:'night'}", src)
 
     def test_round9_polish_in_source(self):
-        src = (ROOT / "playground/static/js/teotbat.js").read_text(encoding="utf-8")
+        src = (ROOT / "playground/shelf/teotbat/js/teotbat.js").read_text(encoding="utf-8")
         assert "&&!DLG.length&&!modal&&!(S.day===3&&!m.st.served))c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
         assert "'두 분 중 누구 줄까?'" in src
         assert "'이건 맡아 둔 거예요~'" in src

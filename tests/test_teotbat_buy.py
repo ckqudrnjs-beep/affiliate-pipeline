@@ -7,7 +7,7 @@ import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-JS = ROOT / "playground/static/js"
+JS = ROOT / "playground/shelf/teotbat/js"
 SRC = (JS / "teotbat.js").read_text(encoding="utf-8")
 
 BUY = r"""

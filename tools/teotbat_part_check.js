@@ -1,6 +1,6 @@
 // Px.part 빠른 판이 느린 판과 한 점도 다르지 않은지 본다. 쓰는 법: node tools/teotbat_part_check.js [옛 fa-art.js]
 // 옛 파일을 안 주면 같은 파일 안의 테두리 네모(f.b)를 지우고 누적 합도 끈 결과와 견준다
-const fs=require('fs'),path=require('path'),D=path.join(__dirname,'../playground/static/js/');
+const fs=require('fs'),path=require('path'),D=path.join(__dirname,'../playground/shelf/teotbat/js/');
 function load(files){const el=()=>({getContext:()=>new Proxy({},{get:(t,k)=>k==='createImageData'||k==='getImageData'?(w,h,a,b)=>({data:new Uint8ClampedArray((a||w)*(b||h)*4)}):()=>{},set:()=>true}),style:{}});const w={document:{createElement:el,fonts:{add(){}}},SEASON:null};w.window=w;for(const f of files)new Function('window','document','G',fs.readFileSync(f,'utf8'))(w,w.document,w);return w.FarmArt}
 const N=load([D+'teotbat-fa-season.js',D+'teotbat-fa-art.js']),O=process.argv[2]?load([D+'teotbat-fa-season.js',process.argv[2]]):null;
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,R=(a,b)=>a+(b-a)*rnd(),I=(a,b)=>Math.round(R(a,b));let bad=0,n=0;

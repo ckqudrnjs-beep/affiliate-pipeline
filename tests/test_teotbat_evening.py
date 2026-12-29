@@ -7,7 +7,7 @@ import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-JS = ROOT / "playground/static/js"
+JS = ROOT / "playground/shelf/teotbat/js"
 
 SIM = r"""
 const fs=require('fs'),Q=require(%(story)s),src=fs.readFileSync(%(game)s,'utf8');

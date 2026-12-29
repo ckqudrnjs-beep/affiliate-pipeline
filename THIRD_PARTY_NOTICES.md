@@ -30,7 +30,7 @@ LICENSE changes or restricts those licences.
 | Font | Where | Licence file |
 |---|---|---|
 | Galmuri11 (Lee Minseo) | `playground/static/equity-app/fonts/` | `OFL-Galmuri.md` |
-| Galmuri11 (Lee Minseo), subset | `playground/static/fonts/teotbat-galmuri11.woff2` | `OFL-Galmuri.md` |
+| Galmuri11 (Lee Minseo), subset | `playground/shelf/teotbat/teotbat-galmuri11.woff2` | `OFL-Galmuri.md` |
 | Jua (Woowahan Brothers), subset | `playground/static/fonts/sky-jua.woff2` | `OFL-Jua.txt` |
 | Do Hyeon, Yeon Sung (Woowahan Brothers), subsets | `playground/static/fonts/dollshop-*.woff2`, `jaengban-pen.woff2` | `OFL-dollshop.txt`, `OFL-jaengban.txt`, SIL OFL 1.1 |
 | Pretendard Variable 1.3.9 (Kil Hyung-jin), dynamic subset | `playground/static/fonts/pretendard/` | `OFL-Pretendard.txt`, SIL OFL 1.1 |

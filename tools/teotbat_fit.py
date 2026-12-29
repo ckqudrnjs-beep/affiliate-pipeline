@@ -1,4 +1,4 @@
-# 할머니 텃밭 — 글과 그림 맞춤(12/25 맞춤 5). 화가 사본(playground/static/js/teotbat-fa-*.js)을 손으로 고친 자리를 치환 쌍으로 적어 둔 곳.
+# 할머니 텃밭 — 글과 그림 맞춤(12/25 맞춤 5). 화가 사본(playground/shelf/teotbat/js/teotbat-fa-*.js)을 손으로 고친 자리를 치환 쌍으로 적어 둔 곳.
 # teotbat_art_sync.py 가 맨 끝(fast 뒤)에 fit(파일 이름, 글)로 다시 입힌다. 그래서 도구를 다시 돌려도 이 고침은 남는다.
 # 이미 들어가 있으면 지나가고, 붙일 자리 글이 바뀌어 못 찾으면 '맞춤 못 찾음'을 찍고 그 쌍만 건너뛴다.
 SACK = "for (const [x, y, c] of [[24, 56, 'straw'], [70, 44, 'white'], [118, 54, 'straw'], [48, 26, 'white'], [96, 20, 'straw']]) { s.part(rr(x, y, 48, 60, 14), P[c], { r: 5, k: 1.5, base: .52 }); s.part(ell(x + 24, y + 1, 11, 5), P[c], { r: 1, base: .7 }); s.part(cap(x + 14, y + 7, x + 34, y + 7, 1.6, 1.6), P.red, { r: 1 }); }"

@@ -70,6 +70,7 @@
 - 내릴 때 같이 볼 것: 손으로 쓴 다른 공략·본문에 그 게임 추천·링크가 남아 있지 않은지(`tests/test_playground_notice.py` 가 링크를 검사), 게시판 공지(`BOARD_BODY` '📌 공지').
 - **서비스 종료(삭제)**: 게임 폴더·공략·그림·스킨(DESIGNS·THEMES·GAME_ITEMS)·`functions/api/score.js` MAX·`static/img/posters.json`·`config/raksil_*.json` 항목을 지우고 build.py `RETIRED` 에 `slug: 이름` 을 넣는다. 옛 주소 `/games/<slug>`·`/guide/<slug>` 에 "<이름>은(는) 서비스를 종료했어요" 공지가 만들어져 404 가 되지 않는다(noindex, 광고 없음, 사이트맵 제외). MAX 에서 빠지면 서버가 그 게임 점수 제출을 400 으로 거절한다. D1 `scores` 의 옛 기록은 지우지 않아도 화면 어디에도 안 나온다.
 - 2026-12-13 종료: 봉투 꽉!(bag)·한 상 콤보(hansang)·동전탑(pusher)·네온 사격장(range, 3D 원본 `src3d/range`·번들 `static/js/range.js`·쇼츠 녹화 `scripts/range_rec.js`·`pipeline/raksil_range.py` 포함). 내린 게임 없음(BK 12/13 13:06 '내리는게 아니라 품질을 올려야해').
+- 2026-12-29 종료: 할머니 텃밭(teotbat, 테스터 전용이던 게임). 그림·코드를 다른 게임에 다시 쓸 수 있어 지우지 않고 `shelf/teotbat/` 로 옮겼다. `shelf/` 는 build.py 가 읽지 않아 사이트에 나가지 않는다. 테스터의 저장(`tb_save_*`, 프로필 `tb` 칸)과 그것을 지키는 코드(`functions/api/profile.js`, build.py `TBA`)는 그대로 둔다. 다시 열려면 `shelf/teotbat/README.md`.
 
 ## 리듬 점프 러너 (통통 네온런, 2026-11-13)
 - `games/tongtong/` 2D 캔버스 게임(번들 없음, game.js 하나). 그림·음악(웹오디오 합성)·코스 모두 코드로 생성, 외부 파일 없음. 특정 기존 게임의 이름·캐릭터·레벨·음악을 따라 하지 않는다.
