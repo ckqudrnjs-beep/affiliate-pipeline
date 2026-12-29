@@ -69,9 +69,9 @@ const out = {}, tests = {
     a.N.hide(); a.frozen = true; await go(3); o.ai = b.R.karts.every(k => !k.net); a.frozen = false; a.N.show(); await go(1.5); o.aiBack = !a.R.karts.some(k => k.net && !k.hum) && b.R.karts.filter(k => k.net).length === 3; b.frozen = true; await go(3); o.wait = a.N.kart(s).net === 1; await go(4); o.dead = a.N.kart(s).net === 0; b.frozen = false; await go(2); o.alive = a.N.kart(s).net === 1; o.done = await until(() => a.final && b.final, 130); o.same = same([a, b]); o.names = names(a); a.dead = b.dead = 1; q = []; return o;
   },
   async finhid() { // 화면을 내린 사이 남이 도착하면, 돌아왔을 때 그 도착을 안다(둘이서, 그리고 보고 있는 사람이 또 있을 때)
-    const o = {}; for (const n of [2, 3]) {
-      const sv = server({ lat: .04, jit: .02 }), l = ['가', '나', '다'].slice(0, n).map((x, i) => client(sv, x, { seed: 3 + i * 5, risk: i ? .3 : .95 })), [a, b] = l; for (const c of l) await enter(c, 'HHHHH' + n); await go(.5); a.N.start(); await until(() => a.R && a.R.go && a.R.karts[0].prog > a.R.T.L * 3 - 60, 130);
-      const s = a.N.my(); b.N.hide(); b.frozen = true; const e = await until(() => a.N.seats[s].fin, 20); await go(1.5); const over = !!a.N.final; b.frozen = false; b.N.show(); await go(1.5); const f = b.N.seats[s].fin; o[n] = { e: !!e, over, knows: !!f && Math.abs(f.t - a.N.seats[s].fin.t) < .01, end: await until(() => l.every(c => c.final), 60), same: same(l) };
+    const o = {}; for (const [n, late] of [[2, 1.5], [3, 1.5], [2, 6]]) { // 6초 = 결과표까지 나온 뒤에 돌아온다
+      const sv = server({ lat: .04, jit: .02 }), l = ['가', '나', '다'].slice(0, n).map((x, i) => client(sv, x, { seed: 3 + i * 5, risk: i ? .3 : .95 })), [a, b] = l; for (const c of l) await enter(c, 'HHHH' + n + (late > 2 ? 'L' : 'S')); await go(.5); a.N.start(); await until(() => a.R && a.R.go && a.R.karts[0].prog > a.R.T.L * 3 - 60, 130);
+      const s = a.N.my(); b.N.hide(); b.frozen = true; const e = await until(() => a.N.seats[s].fin, 20); await go(late); b.frozen = false; b.N.show(); await go(1.5); const f = b.N.seats[s].fin; o[n + '명 ' + late + '초'] = { e: !!e, knows: !!f && Math.abs(f.t - a.N.seats[s].fin.t) < .01, end: await until(() => l.every(c => c.final), 60), same: same(l) };
     } return o;
   },
   async bad() { // 이상한 메시지: 멈추거나 숫자가 깨지지 않는다

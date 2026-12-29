@@ -57,7 +57,7 @@ class JaengbanNetTest(unittest.TestCase):
     def test_finish_seen_after_coming_back(self):
         for n, v in self.o["finhid"].items():
             with self.subTest(n):
-                self.assertEqual(v, {"e": True, "over": False, "knows": True, "end": True, "same": True})
+                self.assertEqual(v, {"e": True, "knows": True, "end": True, "same": True})
 
     def test_course(self):
         o = self.o["course"]
