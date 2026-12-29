@@ -202,8 +202,10 @@ el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').te
 const m=mine[el.dataset.q];if(m)el.querySelector('.'+m).classList.add('mine')}
 async function load(){const els=[...document.querySelectorAll('.q[data-q]')];if(!els.length)return;
 let data={};try{data=await (await fetch(API+'?ids='+els.map(e=>e.dataset.q).join(','))).json()}catch(e){}
-els.forEach(el=>{const c=data[el.dataset.q]||{};if(mine[el.dataset.q])paint(el,c);else el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').textContent=c[x.dataset.r]||''});el._c=c})}
-async function send(qid,opt){try{await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({qid,opt})})}catch(e){}}
+els.forEach(el=>{const c=data[el.dataset.q]||{};if(mine[el.dataset.q])paint(el,c);else el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').textContent=c[x.dataset.r]||''});el._c=c});for(const v of pq())await send(v[0],v[1])}
+const PQ='bn_votes_q',pq=()=>{try{const a=JSON.parse(localStorage.getItem(PQ)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}},pw=a=>{try{a.length?localStorage.setItem(PQ,JSON.stringify(a.slice(-20))):localStorage.removeItem(PQ)}catch(e){}};
+/* 못 보낸 표는 적어 두었다가 다음에 페이지를 열 때 다시 보낸다(같은 날 두 번 세는 일은 서버가 막음) */
+async function send(qid,opt){const x=pq().filter(v=>v[0]!==qid||v[1]!==opt);let ok=false;try{const r=await fetch(API,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({qid,opt})});ok=r.ok||(r.status>=400&&r.status<500)}catch(e){}pw(ok?x:x.concat([[qid,opt]]))}
 document.addEventListener('click',e=>{const btn=e.target.closest('.vs button');if(btn){const el=btn.closest('.q'),q=el.dataset.q;if(mine[q])return;const opt=btn.classList.contains('a')?'a':'b';
 mine[q]=opt;save();if(window.Bonus)Bonus.mission('v');const c=Object.assign({a:0,b:0},el._c||{});c[opt]++;paint(el,c);send(q,opt);return}
 const r=e.target.closest('.re button[data-r]');if(r){const el=r.closest('.q'),k=el.dataset.q+':'+r.dataset.r;if(mine[k])return;mine[k]=1;save();const s=r.querySelector('span');s.textContent=(+s.textContent||0)+1;send(el.dataset.q,r.dataset.r);return}
@@ -607,7 +609,7 @@ ANI = ["수달", "고양이", "강아지", "판다", "펭귄", "다람쥐", "여
 # 아이폰 사파리는 일반 페이지 전체 화면 API가 없어서 CSS로 화면 채우기만 한다(주소창은 사파리가 알아서 줄임).
 # 자체 전체 화면이 있는 게임(meta.json "ownfs": true)은 건드리지 않는다.
 LAND_CSS = """html.lsm header,html.lsm footer,html.lsm .lsx{display:none!important}html.lsm main.wrap{max-width:none;padding:6px 10px 10px}html.lsm main.wrap>.lsp{margin-top:0;margin-bottom:8px}
-html.lsm .challenge{display:none}.lsbar{display:none}html.lsm .lsbar{display:flex;justify-content:flex-end;gap:6px;margin:0 0 8px}html.lsm .lsbar button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#0c0620cc;color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer}
+html.lsm .challenge{display:none}.lsbar{display:none}html.lsm .lsbar{display:flex;justify-content:flex-end;gap:6px;margin:0 0 8px}html.lsm .lsbar button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#0c0620cc;color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer;min-height:44px;min-width:44px}
 html.lsm #dg{width:min(100%,calc((100dvh - 40px) / 1.2))!important;margin:0 auto}html.lsm .pad{height:min(220px,calc(100dvh - 120px))}"""
 LAND_JS = r"""(function(){const T=matchMedia('(pointer: coarse)'),L=matchMedia('(orientation: landscape)'),H=document.documentElement,d=document;
 const m=d.querySelector('main.wrap');if(!m)return;let play=false;
@@ -641,7 +643,7 @@ COMMON_JS = (
     "if(!(c>0)||!nickOk(n)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(d||''))return;const h=document.querySelector('main h1');if(!h)return;"
     "const b=document.createElement('div');b.className='challenge';const t=document.createElement('b');t.textContent=n+'님의 '+(d===KST?'오늘':d.slice(5).replace('-','/'))+' 기록 '+c.toLocaleString()+'점';"
     "b.append('🔥 ',t,document.createElement('br'),d===KST?'같은 판으로 이겨 보세요!':'오늘 판으로 도전해 보세요!');h.after(b)});"
-    "function myNick(){let n=null;try{n=localStorage.getItem('nr_nick')}catch(e){}if(!n||!(/^\\S+ \\S+ \\d{1,2}$/.test(n)||profileNickOk(n))){n=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)]+' '+Math.floor(Math.random()*100);try{localStorage.setItem('nr_nick',n)}catch(e){}}return n}"
+    "let NK0=null;function myNick(){let n=NK0;try{n=localStorage.getItem('nr_nick')||n}catch(e){}if(!n||!(/^\\S+ \\S+ \\d{1,2}$/.test(n)||profileNickOk(n))){n=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)]+' '+Math.floor(Math.random()*100);try{localStorage.setItem('nr_nick',n)}catch(e){NK0=n}}return n}"
 )
 
 RANK_HTML = """<div class="card" id="rankbox"><h2 style="margin-top:0">도전 순위</h2><p class="muted">오늘은 모두 같은 판이에요. 내 별명: <b id="mynick"></b> <button class="share" type="button" id="renick">별명·프로필 설정</button></p><p class="re"><button class="share" type="button" data-w="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-w="1">최근 7일 (프로필)</button></p><ol id="rk" class="list"><li class="muted">불러오는 중…</li></ol><p class="muted rnote">오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>돼서 \'최근 7일\' 순위와 내 프로필에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</p><p><a href="/rank">전체 순위 보기 →</a></p><p class="mkp" hidden><a class="btn" href="/profile">별명 정하고 순위 올리기</a></p></div>"""
@@ -675,7 +677,7 @@ function pend(score){try{let o=null;try{o=JSON.parse(localStorage.getItem('nr_pe
 // 대기 기록은 서버가 받은 뒤에만 지운다(2026-12-28): 먼저 지우면 올리는 사이에 창을 닫았을 때 그 기록이 사라진다. 받으면 '오늘 최고'로도 적는다
 function kept(v){try{const b='nr_best_'+G+'_'+KST;if(v>(+localStorage.getItem(b)||0))localStorage.setItem(b,v);const o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(!o||o.d!==KST||!(o.s>v))localStorage.removeItem('nr_pend_'+G)}catch(e){}}
 (async function(){let p=null;try{p=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(p&&(p.d!==KST||!(p.s>0)))localStorage.removeItem('nr_pend_'+G)}catch(e){}
-if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k)kept(p.s);if(k===1)return load(1)}
+if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k)kept(p.s);if(k===1){if(window.Bonus)Bonus.mission('r');return load(1)}}
 let b0=0,mk='';try{b0=+localStorage.getItem('nr_best_'+G+'_'+KST)||0;mk=localStorage.getItem('nr_bp_'+G)||''}catch(e){}
 if(b0>0&&window.Profile&&Profile.code()&&mk!==bpk()){const k=await post(b0);if(k===1)return load(1)}load()})()})();
 """
@@ -1101,8 +1103,8 @@ BONUS_CODE = (
     r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
 const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};/* 저장이 배열·글자·숫자로 깨져 있으면 빈 칸으로 읽는다: 배열에 담은 것은 저장할 때 사라진다 */
-function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.des=ob(s.des);s.own=ob(s.own);for(const k of ['th','gi'])if(s[k])s[k]=ob(s[k]);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
-function sv(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}try{dispatchEvent(new Event('bonus-save'))}catch(e){}}
+let MEM=null;/* 저장이 막힌 브라우저: 이 창에서만이라도 이어지게 */function ld(){try{s=JSON.parse(MEM||localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.des=ob(s.des);s.own=ob(s.own);for(const k of ['th','gi'])if(s[k])s[k]=ob(s[k]);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
+function sv(){const j=JSON.stringify(s);try{localStorage.setItem(K,j);MEM=null}catch(e){MEM=j}try{dispatchEvent(new Event('bonus-save'))}catch(e){}}
 function lk(){try{dispatchEvent(new Event('bonus-look'))}catch(e){}}/* 고른 꾸미기가 바뀜: 게임이 첫 화면을 다시 그린다 */
 function yday(){return new Date(Date.parse(day()+'T00:00:00Z')-864e5).toISOString().slice(0,10)}
 const NOWG={pixelcard:'지금 만드는 카드에 바로 둘렀어요.',numpuzzle:'숫자 타일이 지금 바로 바뀌었어요.',stop:'지금 바로 바뀌었어요.',lasso:'지금 바로 바뀌었어요.',starcandy:'지금 바로 바뀌었어요.'};/* 고르면 그 자리에서 바뀌는 게임(나머지는 다음 판부터) */
@@ -1349,7 +1351,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
-   try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}
+   // 답만 끊겼을 수 있으니 한 번 더 물어본다(서버는 오늘 받은 같은 글이면 '받았어요'로 답함)
+   for(let t=0;t<2&&j._ok===undefined;t++){if(t)await new Promise(r=>setTimeout(r,1500));try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}}
    if(j._ok){m.textContent='✅ 제안했어요! 채택되면 칭호 「출제자」와 🪙 '+QPROP+'개를 돌려받아요.';qp.querySelector('[name=qa]').value='';qp.querySelector('[name=qb]').value=''}else{ld();add(QPROP);sv();B.render();m.textContent=(j.msg||'지금은 보낼 수 없어요.')+' (코인은 돌려 드렸어요)'}}}}};
 document.addEventListener('toggle',e=>{const t=e.target;if(t.open&&t.classList&&t.classList.contains('gshop'))B.says()},true);
 // 상점 그림을 못 받으면(연결이 끊김) 깨진 그림 대신 그 아이템의 이모지로. 접힌 줄의 작은 그림은 빼기만 한다
@@ -1485,6 +1488,8 @@ const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))r
 const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
 // 네온 듀얼 환불(12/26)을 두 기기가 서로 모르고 각각 받았으면 한 번 치를 뺀다(돌려준 표시 ach.nd<번호> 가 양쪽에 새로 생김)
 const ND=(L,S,b)=>{const a=x=>isO(x.ach)?x.ach:{},l=a(L),s=a(S),p=a(b);return (typeof DBACK==='undefined'?[]:DBACK).reduce((t,d,i)=>t+(l['nd'+i]&&s['nd'+i]&&!p['nd'+i]?d[1]:0),0)};
+// 쟁반 드리프트 맵 기록(nr_bonus.jb, 2026-12-29) 합치기: 맵마다 빠른 기록·큰 판 수. 서버 profile.js mergeJb 와 같은 규칙
+const MJ=(a,b)=>{const ok=x=>isO(x)&&isO(x.c);if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,c=Object.assign({},a.c);for(const k in b.c){const p=c[k],q=b.c[k];if(!Array.isArray(q))continue;if(!Array.isArray(p)){c[k]=q;continue}c[k]=[Math.max(n(p[0]),n(q[0]))].concat((n(q[1])&&(!n(p[1])||n(q[1])<n(p[1]))?q:p).slice(1))}const dy={};for(const q of[a,b])if(isO(q.dy))for(const d in q.dy){const v=q.dy[d];if(Array.isArray(v)&&(!dy[d]||v[0]===dy[d][0]&&n(v[1])<n(dy[d][1])))dy[d]=v}const K=Object.keys(dy).sort();for(const d of K.slice(0,-40))delete dy[d];return Object.assign({v:1,c,top:Math.max(+a.top,+b.top)||0,dash:a.dash||b.dash?1:0},K.length?{dy,st:Math.max(n(a.st),n(b.st),K.length)}:{})};
 // 빙글 탑 리본(nr_bonus.bg) 합치기: 받은 수·주는 큰 쪽, 날짜 도장은 합집합. 서버 profile.js mergeBg 와 같은 규칙
 const MG=(a,b)=>{const ok=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,d=Object.assign({},ok(a.d)?a.d:{}),e=ok(b.d)?b.d:{};for(const k in e)d[k]=Math.max(n(d[k]),n(e[k]));const o={};Object.keys(d).sort().slice(-21).forEach(k=>o[k]=d[k]);const W=x=>Array.isArray(x.w)?[...new Set(x.w.filter(v=>v>2e7&&v<1e8))].sort((p,q)=>p-q).slice(-104):[],a1=W(a),b1=W(b),cut=Math.max(a1.length>103?a1[0]:0,b1.length>103?b1[0]:0),A=a1.filter(v=>v>=cut),C=b1.filter(v=>v>=cut),w=[...new Set([...A,...C])].sort((p,q)=>p-q);return {n:Math.max(n(a.n)-A.length,n(b.n)-C.length)+w.length,wk:Math.max(n(a.wk),n(b.wk)),w:w.slice(-104),d:o}};
 // 얼음! 인형가게 기록(nr_bonus.ds) 합치기: 별·점수는 큰 쪽, 숙제는 합집합, 시간은 빠른 쪽(규칙 번호가 다르면 새 규칙 것). 서버 profile.js mergeDs 와 같은 규칙
@@ -1501,7 +1506,7 @@ const WD=(L,S,B)=>{const N=v=>+v||0,O=v=>isO(v)?v:{},l=O(L.wk),s=O(S.wk),b=O(B.w
  if(l.w&&l.w===s.w&&typeof WKT!=='undefined'){const r0=b.w===l.w?N(b.r):0;c+=WKT.slice(r0,Math.max(r0,Math.min(N(l.r),N(s.r)))).reduce((a,x)=>a+x[1],0)}
  const nd=ND(L,S,B);return Math.max(0,Math.min(c,N(L.coins)-N(B.coins)-nd,N(S.coins)-N(B.coins)-nd))};
 const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
- for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='bg'||k==='ds'||k==='wk'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
+ for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='bg'||k==='ds'||k==='wk'||k==='jb'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
   if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p)-ND(L,S,b)-WD(L,S,b))):Math.max(N(l),N(s));
   else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
   else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
@@ -1510,7 +1515,7 @@ const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,
  // 환불을 더해 상한 199를 넘으면, 이 기기에서 새로 받은 환불을 넘는 만큼 물러 다음에 다시 받게 한다(표시만 남고 코인이 사라지지 않게)
  if(b&&isO(o.ach)&&typeof DBACK!=='undefined'){let c=N(S.coins)+N(L.coins)-N(b.coins)-ND(L,S,b)-WD(L,S,b);const la=isO(L.ach)?L.ach:{},sa=isO(S.ach)?S.ach:{},ba=isO(b.ach)?b.ach:{};if(c>199){DBACK.forEach((d,i)=>{const n='nd'+i;if(c>199&&la[n]&&!sa[n]&&!ba[n]){delete o.ach[n];c-=d[1]}});o.coins=Math.max(0,Math.min(199,c))}}
  const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
- const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;const mg=MG(L.bg,S.bg);if(mg)o.bg=mg;const md=MD(L.ds,S.ds);if(md)o.ds=md;const mw=MW(L.wk,S.wk);if(mw)o.wk=mw;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
+ const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;const mg=MG(L.bg,S.bg);if(mg)o.bg=mg;const md=MD(L.ds,S.ds);if(md)o.ds=md;const mw=MW(L.wk,S.wk);if(mw)o.wk=mw;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}const jb=MJ(L.jb,S.jb);if(jb)o.jb=jb;return o};
 const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
 // 보냈지만 답을 아직(또는 끝내) 못 받은 모습들(nr_ppend, 16개까지). 저장마다 짧은 이름(sid)을 붙이고 서버는 받아 적은 이름을 q 에 남긴다
 // → 서버 것이 어느 모습까지 담고 있는지 알 수 있어서, 답이 끊긴 저장의 코인이 두 번 더해지거나 두 번 빠지지 않는다
@@ -1523,7 +1528,7 @@ let t=0,tries=0,agn=0,chain=Promise.resolve();
 const TBT=c=>{let h=5381;for(const x of String(c))h=(Math.imul(h,33)^x.charCodeAt(0))>>>0;return h.toString(36)},TBC=c=>TBT(String(c).toUpperCase().replace(/[^A-Z0-9]/g,'')),TBG=x=>{try{return JSON.parse(x.s).gid||''}catch(e){return ''}},TBK=x=>LS('tb_keep_'+TBT(x.s),JSON.stringify(x));
 const MT=(a,b)=>{const ok=x=>x&&typeof x==='object'&&typeof x.s==='string';if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,nw=(x,y)=>!x?y:!y?x:n(y.p)>n(x.p)||(n(y.p)===n(x.p)&&n(y.t)>=n(x.t))?y:x,m=n(a.v)!==n(b.v)?(n(a.v)>n(b.v)?a:b):nw(a,b);if(n(m.v)<2)return m;const od=x=>n(x.v)<2?{p:x.p,t:x.t,s:x.s}:x.o,o=nw(od(a),od(b)),r={v:m.v,p:m.p,t:m.t,s:m.s};if(o)r.o=o;return r};
 // 다른 사람 코드로 바꿔 불러올 때: 이 기기 농장 저장에 먼저 주인을 적고(tb_own, 게임이 열릴 때 따로 치움), 앞사람 사본은 남겨 두고 꾸러미에서 뺀다
-const TBM=c=>{if(c&&!LS('tb_own')&&(LS('tb_save_v2')||LS('tb_bak_v2')||LS('tb_save_v1')||LS('tb_bak_v1')))LS('tb_own',TBC(c))},TBO=(pv,c)=>{TBM(pv);const m=LS('tb_own');if(!((pv&&TBC(pv)!==TBC(c))||(m&&m!==TBC(c))))return;const d=data();if(d.tb){if(typeof d.tb.s==='string')TBK(d.tb);delete d.tb;LS('nr_bonus',JSON.stringify(d))}};
+const JBO=(c,f)=>{try{const D=JSON.parse(LS('jb_rec3')||'null');if(c&&D&&D.c&&(f||!D.o)){D.o=TBC(c);LS('jb_rec3',JSON.stringify(D))}}catch(e){}},TBM=c=>{JBO(c);if(c&&!LS('tb_own')&&(LS('tb_save_v2')||LS('tb_bak_v2')||LS('tb_save_v1')||LS('tb_bak_v1')))LS('tb_own',TBC(c))},TBO=(pv,c)=>{TBM(pv);const m=LS('tb_own');if(!((pv&&TBC(pv)!==TBC(c))||(m&&m!==TBC(c))))return;const d=data();if(d.tb){if(typeof d.tb.s==='string')TBK(d.tb);delete d.tb;LS('nr_bonus',JSON.stringify(d))}};
 const TBA=(l,S)=>{const g=l&&S.tb?TBG(l):'',h=g?TBG(S.tb):'';if(g&&h&&g!==h){if(typeof l.s==='string')TBK(l);return false}/* 이 기기 농장과 서버 농장이 서로 다른 농장이면 서버 것을 따르고 이 기기 것은 남겨 둔다(남의 코드를 불러와도 그 사람 서버 기록을 덮지 않음) */const m=MT(l,S.tb);if(!m)return false;if(l&&S.tb&&l.s!==S.tb.s&&TBG(l)!==TBG(S.tb))TBK(m.s===l.s?S.tb:l);const up=!S.tb||m.s!==S.tb.s||(!!m.o&&!S.tb.o);S.tb=m;return up};
 // 서버와 주고받는 일은 한 번에 하나만(12/25 감독관: 저장이 도는 중에 다른 사람 코드로 바꾸면 기록이 섞이던 것). 다른 탭과도 순서를 지키게 navigator.locks, 없는 브라우저는 이 창 안에서만
 const line=fn=>{const L=typeof navigator!=='undefined'&&navigator.locks;if(!L||typeof AbortController==='undefined'){const p=chain.then(fn,fn);chain=p.catch(()=>{});return p}
@@ -1553,9 +1558,9 @@ const flush=async()=>{for(let i=0;;i++){const r=await send();if(r==='ok'||r==='o
 const GONE={error:'gone',msg:'이 기기의 기록은 지금 서버에 없어요(지운 프로필이거나 복구 코드가 새로 나왔어요). 계속하면 이 기기의 기록이 완전히 사라져요.'};
 const leave=async force=>{if(!P.code())return null;const r=await flush().catch(()=>'fail');return r==='ok'||(r==='gone'&&force)?null:r==='gone'?Object.assign({},GONE):{error:'save',msg:'지금 기록을 서버에 저장하지 못해서 그대로 두었어요. 인터넷을 확인하고 다시 해 주세요.'}};
 // 이 기기 기록의 주인(nr_pown): 프로필을 지우거나 코드가 새로 나온 뒤에도 이 기기에 남은 기록이 누구 것인지. 다른 사람 코드를 불러오면 섞지 않고 비운다(비우기 전에 묻는다). 'to:…' = 새로 나온 코드의 프로필(id)과 같은 사람
-const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length)};
+const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length||isO(d.jb)&&isO(d.jb.c)&&Object.keys(d.jb.c).length||isO(d.ds)&&(+d.ds.s>0||isO(d.ds.d)&&Object.keys(d.ds.d).length))};
 const orphan=(c,id)=>{const o=LS('nr_pown');return !P.code()&&!!o&&o!==c&&o!=='to:'+id&&has()};
-const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me){LS('nr_bonus','{}');dsMark(o)}}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me){LS('tb_own',TBC(c));JBO(c,1)}TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me){LS('nr_bonus','{}');dsMark(o)}}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
 // 인형가게의 옛 별(ds_stars·ds_dstar)을 아직 프로필로 안 옮긴 기기에서 코드가 바뀌면 그 별이 누구 것인지 적어 둔다
 const dsMark=c=>{if(c&&(LS('ds_stars')||LS('ds_dstar'))&&!LS('ds_moved')&&!LS('ds_own'))LS('ds_own',c)};
 const swap=(a,code,force)=>job(async()=>{clearTimeout(t);t=0;const c=fmt(code);if(P.code()!==c){const e=await leave(force);if(e){P.sync();return e}}const j=await api({a,code:c});if(!j.data){P.sync();return j}if(!force&&orphan(c,j.id)){await bye();return Object.assign({},GONE)}/* get 이 심은 그 사람 쿠키를 지운다. 안 그러면 취소 뒤 새로 만들 때 그 프로필에 붙는다 */own(c,j.id);P.adopt(j);return j});
@@ -1564,7 +1569,7 @@ let gsent='';const guest=async()=>{if(P.code())return;const i=data().isle;if(!i|
 const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileNickOk(n)?n:null},
  setNick(av,name){const n=av+' '+name;if(!profileNickOk(n))return false;LS('nr_nick',n);P.sync(0);return true},
  // 서버 rev 가 이 기기가 받은 것보다 낮으면 서버가 옛 백업으로 되돌려졌거나 다시 세워진 것: 맞춘 기준을 버리고 합집합·큰 쪽으로 합친다(덮지 않음. 그새 다른 기기가 산 것도 남게)
- adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,mergeTb:MT,tbTag:TBC,
+ adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,mergeJb:MJ,mergeTb:MT,tbTag:TBC,
  // 새로 만들기. 이 브라우저의 쿠키에 살아 있는 프로필이 있으면 서버가 그것을 돌려준다(have) → 새로 만들지 않고 이어 쓴다(back:true)
  create(){if(!P.nick())return Promise.resolve({error:'nick'});clearTimeout(t);t=0;return job(async()=>{if(P.code()){P.sync(0);return {code:P.code(),nick:P.nick()}}if(LS('nr_bye')||LS('nr_pown')){await bye();if(LS('nr_bye'))return Object.assign({},NET)}const n=P.nick(),raw=LS('nr_bonus')||'',j=await api({a:'new',v:2,nick:n,data:data()});if(j.code){drop();LS('nr_pown',null);LS('nr_pcode',j.code);if(window.Bonus)setTimeout(()=>Bonus.ach('prof'),0);if(!j.have){LS('nr_prev',String(j.rev));sent(n+'|'+raw)}if(j.data)P.adopt(j);if(j.have)j.back=true}P.render();dispatchEvent(new Event('profile-saved'));return j})},
  // 다른 코드로 바꾸기: 지금 기록을 서버에 올린 것을 확인한 뒤에만. error 'gone' 이면 이 기기의 기록이 마지막 한 벌이니 사람에게 묻고 force 로 다시 부른다
@@ -1588,6 +1593,7 @@ P.render();
 addEventListener('bonus-save',()=>P.sync());
 addEventListener('pagehide',()=>{if(t){clearTimeout(t);t=0;const c=P.code(),n=P.nick();if(c&&n){if(!LS('nr_pgone')&&n+'|'+(LS('nr_bonus')||'')!==LS('nr_psent'))api(put(c,n)).catch(()=>{})}else if(!c)guest()}});
 addEventListener('online',()=>{tries=0;P.sync(500)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&t)P.sync(0)});/* 아이폰은 앱 전환 때 pagehide 가 안 온다 */
 document.addEventListener('DOMContentLoaded',()=>{P.pull();P.render()});
 return P})();
 """
@@ -2061,8 +2067,8 @@ SKY_ITEM_EN = {"au": "Aura", "tr": "Footstep trail", "wind": "Wind Ring", "bloom
 SKY_EN_BONUS_JS = r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
 const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.own=ob(s.own);if(s.gi)s.gi=ob(s.gi);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
-function sv(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
+let MEM=null;/* 저장이 막힌 브라우저: 이 창에서만이라도 이어지게 */function ld(){try{s=JSON.parse(MEM||localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.own=ob(s.own);if(s.gi)s.gi=ob(s.gi);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
+function sv(){const j=JSON.stringify(s);try{localStorage.setItem(K,j);MEM=null}catch(e){MEM=j}}
 function add(n){const b=s.coins;s.coins=Math.min(BONUS_MAX,s.coins+n);return s.coins-b}
 const own=(k,p)=>p<=0||!!s.own[k],yday=()=>new Date(Date.parse(day()+'T00:00:00Z')-864e5).toISOString().slice(0,10);
 const B={coins:()=>ld().coins,done:()=>ld().last===day(),

@@ -20,6 +20,7 @@ window.FPS_AUDIO = (() => {
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
+    if (ctx.state === "interrupted") ctx.resume().catch(() => {});   // 아이폰: 전화가 왔다 가면 이 상태로 남음
     if (!compressor) {
       const now = ctx.currentTime;
       compressor = ctx.createDynamicsCompressor();

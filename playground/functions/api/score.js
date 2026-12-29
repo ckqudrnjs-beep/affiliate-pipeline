@@ -46,6 +46,7 @@ let triesReady = false;
 export async function ensureTries(db) {   // isle 요청 때만 만든다(다른 게임 요청은 이 표를 모름). schema.sql 에도 같은 줄
   if (triesReady) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS stries (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, game, h)) WITHOUT ROWID").run();
+  try { await db.prepare("ALTER TABLE stries ADD COLUMN r TEXT").run(); } catch { /* 이미 있음 */ }   // 센 판의 번호들(12/29): 같은 판을 다시 보내도 한 번만 셈
   triesReady = true;
 }
 let ready = false;
@@ -79,11 +80,11 @@ export async function onRequestGet({ request, env }) {
     await ensure(env.DB);
     const from = ago(kst(), 6);
     let r;
-    try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, CASE WHEN t.h IS NULL THEN 0 ELSE 1 END AS t, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h LEFT JOIN testers t ON t.h = s.h WHERE s.game = ? AND s.day >= ? AND COALESCE(t.hide, 0) = 0 GROUP BY s.h ORDER BY score DESC, MIN(COALESCE(s.at, 0)) LIMIT 10").bind(game, from).all(); }
+    try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, CASE WHEN t.h IS NULL THEN 0 ELSE 1 END AS t, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h LEFT JOIN testers t ON t.h = s.h WHERE s.game = ? AND s.day >= ? AND COALESCE(t.hide, 0) = 0 GROUP BY s.h ORDER BY score DESC, COALESCE(s.at, 0) LIMIT 10").bind(game, from).all(); }
     catch {
       // testers 표가 아직 없으면(관리자 페이지를 안 열었으면) 테스터 표시 없이. 칭호(ti)는 프로필 data 에서
-      try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, MIN(COALESCE(s.at, 0)) LIMIT 10").bind(game, from).all(); }
-      catch { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, MIN(COALESCE(s.at, 0)) LIMIT 10").bind(game, from).all(); }
+      try { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score, json_extract(p.data, '$.title') AS ti, json_extract(p.data, '$.nc') AS nc, json_array_length(p.data, '$.wk.f') AS wf, json_extract(p.data, '$.fr') AS fr FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, COALESCE(s.at, 0) LIMIT 10").bind(game, from).all(); }
+      catch { r = await env.DB.prepare("SELECT COALESCE(p.nick, s.nick) AS nick, MAX(s.score) AS score FROM pscores s LEFT JOIN profiles p ON p.h = s.h WHERE s.game = ? AND s.day >= ? GROUP BY s.h ORDER BY score DESC, COALESCE(s.at, 0) LIMIT 10").bind(game, from).all(); }
     }
     return json(r.results || []);
   }
@@ -130,15 +131,15 @@ export async function onRequestPost({ request, env, verified }) {
   const pr = ph && profileNickOk(nick) ? await env.DB.prepare("SELECT nick FROM profiles WHERE h = ?").bind(ph).first() : null;
   const mine = !!(pr && pr.nick === nick);
   const h = mine ? "p" + ph.slice(0, 31) : (await sha(`${ip}|${game}|${day}|${nick}|${env.VOTE_SALT || ""}`)).slice(0, 32);
-  let left = 0;
+  let left = 0, again = false, rid = "";
   if (isle) {   // 하루 ISLE_TRIES 번까지: 한 줄(사람) = 순위 줄과 같은 열쇠(프로필이면 프로필, 아니면 IP+별명). 넘으면 저장하지 않음
     await ensureTries(env.DB);
     // 먼저 읽고 나서 올림: D1 이 알려 주는 '바뀐 줄 수'에 기대지 않음(같은 순간 두 번 보내면 한 번 더 받을 수 있지만 순위에는 최고 점수만 남음)
-    const t = await env.DB.prepare("SELECT n FROM stries WHERE day = ? AND game = ? AND h = ?").bind(day, game, h).first();
-    const used = (t && t.n) || 0;
-    if (used >= ISLE_TRIES) return json({ error: "limit", left: 0 }, 429);
-    await env.DB.prepare("INSERT INTO stries (day, game, h, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, game, h) DO UPDATE SET n = n + 1 WHERE n < ?").bind(day, game, h, ISLE_TRIES).run();
-    left = Math.max(0, ISLE_TRIES - used - 1);
+    const t = await env.DB.prepare("SELECT n, r FROM stries WHERE day = ? AND game = ? AND h = ?").bind(day, game, h).first();
+    const used = (t && t.n) || 0; rid = /^[a-z0-9]{8,16}$/.test(b.rid || "") ? `${b.rid}:${score}` : ""; const rs = ((t && t.r) || "").split(" ");
+    again = !!rid && rs.includes(rid);   // 답을 못 받고 다시 보낸 판: 도전 수는 그대로, 아래 점수 저장은 다시(처음에 점수 저장만 실패했을 수도 있음)
+    if (!again && used >= ISLE_TRIES) return json({ error: "limit", left: 0 }, 429);
+    left = Math.max(0, ISLE_TRIES - used - (again ? 0 : 1));
     if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM stries WHERE day < ?").bind(day).run();
   }
   const have = await env.DB.prepare("SELECT 1 AS x FROM scores WHERE day = ? AND game = ? AND h = ?").bind(day, game, h).first();
@@ -152,10 +153,11 @@ export async function onRequestPost({ request, env, verified }) {
     }
     if (!(r0.meta && r0.meta.changes) && !mine) {
       const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM scores WHERE day = ? AND game = ? AND ih = ? AND h NOT LIKE 'p%'").bind(day, game, ih).first();
-      if (n && n.n >= IPCAP) return json(isle ? { ok: true, score, left } : { ok: true });
+      if (n && n.n >= IPCAP) return json(isle ? { ok: true, score, left: left + (again ? 0 : 1) } : { ok: true });
     }
   }
   await env.DB.prepare("INSERT INTO scores (day, game, h, nick, score, at, ih) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(day, game, h) DO UPDATE SET at = CASE WHEN excluded.score > score THEN excluded.at ELSE at END, score = MAX(score, excluded.score), nick = excluded.nick, ih = excluded.ih").bind(day, game, h, nick, score, Date.now(), ih).run();
+  if (isle && !again) await env.DB.prepare("INSERT INTO stries (day, game, h, n, r) VALUES (?, ?, ?, 1, ?) ON CONFLICT(day, game, h) DO UPDATE SET n = n + 1, r = trim(COALESCE(r, '') || ' ' || excluded.r) WHERE n < ?").bind(day, game, h, rid, ISLE_TRIES).run();   // 기록이 저장된 뒤에 횟수를 센다
   // 오래된 기록 삭제는 매번 대신 가끔만(기록 50번에 한 번쯤)
   if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM scores WHERE day < date(?, '-7 day')").bind(day).run();
   // 프로필 기록(7일 보관): 복구 코드가 맞고 별명이 그 프로필 별명일 때만

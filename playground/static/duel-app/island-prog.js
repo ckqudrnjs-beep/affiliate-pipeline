@@ -108,7 +108,7 @@
   const starsOf = xp => (xp < CUM[MAX_LV] ? 0 : Math.min(999, Math.floor((xp - CUM[MAX_LV]) / STAR_XP)));
   const GK = [[15, "손에 익음"], [60, "능숙"], [180, "명수"], [450, "달인"]];   // 총별 처치 수 → 숙련 단계(총에 매다는 매듭 장식 빛깔)
   const gkRank = n => { let r = 0; while (r < GK.length && n >= GK[r][0]) r++; return r; };
-  const bag = () => { const o = rd(NR); return o && typeof o === "object" && !Array.isArray(o) ? o : localStorage.getItem(NR) ? null : {}; };   // 읽히지 않는 꾸러미는 null(건드리지 않음)
+  const bag = () => { const o = rd(NR); if (o && typeof o === "object" && !Array.isArray(o)) return o; try { return localStorage.getItem(NR) ? null : {}; } catch (e) { return null; } };   // 읽히지 않는 꾸러미는 null(건드리지 않음)
   const putBag = o => { localStorage.setItem(NR, JSON.stringify(o)); try { if (parent !== window) { parent.dispatchEvent(new Event("bonus-save")); if (parent.Bonus && parent.Bonus.render) parent.Bonus.render(); } } catch (e) {} };
   const coins = () => { const o = bag(); return o ? num(+o.coins, 0, COIN_MAX) : 0; };
   const owns = k => { const o = bag(); return !!(o && o.own && o.own[OWN + k]); };
@@ -275,9 +275,9 @@
       else if (r.kind === "mult") { pct += v; lines.push({ id: r.id, label, pct: v }); }
       else { bonus += v; lines.push({ id: r.id, label, v, bonus: 1 }); }
     }
-    const capped = base > BASE_CAP; base = Math.min(BASE_CAP, base);
+    const capped = base > BASE_CAP; if (capped) lines.push({ id: "cap", label: "한 판 최대", v: BASE_CAP - base }); base = Math.min(BASE_CAP, base);
     let total = Math.min(MATCH_CAP, Math.round(base * (1 + pct / 100)));
-    for (const l of lines) if (l.pct) l.v = Math.round(base * l.pct / 100);
+    { let left = total - base; const P = lines.filter(l => l.pct); P.forEach((l, i) => { l.v = i === P.length - 1 ? left : Math.min(left, Math.round((total - base) * l.pct / pct)); left -= l.v; }); }   // 줄마다의 수를 더하면 늘 합계와 같게(한 판 최대치에 걸리면 줄어든 만큼도 한 줄로)
     total += bonus;
     const before = p.xp, lv0 = levelOf(before);
     p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.win) p.w++; if (m.firstWinToday) p.dayWin = 1;
@@ -412,7 +412,7 @@
         }
       });
       ov.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") closeEquip(); });
-      addEventListener("resize", () => { if (!ov.classList.contains("hidden")) sizePrev(); });
+      addEventListener("resize", () => { if (!ov.classList.contains("hidden")) { gunPrevH(); sizePrev(); } });
     }
     ov.classList.remove("hidden"); eqPeek = null;
     // 두 번째부터는 바로 3D. 처음에는 미리 찍은 그림으로 칸·무대를 먼저 보이고, 그게 화면에 나온 다음 3D 병사를 켬(첫 준비가 화면을 잠깐 붙잡아 칸까지 늦게 뜨던 것)
@@ -441,6 +441,7 @@
     }).catch(e => { console.warn("꾸미기 3D", e); if (!eq3d) return; try { PV.close(); } catch (e2) {} eq3d = eqLive = false; ov.classList.add("flat"); cv.width = 320; cv.height = 460; paintEquip(); });   // 3D 가 안 되면 예전 2D 그림으로
     return true;
   }
+  function gunPrevH() { const ov = $("equip"), cv = $("eq-prev"), cap = ov && ov.querySelector(".eqcap"); if (!cv || !cap) return; cv.style.height = ""; if (eqSlot === "wpn") cv.style.height = `${Math.max(90, cap.offsetTop - 6)}px`; }
   function sizePrev() {   // 미리보기 캔버스 = 보이는 크기 × 화면 배율(2 이하)
     const cv = $("eq-prev"); if (!cv || !eq3d || !eqLive) return;
     const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
@@ -502,7 +503,7 @@
         ${eqMsg ? `<span class="pv">${esc(eqMsg)}</span>` : ""}${!own ? buyBtn("gun", w, GUN_COIN[w], have) : use ? eqMsg ? "" : '<span class="wuse">시작 무기로 골랐어요</span>' : `<button data-use="${w}" class="eqbuy">시작 무기로 고르기</button>`}`;
     }
     if (WPN && eqScroll) { eqScroll = false; const c = side.querySelector("[data-w].peek"); if (c) c.scrollIntoView({ block: "nearest" }); }
-    { const cv = $("eq-prev"), cap = ov.querySelector(".eqcap"); if (cv) cv.style.height = WPN ? `${Math.max(90, cap.offsetTop - 6)}px` : ""; ov.querySelector(".eqstage").classList.toggle("wm", !!WPN && eqLive); }   // 설명 칸이 총 그림을 덮지 않게 그림은 그 위까지만
+    { gunPrevH(); ov.querySelector(".eqstage").classList.toggle("wm", !!WPN && eqLive); }   // 설명 칸이 총 그림을 덮지 않게 그림은 그 위까지만
     if (eq3d) { window.__islePreview.set(vc, null, WPN ? "gun" : eqSlot === "helmet" || eqSlot === "gun" || eqSlot === "nade" ? eqSlot : "full"); }
     if (!eqLive) drawFlat();
     fillThumbs();
@@ -530,7 +531,7 @@
     if (!box) { box = document.createElement("div"); box.id = "r-xp"; host.insertAdjacentElement("afterend", box); }
     if (!res) { box.innerHTML = '<div class="xpwait">팀 결과가 나오면 경험치가 들어와요</div>'; return; }
     const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
-    box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
+    box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>${l.v < 0 ? "−" + -l.v : "+" + l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
       <div class="xpbar">${rankImg(i0.lv)}<span class="lv">Lv <b>${i0.lv}</b></span>${get().ft && !res.ftNew ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
       ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br><i>공개 첫 2주에 함께한 사람에게만 남아요</i></span></div>' : ""}${res.bl && res.bl.open ? `<div class="xplv">${botMedal(res.bl.open, 0)}<span><b>${BOT[res.bl.open]} 단계가 열렸어요</b><i> · ${BOT_DESC[res.bl.open]}</i></span><button type="button">${BOT_GO[res.bl.open]}</button></div>` : ""}<div class="xpup hidden"></div>${nextHtml(res)}`;
     const lb = box.querySelector(".xplv button"); if (lb) lb.onclick = e => { e.stopPropagation(); botPick(res.bl.open); const ag = $("btn-again"); if (ag) ag.click(); };

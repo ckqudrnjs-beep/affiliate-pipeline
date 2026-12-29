@@ -43,7 +43,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (actx.state === 'suspended') actx.resume();
+      if (actx.state!=='running') actx.resume();
       return actx;
     } catch(e) { return null; }
   }
@@ -280,7 +280,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     const ang = rng() * Math.PI * 2;
     const spd = 42 + Math.min(50, elapsed * 0.35);
     mines.push({
-      x, y, r: 16, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, rot: 0
+      x, y, r: 16, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, rot: 0, born: elapsed
     });
   }
 
@@ -961,7 +961,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
           if (m.y > H - m.r - 12) { m.y = H - m.r - 12; m.vy = -Math.abs(m.vy); }
 
           // If player's active trail touches a mine, snap the line!
-          if (trail.length >= 2) {
+          if (trail.length >= 2 && !(elapsed - m.born < 0.6)) {  // 갓 생긴 기뢰는 0.6초 동안 선을 끊지 않음(그리던 선 위에 생기는 억울함)
             for (let j = 0; j < trail.length - 1; j++) {
               if (distToSegment(m.x, m.y, trail[j], trail[j + 1]) < m.r + 3) {
                 sfx('mine');
@@ -1040,7 +1040,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     // 느린 기기: 프레임이 계속 30장 아래면 그림 배율을 한 단계 낮춤(게임 속도·판정은 그대로)
     if (rawDt > 0 && rawDt < 0.5) { fAcc += rawDt; fN++; }
     if (fN >= 90) {
-      if (fAcc / fN > 0.031) { if (++slowRuns >= 2 && quality > 0) { quality--; slowRuns = 0; fitCanvas(true); } } else slowRuns = 0;  // 판 도중이면 먼지·별 수만 바로 줄고 다시 굽기는 판 끝에
+      if (fAcc / fN > 0.036) { if (++slowRuns >= 2 && quality > 0) { quality--; slowRuns = 0; fitCanvas(true); } } else slowRuns = 0;  // 판 도중이면 먼지·별 수만 바로 줄고 다시 굽기는 판 끝에
       fAcc = 0; fN = 0;
     }
     requestAnimationFrame(gameLoop);

@@ -533,7 +533,7 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;drag=false;aim=toX(e);drop()
 cv.addEventListener('pointercancel',()=>drag=false);
 addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;if(!run||over){if(e.key==='Enter'&&document.activeElement===document.body&&cab.getBoundingClientRect().top<innerHeight){start();e.preventDefault()}return}
  if(['ArrowLeft','ArrowRight','ArrowDown',' '].includes(e.key))e.preventDefault();keys[e.key]=1;if(e.key===' '||e.key==='ArrowDown'||e.key==='s')drop()});
-addEventListener('keyup',e=>keys[e.key]=0);
+addEventListener('keyup',e=>keys[e.key]=0);addEventListener('blur',()=>{keys={}});document.addEventListener('visibilitychange',()=>{if(document.hidden)keys={}});
 addEventListener('resize',()=>{if(run)refit();else{size();draw()}});
 document.addEventListener('visibilitychange',()=>{last=performance.now();acc=0});
 // 꾸미기(모양·병 배경)는 공용 '이 게임 상점'(#gshop)에서. 고르면 바로 다시 그림

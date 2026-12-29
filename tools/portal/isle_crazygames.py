@@ -24,7 +24,7 @@ KO = re.compile(r"[\u3131-\u318e\uac00-\ud7a3]")
 
 # 게임이 받는 JS(순서는 island.html 과 같게). island-town/arena 는 island.js 가 필요할 때 받는다.
 JS = ["assets.js", "audio.js", "island-prog.js", "island-sim.js", "island-world.js", "island-veh.js", "island-helm.js", "island.js",
-      "island-town.js", "island-arena.js", "island-tide.js", "island-tide2.js", "island-door.js", "island-en.js"]
+      "island-town.js", "island-arena.js", "island-tide.js", "island-tide2.js", "island-door.js", "island-fall.js", "island-en.js"]
 MODULES = ["vendor/three.module.js", "vendor/jsm/loaders/GLTFLoader.js", "vendor/jsm/loaders/DRACOLoader.js",
            "vendor/jsm/utils/SkeletonUtils.js", "vendor/jsm/utils/BufferGeometryUtils.js"]
 # 넣지 않는 것: 네온 듀얼 전용, 같이 하기용 라이브러리, 글 문서, 게임이 한 번도 받지 않는 그림(요청 기록으로 확인: tools/portal/isle_cg_check.js)

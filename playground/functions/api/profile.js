@@ -100,6 +100,36 @@ export function mergeTb(a, b) {
   const old = (x) => (x.v === 1 ? { p: x.p, t: x.t, s: x.s } : x.o), o = newer(old(a), old(b)), m = a.v !== b.v ? (a.v === 2 ? a : b) : newer(a, b);
   return { v: 2, p: m.p, t: m.t, s: m.s, ...(o ? { o } : {}) };
 }
+// 쟁반 드리프트 맵 기록(2026-12-29): {v, c:{맵:[판 수, 최고 기록(초), 바퀴 기록…]}, top 실력 -1~4, dash}. 합칠 때는 빠른 기록·큰 판 수(절대 나빠지지 않음). 게임 keep.js 와 같은 규칙
+function jbDays(a, b) {
+  const dy = {};
+  for (const q of [a, b]) if (q && q.dy && typeof q.dy === "object" && !Array.isArray(q.dy)) for (const d of Object.keys(q.dy).slice(0, 200)) {
+    const v = q.dy[d]; if (!/^\d{5}$/.test(d) || !Array.isArray(v) || !/^[a-z]{2,8}$/.test(String(v[0])) || !(typeof v[1] === "number" && v[1] > 20 && v[1] < 3600)) continue;
+    if (!dy[d] || (v[0] === dy[d][0] && v[1] < dy[d][1])) dy[d] = [v[0], Math.round(v[1] * 1e4) / 1e4];
+  }
+  const K = Object.keys(dy).sort(); for (const d of K.slice(0, -40)) delete dy[d];
+  return { dy, st: Math.max(int(a && a.st, 0, 1e5), int(b && b.st, 0, 1e5), K.length) };
+}
+export function cleanJb(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x) || !x.c || typeof x.c !== "object" || Array.isArray(x.c)) return undefined;
+  const c = {};
+  for (const k of Object.keys(x.c).filter((k) => /^[a-z]{2,8}$/.test(k)).slice(0, 30)) {
+    const a = x.c[k]; if (!Array.isArray(a)) continue;
+    const n = int(a[0], 0, 1e6), t = a[1], ok = typeof t === "number" && t > 20 && t < 3600, r4 = (v) => Math.round(v * 1e4) / 1e4;
+    if (n || ok) c[k] = [n, ok ? r4(t) : 0, ...(ok ? a.slice(2, 7).filter((v) => typeof v === "number" && v > 0 && v < 3600).map(r4) : [])];
+  }
+  // dy·st 배달 장부: 날 번호마다 [맵, 그날 가장 빠른 기록] 최근 40일, 도장 수
+  const { dy, st } = jbDays(x, null);
+  return Object.keys(c).length ? { v: 1, c, top: int(x.top, -1, 4), dash: x.dash ? 1 : 0, ...(Object.keys(dy).length ? { dy, st } : {}) } : undefined;
+}
+export function mergeJb(a, b) {
+  a = cleanJb(a); b = cleanJb(b);
+  if (!a) return b; if (!b) return a;
+  const c = { ...a.c };
+  for (const k in b.c) { const p = c[k], q = b.c[k]; if (!p) { c[k] = q; continue; } const w = q[1] && (!p[1] || q[1] < p[1]) ? q : p; c[k] = [Math.max(p[0], q[0]), ...w.slice(1)]; }
+  const { dy, st } = jbDays(a, b);
+  return { v: 1, c, top: Math.max(a.top, b.top), dash: a.dash || b.dash ? 1 : 0, ...(Object.keys(dy).length ? { dy, st } : {}) };
+}
 // 빙글 탑 리본(nr_bonus.bg, 2026-12-29): {n 받은 리본 수, w 받은 주(월요일) 목록, wk 마지막으로 받은 주의 월요일, d {날짜: 닿은 단계} 최근 21개}. 합칠 때 줄지 않음: w 는 합집합, n = 목록에 없는 옛 몫(큰 쪽) + 목록 길이, wk 큰 쪽, d 는 합집합(같은 날은 큰 쪽). build.py MG 와 같은 규칙(tests/test_binggeul.py 가 견줌)
 export function cleanBg(x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
@@ -176,6 +206,7 @@ export function clean(d) {
     } : undefined,
     isle: cleanIsle(d.isle),
     tb: cleanTb(d.tb),
+    jb: cleanJb(d.jb),
     bg: cleanBg(d.bg),
     ds: cleanDs(d.ds),
     wk: cleanWk(d.wk),
@@ -189,6 +220,7 @@ export function clean(d) {
   if (out.tb && out.tb.o && JSON.stringify(out).length > 16000) delete out.tb.o;   // 자리가 모자라면 8일판 사본부터 뺀다
   if (out.tb && JSON.stringify(out).length > 16000) delete out.tb;   // 텃밭 사본 때문에 프로필 전체 저장이 거절되지 않게(텃밭 사본만 뺌)
   if (out.ds && JSON.stringify(out).length > 16000) for (const k in out.ds.b) out.ds.b[k] = out.ds.b[k].slice(0, 6);   // 인형가게는 사탕마다 견주는 시간만 줄이고 별과 최고 시간은 지킨다
+  if (out.jb && JSON.stringify(out).length > 16000) delete out.jb;
   return JSON.stringify(out).length <= 16000 ? out : null;
 }
 // 별명 중복 막기(2026-11-29 BK '닉네임 중복 관리'): 아바타는 빼고 이름만, 영문 대소문자 구분 없이 비교.
@@ -237,6 +269,15 @@ async function ensure(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS ptries (h TEXT PRIMARY KEY, day TEXT NOT NULL, n INTEGER NOT NULL)"),
   ]);
   await ensureKeep(db);
+  // 색인(12/29 BK '인원이 폭발적으로 늘어나도?'): 별명 확인과 정리가 표를 처음부터 끝까지 훑던 것. 10만 명에서 별명 확인 84ms → 0.1ms, 정리 208ms → 0.3ms. 못 만들어도 저장은 그대로 됨
+  try {
+    await db.batch([
+      db.prepare("CREATE INDEX IF NOT EXISTS profiles_name ON profiles(lower(substr(nick, instr(nick, ' ') + 1)))"),
+      db.prepare("CREATE INDEX IF NOT EXISTS profiles_upd ON profiles(updated)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS phist_day ON phist(day)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS ptries_day ON ptries(day)"),
+    ]);
+  } catch { /* 색인은 빠르게 하는 것일 뿐 */ }
   ready = true;
 }
 // 하루 횟수 제한. 넘으면 false
@@ -353,7 +394,7 @@ export async function onRequestPost({ request, env }) {
   if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
   const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
   const old = JSON.parse(row.data || "{}"); delete data.q; if (old.q) data.q = old.q;
-  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.ds || data.ds) data.ds = mergeDs(old.ds, data.ds); if (old.wk || data.wk) data.wk = mergeWk(old.wk, data.wk); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
+  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.ds || data.ds) data.ds = mergeDs(old.ds, data.ds); if (old.wk || data.wk) data.wk = mergeWk(old.wk, data.wk); if (old.jb || data.jb) data.jb = mergeJb(old.jb, data.jb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
   if (!(await hit(env, h, "putp"))) return json({ error: "limit", msg: "오늘 저장을 너무 많이 했어요. 기록은 이 기기에 그대로 있어요." }, 429);
   // 쿠키는 보내온 것과 다를 때만 새로 준다: 늦게 도착한 저장의 답이 그새 지운 쿠키(bye)를 되살려 다음 사람에게 앞사람 기록이 뜨던 것(12/25)
   const CKS = { ...(normCode(ckOf(request, "nrk")) === code ? {} : { nrk: code }), ...(ckOf(request, "nrg") ? { nrg: null } : {}) };

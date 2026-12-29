@@ -73,9 +73,9 @@ jobs:
           REUSE: ${{ inputs.reuse }}
           DRAFT_N: "15"
           DRAFT_LABEL: "2월"
-          RAKSIL_FROM: "2027-02-01"
-          RAKSIL_TO: "2027-02-28"
-          RAKSIL_SEASON: "2월 설 연휴·밸런타인데이·졸업·봄방학·늦겨울 추위"
+          RAKSIL_FROM: "2027-03-01"   # 12/29 BK 카드: Pro 로 바뀌기 전에 3~6월 치
+          RAKSIL_TO: "2027-06-30"
+          RAKSIL_SEASON: "날짜에 맞는 시기(3월 새 학기·봄옷·미세먼지, 4월 벚꽃·나들이·시험, 5월 어린이날·어버이날·가족 모임, 6월 초여름 더위·장마·휴가 계획)"
           REVIEW_REPORT: ${{ inputs.report }}
           CRIT_GAMES: ""   # 비우면 내린 게임·도구(pixelcard) 빼고 전부
           ECON_N: "30"

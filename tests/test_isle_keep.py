@@ -219,6 +219,20 @@ class IsleKeep(unittest.TestCase):
         self.assertEqual((o["hist"][0]["isle"]["xp"], o["hist"][0]["coins"]), (900, 3))
         self.assertEqual((o["restored"]["st"], o["restored"]["xp"], o["restored"]["kept"]), (200, 900, 2))
 
+    def test_name_check_and_cleanup_use_an_index(self):
+        """사람이 늘어도 별명 확인과 정리가 표 전체를 훑지 않는다(12/29 BK '인원이 폭발적으로 늘어나도?')."""
+        import re
+        import sqlite3
+        src = (ROOT / "playground/functions/api/profile.js").read_text(encoding="utf-8")
+        db = sqlite3.connect(":memory:")
+        for sql in re.findall(r'prepare\("(CREATE (?:TABLE|INDEX) [^"]+)"\)', src):
+            db.execute(sql)
+        for sql in ("SELECT 1 AS t FROM profiles WHERE lower(substr(nick, instr(nick, ' ') + 1)) = ? AND h != ? LIMIT 1", "DELETE FROM phist WHERE day < ?", "DELETE FROM ptries WHERE day < ?"):
+            self.assertIn(sql, src)
+            plan = " ".join(r[3] for r in db.execute("EXPLAIN QUERY PLAN " + sql, ["x"] * sql.count("?")))
+            self.assertIn("USING", plan, sql)
+            self.assertNotIn("SCAN", plan, sql)
+
     def test_never_goes_down(self):
         self.assertEqual(self.o["old"], {"st": 409, "xp": 1500, "coins": 6, "dbxp": 1500})
         self.assertEqual(self.o["low"], 1500)

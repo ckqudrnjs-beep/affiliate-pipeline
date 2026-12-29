@@ -70,7 +70,10 @@
 
 1. 5락실 이상 → Cloudflare Pages 변수 `API_PAUSE=1` (저장만 멈춤, 게임은 됨).
 2. 계정 탈취 의심 → 해당 계정 비밀번호 변경 → 모든 세션 로그아웃 → GitHub Secrets·Cloudflare 토큰 재발급.
-3. 데이터 망가짐 → D1 Time Travel로 시점 되돌리기 또는 주간 백업에서 복원 (Claude가 명령 준비).
+3. 데이터 망가짐 → D1 Time Travel로 시점 되돌리기 또는 날마다 백업에서 복원 (Claude가 명령 준비, 실제로 되돌리기 전에 BK 확인).
+   - 먼저 `API_PAUSE=1` 로 저장을 멈춤 → 30일 안이면 Time Travel 이 가장 정확(잃는 기록이 가장 적음). 안 되면 d1-backup 결과물에서 고장 나기 전 날짜를 받아 `gpg --decrypt 파일.gpg > x.sql.gz` → `gunzip x.sql.gz` → 새 데이터베이스에 넣어 보고(`wrangler d1 execute 새이름 --remote --file x.sql`) 맞는지 본 뒤 Pages 연결을 바꿈. 옛 데이터베이스는 바로 지우지 않음.
+   - `profiles.rev` 는 손대지 않음: 기기가 제 기록을 합쳐 다시 올려 그 사이 기록이 돌아온다. 끝나면 `API_PAUSE=0`.
+   - **연습**: Actions > d1-restore-check > Run workflow. 최근 백업을 임시 데이터베이스에 되살려 지금 서버와 견준다(실제 데이터는 읽기만, 로그에 사람 정보 없음).
 4. 사이트가 이상하게 바뀜 → Cloudflare Pages > 배포 목록에서 이전 배포 "롤백" (1클릭).
 
 ## 변경 기록
@@ -80,3 +83,4 @@
 - 2026-11-18: 저장소가 Public 인 것 확인 → d1-backup 을 AES256 암호화(BACKUP_PASSPHRASE)한 파일만 올리게 변경. 공개 유지 이유: Actions 무료 무제한(비공개면 월 2,000분). 'Protect this branch'는 봇이 main 에 직접 올리는 작업이 막힐 수 있어 보류.
 - 2026-11-19: BK "사이트 API 수시 체크" 요청 → A2 api-check.yml + src/pipeline/api_check.py 추가 (A 의 결과 점검과 별개로 API 자체를 직접 호출). 추가 설정 없음: 기존 Secret 을 그대로 씀, 없는 키는 건너뜀.
 - 2026-12-25: **`VOTE_SALT` 는 절대 바꾸지 않는다.** 모든 복구 코드가 이 값과 함께 해시로 저장돼 있어서, 바꾸는 순간 전원의 기록이 열리지 않는다(새어 나갔을 때도 먼저 옮기는 방법부터 만든다). d1-backup 은 매일로 바꿈(암호화 파일 90일).
+- 2026-12-29: 백업 되돌리기 연습(d1-restore-check, 손으로 실행)과 되돌리는 순서 추가.

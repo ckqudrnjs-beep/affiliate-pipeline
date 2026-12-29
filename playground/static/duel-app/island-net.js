@@ -28,7 +28,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 28;   // 28 = 12/29 집 안에서 떨군 물건 자리·연기 높이 판정. 27 = 12/28 여닫고 부수는 문. 26 = 12/27 총 무게(걷기·달리기·꺼내 들기)·점프하며 던지기·쏜 사람 화면 기준 판정(입력에 본 시각 v) · 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 29;   // 29 = 12/29 문 단추는 한 번 누름에 한 번만. 28 = 12/29 집 안에서 떨군 물건 자리·연기 높이 판정. 27 = 12/28 여닫고 부수는 문. 26 = 12/27 총 무게(걷기·달리기·꺼내 들기)·점프하며 던지기·쏜 사람 화면 기준 판정(입력에 본 시각 v) · 25 = 12/27 밀물전 막힘 모양을 그림과 맞춤(배 계단·널다리·더미)·활 당기기와 거리 피해·던진 사람 번호(투척물 스킨) · 24 = 12/27 밀물전 모래언덕 마을에 엄폐물 더함 · 23 = 12/27 밀물전 4대4 맵 셋 · 22 = 12/26 총 네 자루 더함 · 21 = 12/26 바위 총알 모양을 그림과 같게 · 20 = 12/26 다리 피해 0.8배(세 부위) · 19 = 12/25 옥상·느티나무 마당 결투장에 엄폐물(부딪힘·총알 막힘) · 18 = 12/24 콩알탄 피해(가까우면 한 방) · 17 = 12/24 시작 자리를 서로 안 보이는 가림 옆으로(섬·소금장터·결투 셋)·봇 이름 · 16 = 12/24 결투장 시작 자리·목욕탕 새 배치·옥상 환기탑 · 15 = 12/22 탈것 주행감(가속·미끄러짐·누움) · 14 = 12/21 숨소리 6m 들킴 · 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -125,7 +125,7 @@
   #lobby .lv{padding:0;font-weight:700}
   #lobby .code,#lobby .rooms .rc{color:#f4f1e8}
   #lobby .seg{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;padding:0;gap:0}
-  #lobby .seg button,body.mob #lobby .seg button{border-radius:0;border-bottom:3px solid transparent;color:rgba(244,241,232,.65);min-height:44px;white-space:nowrap} #lb-mode{flex-wrap:nowrap;max-width:100%} #lobby #lb-mode button{padding:6px 11px;font-size:14px}
+  #lobby .seg button,body.mob #lobby .seg button{border-radius:0;border-bottom:3px solid transparent;color:rgba(244,241,232,.65);min-height:44px;white-space:nowrap} #lb-mode{flex-wrap:nowrap;max-width:100%} @media (max-width:520px){#lobby #lb-mode{flex-wrap:wrap}} #lobby #lb-mode button{padding:6px 11px;font-size:14px}
   #lobby .seg button.on{background:none;color:#fff;border-bottom-color:var(--hot)}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -368,7 +368,7 @@
     bkQ = []; bkT = bkGap = 0; bkIn = null; bkLast = null; openSent = false; noStart.clear();
     NET.role = simHost === myId ? "host" : "guest"; NET.active = true;
     guests.clear(); H.forEach((h, i) => { if (h[0] !== simHost) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
-    evQ = []; hist = []; doorQ = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null; snapB = []; viewT = 0;
+    lastSnapAt = 0; hostQuiet = false; evQ = []; hist = []; doorQ = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null; snapB = []; viewT = 0;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = isDuelM(mode) ? (hostId === myId ? "재대결" : "방장 재대결 대기") : (hostId === myId ? "한 판 더" : "다시 하기"); }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, dmap: useDm, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
@@ -388,7 +388,7 @@
   // 계산 방장(simHost)은 방 주인(hostId, 로비·시작·한 판 더)과 따로: 시작할 때 가장 좋은 기기. 판 중 계산 방장이 나가면
   // 남은 사람 중 기기 점수가 가장 높은 사람(같으면 id 순, 모두 같은 규칙)이 마지막 백업 + 손님으로 받던 최신 상태로 이어서 계산.
   // 백업: 계산 방장 → 다음 차례 한 사람에게만 2초마다, 한 통 6천 자 안으로 나눠 1/13초에 한 통씩(판 막바지도 ≈7천 자/초 아래).
-  let simHost = null, devD = {}, bkQ = [], bkT = 0, bkGap = 0, bkN = 0, bkIn = null, bkLast = null, lastSnapAt = 0;
+  let simHost = null, devD = {}, bkQ = [], bkT = 0, bkGap = 0, bkN = 0, bkIn = null, bkLast = null, lastSnapAt = 0, hostQuiet = false, quietAt = 0, guestAt = 0;
   const noStart = new Set();   // 이번 판 시작을 거절한 사람
   const devMap = {};   // 사람 id → 기기 점수(로비에서 받음). devD = 시작 때 굳힌 점수(모두 같은 값으로 차례를 셈)
   const BK_EVERY = 2, BK_FIT = 5400;   // 판 막바지 백업 ≈13.5천 자 → ≈6.8천 자/초
@@ -512,9 +512,11 @@
   }
 
   // ───────── 방장 ─────────
+  const INP_OLD = 600;   // ms: 손님 입력이 이만큼 안 오면 누르던 것을 놓은 것으로 봄(보통 50ms 마다 옴)
   function onInput(o) {
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
+    g.at = performance.now();
     g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: angIn(o.a[2]), pitch: angIn(o.a[3]), fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048), lean: (b & 4096 ? 1 : 0) - (b & 8192 ? 1 : 0), hand: !!(b & 16384) };
     if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) { g.one.throw = true; g.one.cook = Math.max(0, Math.min(2, +o.ck || 0)); } if (b & 1024) g.one.smoke = true; if (b & 32768) g.one.flash = true;
     if (b & 1) g.one.fire = true; if (b & 65536) { g.one.undraw = true; g.one.fire = false; }   // 한 장보다 짧은 누름이 뗌에 덮여 사라지지 않게 · 활 물림
@@ -532,6 +534,7 @@
       if (!I) { i.mx = i.mz = 0; i.fire = false; i.revive = false; continue; }
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
       i.fire = I.fire || !!g.one.fire; i.undraw = !!g.one.undraw; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0; i.hand = !!I.hand;   // 12/22 운전 중 '멈춤' 누르고 있기(전엔 한 번 눌림으로만 가서 친구 화면에선 1/3만 걸렸음) · 12/18 손님 기울이기도 방장에 전달
+      if (performance.now() - g.at > INP_OLD) { i.mx = i.mz = 0; i.fire = i.sprint = i.revive = false; i.lean = 0; i.undraw = true; }   // 소식이 끊긴 손님은 제자리에 섬(보던 쪽은 그대로)
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
       i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.cook = g.one.cook || 0; i.smoke = !!g.one.smoke; i.flash = !!g.one.flash; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
@@ -735,6 +738,9 @@
     if (st.world.tide) me.swimT = me.swim ? (me.swimT || 0) + dt : Math.max(0, (me.swimT || 0) - dt * 1.5);   // 헤엄친 시간(알림 글자용. 체력은 방장이 정함)
     S.recoilTick(me, dt);   // 12/17 반동 무늬 되돌아옴(방장과 같은 식)
     if (me.bloom > 0) me.bloom = Math.max(0, me.bloom - dt * 0.12);
+    if (now - guestAt > 1000 && guestAt > 0 && lastSnapAt > 0) lastSnapAt = now;   // 내 화면이 굳었다 풀린 첫 장: 방장 탓이 아님
+    guestAt = now;
+    { const quiet = lastSnapAt > 0 && now - lastSnapAt > 2000 && !st.over; if (quiet !== hostQuiet) { hostQuiet = quiet; quietAt = 0; } if (quiet && now > quietAt) { quietAt = now + 3000; c.banner("방장의 연결을 기다리고 있어요", "연결되면 바로 이어져요", 3); } }
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } else if (fireWas) sendT = 1; fireWas = !!i.fire; if (i.undraw) { pend.b = (pend.b & ~1) | 65536; sendT = 1; }   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄

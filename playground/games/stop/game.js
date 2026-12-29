@@ -10,7 +10,7 @@ const oc=document.createElement('canvas'),ox=oc.getContext('2d'),gcv=document.cr
 try{best=+localStorage.getItem('st_best_'+KST)||0}catch(e){}
 function size(){d=Math.min(devicePixelRatio||1,2);W=cab.clientWidth;H=cab.clientHeight;c.width=W*d;c.height=H*d}
 /* 소리 */
-let A=null;function ac(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state==='suspended')A.resume()}
+let A=null;function ac(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state!=='running')A.resume()}
 function tone(f,dur,a,type,f2,dl){if(!A)return;const t=A.currentTime+(dl||0),o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+dur+.02)}
 const midi=n=>440*Math.pow(2,(n-69)/12),SC=[0,2,4,7,9,12,14,16,19,21,24];
 function setZone(){ozx=zx;ozw=zw;zAnim=0;zT=0;zw=Math.max(5,26-lv*1.6);zx=5+R()*(90-zw);speed=38+lv*7}

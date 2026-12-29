@@ -39,6 +39,12 @@ for (const [name, o] of [["isle", {}], ["town", { map: "town" }], ["dune", { mod
   // 닫히는 길에 사람이 서 있으면 끼이지 않고 다시 열림
   S.resetDoors(st.world); D.a = D.t = D.aMax; S.doorPose(D); f.x = D.cx; f.z = D.cz; f.y = D.y0; S.doorSet(st, D, 0, 7, f, "n"); run(120); a.held = Math.abs(D.a) > 1; out.use = a;
 }
+{ // E 를 계속 누르고 있어도 문은 한 번만 움직이고, 누른 채로 옆의 총을 줍지도 않음. 뗐다 누르면 그때 주움
+  const st = S.createMatch(5, { noDrop: true, map: "town" }), D = st.world.doors[3]; st.fighters.forEach((o, i) => { if (i) { o.isBot = false; o.ai = null; o.x = o.z = 300; } });
+  const f = put(st, D, 1, 1.4), ev = []; f.slots[0] = { w: "rifle", mag: 9, tier: 0 }; f.slots[1] = { w: "pistol", mag: 9, tier: 0 }; f.cur = 0; st.pickups.push({ id: 9999, kind: "weapon", w: "smg", tier: 0, x: f.x, y: f.y, z: f.z });
+  const go = (n, use) => { for (let k = 0; k < n; k++) { Object.assign(f.input, S.blankInput(), { yaw: f.yaw, use, enter: use }); S.step(st, 1 / 60); for (const e of st.events) if (/^door/.test(e.type)) ev.push(e.type); st.events.length = 0; } return ev.length; };
+  out.hold = { one: go(90, true), gun: f.slots[0].w, same: go(10, false), press: go(1, true) && f.slots[0].w };
+}
 console.log(JSON.stringify(out));
 """
 
@@ -63,6 +69,9 @@ class Doors(unittest.TestCase):
         for k in ("aim", "use1", "open", "away", "see1", "use2", "shut", "reset", "gone", "held", "deadOff", "prepOff"):
             self.assertTrue(a[k], f"{k}: {a}")
         self.assertFalse(a["see0"], "닫힌 문은 시야를 가려야 함")
+
+    def test_holding_the_key_moves_it_once(self):
+        self.assertEqual(self.d["hold"], {"one": 1, "gun": "rifle", "same": 1, "press": "smg"})
 
     def test_a_few_shots_break_it(self):
         for w, n in self.d["use"]["hits"].items():
