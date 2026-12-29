@@ -5469,5 +5469,15 @@
   "batch": true,
   "bid": "msgbatch_01Upvkmy6ALooxZEXmno8DD5",
   "usd": 0.2703
+ },
+ {
+  "date": "2026-12-29",
+  "job": "check",
+  "model": "claude-haiku-5-5",
+  "in": 7873,
+  "out": 1461,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0015
  }
 ]
