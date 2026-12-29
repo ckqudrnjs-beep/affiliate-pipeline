@@ -703,7 +703,7 @@ function drawMovesOver(now) {
     x.fillStyle = '#ff3b2f'; x.beginPath(); const hy = Y - L.figH - 4 + Math.sin(now * .008) * 2; x.moveTo(X - 7, hy - 9); x.lineTo(X + 7, hy - 9); x.lineTo(X, hy); x.closePath(); x.fill(); }
   if (HINT && now - HINT.t0 < 2600) { const X = CX(HINT.m.x, HINT.m.y), Y = CY(HINT.m.x, HINT.m.y), k = (now - HINT.t0) / 600 % 1; x.strokeStyle = `rgba(255,214,90,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, tw * (.3 + k * .4), th * (.3 + k * .4), 0, 0, 7); x.stroke(); }
   /* 고비부터 다시: 아까 둔 수를 흐린 화살표로(말을 고르면 사라짐) */
-  if (WAS && !SEL && !PEND && !BUSY && !REPLAY) { const X = CX(WAS.tx, WAS.ty), Y = CY(WAS.tx, WAS.ty); x.globalAlpha = .9; arrow(CX(WAS.fx, WAS.fy), CY(WAS.fx, WAS.fy) - th * .1, X, Y - th * .1, '#cdb6ff', Math.max(4, tw * .06)); if (tw > 80) pill('아까 둔 수', X, Y + th * .7, '#cdb6ff', '#2a1c40', fz); x.globalAlpha = 1; }
+  if (WAS && !SEL && !PEND && !BUSY && !REPLAY) { const X = CX(WAS.tx, WAS.ty), Y = CY(WAS.tx, WAS.ty); x.globalAlpha = .9; arrow(CX(WAS.fx, WAS.fy), CY(WAS.fx, WAS.fy) - th * .1, X, Y - th * .1, '#cdb6ff', Math.max(4, tw * .06)); pill('아까 둔 수', X, L.port && Y + th * .7 + 44 > L.bandB ? Y - th * .75 : Y + th * .7, /* 아래 띠·알림에 묻히지 않게 */ '#cdb6ff', '#2a1c40', Math.max(12, fz)); x.globalAlpha = 1; }
   drawDayMark(now);
   const m = focusMove(); if (!m || BUSY) return;
   if (m.a === 'hit') {
@@ -837,14 +837,16 @@ function guide() {
   if (BUSY) return { t: LAST ? LAST.sunk || LAST.text : '', c: '#e8dcc8' };
   if (PEND) return PENDK === 2 ? { t: '이 수를 두면 내 대장이 떨어질 수 있어요. 그래도 두려면 한 번 더 눌러요.', c: '#ff9c8f' } : { t: '한 번 더 누르면 둬요. 다른 곳을 누르면 취소돼요.', c: '#ffd166' };
   const q = PEEK && S.by[PEEK]; if (q) return { t: `상대 ${KIND[q.k].n}: ${KIND[q.k].s}`, c: '#ffc29a' };
-  const Lp = leader(S, 'b');
+  /* 고비로 돌아온 첫 수: 보통 안내가 '아까 둔 수'를 다시 권하지 않게 */
+  if (WAS && !SEL) return { t: '아까와 다른 수를 찾아봐요. 보라색 화살표가 아까 둔 수예요.', c: '#dccbff' };
+  const Lp = WAS ? null : leader(S, 'b');
   if (Lp && DANGER.has(Lp.id)) return { t: '대장이 위험해요! 옮기거나, 날아갈 쪽 뒤에 우리 말을 세워 막아요.', c: '#ff9c8f' };
   if (Lp && S.stage < ZR) { const ring = ringOf(Lp.x, Lp.y), A = movesLeft(S, 'b', sinkPly(S));
     if (ring === S.stage && sinkLeft() <= 6) return { t: `대장이 곧 무너질 줄에 서 있어요! 안쪽으로 옮겨요. (무너지기 전 내 수 ${A}번)`, c: A <= 2 ? '#ff9c8f' : '#ffd166' };
     if (ring < ZR && S.stage === ZR - 1) return { t: `대장을 금테 안쪽 칸으로 옮겨요. (무너지기 전 내 수 ${A}번)`, c: A <= 2 ? '#ff9c8f' : '#ffd166' }; }
   /* 가운데로 걸을 시간이 빠듯하면 미리 알려 줌(무너짐에 떨어져 지는 판이 억울하지 않게) */
   if (Lp && S.stage < ZR - 1 && ringOf(Lp.x, Lp.y) < ZR) { const A = movesLeft(S, 'b', RULE.sink[ZR - 1]), d = ZR - ringOf(Lp.x, Lp.y); if (A - d <= 3) return { t: `대장이 금테 안쪽까지 ${d}칸 남았어요. 이제 가운데로 걸어요. (남은 내 수 ${A}번)`, c: A - d <= 1 ? '#ff9c8f' : '#ffd166' }; }
-  if (S.stage < ZR && sinkLeft() <= 6) { let c = 0; for (const p of S.P) if (p.t === 'b' && ringOf(p.x, p.y) === S.stage) c++; if (c) return { t: `곧 무너질 붉은 줄에 내 말 ${c}개가 서 있어요. 안쪽으로 옮겨요.`, c: '#ffd166' }; }
+  if (!WAS && S.stage < ZR && sinkLeft() <= 6) { let c = 0; for (const p of S.P) if (p.t === 'b' && ringOf(p.x, p.y) === S.stage) c++; if (c) return { t: `곧 무너질 붉은 줄에 내 말 ${c}개가 서 있어요. 안쪽으로 옮겨요.`, c: '#ffd166' }; }
   const sp = SEL && S.by[SEL];
   if (sp) return { t: !MOVES.length ? '이 말은 지금 갈 곳이 없어요. 다른 말을 골라요.' : MOVES.some(m => m.a === 'hit') ? '빨간 고리가 뜬 상대 말을 누르면 부딪혀요.' : `${KIND[sp.k].n}: ${KIND[sp.k].s}`, c: '#fff4dc' };
   if (EASYTIP() && victims(S, 'b').length) return { t: '지금 섬 밖으로 날릴 수 있는 상대 말이 있어요. 내 말을 눌러 찾아봐요.', c: '#ffd166' };
@@ -912,7 +914,7 @@ function hud(now) {
       ruleList(rp.x + 14, rp.y + 42, rp.w - 28, bigPC() ? 17 : 13, 0, bigPC() ? 7 : 5); }
     RULEIN = rp ? 1 : 0;
   }
-  if (NOTE && now - NOTE.t0 < 2600 && !TUT) { const a = Math.min(1, (2600 - (now - NOTE.t0)) / 400); const nx = L.cmp ? (L.lc + W) / 2 : W / 2, ny = port ? L.bandR + (window.parent !== window ? 92 : 54) : L.cmp ? 26 : 76; x.globalAlpha = a; pill(NOTE.text, nx, ny, '#2a1c10', '#ffd166', port || L.cmp ? 13 : 15); { const nw = x.measureText(NOTE.text).width + 16; PANELS.push({ x: nx - nw / 2, y: ny - 12, w: nw, h: 24, label: 'note' }); } x.globalAlpha = 1; }
+  if (NOTE && now - NOTE.t0 < 2600 && !TUT) { const a = Math.min(1, (2600 - (now - NOTE.t0)) / 400); const nx = L.cmp ? (L.lc + W) / 2 : W / 2, ny = port ? (H < 700 ? L.bandB - 16 : L.bandR + (window.parent !== window ? 92 : 54)) : L.cmp ? 26 : 76; x.globalAlpha = a; pill(NOTE.text, nx, ny, '#2a1c10', '#ffd166', port || L.cmp ? 13 : 15); { const nw = x.measureText(NOTE.text).width + 16; PANELS.push({ x: nx - nw / 2, y: ny - 12, w: nw, h: 24, label: 'note' }); } x.globalAlpha = 1; }
 }
 /* 규칙 창(단추 '규칙'): 네 줄 + 자세히 + 말 넷 */
 function rulesNeed() { const w = Math.min(W - 24, 460) - 52; return 74 + ruleList(0, 0, w, 15, 1) + 14 + 22 + RULES_MORE().length * 20 + 16 + 64 + 74; }
@@ -1009,9 +1011,10 @@ function frame(now) {
   const dim = o => { if (!SEL || isT(o)) return false; const near = (qx, qy) => { const d = o.p.x + o.p.y - qx - qy; return d > 0 && d <= 2 && Math.abs((o.p.x - o.p.y) - (qx - qy)) <= 1; }; return MOVES.some(m => near(m.x, m.y)) || key.some(q => near(q.p.x, q.p.y)); };
   /* 위태로운 말(곧 무너질 줄 위, 또는 다음 수에 날아갈 수 있는 내 말)은 살짝 흔들림 */
   const wobOf = o => o.wob || (hot >= 0 && ringOf(o.p.x, o.p.y) === hot) || (mine && DANGER.has(o.p.id));
-  for (const o of list) if (!isT(o)) { if (dim(o) && !DANGER.has(o.p.id)) x.globalAlpha = o.p.k === 'L' ? .9 : .75; /* 대장과 위험한 말은 흐려지지 않게 */ drawPiece(o.p, o, now, false, wobOf(o)); x.globalAlpha = 1; }
-  for (const o of key) drawPiece(o.p, o, now, SEL === o.p.id, wobOf(o));
-  for (const o of list) badge(o.p.k, o.p.t, CX(o.gx, o.gy) + L.tw * .24, CY(o.gx, o.gy) + L.th * .12, L.port ? 18 : Math.max(22, L.tw * .2));
+  /* 종류 표는 제 말 바로 다음에 그려서 앞에 선 말이 덮게 함(뒤 말의 표가 앞 말 얼굴에 찍히지 않게) */
+  const mark = o => badge(o.p.k, o.p.t, CX(o.gx, o.gy) + L.tw * .24, CY(o.gx, o.gy) + L.th * .12, L.port ? 18 : Math.max(22, L.tw * .2));
+  for (const o of list) if (!isT(o)) { if (dim(o) && !DANGER.has(o.p.id)) x.globalAlpha = o.p.k === 'L' ? .9 : .75; /* 대장과 위험한 말은 흐려지지 않게 */ drawPiece(o.p, o, now, false, wobOf(o)); x.globalAlpha = 1; mark(o); }
+  for (const o of key) { drawPiece(o.p, o, now, SEL === o.p.id, wobOf(o)); mark(o); }
   if (!REPLAY) { drawMovesOver(now); drawTutMark(now); }
   if (mine) for (const o of list) if (DANGER.has(o.p.id)) { const X = CX(o.gx, o.gy) - L.tw * .24, Y = CY(o.gx, o.gy) + L.th * .12, b = .92 + .08 * Math.sin(now * .01), r = Math.max(10, L.tw * .11) * b; /* 발판 왼쪽(종류 표의 맞은편) */
     x.fillStyle = '#e0261b'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.stroke(); x.fillStyle = '#fff'; x.font = `900 ${Math.round(r * 1.4)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', X, Y + 1); }
@@ -1471,8 +1474,9 @@ function dayQuit() { if (MODE === 'day' && !TUT && DAY && DAY.used && !DAY.show 
 function dayWhy(pre, m, mine) {
   const p = pre.by[m.id], h = m.a === 'hit' ? shot(pre, m.x, m.y, m.dx, m.dy) : null;
   if (mine) {
-    if (!h) return '상대 대장을 치지 않았어요.'; if (h.z.t === 'r' && h.z.k === 'L') { const b = at(pre, h.tx + m.dx, h.ty + m.dy); if (b && b.id !== m.id) DAY.mark = { x: b.x, y: b.y }; return b && b.id !== m.id ? `상대 대장이 뒤의 ${b.t === 'b' ? '내 ' : ''}${KIND[b.k].n}에 막혀 멈췄어요.` : '상대 대장이 섬 안에서 멈췄어요.'; }
-    let lead = 0; for (let i = 0; i < h.len; i++) { const q = at(pre, m.x + m.dx * i, m.y + m.dy * i); if (q && q.t === 'r' && q.k === 'L') lead = 1; } return lead ? '줄 끝 말만 날아가고 대장은 남았어요.' : '상대 대장이 아직 서 있어요.';
+    const L0 = leader(S, 'r'); if (L0) DAY.mark = { x: L0.x, y: L0.y, t: '대장은 여기 있어요' };
+    if (!h) return '상대 대장을 치지 않았어요.'; if (h.z.t === 'r' && h.z.k === 'L') { const b = at(pre, h.tx + m.dx, h.ty + m.dy); if (b && b.id !== m.id) DAY.mark = { x: b.x, y: b.y, t: '여기 막혔어요' }; return b && b.id !== m.id ? `상대 대장이 뒤의 ${b.t === 'b' ? '내 ' : ''}${KIND[b.k].n}에 막혀 멈췄어요.` : '상대 대장이 섬 안에서 멈췄어요.'; }
+    let lead = 0; for (let i = 0; i < h.len; i++) { const q = at(pre, m.x + m.dx * i, m.y + m.dy * i); if (q && q.t === 'r' && q.k === 'L') lead = 1; } const w = `${h.z.t === 'b' ? '내' : '상대'} ${KIND[h.z.k].n}`; return lead ? `줄 끝의 ${w}만 날아가고 대장은 그대로예요.` : `${w}만 날아갔어요. 대장은 그대로예요.`;
   }
   if (S.over) return '상대가 내 대장을 먼저 날렸어요.'; if (p.k === 'L' && !h) return '상대 대장이 빠져나갔어요.'; if (h) return h.z.t === 'b' ? `상대가 내 ${KIND[h.z.k].n}${{ 검객: '을', 대장: '을', 졸: '을' }[KIND[h.z.k].n] || '를'} 쳐서 막았어요.` : '상대가 제 말을 밀어 막았어요.'; return `상대 ${josa(KIND[p.k].n, '이', '가')} 옮겨서 막았어요.`;
 }
@@ -1490,7 +1494,7 @@ function dayMiss(why) {
   setTimeout(() => { if (g !== GEN) return; dayPut(); if (q.m === 3) NOTE = { text: '이제 답을 볼 수 있어요. 더 풀어 봐도 좋아요.', t0: performance.now() }; }, 2600);
 }
 /* 막은 말에 붉은 고리(틀린 까닭) */
-function drawDayMark(now) { if (MODE !== 'day' || !DAY || !DAY.fail || !DAY.mark) return; const X = CX(DAY.mark.x, DAY.mark.y), Y = CY(DAY.mark.x, DAY.mark.y), k = .5 + .5 * Math.sin(now * .012); x.strokeStyle = '#ff5a3c'; x.lineWidth = 3 + 3 * k; x.beginPath(); x.ellipse(X, Y, L.tw * (.44 + .06 * k), L.th * (.44 + .06 * k), 0, 0, 7); x.stroke(); pill('여기 막혔어요', X, Y + L.th * .75, '#ff5a3c', '#fff', Math.max(12, Math.round(L.tw * .15))); }
+function drawDayMark(now) { if (MODE !== 'day' || !DAY || !DAY.fail || !DAY.mark) return; const X = CX(DAY.mark.x, DAY.mark.y), Y = CY(DAY.mark.x, DAY.mark.y), k = .5 + .5 * Math.sin(now * .012); x.strokeStyle = '#ff5a3c'; x.lineWidth = 3 + 3 * k; x.beginPath(); x.ellipse(X, Y, L.tw * (.44 + .06 * k), L.th * (.44 + .06 * k), 0, 0, 7); x.stroke(); pill(DAY.mark.t, X, Y + L.th * .75, '#ff5a3c', '#fff', Math.max(12, Math.round(L.tw * .15))); }
 function dayRetry() { if (BUSY || !DAY.used) return; dayBad(); dayPut(); }
 /* 결과는 정해진 순간 저장하고, 카드는 장면이 끝난 뒤에 */
 function dayRecord(ok) {
@@ -1516,7 +1520,7 @@ const dayLeft = () => { const s = 86400 - Math.floor((Date.now() / 1000 + 32400)
 const dayTurnText = () => !DAY ? '' : DAY.show ? '답을 보여 주는 중' : `${DAY.i + 1}번 문제 · ${KN[DAY.k]} 수 안에 날리기`;
 function dayGuide() {
   const Y = '#ffd166'; if (!DAY) return { t: '', c: Y }; if (DAYCARD) return { t: LAST ? LAST.text : '', c: Y }; if (DAY.show) return { t: LAST ? LAST.text : '답을 보여 드릴게요.', c: Y }; if (DAY.fail) return { t: DAY.why, c: '#ff9c8f' };
-  if (PEND) return null; if (S.over && S.over.win === 'b' && DAY.wt && performance.now() >= DAY.wt) return { t: '맞았어요! 상대 대장이 섬 밖으로 떨어졌어요.', c: Y }; if (S.over || BUSY) return { t: S.turn === 'r' && !S.over ? '상대가 생각하는 중이에요.' : '', c: '#e8dcc8' }; if (PEEK && S.by[PEEK]) return null;
+  if (PEND) return null; if (S.over && S.over.win === 'b' && DAY.wt && performance.now() >= DAY.wt) return { t: '맞았어요! 상대 대장이 섬 밖으로 떨어졌어요.', c: Y }; if (S.over || BUSY) return { t: S.turn === 'r' && !S.over && DAY.used < DAY.k ? '상대가 생각하는 중이에요.' : '', c: '#e8dcc8' }; if (PEEK && S.by[PEEK]) return null;
   const n = DAY.k - DAY.used, sp = SEL && S.by[SEL]; if (sp) return { t: MOVES.some(m => m.a === 'hit') ? '빨간 고리가 뜬 상대 말을 누르면 부딪혀요.' : MOVES.length ? '갈 칸을 누르면 움직여요.' : '이 말은 지금 갈 곳이 없어요.', c: '#fff4dc' };
   if (DAY.bad) return { t: `${DAY.why1 || '상대가 막아 냈어요.'} 더 둬 보거나 '다시 놓기'를 눌러요.`, c: '#ffb9a8' };
   return { t: DAY.used ? `이제 ${KN[n]} 수 안에 상대 대장을 날려요.` : n === 1 ? '한 수로 상대 대장을 섬 밖으로 날려요.' : `상대가 어떻게 막아도 ${KN[n]} 수 안에 상대 대장을 날려요.`, c: Y };
@@ -1547,9 +1551,11 @@ const myNick = () => { try { const p = window.parent; return p !== window && typ
 async function rankLoad(d, force) { RK = { st: 'load', list: null }; try { const r = await fetch('/api/score?game=baramhansu&day=' + d + (force ? '&f=' + Date.now() : '')), j = r.ok ? await r.json() : null; RK = Array.isArray(j) ? { st: 'ok', list: j.filter(q => q && typeof q.nick === 'string' && q.score > 0) } : { st: 'err', list: null }; } catch (e) { RK = { st: 'err', list: null }; } }
 /* 오늘 점수 올리기: 셋을 다 끝낸 순간 한 번. 못 올린 기록은 바깥 페이지가 맡아 두었다가 다음에 열 때 올림. sent 1 올림 · 2 서버가 바쁨 · 3 날이 바뀜 · 4 안 받음 */
 let SENDING = 0;
-async function daySend(D) { const sc = dayTotal(D), p = outer(); if (!sc || D.sent || SENDING) return; if (D.d !== dayStr()) { D.sent = 3; daySave(); return; } if (!p) return; /* 올리는 중에 창을 닫았다 다시 열어도 한 번만 */ if (p.__bhSent === D.d) { D.sent = 1; daySave(); return; } p.__bhSent = D.d; SENDING = 1; let k = 0; try { k = await p.submitScore(sc, D.d); } catch (e) {} SENDING = 0; if (k !== 1 && k !== undefined) p.__bhSent = ''; D.sent = k === 1 || k === undefined ? 1 : k === 2 ? 4 : 2; daySave(); if (DAYSUM === D) rankLoad(D.d, 1); }
+async function daySend(D) { const sc = dayTotal(D), p = outer(); if (!sc || D.sent || SENDING) return; if (D.d !== dayStr()) { D.sent = 3; daySave(); return; } if (!p) return; /* 올리는 중에 창을 닫았다 다시 열어도 한 번만 */ if (p.__bhSent === D.d) return; p.__bhSent = D.d; SENDING = 1; let k = 0; try { k = await p.submitScore(sc, D.d); } catch (e) {} SENDING = 0; if (k !== 1 && k !== undefined) p.__bhSent = ''; D.sent = k === 1 || k === undefined ? 1 : k === 2 ? 4 : 2; daySave(); if (DAYSUM === D) rankLoad(D.d, 1); }
 /* DAYSUM = 보여 주는 날의 기록(자정을 넘겨도 그대로) */
-function daySumOpen(D) { DAYSUM = D; COPIED = 0; /* 서버가 바빠 못 올린 점수를 바깥 페이지가 나중에 올렸으면 안내를 고침 */ if (D.sent === 2) { try { if (+localStorage.getItem('nr_best_baramhansu_' + D.d) >= dayTotal(D)) { D.sent = 1; daySave(); } } catch (e) {} } daySend(D); rankLoad(D.d, 1); }
+/* 바깥 페이지가 나중에 올렸으면(서버가 바빴거나 올리는 중에 창을 닫음) 안내를 고침 */
+function daySync(D) { if (D.sent !== 0 && D.sent !== 2) return; try { if (dayTotal(D) && +localStorage.getItem('nr_best_baramhansu_' + D.d) >= dayTotal(D)) { D.sent = 1; daySave(); } } catch (e) {} }
+function daySumOpen(D) { DAYSUM = D; COPIED = 0; daySync(D); daySend(D); rankLoad(D.d, 1); }
 const daySumNeed = () => 500;
 function drawDaySum(now) {
   const D = DAYSUM, cw = Math.min(W - 24, 420), ch = daySumNeed(), X = (W - cw) / 2, Y = (H - ch) / 2, me = myNick(); x.fillStyle = 'rgba(10,20,30,.55)'; x.fillRect(0, 0, W, H); panelBox(X, Y, cw, ch); PANELS.push({ x: X, y: Y, w: cw, h: ch, label: 'daysum' });
@@ -1562,7 +1568,7 @@ function drawDaySum(now) {
   if (RK.st === 'load') msg('순위를 불러오고 있어요…'); else if (!ls) msg('순위를 불러오지 못했어요. 오늘 점수는 이 기기에 남아 있어요.'); else if (!ls.length) msg(D.sent === 1 ? '기록을 올렸어요. 잠시 뒤 순위에 나와요.' : '아직 올라온 기록이 없어요.');
   else { const mi = me ? ls.findIndex(q => q.nick === me) : -1, rows = ls.slice(0, 5).map((q, i) => [i, q]); if (mi >= 5) rows[4] = [mi, ls[mi]];
     rows.forEach(([i, q], j) => { const yy = Y + 202 + j * 25, mine = i === mi; if (mine) { x.fillStyle = 'rgba(255,209,102,.16)'; rr(X + 24, yy - 12, cw - 48, 24, 7); x.fill(); } Tl('' + (i + 1), 34, yy + 1, `15px ${JUA}`, i ? '#cdbb9c' : '#ffd166'); x.font = '700 14px system-ui'; let nm = q.nick; const mw = cw - 170; while (nm.length > 2 && x.measureText(nm).width > mw) nm = nm.slice(0, -1); Tl(nm + (mine ? ' (나)' : ''), 58, yy + 1, '700 14px system-ui', mine ? '#ffe08a' : '#fff4dc'); Tr((+q.score).toLocaleString(), 32, yy + 1, '700 14px system-ui', '#fff4dc'); }); }
-  const nt = D.sent === 3 ? '밤 12시가 지나 순위에는 못 올렸어요.' : D.sent === 2 ? '순위 서버가 바빠요. 다음에 들어오면 다시 올려요.' : D.sent === 4 ? '이번 기록은 순위에 올리지 못했어요.' : !dayTotal(D) ? '푼 문제가 없어 순위에는 올리지 않았어요.' : D.d !== dayStr() ? '새 문제 셋이 나왔어요!' : `다음 문제까지 ${dayLeft()} 남았어요.`; x.textAlign = 'center'; x.font = '600 13px system-ui'; x.fillStyle = '#ffd166'; x.fillText(nt, W / 2, Y + 334);
+  if (!SENDING) daySync(D); const op = outer(), nt = D.sent === 0 && dayTotal(D) && op && D.d === dayStr() ? (op.__bhSent === D.d ? '점수를 올리고 있어요…' : '순위 서버가 바빠요. 다음에 들어오면 다시 올려요.') : D.sent === 3 ? '밤 12시가 지나 순위에는 못 올렸어요.' : D.sent === 2 ? '순위 서버가 바빠요. 다음에 들어오면 다시 올려요.' : D.sent === 4 ? '이번 기록은 순위에 올리지 못했어요.' : !dayTotal(D) ? '푼 문제가 없어 순위에는 올리지 않았어요.' : D.d !== dayStr() ? '새 문제 셋이 나왔어요!' : `다음 문제까지 ${dayLeft()} 남았어요.`; x.textAlign = 'center'; x.font = '600 13px system-ui'; x.fillStyle = '#ffd166'; x.fillText(nt, W / 2, Y + 334);
   const hw = (cw - 60) / 2, by = Y + ch - 78; pbutton(X + 26, by - 58, cw - 52, 50, '지난 문제 더 풀기', 1, () => dayFree(1 + Math.max(0, dayNum(dayStr()) - dayNum(D.d))), 18); pbutton(X + 26, by, hw, 54, now < COPIED ? '복사했어요' : '결과 자랑하기', 0, dayShare, 16); pbutton(X + 34 + hw, by, hw, 54, '닫기', 0, () => { DAYSUM = 0; }, 17);
   BTN.push({ x: 0, y: 0, w: W, h: H, fn: () => {}, ov: 1, label: '' });
 }

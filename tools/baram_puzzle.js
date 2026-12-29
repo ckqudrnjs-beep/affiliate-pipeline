@@ -19,9 +19,13 @@ const leaderHits = s => E.allLegal(s, 'b').filter(q => { if (q.a !== 'hit') retu
 /* 졸 바로 앞 칸(화면에서 아래)에 큰 말이 서면 졸이 가려짐 */
 const hidden = s => s.P.some(p => p.k === 'P' && s.P.some(q => q.k !== 'P' && q.x === p.x + 1 && q.y === p.y + 1));
 /* 문제로 쓸 자리: 가려진 졸 없음 · 상대가 대장 말고도 둘 이상, 내 말 셋 이상 · 한 수 문제는 대장 칠 수가 여럿 */
-const fits = (s, k) => !hidden(s) && E.count(s, 'r') >= 3 && E.count(s, 'b') >= 3 && s.P.length <= 11 && crowd(s) <= 4 && (k > 1 || leaderHits(s).length > 1);
+const fits = (s, k) => !hidden(s) && E.count(s, 'r') >= 3 && E.count(s, 'b') >= 3 && s.P.length <= 11 && crowd(s) <= 4 && !kingBehind(s) && (k > 1 || leaderHits(s).length > 1);
 /* 큰 말끼리 붙어 그림이 겹치는 짝 수. 많으면 누가 누군지 안 보임(휴대폰에서 특히) */
 const crowd = s => { const B = s.P.filter(p => p.k !== 'P'); let n = 0; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[j].x - B[i].x, b = B[j].y - B[i].y; if (Math.abs(a) + Math.abs(b) === 1 || (a === b && Math.abs(a) === 1)) n++; } return n; };
+/* 두 대장이 앞뒤로 딱 겹치면 뒤 대장이 안 보임. 첫 주에는 다른 말끼리도 앞뒤로 안 겹치게 */
+const front = (p, q) => q.x === p.x + 1 && q.y === p.y + 1;
+const kingBehind = s => s.P.some(p => p.k === 'L' && s.P.some(q => q.k === 'L' && front(p, q)));
+const stacked = s => s.P.some(p => s.P.some(q => q.k !== 'P' && front(p, q)));
 /* 문제의 맛: 떨어뜨릴 수 있지만 답이 아닌 수(미끼)가 있을수록, 첫 수가 부딪히기가 아니거나 내 말을 내줄수록, 말이 적당할수록 높음 */
 function taste(s, k, m) {
   const hits = E.allLegal(s, 'b').filter(q => q.a === 'hit'), bait = hits.filter(q => { const h = E.shot(s, q.x, q.y, q.dx, q.dy); return h.drop && h.z.t === 'r' && !(q.id === m.id && q.x === m.x && q.y === m.y); }).length;
@@ -70,14 +74,15 @@ if (CMD === 'make') {
   const good = all.filter(q => { const s = build(q.map, q.st, q.p); return fits(s, q.k) && (q.k < 2 || baits(s, q.m) > 0); });
   const one = uniq(good.filter(q => q.k === 1)), two = uniq(good.filter(q => q.k === 2)), three = uniq(good.filter(q => q.k === 3));
   /* 두 수 문제의 넷에 하나쯤은 부딪히며 시작(늘 '치지 않는 수'가 답이면 외워 버림) */
-  const h2 = two.filter(q => q.m[3] === 'hit'), Q = Math.round(days * .56), T3 = three.slice(0, days * 2), T2 = two.filter(q => q.m[3] !== 'hit').slice(0, days * 2 - Q).concat(h2.slice(0, Q)), T1 = one.slice(0, days * 2);
+  const h2 = two.filter(q => q.m[3] === 'hit'), Q = Math.round(days * .56), h3 = three.filter(q => q.m[3] === 'hit'), T3 = three.filter(q => q.m[3] !== 'hit').slice(0, days * 2 - Q).concat(h3.slice(0, Q)), T2 = two.filter(q => q.m[3] !== 'hit').slice(0, days * 2 - Q).concat(h2.slice(0, Q)), T1 = one.slice(0, days * 2);
   if (T1.length < days || T2.length < days || T3.length < days) throw new Error(`모자람: ${one.length} ${two.length} ${three.length}`);
   /* 늘 같은 결과가 나오게 고정 씨앗 */
   let rep = 0, sd = 20261229; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
   /* 하루 안에서 섬이 겹치지 않고, 같은 말 구성은 여드레 안에 다시 안 나오게 */
   const L = [mix(T1), mix(T2), mix(T3)], out = [], recent = [];
-  for (let d = 0; d < days; d++) { const used = [], row = []; for (const l of L) { const old = recent.slice(-21), easy = q => d > 6 || crowd(build(q.map, q.st, q.p)) <= (d ? 2 : 1) && (d || q.p.length <= 24), /* 첫 주는 한눈에 보이는 것부터 */ ok = q => easy(q) && !used.includes(q.map) && !old.includes(kinds(q)); let i = l.findIndex(ok); if (i < 0) i = l.findIndex(q => !old.includes(kinds(q))); if (i < 0) { i = 0; rep++; } const q = l.splice(i, 1)[0]; used.push(q.map); recent.push(kinds(q)); row.push(`${q.k}/${q.map}/${q.st}/${q.p}`); } out.push(row); }
+  for (let d = 0; d < days; d++) { const used = [], row = []; for (const l of L) { const old = recent.slice(-21), easy = (q, s) => d > 6 || (s = build(q.map, q.st, q.p), crowd(s) <= (d ? 2 : 1)) && !stacked(s) && (d || q.p.length <= 24), /* 첫 주는 한눈에 보이는 것부터 */ turn = q => q.k === 1 || (q.m[3] === 'hit') === (q.k === 2 ? d % 3 === 1 : d % 4 === 2), /* 부딪히며 시작하는 날을 고르게 */ ok = q => easy(q) && turn(q) && !used.includes(q.map) && !old.includes(kinds(q)); let i = l.findIndex(ok); if (i < 0) i = l.findIndex(q => !old.includes(kinds(q))); if (i < 0) { i = 0; rep++; } const q = l.splice(i, 1)[0]; used.push(q.map); recent.push(kinds(q)); row.push(`${q.k}/${q.map}/${q.st}/${q.p}`); } out.push(row); }
   process.stdout.write('[\n' + out.map(r => JSON.stringify(r)).join(',\n') + '\n]\n');
+  console.error('치며 시작하는 날(두 수/세 수), 앞 14일', out.slice(0, 14).map(r => [1, 2].map(i => all.find(q => r[i] === `${q.k}/${q.map}/${q.st}/${q.p}`).m[3] === 'hit' ? 'O' : '.').join('')).join(' '));
   console.error('부딪히며 시작하는 두 수 문제', out.filter(r => h2.some(q => r[1] === `${q.k}/${q.map}/${q.st}/${q.p}`)).length);
   console.error(`한 수 ${one.length} · 두 수 ${two.length} · 세 수 ${three.length} 가운데 ${days}일치, 여드레 안에 말 구성이 겹친 문제 ${rep}`);
 } else if (CMD === 'check') {
