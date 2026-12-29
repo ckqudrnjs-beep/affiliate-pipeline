@@ -2444,7 +2444,7 @@ const NET = {
   // 동료 위치: 받은 값으로 부드럽게 따라감
   peerState(pr, o) {
     if (!pr.s) { pr.s = { x: o.x, y: o.y, z: o.z }; buildPeer(pr.cls); }
-    Object.assign(pr, { tx: o.x, ty: o.y, tz: o.z, dd: o.d, fr: o.fr, hp: o.hp, mh: o.mh, gh: o.gh, inv: o.inv, cls: o.c || pr.cls, seen: G.t, rv: o.rv || 0 });
+    Object.assign(pr, { tx: o.x, ty: o.y, tz: o.z, dd: o.d, fr: o.fr, hp: o.hp, mh: o.mh, gh: o.gh, inv: o.inv, cls: o.c || pr.cls, seen: G.t, rv: o.rv || 0 }); if (!PSPR[pr.cls]) buildPeer(pr.cls); // 다음 판에서 직업을 바꾼 동료도 보이게
     for (const q of NET.peers.values()) q.rvBy = 0; for (const q of NET.peers.values()) if (q.rv && NET.peers.get(q.rv.to)) NET.peers.get(q.rv.to).rvBy = Math.max(NET.peers.get(q.rv.to).rvBy || 0, q.rv.p / 100);
   },
   tgtList() { const l = [G.P]; for (const p of NET.peers.values()) if (p.s && !p.gh && p.hp > 0 && G.t - (p.seen || 0) < 3) l.push(p.s); return l.filter(o => !(o === G.P && G.P.ghost)); },

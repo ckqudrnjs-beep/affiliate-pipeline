@@ -104,7 +104,10 @@ function result(){const fresh=AU&&S().done&&!result.p,s=S(),g1=grid(s),st=streak
 // 시작할 때 판 전체가 화면에 들어오게(사이트 머리줄이 위에 붙어 있으면 그 높이만큼 뺀다)
 function toView(){const h=document.querySelector('header'),hp=h?getComputedStyle(h).position:'',y=root.getBoundingClientRect().top-(/sticky|fixed/.test(hp)?h.offsetHeight:0)-6;if(Math.abs(y)>4)scrollBy({top:y,behavior:'smooth'})}
 function practice(){P={el:0,r:0,res:[],on:1,pz:gen('numpuzzle-p'+Date.now()+Math.random())};$('np-res').hidden=true;$('np-board').hidden=false;$('np-start').hidden=true;since=0;run();startRound(1);toView()}
-function begin(){D.on=1;save();$('np-start').hidden=true;run();startRound();toView()}
+// 다른 창에서 오늘 판을 더 풀었으면 그 기록을 받아 이어 간다(이 창의 옛 기록이 덮어쓰지 않게)
+function ahead(){const o=ld(DK);return !!o&&((o.done&&!D.done)||(o.res||[]).length>(D.res||[]).length||(o.on&&!D.on))}
+addEventListener('storage',e=>{if(e.key===DK&&!P&&ahead())location.reload()});
+function begin(){if(ahead()){location.reload();return}D.on=1;save();$('np-start').hidden=true;run();startRound();toView()}
 // 조작
 $('np-tiles').addEventListener('click',e=>{const b=e.target.closest('.np-tile');if(b)tapTile(+b.dataset.i)});
 document.querySelectorAll('.np-op').forEach(b=>b.onclick=()=>{if(busy)return;clearHint();op=op===b.dataset.op?'':b.dataset.op;msg(sel<0&&op?'먼저 숫자 하나를 누르세요':'');draw()});

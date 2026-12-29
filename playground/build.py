@@ -655,7 +655,12 @@ let W=0;document.querySelectorAll('#rankbox [data-w]').forEach(b=>b.onclick=()=>
 let lsq=0;async function load(f){const sq=++lsq;try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();if(sq!==lsq)return;const me=myNick();
 if(!Array.isArray(r)){$r('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+' 게임은 그대로 할 수 있어요.</li>';return}
 $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):(W?'<li class="muted">최근 7일 프로필 기록이 아직 없어요. 프로필을 만들고 도전해 보세요!</li>':'<li class="muted">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!</li>')}catch(e){$r('rk').innerHTML='<li class="muted">순위를 불러오지 못했어요.</li>'}}
-window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
+// 탭을 켜 둔 채 날이 바뀜: 끝낸 판 점수는 오늘 날짜로 올리고(어제 날짜는 서버가 안 받음), 판 중이 아닐 때 새로 불러와 오늘 판·오늘 순위로 맞춘다
+const kNow=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10),K0=kNow();let lastIn=Date.now();
+['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>{lastIn=Date.now()},true));
+function dayRoll(){if(kNow()===K0)return;const f=window.__pgBusy;if(typeof f!=='function')return;let b=1;try{b=f()}catch(e){}if(b)return;if(document.hidden||Date.now()-lastIn>30000)location.reload()}
+setInterval(dayRoll,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastIn=0;dayRoll();lastIn=Date.now()}});
+window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;else if(kNow()!==KST)KST=kNow();score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}
 // 서버가 받은 뒤에만 '오늘 최고'로 적는다(2026-12-06): 먼저 적어 두면 올리기가 실패했을 때 그 기록이 다시는 안 올라갔다
 const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}return k};
@@ -1656,9 +1661,9 @@ function card(it){const d=it.data||{},own=d.own||{};const el=document.createElem
   if(x==='c10'){co.value=Math.min(BONUS_MAX,(+co.value||0)+10);return}
   if(x==='cmax'){co.value=BONUS_MAX;return}
   if(x==='coins')return done(await api({a:'set',h:it.h,coins:+co.value}));
-  if(x==='save'){const cs=boxes(),body={a:'set',h:it.h,own:cs.filter(c=>c.checked).map(c=>c.value),unown:cs.filter(c=>!c.checked).map(c=>c.value),des:{},th:{},gi:{},ie:{}};
+  if(x==='save'){const cs=boxes(),body={a:'set',h:it.h,own:cs.filter(c=>c.checked&&!c.defaultChecked).map(c=>c.value),unown:cs.filter(c=>!c.checked&&c.defaultChecked).map(c=>c.value),des:{},th:{},gi:{},ie:{}};/* 카드를 연 뒤 관리자가 바꾼 칸만 보낸다: 그사이 그 사람이 산 것·갈아입은 것을 되돌리지 않게 */
    const pre={skin:'c:',title:'t:',trail:'r:',snd:'s:',nc:'n:'};
-   el.querySelectorAll('select[data-eq]').forEach(s=>{const f=s.dataset.eq,k=s.dataset.k,v=s.value;if(f==='ie'&&v===(((d.isle||{}).eq||{})[k]||''))return;/* 안 바꾼 칸은 그 사람이 방금 갈아입은 것을 덮지 않게 보내지 않음 */if(k)body[f][k]=v;else body[f]=v;
+   el.querySelectorAll('select[data-eq]').forEach(s=>{const f=s.dataset.eq,k=s.dataset.k,v=s.value;if(f==='ie'&&v===(((d.isle||{}).eq||{})[k]||''))return;if(v===([...s.options].find(o=>o.defaultSelected)||s.options[0]).value)return;/* 안 바꾼 칸은 그 사람이 방금 갈아입은 것을 덮지 않게 보내지 않음 */if(k)body[f][k]=v;else body[f]=v;
     let need=null;if(v&&v!=='base'&&!(f==='skin'&&v==='cy'))need=f==='des'?'d:'+k+':'+v:f==='th'?'h:'+k+':'+v:f==='gi'?'g:'+k+':'+v:f==='ie'?'g:eightsome:skin:'+v:pre[f]+v;
     if(need&&body.own.indexOf(need)<0){body.own.push(need);body.unown=body.unown.filter(u=>u!==need)}});
    return done(await api(body))}
