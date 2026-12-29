@@ -400,6 +400,9 @@ RAKSIL_FROM = dt.date.fromisoformat(os.environ.get("RAKSIL_FROM", "2026-12-12"))
 RAKSIL_TO = dt.date.fromisoformat(os.environ.get("RAKSIL_TO", "2026-12-31"))
 PER_DAY, CANDS = 3, 5
 RAKSIL_SEASON = os.environ.get("RAKSIL_SEASON", "12월 말 연말·크리스마스·송년회·방학·추위")
+# 묶음끼리는 서로의 질문을 못 보므로, 묶음마다 먼저 쓸 소재를 달리 줘서 비슷한 질문이 겹치지 않게 한다 (12/29)
+RQ_THEMES = ["출퇴근·교통", "집안일·정리", "먹는 상황(메뉴 이름 논쟁 말고)", "여행·나들이", "잠·아침", "친구·약속", "직장·회의", "상상·초능력",
+             "쇼핑·택배", "취미·운동", "연락·휴대폰", "학교·공부", "날씨·계절", "가족·이웃", "돈 쓰는 습관", "기다림·줄 서기", "옷·꾸미기", "실수·민망함"]
 
 
 def raksilq(today: dt.date | None = None) -> int:
@@ -418,10 +421,11 @@ def raksilq(today: dt.date | None = None) -> int:
     used = [f"{q['a']} / {q['b']}" for q in qs]
     sys_w = (RS.REPLAN_SYS.split("몽글이(")[0] + "\n" + SENTENCE_RULE + "\n이번 일: 5락실 사이트·쇼츠의 '오늘의 밸런스게임' 질문을 날짜마다 "
              f"{CANDS}개씩 낸다. 형식은 아래 예시처럼 a·b 에 상황이 들어간 선택지(각 공백 포함 8~22자, a+b 합 44자 이하), note 는 무엇으로 갈리는지 한 "
-             "문장(~요). " + RAKSIL_SEASON + " 같은 그 시기 장면을 섞되 같은 소재를 이틀 연속 쓰지 않는다. 게임 이름·흔한 음식 논쟁 금지.\n"
+             "문장(~요). " + RAKSIL_SEASON + " 같은 그 시기 장면은 하루 후보 가운데 하나까지만 쓰고(졸업·이사·명절 같은 소재가 달마다 여러 번 겹쳤음), 나머지는 입력의 '이 묶음에서 먼저 쓸 소재'에서 낸다. 같은 상황을 두 번 쓰지 않는다. 게임 이름·흔한 음식 논쟁 금지.\n"
              "예시: " + json.dumps(sample, ensure_ascii=False))
     blocks = [days[i:i + 5] for i in range(0, len(days), 5)]
-    first = ask_many("raksilq", [Req(f"b{n}", sys_w, json.dumps({"dates": [d.isoformat() for d in b], "이미 쓴 질문(겹치지 않게)": used},
+    first = ask_many("raksilq", [Req(f"b{n}", sys_w, json.dumps({"dates": [d.isoformat() for d in b], "이 묶음에서 먼저 쓸 소재": [RQ_THEMES[(n * 5 + i) % len(RQ_THEMES)] for i in range(5)],
+                                                                  "이미 쓴 질문(겹치지 않게)": used},
                                                                  ensure_ascii=False), RQ) for n, b in enumerate(blocks)], need_each=0.3)
     judge_sys = (sys_w.split("이번 일:")[0] + "\n너는 5락실 편집장이다. 날짜마다 후보를 채점(1~10: 진짜 고민됨·장면이 떠오름·처음 보는 사람도 바로 이해·"
                  f"친구에게 묻고 싶음)하고 가장 좋은 {PER_DAY}개의 번호(i, 0부터)를 고른다. 같은 날 세 질문은 소재가 서로 달라야 한다.")
