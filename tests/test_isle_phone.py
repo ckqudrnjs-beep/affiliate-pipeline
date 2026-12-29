@@ -6,6 +6,7 @@
 """
 import functools
 import http.server
+import json
 import os
 import re
 import shutil
@@ -44,6 +45,32 @@ class AutoFireStatic(unittest.TestCase):
     def test_first_pull_waits_for_the_new_gun(self):   # 꺼내는 중에 당기면 한 박자를 통째로 버림(저격총 첫 발 1.4초)
         self.assertIn("S.drawT(S.WEAPONS[vmId])", fn("autoFireNow"))
         self.assertIn("now >= afHold", fn("autoFireNow"))
+
+    @unittest.skipUnless(shutil.which("node"), "node 없음")
+    def test_first_shot_waits_like_a_person(self):   # 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?': 스치면 안 나가고, 머물면 0.15초(저격총 0.25초) 뒤, 이어 쏘는 중에는 안 기다림
+        a = ISL.index("  const AF_WAIT = "); b = ISL.index("  const AF_NOSCOPE")
+        js = ISL[a:b] + """
+let t = 1000; const out = {};
+const go = (on, ms, wait, step, id) => { let first = null; if (id != null) afId = id; const t0 = t; while (t - t0 < ms) { if (afReady(on, t, wait) && first === null) first = t - t0; t += step; } return first; };
+go(false, 700, AF_WAIT, 16);
+out.skim = go(true, 120, AF_WAIT, 16, 1); go(false, 700, AF_WAIT, 16);
+out.stay = go(true, 400, AF_WAIT, 16, 1); go(false, 200, AF_WAIT, 16);
+out.back = go(true, 100, AF_WAIT, 16, 1); go(false, 200, AF_WAIT, 16);
+out.other = go(true, 400, AF_WAIT, 16, 2); go(false, 700, AF_WAIT, 16);
+out.two = go(true, 64, AF_WAIT, 16, 1); go(false, 64, AF_WAIT, 16); out.two = go(true, 64, AF_WAIT, 16, 2); go(false, 700, AF_WAIT, 16);
+out.scope = go(true, 500, AF_WAIT_SC, 16, 1); go(false, 700, AF_WAIT, 16);
+out.slow = go(true, 900, AF_WAIT, 125, 1);
+console.log(JSON.stringify(out));"""
+        o = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        self.assertIsNone(o["skim"])
+        self.assertTrue(150 <= o["stay"] <= 170, o)
+        self.assertEqual(o["back"], 0)
+        self.assertTrue(150 <= o["other"] <= 170, o)   # 다른 적이면 다시 기다림
+        self.assertIsNone(o["two"])   # 두 적을 짧게 이어 스쳐도 안 나감
+        self.assertTrue(250 <= o["scope"] <= 270, o)
+        self.assertEqual(o["slow"], 250)   # 초당 8장인 폰에서도 나감
+        self.assertIn("afReady(on, performance.now(), bow ? 0 :", fn("autoFireNow"))
+        self.assertIn("return tfAuto ? af : true;", fn("holdFire"))   # 직접 누른 첫 발은 안 기다림
 
     def test_touch_only_and_never_while_blind(self):
         s = fn("shouldAutoFire")

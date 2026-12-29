@@ -224,8 +224,9 @@ export async function onRequestPost({ request, env }) {
   // 에잇섬 기기별 속도(2026-12-22): {a:"isleperf"} → 최근 날짜·기기·화질별 프레임 구간 숫자
   if (a === "isleperf") {
     await ensureFunnel(env.DB);
-    const { results } = await env.DB.prepare("SELECT day, dv, cl, gm, q, e, kind, b, n FROM isle_perf ORDER BY day DESC LIMIT 3000").all();
-    return json({ rows: results || [] });
+    const { results } = await env.DB.prepare("SELECT day, dv, cl, gm, q, e, kind, b, n FROM isle_perf WHERE kind NOT LIKE 'kl%' AND kind NOT LIKE 'km%' ORDER BY day DESC LIMIT 3000").all();
+    const kills = (await env.DB.prepare("SELECT dv, gm, q, e, substr(kind, 1, 2) AS k, substr(kind, 3) AS v, SUM(n) AS g, SUM(n * CAST(b AS INTEGER)) AS t FROM isle_perf WHERE kind LIKE 'kl%' OR kind LIKE 'km%' GROUP BY dv, gm, q, e, kind").all()).results;   // 12/29 휴대폰·컴퓨터 처치 견주기(서버에서 다 더함)
+    return json({ rows: results || [], kills: kills || [] });
   }
   if (["skyfb", "fbhide", "fbban"].includes(a)) {
     await ensureFb(env.DB);

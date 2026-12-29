@@ -44,6 +44,11 @@ await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=2&b=5");
 await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=3&b=5");                // 구간이 아닌 판 수
 await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=play&r=2&b=7");                // 구간이 아닌 시간
 await hit("k=ivis&dv=m&cl=mid&gm=w&q=a2&e=BK&r=2&b=5");                  // 이름 같은 값은 버림
+await hit("k=ikill&dv=m&cl=mid&gm=w&q=a2&lv=p&af=1&n=12&t=5&v=1");       // 처치 견주기: 폰, 사람과, 자동 사격 켬, 12처치 5분
+await hit("k=ikill&dv=m&cl=mid&gm=w&q=a2&lv=p&af=1&n=31&t=5&v=1");       // 30 넘는 처치 수
+await hit("k=ikill&dv=m&cl=mid&gm=w&q=a2&lv=p&af=1&n=3&t=5");            // 조정 차례가 없음
+await hit("k=ikill&dv=m&cl=mid&gm=w&q=a2&lv=BK&af=1&n=1&t=5&v=1");
+await hit("k=ikill&dv=m&cl=mid&gm=w&q=a2&lv=1&af=1&n=1&t=31&v=1");
 out.rows = sq.prepare("SELECT dv, cl, gm, q, e, kind, b, n FROM isle_perf ORDER BY dv, cl, gm, q, e, kind, b").all();
 out.cols = sq.prepare("PRAGMA table_info(isle_perf)").all().map((c) => c.name);
 console.log(JSON.stringify(out));
@@ -74,6 +79,8 @@ class IslePerfCounter(unittest.TestCase):
             ("d", "norm", "i", "a0", "11", "dead", "now"): 1,
             ("d", "norm", "i", "a0", "2", "rz", "stall"): 1,
             ("m", "mid", "w", "2", "play", "stay", "5"): 2,
+            ("m", "mid", "w", "p", "1", "kl1", "12"): 1,
+            ("m", "mid", "w", "p", "1", "km1", "5"): 1,
             ("m", "hi", "t", "a2", "r", "avg", "55"): 2,
             ("m", "hi", "t", "a2", "r", "low", "45"): 2,
             ("m", "hi", "t", "a2", "r", "hit", "1"): 1,

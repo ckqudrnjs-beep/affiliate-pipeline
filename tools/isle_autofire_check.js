@@ -6,6 +6,7 @@
 //   5) 저격총은 조준경을 켰을 때만 저절로 쏘는지(10m 밖)
 //   6) 투척물을 쥔 동안 총이 안 나가고 조준이 안 끌려가는지 · 적을 겨눈 채 저격총으로 바꾸면 곧 첫 발 · 쏘기 단추를 누르고 있어도 단발 총이 이어 쏘는지(12/28 시험관)
 //   4) 옆으로 걷는 상대를 조준이 따라가는지(따라가기 보정을 끄면 안 따라감)
+//   7) 조준점이 몸을 0.1초 스치면 안 나가고, 머물면 0.15초(저격총 0.25초) 뒤에 첫 발(12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?')
 // 쓰는 법: playground/static/duel-app 에서 python3 -m http.server 8991 → PORT=8991 node tools/isle_autofire_check.js
 const { chromium } = require(process.env.PW || "/opt/node-tools/node_modules/playwright");
 const PORT = process.env.PORT || 8991;
@@ -49,6 +50,10 @@ const PORT = process.env.PORT || 8991;
     __isle.draw(false); __isle.freeze(false);   // 그리기는 끄고(시험 기기는 그림이 느림) 조작·판정만 실제 시간으로
     out.pistol = await run("pistol", 2000);          // [발 수, 초당 그림 수]
     out.rifle = await run("rifle", 1200);
+    { keepAim = false; const off = () => __isle.look(by + 0.5, 0), on = () => aim();   // 첫 발 늦춤: 벗어나 있다가 겨눔
+      const first = async (w, sc) => { __isle.give(w); __isle.aim(sc); off(); await sleep(1100); q.slots[q.cur].mag = lastMag = 5; shots = 0; const t0 = performance.now(); let at = 0; while (performance.now() - t0 < 900 && !at) { on(); await sleep(4); if (shots) at = performance.now() - t0; } off(); return Math.round(at); };
+      out.firstRifle = await first("rifle", false); D = 11.5; out.firstSniper = await first("sniper", true); __isle.aim(false); D = 10;
+      __isle.give("rifle"); off(); await sleep(1100); shots = 0; lastMag = q.slots[q.cur].mag; { const t0 = performance.now(); while (performance.now() - t0 < 100) { on(); await sleep(4); } } off(); await sleep(300); out.skim = shots; keepAim = true; }
     D = 11.5; out.sniperHip = await run("sniper", 1800); __isle.aim(true); out.sniperScope = await run("sniper", 3600); __isle.aim(false); D = 10; await sleep(300);   // 저격총: 조준경 없이 / 켜고
     blind = true; out.blind = await run("pistol", 1500); blind = false; q.blindT = 0; await sleep(400);
     // 따라가기: 조준은 그대로 두고 과녁을 옆으로 초속 5m. 0.5초 동안 조준이 돌아간 각(과녁이 간 쪽이 +)
@@ -75,6 +80,9 @@ const PORT = process.env.PORT || 8991;
   if (!(r.best > 12)) bad.push("트인 자리 없음 " + r.best);
   if (!(r.pistol[0] >= 5)) bad.push(`단발 총 자동 사격 2초에 ${r.pistol[0]}발`);
   if (!(r.rifle[0] >= 6)) bad.push(`연발 총 자동 사격 1.2초에 ${r.rifle[0]}발`);
+  if (r.skim !== 0) bad.push(`0.1초 스쳤는데 ${r.skim}발`);
+  if (!(r.firstRifle >= 150 && r.firstRifle < 420)) bad.push(`머문 뒤 첫 발 ${r.firstRifle}ms`);
+  if (!(r.firstSniper >= 250 && r.firstSniper < 520)) bad.push(`저격총 첫 발 ${r.firstSniper}ms`);
   if (r.sniperHip[0] !== 0) bad.push(`조준경을 안 켠 저격총이 11m 에서 저절로 ${r.sniperHip[0]}발`);
   if (!(r.sniperScope[0] >= 2)) bad.push(`조준경을 켠 저격총 자동 사격 3.6초에 ${r.sniperScope[0]}발`);
   if (r.nadeShots !== 0 || Math.abs(r.nadeDrift) > 0.005) bad.push(`투척물을 쥔 동안 ${r.nadeShots}발, 조준 ${r.nadeDrift} rad`);

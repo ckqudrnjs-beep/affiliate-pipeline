@@ -67,6 +67,15 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, x, b).run();
     return none();
   }
+  // 2026-12-29 에잇섬 휴대폰·컴퓨터 처치 견주기: 판마다 한 번. q 칸 = 상대(p 사람·0~2 봇 단계·e 첫 판의 쉬운 봇·x 모름), e 칸 = 자동 사격(1 켬·0 끔·n 컴퓨터), kind 는 kl 처치 0~30·km 싸운 분 0~30 뒤에 자동 사격 숫자를 바꾼 차례 v(1~9)
+  if (k === "ikill") {
+    const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", lv = u.get("lv") || "", af = u.get("af") || "", n = u.get("n") || "", t = u.get("t") || "", v = u.get("v") || "";
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^[1-9]$/.test(v) || !/^[p012ex]$/.test(lv) || !/^[10n]$/.test(af) || !/^([0-9]|[12][0-9]|30)$/.test(n) || !/^([0-9]|[12][0-9]|30)$/.test(t)) return none();
+    await ensureFunnel(env.DB);
+    for (const [kind, b] of [["kl" + v, n], ["km" + v, t]])
+      await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, lv, af, kind, b).run();
+    return none();
+  }
   // 2026-12-29 쟁반 드리프트: 한 번 들어온 동안 단계마다 한 번. dv m 휴대폰·d 컴퓨터, f n 한 판도 안 달린 기기·o 달려 본 기기, s load 열기·title 첫 화면·go 출발·drift 첫 드리프트·lap 첫 바퀴·fin 첫 완주·again 또 완주,
   // ld 첫 화면까지 걸린 초 구간, f 초당 장수 구간, j 50ms 넘게 멈칫한 장의 비율(0 1% 미만·1 5% 미만·5 그 이상)
   if (k === "jb") {
