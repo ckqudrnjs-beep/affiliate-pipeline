@@ -220,7 +220,7 @@ function face(w, h, tile, swap) { const g = new THREE.PlaneGeometry(w, h), uv = 
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const WALLM = {};
 function wallMats(th, A) {
-  if (WALLM[th]) return WALLM[th]; const pl = A && A.wall, wood = A && A.floor; let upper, lower = null, tile = 1.6, swapU = false;
+  const key = th + (A ? 1 : 0); /* 자료를 받기 전에 만든 맨 벽을 나중까지 쓰지 않게 따로 둠 */ if (WALLM[key]) return WALLM[key]; const pl = A && A.wall, wood = A && A.floor; let upper, lower = null, tile = 1.6, swapU = false;
   if (th === 'ware') { upper = new THREE.MeshStandardMaterial({ map: tex('brick_c_512.jpg', true), normalMap: tex('brick_n_512.jpg'), roughness: .95, color: '#c9b5a8' }); tile = 1.5; }
   else if (th === 'attic') { upper = new THREE.MeshStandardMaterial({ map: wood ? wood.c : null, normalMap: wood ? wood.n : null, roughness: .9, color: '#8a6a50' }); tile = 2; swapU = true; }
   else { upper = new THREE.MeshStandardMaterial({ map: paper(th), normalMap: pl ? pl.n : null, normalScale: new THREE.Vector2(.5, .5), roughness: .93 }); lower = new THREE.MeshStandardMaterial({ map: wood ? wood.c : null, normalMap: wood ? wood.n : null, roughness: .7, color: th === 'mall' ? '#3b4474' : '#a9764e' }); }
@@ -229,7 +229,7 @@ function wallMats(th, A) {
   const frame = new THREE.MeshStandardMaterial({ color: th === 'ware' ? '#3c4046' : th === 'attic' ? '#5a3d28' : '#f4ead6', roughness: .55 });
   const cloth = new THREE.MeshStandardMaterial({ color: th === 'mall' ? '#8f2d3a' : '#c8553d', roughness: .95, side: THREE.DoubleSide });
   const dim = m => { if (!m) return null; const c = m.clone(); c.emissiveMap = c.map; c.emissive = new THREE.Color(m.color).multiplyScalar(th === 'attic' ? .1 : .3); return c; }; /* 옆벽: 뒤 벽만큼 빛을 못 받아 시커멓게 보이지 않게 무늬가 비칠 만큼만 스스로 밝음 */
-  return (WALLM[th] = { upper, lower, upperS: dim(upper), lowerS: dim(lower), trim, shell, frame, cloth, tile, swapU });
+  return (WALLM[key] = { upper, lower, upperS: dim(upper), lowerS: dim(lower), trim, shell, frame, cloth, tile, swapU });
 }
 
 // ---------- 방 짓기 ----------

@@ -25,7 +25,7 @@ function open(){if($('ds-ov'))return;
 // 판이 끝난 순간 한 번만 Bonus.played. 오늘의 가게(n 0)는 submitScore 가 부르므로 여기서는 빼서 두 번 세지 않는다.
 function watch(f){let was=false;const chk=()=>{try{const B=f.contentWindow.__ds,s=B&&B.S&&B.S();const over=!!(s&&s.over);if(over&&!was&&s.n!==0&&window.Bonus)Bonus.played('dollshop');was=over}catch(e){}};
  const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},250);return chk}
-function gate(cb){const m=$('ds-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
+function gate(cb){const m=$('ds-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'}).catch(()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'});
  if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
 $('ds-go').addEventListener('click',()=>{$('ds-msg').textContent='확인 중…';gate(()=>{$('ds-msg').textContent='테스터·관리자 기기에서만 열려요. PC는 방향키(Shift 달리기), 휴대폰은 화면을 누르고 밀어요.';open()})});
 })();

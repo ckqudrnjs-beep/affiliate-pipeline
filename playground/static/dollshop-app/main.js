@@ -15,7 +15,10 @@ if (PHONE) document.body.classList.add('touch');
 const LS = { get(k, d) { try { const v = localStorage.getItem('ds_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('ds_' + k, JSON.stringify(v)); } catch (e) { /* 저장 못 함 */ } } };
 // 저장값이 깨져 있어도(null·음수·큰 수·글자) 첫 화면이 뜨게 걸러 읽음()
 const LSn = k => { const v = Math.floor(+LS.get(k, 0)); return v > 0 && v < 1e9 ? v : 0; };
-let STARS = (o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) { const n = +k, v = Math.floor(+o[k]); if (Number.isInteger(n) && n >= 1 && n <= LEVELS.length && v >= 1) r[n] = Math.min(3, v); } return r; })(LS.get('stars', {}));
+const cleanStars = o => { const r = {}; if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) { const n = +k, v = Math.floor(+o[k]); if (Number.isInteger(n) && n >= 1 && n <= LEVELS.length && v >= 1) r[n] = Math.min(3, v); } return r; };
+let STARS = cleanStars(LS.get('stars', {}));
+// 다른 탭에서 받은 별과 합침(판마다 많은 쪽): 늦게 저장한 탭이 먼저 저장한 탭의 별을 덮어쓰지 않게
+const syncStars = () => { const o = cleanStars(LS.get('stars', {})); for (const n in o) STARS[n] = Math.max(STARS[n] || 0, o[n]); };
 // ---------- 그리기 기본 ----------
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: !PHONE, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22;
@@ -473,7 +476,8 @@ function tutOk() { if (!V.tut) return; V.tut = 0; LS.set('tut', tutN() + 1); tip
 function st3Html(e) { V.st3 = null; if (!e.eat || !G.door) return ''; const th = [G.need, G.star2, G.total], left = G.left + e.eat; V.st3 = { th, left }; return '<span class="st3">' + th.map(t => `<s class="${left < t ? 'dead' : e.n >= t ? 'on' : ''}"></s>`).join('') + '</span>'; }
 function st3Bite() { V.eatPend = Math.max(0, (V.eatPend || 0) - 1); const o = V.st3; if (!o) return; o.left--; const el = $('msg').querySelector('.st3'); if (el) o.th.forEach((t, i) => { if (o.left < t && !el.children[i].classList.contains('dead')) el.children[i].className = 'dead'; }); }
 const CAUGHT_LINES = [['요 녀석, 움직였지?', '제자리에 있어야지!', '어디서 꼼지락거려?'], ['아이고, 또 너구나!', '인형이 걸어 다녀?', '잡았다, 요 꼬맹이!'], ['방금 다리 움직였다.', '나 아직 안 잔다.', '셋 셀 때까지 가만히.']] /* 주인마다 말투가 다름 */, EAT_LINES = ['금빛 사탕은 내가 먹지, 냠!', '욕심쟁이구나? 냠냠', '이건 내 간식이다, 냠!', '아이고 달다'];
-function events() {
+// dt = 실제로 지난 시간, gdt = 게임 안에서 지난 시간(느린 화면이면 더 짧음). 화면 주사율이 달라도 안내 글과 발소리 간격이 같게
+function events(dt = DT, gdt = dt) {
   const p = G.p;
   for (const e of G.ev) {
     switch (e.k) {
@@ -508,7 +512,7 @@ function events() {
   G.ev.length = 0;
   // 단계별 안내
   if (tipList.length && tipI < tipList.length && G.t >= tipList[tipI][0]) { tip(tipList[tipI][1]); tipI++; tipHold = 4.5; }
-  if (tipHold > 0) { tipHold -= DT; if (tipHold <= 0) tip(''); }
+  if (tipHold > 0) { tipHold -= dt; if (tipHold <= 0) tip(''); }
   // 빛이 가까우면 경고
   const lights = G.guards.map(g => g.L).concat(G.cams.map(c => c.L), G.robo && G.robo.on ? [G.robo.L] : []);
   const near = p.held <= 0 && !p.litBy && lights.some(L => lit(G, { ...L, range: L.range + 1.3, half: L.half + .3 }, p.x, p.z));
@@ -517,7 +521,7 @@ function events() {
   Snd.light(!!p.litBy, Math.min(1, Math.max(G.sus, G.eff)));
   // 발소리
   if (p.v > .5 && p.step - V.lastPat > .5) { V.lastPat = p.step; Snd.pat(p.run); }
-  G.guards.forEach((g, i) => { if (g.walking) { g._st = (g._st || 0) + DT * g.sp; if (g._st > .9) { g._st = 0; if (Math.hypot(g.x - p.x, g.z - p.z) < 9) Snd.slipper(); } } });
+  G.guards.forEach((g, i) => { if (g.walking) { g._st = (g._st || 0) + gdt * g.sp; if (g._st > .9) { g._st = 0; if (Math.hypot(g.x - p.x, g.z - p.z) < 9) Snd.slipper(); } } });
 }
 
 // ---------- 흐름 ----------
@@ -546,7 +550,7 @@ function bank() {
     if (B.gain) { LS.set('dch', { d: D, done: B.now }); LS.set('dstar', LSn('dstar') + B.gain); }
     const sc = G.score; try { const PP = window.parent; if (!B.late && PP !== window && G.score > 0 && typeof PP.submitScore === 'function' && !DEBUG) B.sub = Promise.resolve(PP.submitScore(G.score, dayStr(D))).then(k => { if (k === 1) LS.set('rkok', dayStr(D) + '|' + sc); return k; }).catch(() => 0); } catch (e) { /* 다른 사이트 안 */ }
   } else {
-    if (G.stars > (STARS[G.n] || 0)) { STARS[G.n] = G.stars; LS.set('stars', STARS); }
+    syncStars(); if (G.stars > (STARS[G.n] || 0)) { STARS[G.n] = G.stars; LS.set('stars', STARS); }
     try { const PP = window.parent; if (PP !== window && typeof PP.nrPlay === 'function' && !DEBUG) PP.nrPlay('dollshop', 0); } catch (e) { /* */ }
   }
 }
@@ -685,7 +689,7 @@ function dollUI() {
 }
 const LOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 function menu() {
-  clearTimeout(resT); mode = 'title'; build(-1); Snd.music(false); Snd.light(false, 0); hud.classList.add('off'); $('res').classList.add('off'); $('pause').classList.add('off'); $('pick').classList.add('off'); $('title').classList.remove('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
+  syncStars(); clearTimeout(resT); mode = 'title'; build(-1); Snd.music(false); Snd.light(false, 0); hud.classList.add('off'); $('res').classList.add('off'); $('pause').classList.add('off'); $('pick').classList.add('off'); $('title').classList.remove('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   const open = n => n === 1 || (STARS[n - 1] || 0) > 0 || DEBUG;
   let nx = 1; while (nx < LEVELS.length && (STARS[nx] || 0) > 0) nx++; $('play').textContent = `${nx}판 시작`; $('play').onclick = () => { Snd.init(); start(nx); };
   { /* 건물 한 채: 위층부터 다락방·백화점·창고·가게. 깬 판은 창문에 불이 켜짐 */ const grid = $('grid'), F = [], tot = LEVELS.reduce((a, L) => a + (STARS[L.n] || 0), 0); for (const L of LEVELS) { let f = F[F.length - 1]; if (!f || f.th !== L.th) F.push(f = { th: L.th, h: '' }); const s = STARS[L.n] || 0, o = open(L.n); if (o) preloadRoom(L.th); f.h += `<button class="lv ${o ? '' : 'lock'} ${s ? 'lit' : ''} ${L.n === nx ? 'now' : ''}" data-n="${L.n}" title="${L.name}" aria-label="${L.n}판 ${L.name}${s ? ` 별 ${s}개` : ''}" ${o ? '' : 'disabled'}>${L.n}<small>${o ? '★'.repeat(s) : LOCK}</small></button>`; }
@@ -702,7 +706,7 @@ $('dollbtn').onclick = () => { Snd.init(); Snd.click(); $('dollpick').classList.
 $('dollback').onclick = () => { Snd.click(); $('dollpick').classList.add('off'); };
 function togglePause(force) { if (mode !== 'play') return; if (G && G.over) { showResult(); return; } /* 이미 끝난 판은 멈추지 않고 결과로 */ paused = force === true ? true : !paused; $('pause').classList.toggle('off', !paused); if (paused) { dropInput(); Snd.light(false, 0); Snd.music(false); } else { Snd.music(true); last = performance.now(); } }
 $('pz').onclick = () => togglePause(); $('resume').onclick = () => togglePause();
-function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더 누르기'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; showResult(); } else go(); }; }
+function twoTap(btn, label, go) { btn.onclick = () => { const busy = mode === 'play' && G && !G.over; if (busy && btn.dataset.arm !== '1') { btn.dataset.arm = '1'; btn.textContent = '한 번 더 누르기'; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.dataset.arm = ''; btn.textContent = label; }, 2000); return; } clearTimeout(btn._t); btn.dataset.arm = ''; btn.textContent = label; Snd.click(); if (busy && G.daily && G.score > 0) { $('pause').classList.add('off'); paused = false; G.over = true; G.why = 'quit'; if (btn.id === 'tomenu') { showResult(); return; } bank(); /* 다시 하기·나가기는 점수만 남기고 바로 그 일을 함 */ } go(); }; }
 twoTap($('tomenu'), '처음으로', () => menu());
 twoTap($('redo'), '다시 하기', () => { $('pause').classList.add('off'); start(lvN); }); // 별 3개를 놓친 판을 멈춤 창에서 바로 다시(두 번 눌러야 함)
 // 사이트 안(같은 사이트 창)에서 열렸으면 멈춤 화면에 '5락실로 나가기'
@@ -727,7 +731,7 @@ function frame(now) {
     else if (V.peek) { V.peek.t += dt; if (V.peek.t >= V.peek.dur) { V.peek = null; V.slowT = Math.max(V.slowT, .5); } acc = 0; hudUpdate(); } /* 돌아온 뒤 잠깐은 느리게: 누르고 있던 손 때문에 바로 들키지 않게 */
     else {
       const slow = V.slowT > 0; if (slow) { V.slowT -= dt; if ((G.p.still && !G.p.push) || G.p.held > 0) V.slowT = 0; } $('vig').classList.toggle('slow', slow);
-      acc += dt * (slow ? .25 : 1); let n = 0; const inp = input(); while (acc >= DT && n++ < 6) { step(G, inp, DT); acc -= DT; } events(); hudUpdate();
+      acc += dt * (slow ? .25 : 1); let n = 0; const inp = input(); while (acc >= DT && n++ < 6) { step(G, inp, DT); acc -= DT; } events(dt, dt * (slow ? .25 : 1)); hudUpdate();
     }
   }
   if (G && V && !FROZEN) draw((mode === 'play' && !paused) || mode === 'title' ? dt : dt * .3);
