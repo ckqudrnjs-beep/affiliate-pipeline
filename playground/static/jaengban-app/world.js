@@ -65,7 +65,7 @@ export function* worldSteps(T, scene, atlas, q) {
   W.sky = skyMesh(look, q); scene.add(W.sky);
   const mat = wallMat(look, q), smat = PH ? new THREE.MeshLambertMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: Math.max(.32, MO.sign) }) : new THREE.MeshStandardMaterial({ map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: MO.sign, roughness: .42, metalness: 0, envMapIntensity: .5 }), gmat = new THREE.MeshBasicMaterial({ vertexColors: true });
   // 하늘빛을 재질에 물린다(렌더러가 있어야 하므로 main 에서 한 번 부른다)
-  W.setEnv = (renderer, fresh) => { const e = PH ? null : (!fresh && ENV[T.co.id]) || (ENV[T.co.id] = makeSkyEnv(renderer, look)); if (e) { for (const m of W.mats) { if (m.isMeshStandardMaterial) { m.envMap = e; m.needsUpdate = true; } } W.env = e; } return e; };
+  W.setEnv = (renderer, fresh) => { if (fresh) for (const k in ENV) delete ENV[k]; /* 3D 화면을 되찾은 뒤에는 옛 반사 그림이 비어 있다 */ const e = PH ? null : (!fresh && ENV[T.co.id]) || (ENV[T.co.id] = makeSkyEnv(renderer, look)); if (e) { for (const m of W.mats) { if (m.isMeshStandardMaterial) { m.envMap = e; m.needsUpdate = true; } } W.env = e; } return e; };
   // 길
   const rows = Math.round(T.L / 3.7); let rmat;
   { const p = [], n = [], u = [], rw = [], ix = [], cnt = Math.floor(T.N / 2), ac = [-1, -.5, 0, .5, 1];
