@@ -117,8 +117,8 @@ function bearUnit(A, v, sit) { // sit = 다리를 앞으로 뻗고 앉은 곰
 let UNDER = null;
 function underMat() {
   if (UNDER) return UNDER; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 6, 32, 32, 32);
-  g.addColorStop(0, 'rgba(20,10,6,.85)'); g.addColorStop(.5, 'rgba(20,10,6,.6)'); g.addColorStop(1, 'rgba(20,10,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  return (UNDER = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  g.addColorStop(0, 'rgba(20,10,6,.72)'); g.addColorStop(.5, 'rgba(20,10,6,.5)'); g.addColorStop(1, 'rgba(20,10,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; /* 이것이 없으면 어두운 갈색이 주황 빛으로 보임 */
+  return (UNDER = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 const CELL = 6; // 한 덩어리로 묶는 바닥 칸 크기(m)
 export class ToyBatch {

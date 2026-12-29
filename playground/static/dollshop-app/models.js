@@ -887,7 +887,7 @@ export function makeBearDoll(skin, A, wear) {
   const sheenC = new THREE.Color(skin.scarf).lerp(new THREE.Color('#ffffff'), .5);
   const knitM = (rx, ry, rot) => mark(new THREE.MeshPhysicalMaterial({ color: skin.scarf, roughness: .94, sheen: .9, sheenRoughness: .6, sheenColor: sheenC, map: knitTex('c', rx, ry, rot), bumpMap: knitTex('b', rx, ry, rot), bumpScale: 1.6 }));
   const sc = new THREE.Mesh(new THREE.TorusGeometry(.15, .05, 12, 28), knitM(3, 6, 1)); sc.rotation.x = Math.PI / 2 + .12; sc.scale.set(1, 1, .8); sc.position.copy(B.head.pos).add(new THREE.Vector3(0, .015, .012)); sc.castShadow = true; sc.renderOrder = 5; bodyG.add(sc);
-  const tail = new THREE.Group(); tail.position.copy(B.head.pos).add(new THREE.Vector3(.088, .02, .24)); tail.rotation.set(-.16, 0, .16); bodyG.add(tail);
+  const tail = new THREE.Group(); tail.position.copy(B.head.pos).add(new THREE.Vector3(.088, .035, .195)); tail.rotation.set(-.25, 0, .16); bodyG.add(tail);
   { const tm = knitM(2, 1, 0), g = new THREE.CapsuleGeometry(.048, .1, 4, 12), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, U.getX(i) * 2, P.getY(i) / .106);
     const t = new THREE.Mesh(g, tm); t.scale.set(1, 1, .34); t.position.y = -.105; t.castShadow = true; t.renderOrder = 5; tail.add(t);
     for (const [x, l, a] of [[-.034, .026, -.16], [-.017, .042, -.05], [.001, .033, .04], [.018, .046, .02], [.034, .024, .18]]) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.0068, l, 3, 6), tm); f.position.set(x, -.196 - l * .5, 0); f.rotation.z = a; f.renderOrder = 5; tail.add(f); } }
@@ -895,7 +895,7 @@ export function makeBearDoll(skin, A, wear) {
   // 꿰맨 천 조각
   if (!K) { const patch = new THREE.Mesh(new THREE.CircleGeometry(.05, 4), mark(new THREE.MeshStandardMaterial({ map: A.denim.c, roughness: .9, side: THREE.DoubleSide }))); patch.renderOrder = 5; patch.position.set(-.085, .1, .198); patch.rotation.set(-.25, -.45, .9); bodyG.add(patch); }
   if (/berry|sheep|cat|unicorn/.test(K)) { const p = bodySurf(.1, 1.75, .006), lb = new THREE.Mesh(new THREE.BoxGeometry(.004, .036, .058), mark(new THREE.MeshStandardMaterial({ color: '#f6f1e2', roughness: .9 }))), ls = new THREE.Mesh(new THREE.BoxGeometry(.0055, .009, .059), mark(new THREE.MeshStandardMaterial({ color: '#b3342c', roughness: .9 }))); lb.position.copy(p); lb.rotation.set(0, .9, -.35); ls.position.y = -.006; lb.add(ls); lb.renderOrder = ls.renderOrder = 5; bodyG.add(lb); } /* 옆구리에 삐져나온 천 상표 */
-  const pile = new THREE.Group(); pile.position.set(0, .98, -.02); hip.add(pile);
+  const pile = new THREE.Group(); pile.position.set(0, 1.015, -.05); hip.add(pile);
   root.userData = { seam: st2, hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW, shock: shockFace(head, EYES, F ? .165 + (.112 - .165) * F.mz[1] : .112, .232 + mzF, [st3, ...lidBits], K !== 'elephant') };
   if (BD) { // 몸매 입히기: 발바닥은 바닥에, 사탕 더미는 머리 위에 그대로
     const [bx, by, bz, lg, hs] = BD, lp = B.leg_L.pos.y, hp = B.head.pos.y, y0 = B.body.pos.y; let mn = 0; { const P = B.leg_L.geo.attributes.position; for (let i = 0; i < P.count; i++) mn = Math.min(mn, P.getY(i)); }
