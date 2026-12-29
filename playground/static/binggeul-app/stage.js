@@ -49,7 +49,7 @@ export function makeStage(canvas) {
   const S = sun.shadow; S.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048); S.camera.left = S.camera.bottom = -15.5; S.camera.right = S.camera.top = 15.5; S.camera.near = 5; S.camera.far = 60; S.bias = -0.0005; S.normalBias = 0.035; S.radius = LOW ? 2 : 3.5;
   scene.add(sun); const fill = new THREE.HemisphereLight(0xffeedd, 0x7a5a3c, 0.35); scene.add(fill);
 
-  const st = Object.assign(st0, { renderer, scene, camera, target, camBase, sun, fill, portrait: false, sx: 0, p: 0 });
+  const st = Object.assign(st0, { renderer, scene, camera, target, camBase, sun, fill, portrait: false, sx: 0, sy: 0, p: 0 });
   const c1 = new THREE.Color();
   st.light = p => {
     st.p = p; const i = p < 1 ? 0 : 1, f = p - i, A = SKY[i], B = SKY[i + 1], mix = q => A[q] + (B[q] - A[q]) * f;
@@ -57,9 +57,9 @@ export function makeStage(canvas) {
     fill.color.set(A[3]).lerp(c1.set(B[3]), f); fill.groundColor.set(A[4]).lerp(c1.set(B[4]), f); fill.intensity = mix(5);
     scene.backgroundIntensity = mix(6); renderer.toneMappingExposure = Math.round(p * 100) * 10 + mix(7);
   };
-  // 그림 밀기(원근은 그대로): 아래쪽 글자 화면(새 친구·합동 게이지)에 탑이 가리지 않게 조금 위로, 첫 화면에서는 오른쪽 카드를 피해 왼쪽으로(sx = 화면 너비의 비율)
+  // 그림 밀기(원근은 그대로): 아래쪽 글자 화면(새 친구·합동 게이지)에 탑이 가리지 않게 조금 위로, 첫 화면에서는 오른쪽 카드를 피해 왼쪽으로(sx = 화면 너비의 비율). 끝 화면(세로)에서는 아래 글을 피해 위로(sy)
   st.view = () => {
-    const w = innerWidth, h = innerHeight, up = QS.get('cam') === 'close' ? 0 : Math.round(st.portrait ? h * 0.05 : h * 0.062), ox = Math.round(w * st.sx);
+    const w = innerWidth, h = innerHeight, up = QS.get('cam') === 'close' ? 0 : Math.round((st.portrait ? h * 0.05 : h * 0.062) + h * st.sy), ox = Math.round(w * st.sx);
     if (up || ox) camera.setViewOffset(w, h, ox, up, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };
