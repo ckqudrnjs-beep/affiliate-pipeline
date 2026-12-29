@@ -436,13 +436,13 @@ function input() {
     keys[k.length === 1 ? k.toLowerCase() : k] = 1;
   });
   addEventListener('keyup', e => { const k = e.key; keys[k.length === 1 ? k.toLowerCase() : k] = 0; });
-  const fx = e => (e.clientX * lay.dpr - lay.ox) / lay.S;
+  const fx = e => (e.clientX * lay.dpr - lay.ox) / lay.S, pts = new Map();
   ov.addEventListener('pointerdown', e => {
-    if (paused) { pause(false); return; }
-    audioInit(); if (!G) return; if (G.mode === 'dying') { skipDeath(); return; } if (G.mode === 'ready') begin(); G.drag = fx(e); G.pid = e.pointerId; try { ov.setPointerCapture(e.pointerId); } catch (er) {}
+    if (paused) { pause(false); if (G && !paused) { pts.set(e.pointerId, fx(e)); G.drag = fx(e); G.pid = e.pointerId; } return; }
+    audioInit(); if (!G) return; if (G.mode === 'dying') { skipDeath(); return; } if (G.mode === 'ready') begin(); pts.set(e.pointerId, fx(e)); G.drag = fx(e); G.pid = e.pointerId; try { ov.setPointerCapture(e.pointerId); } catch (er) {}
   });
-  ov.addEventListener('pointermove', e => { if (G && G.drag !== null && G.pid === e.pointerId) G.drag = fx(e); });
-  const up = e => { if (G && G.pid === e.pointerId) G.drag = null; };
+  ov.addEventListener('pointermove', e => { if (pts.has(e.pointerId)) pts.set(e.pointerId, fx(e)); if (G && G.drag !== null && G.pid === e.pointerId) G.drag = fx(e); });
+  const up = e => { pts.delete(e.pointerId); if (G && G.pid === e.pointerId) { const n = [...pts.keys()].pop(); if (n != null) { G.pid = n; G.drag = pts.get(n); } else G.drag = null; } }; // 조종하던 손가락을 떼면 남은 손가락이 이어받음
   ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
   ov.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -536,7 +536,7 @@ function update(dt) {
   for (const r of G.rocks) {
     const y0 = r.y; r.y += r.v * dt; r.rot += r.vr * dt;
     if (Math.random() < dt * (r.src === 'giant' ? 90 : 30)) ember(r);
-    if (Math.hypot(r.x - G.px, r.y - py) < r.r + PR && !G.god) { die(r); return; }
+    { const cy = clamp(py, y0, r.y); if (Math.hypot(r.x - G.px, cy - py) < r.r + PR && !G.god) { die(r); return; } } // 빠른 돌이 한 칸에 우주선을 건너뛰지 않게 지나온 길로 판정
     // 아슬아슬하게 비켜 간 별똥별: +5점, 2초 안에 이어지면 콤보(x2, x3까지)
     if (y0 - r.r <= py + PR && r.y - r.r > py + PR && Math.abs(r.x - G.px) < r.r + PR + 30) {
       G.near++; G.combo = G.t - G.lastNear < 2 ? Math.min(3, G.combo + 1) : 1; G.lastNear = G.t;
