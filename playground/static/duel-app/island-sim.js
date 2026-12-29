@@ -415,7 +415,7 @@ window.ISLE_SIM = (() => {
   const RULES = { "": 1, tide: 1, snipe: 1 };
   const RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   const RULE_DESC = { "": "늘 하던 판", tide: "밀물이 1.5배 빨리 · 짧고 굵게", snipe: "저격총·카빈·권총만 · 멀리서 겨루기" };
-  const SNIPE_GUN = { smg: "pistol", revolver: "pistol", rifle: "carbine", shotgun: "carbine", battle: "sniper", marksman: "sniper", lmg: "carbine", autopistol: "pistol", twin: "pistol", bow: "carbine" };
+  const SNIPE_GUN = { smg: "pistol", revolver: "pistol", rifle: "carbine", shotgun: "carbine", battle: "sniper", marksman: "sniper", lmg: "carbine", autopistol: "pistol", twin: "carbine", bow: "carbine" };
   const BLEED = 30, REVIVE_T = 4, REVIVE_R = 2.3, REVIVE_HP = 30;   // 쓰러짐: 30초 버팀, 동료가 4초 붙잡으면 30 체력으로 일어남
 
   // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 처음부터 섬의 약 2/3 원(165m)으로 시작해 바깥 해안은 잠긴 풍경, 첫 교전 앞당김
@@ -3185,6 +3185,12 @@ window.ISLE_SIM = (() => {
   }
 
   // ───────── 피해 (사람·봇 모두 여기 하나) ─────────
+  // 봇이 준 피해 배율. 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위) · 봇끼리: 결투장은 엄폐 교전 20~40초 페이스, 배틀로얄은 기존 배율
+  function botMul(st, att, tgt, zone) {
+    if (!att || !att.isBot) return 1;
+    if (!tgt.isBot) return lvOf(st) ? lvOf(st).dmg : st.easy ? 0.45 : 0.65;
+    return zone ? 1 : st.duel ? 0.36 : (st.time < 260 * TS ? 0.2 : 0.25);
+  }
   function applyDamage(st, att, tgt, dmg, opt = {}) {
     if (!tgt.alive || st.over) return 0;
     if (st.range && !tgt.dummy) return 0;   // 사격장: 쏘는 사람은 다치지 않음
@@ -3192,8 +3198,7 @@ window.ISLE_SIM = (() => {
     if (st.teamMode && att && att !== tgt && att.team === tgt.team) return 0;   // 같은 편은 안 다침(자기 수류탄은 다침)
     if (tgt.downed) return hurtDowned(st, att, tgt, dmg, opt);
     if (att && att.isBot && !tgt.isBot && st.time < (st.calmT || 0)) return 0;   // 혼자 하기에서 화면이 굳었다 풀린 직후(island.js soloHold)
-    if (att && att.isBot && !tgt.isBot) dmg *= lvOf(st) ? lvOf(st).dmg : st.easy ? 0.45 : 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
-    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.duel ? 0.36 : (st.time < 260 * TS ? 0.2 : 0.25);   // 결투장: 봇끼리 엄폐 교전 20~40초 페이스 · 배틀로얄: 기존 배율 유지
+    dmg *= botMul(st, att, tgt, opt.zone);
     let toHp = dmg;
     if (tgt.armor > 0 && !opt.zone) {
       const absorb = Math.min(tgt.armor, dmg * 0.55);
@@ -3363,7 +3368,8 @@ window.ISLE_SIM = (() => {
     }
     if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
     // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
-    if (inp.use && !f.prevUse && !f.isBot && w0.doors && !(st.teamMode && downedMateNear(st, f)) && doorFirst(st, f) && doorUse(st, f)) { inp.use = false; inp.enter = false; f.prevUse = true; }
+    if (!inp.use) f.doorHeld = false; else if (f.doorHeld) { f.prevUse = true; inp.enter = false; }   // 문을 연 누름은 뗄 때까지 한 번으로(누르고 있으면 매 단계 여닫히던 것, 이어서 총을 줍거나 차에 타지도 않게)
+    if (inp.use && !f.prevUse && !f.isBot && w0.doors && !(st.teamMode && downedMateNear(st, f)) && doorFirst(st, f) && doorUse(st, f)) { inp.use = false; inp.enter = false; f.prevUse = true; f.doorHeld = true; }
     if (inp.enter && !f.prevEnter && !f.downed && f.fallT <= 0) {
       if (f.veh >= 0) { exitVehicle(st, f); inp.use = false; }
       else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon") && !(st.teamMode && downedMateNear(st, f))) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
@@ -3587,6 +3593,7 @@ window.ISLE_SIM = (() => {
     f.prevFire = inp.fire; f.prevUse = inp.use; f.fireCd = Math.max(0, f.fireCd - dt);
     if (f.revBy >= 0) { const r = st.fighters[f.revBy]; if (!(r && r.alive && !r.downed && r.reviving === f.id)) { f.revBy = -1; f.reviveT = 0; } }
     if (f.revBy < 0) {
+      if (st.over) return;
       f.hp -= dt * 100 / BLEED;
       if (f.hp <= 0) { kill(st, downer(st, f), f, { how: "bleed" }); return; }
     }
@@ -4006,6 +4013,7 @@ window.ISLE_SIM = (() => {
         if (st.range) rangeBoom(st, g);
         const by = st.fighters.find(f => f.id === g.by);
         doorBoom(st, g, by);
+        const H = [];   // 한 번에 터진 폭발: 피해를 먼저 다 재고, 더 크게 다친 사람부터 줌(마지막 둘이 같이 쓰러질 때 번호가 아니라 덜 다친 쪽이 남음)
         for (const f of st.fighters) {
           if (!f.alive) continue;
           const d = Math.hypot(f.x - g.x, f.y + 0.9 - g.y, f.z - g.z);
@@ -4015,8 +4023,11 @@ window.ISLE_SIM = (() => {
           const r = castRay(st, g.x, g.y + 0.3, g.z, dx / dl, dy / dl, dz / dl, Math.max(0.1, dl - 0.4), -1, false);
           if (r.hit) continue;
           const inJeep = f.veh >= 0 && st.vehicles[f.veh].kind === "jeep";
-          applyDamage(st, by, f, fragDmg(d) * (inJeep ? 0.7 : 1), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z, on: [0, 1, 0] });
+          const dm = fragDmg(d) * (inJeep ? 0.7 : 1), e = dm * botMul(st, by, f);
+          H.push({ f, dm, left: f.hp + Math.min(f.armor || 0, e * 0.55) - e });
         }
+        H.sort((a, b) => a.left - b.left);
+        for (const { f, dm } of H) applyDamage(st, by, f, dm, { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z, on: [0, 1, 0] });
         for (const v of st.vehicles || []) { if (!v.alive) continue; const d = Math.hypot(v.x - g.x, v.z - g.z); if (d < THROW.radius + 1) { const k = 1 - d / (THROW.radius + 1); vehDamage(st, v, THROW.vdmg * 1.6 * (0.3 + 0.7 * k), by, { x: v.x, y: v.y + 1, z: v.z, w: "frag" }); } }
         for (const o of st.fighters) if (o.ai) o.ai.heard = { x: g.x, z: g.z, t: st.time, id: g.by };
       }
@@ -4781,7 +4792,7 @@ window.ISLE_SIM = (() => {
         const L = dm.lanes, rev = (f.team ^ st.duel.side) === 1;
       if (ai.lane == null) {   // 라운드 첫 길: 고르게 무작위, 동료 봇과는 다른 길
         const used = st.fighters.filter(o => o !== f && o.team === f.team && o.ai && o.ai.lane != null).map(o => o.ai.lane), free = L.map((_, i) => i).filter(i => !used.includes(i));
-        ai.lane = free[Math.floor(R() * free.length)]; ai.laneK = 0;
+        ai.lane = free.length ? free[Math.floor(R() * free.length)] : Math.floor(R() * L.length); ai.laneK = 0;
       }
       const P = L[ai.lane];
       while (ai.laneK < P.length && !pick) { const q = P[rev ? P.length - 1 - ai.laneK : ai.laneK]; ai.laneK++; if (inZ(q) && Math.hypot(q[0] - f.x, q[1] - f.z, w.tide ? q[2] - f.y : 0) > 2.2) pick = q; }
@@ -5197,7 +5208,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, heft, heftOf, drawT, LEG_MUL, legTop, THROW, fragDmg, SMOKE, FLASH, ARROW, drawPow, fallMul, SPEC_IDS, LOAD_P, LOAD_S, flashOn, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, TIDE, TIDE_MAP_IDS, tideLevel, tideNext, setSea, topAt, duelRule, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, collidersNear, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rayShot, rockShape, rockForm, rockVar, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
+    createMatch, step, moveFighter, collidersNear, pushOut, topAt, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rayShot, rockShape, rockForm, rockVar, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, firstMatch, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
     VEH, leanOf, turnRate, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     RANGE, rgAt, rgDS, inRange, rangeRun, shotsToDrop,
