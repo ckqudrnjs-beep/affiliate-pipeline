@@ -132,6 +132,12 @@ class DollshopTimeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         self.assertEqual(json.loads(r.stdout), {"late": True, "mine": True})
 
+    def test_restart_clears_split_text(self):
+        """앞 판의 '빠름·늦음' 글이 다시 시작한 판에 남지 않음."""
+        t = (PG / "static/dollshop-app/main.js").read_text(encoding="utf-8")
+        f = t[t.index("function start(n)"):]
+        self.assertIn("splT = 0; $('clks').className = 'gone'", f[:f.index("build(n)")])
+
     def test_forget_marks_owner_of_old_stars(self):
         """코드를 지우기 전에 옛 별의 주인을 적어야 다음 사람 프로필로 안 섞임."""
         t = (PG / "build.py").read_text(encoding="utf-8")
