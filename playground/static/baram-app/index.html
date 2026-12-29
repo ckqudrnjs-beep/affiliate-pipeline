@@ -703,7 +703,10 @@ function drawMovesOver(now) {
     x.fillStyle = '#ff3b2f'; x.beginPath(); const hy = Y - L.figH - 4 + Math.sin(now * .008) * 2; x.moveTo(X - 7, hy - 9); x.lineTo(X + 7, hy - 9); x.lineTo(X, hy); x.closePath(); x.fill(); }
   if (HINT && now - HINT.t0 < 2600) { const X = CX(HINT.m.x, HINT.m.y), Y = CY(HINT.m.x, HINT.m.y), k = (now - HINT.t0) / 600 % 1; x.strokeStyle = `rgba(255,214,90,${1 - k})`; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, tw * (.3 + k * .4), th * (.3 + k * .4), 0, 0, 7); x.stroke(); }
   /* 고비부터 다시: 아까 둔 수를 흐린 화살표로(말을 고르면 사라짐) */
-  if (WAS && !SEL && !PEND && !BUSY && !REPLAY) { const X = CX(WAS.tx, WAS.ty), Y = CY(WAS.tx, WAS.ty); x.globalAlpha = .9; arrow(CX(WAS.fx, WAS.fy), CY(WAS.fx, WAS.fy) - th * .1, X, Y - th * .1, '#cdb6ff', Math.max(4, tw * .06)); pill('아까 둔 수', X, L.port && Y + th * .7 + 44 > L.bandB ? Y - th * .75 : Y + th * .7, /* 아래 띠·알림에 묻히지 않게 */ '#cdb6ff', '#2a1c40', Math.max(12, fz)); x.globalAlpha = 1; }
+  if (WAS && !SEL && !PEND && !BUSY && !REPLAY) { const X0 = CX(WAS.fx, WAS.fy), Y0 = CY(WAS.fx, WAS.fy), X = CX(WAS.tx, WAS.ty), Y = CY(WAS.tx, WAS.ty), aw = Math.max(4, tw * .06), t = `아까 둔 수 · ${KIND[WAS.k].n}`, f2 = Math.max(12, fz); x.globalAlpha = .95; arrow(X0, Y0 - th * .1, X, Y - th * .1, '#2a1c40', aw * 1.9); arrow(X0, Y0 - th * .1, X, Y - th * .1, '#cdb6ff', aw); x.globalAlpha = 1;
+    /* 이름표는 말을 가장 덜 가리는 자리에 */
+    x.font = `800 ${f2}px system-ui`; const pw = x.measureText(t).width / 2 + 10, lim = L.port ? L.bandB - 30 : H, spot = [[X, Y + th * .7], [X, Y - th * .75], [X0, Y0 + th * .7], [X + pw + tw * .3, Y], [X - pw - tw * .3, Y], [X0 + pw + tw * .4, (Y0 + Y) / 2 + th * .5], [X0 - pw - tw * .4, (Y0 + Y) / 2 - th * .3]].map(([a, b]) => { const lo = (L.cmp ? L.lc : 0) + pw + 4, cx = Math.max(lo, Math.min(W - pw - 4, a)); let c = b + 12 > lim ? 1e6 : 0; for (const q of [1, .6]) if (Math.abs(X0 + (X - X0) * q - cx) < pw + 8 && Math.abs(Y0 + (Y - Y0) * q - th * .1 - b) < 22) c += 4000; for (const p of S.P) { const px = CX(p.x, p.y), py = CY(p.x, p.y); c += Math.max(0, Math.min(cx + pw, px + tw * .28) - Math.max(cx - pw, px - tw * .28)) * Math.max(0, Math.min(b + 12, py + th * .35) - Math.max(b - 12, py - L.figH)); } return [cx, b, c]; }).reduce((p, q) => q[2] < p[2] - 1 ? q : p);
+    pill(t, spot[0], spot[1], '#cdb6ff', '#2a1c40', f2); }
   drawDayMark(now);
   const m = focusMove(); if (!m || BUSY) return;
   if (m.a === 'hit') {
@@ -838,6 +841,7 @@ function guide() {
   if (PEND) return PENDK === 2 ? { t: '이 수를 두면 내 대장이 떨어질 수 있어요. 그래도 두려면 한 번 더 눌러요.', c: '#ff9c8f' } : { t: '한 번 더 누르면 둬요. 다른 곳을 누르면 취소돼요.', c: '#ffd166' };
   const q = PEEK && S.by[PEEK]; if (q) return { t: `상대 ${KIND[q.k].n}: ${KIND[q.k].s}`, c: '#ffc29a' };
   /* 고비로 돌아온 첫 수: 보통 안내가 '아까 둔 수'를 다시 권하지 않게 */
+  if (WAS && WAS.sunk && WAS.k !== 'L' && !SEL) return { t: '아까는 대장이 무너짐에 떨어졌어요. 이번에는 대장부터 살펴봐요.', c: '#dccbff' };
   if (WAS && !SEL) return { t: '아까와 다른 수를 찾아봐요. 보라색 화살표가 아까 둔 수예요.', c: '#dccbff' };
   const Lp = WAS ? null : leader(S, 'b');
   if (Lp && DANGER.has(Lp.id)) return { t: '대장이 위험해요! 옮기거나, 날아갈 쪽 뒤에 우리 말을 세워 막아요.', c: '#ff9c8f' };
@@ -1476,7 +1480,7 @@ function dayWhy(pre, m, mine) {
   if (mine) {
     const L0 = leader(S, 'r'); if (L0) DAY.mark = { x: L0.x, y: L0.y, t: '대장은 여기 있어요' };
     if (!h) return '상대 대장을 치지 않았어요.'; if (h.z.t === 'r' && h.z.k === 'L') { const b = at(pre, h.tx + m.dx, h.ty + m.dy); if (b && b.id !== m.id) DAY.mark = { x: b.x, y: b.y, t: '여기 막혔어요' }; return b && b.id !== m.id ? `상대 대장이 뒤의 ${b.t === 'b' ? '내 ' : ''}${KIND[b.k].n}에 막혀 멈췄어요.` : '상대 대장이 섬 안에서 멈췄어요.'; }
-    let lead = 0; for (let i = 0; i < h.len; i++) { const q = at(pre, m.x + m.dx * i, m.y + m.dy * i); if (q && q.t === 'r' && q.k === 'L') lead = 1; } const w = `${h.z.t === 'b' ? '내' : '상대'} ${KIND[h.z.k].n}`; return lead ? `줄 끝의 ${w}만 날아가고 대장은 그대로예요.` : `${w}만 날아갔어요. 대장은 그대로예요.`;
+    let lead = 0; for (let i = 0; i < h.len; i++) { const q = at(pre, m.x + m.dx * i, m.y + m.dy * i); if (q && q.t === 'r' && q.k === 'L') lead = 1; } const w = `${h.z.t === 'b' ? '내' : '상대'} ${KIND[h.z.k].n}`; const al = L0 && (m.dx ? L0.y === m.y && (L0.x - m.x) * m.dx > 0 : L0.x === m.x && (L0.y - m.y) * m.dy > 0); return lead ? `줄 끝의 ${w}만 날아가고 대장은 그대로예요.` : al ? `${w}만 맞았어요. 대장과 붙어 있지 않아 힘이 안 닿았어요.` : `${w}만 맞았어요. 대장은 이 줄에 없어요.`;
   }
   if (S.over) return '상대가 내 대장을 먼저 날렸어요.'; if (p.k === 'L' && !h) return '상대 대장이 빠져나갔어요.'; if (h) return h.z.t === 'b' ? `상대가 내 ${KIND[h.z.k].n}${{ 검객: '을', 대장: '을', 졸: '을' }[KIND[h.z.k].n] || '를'} 쳐서 막았어요.` : '상대가 제 말을 밀어 막았어요.'; return `상대 ${josa(KIND[p.k].n, '이', '가')} 옮겨서 막았어요.`;
 }
@@ -1519,7 +1523,7 @@ const dayWorth = () => DAY && !DAY.free && !DAY.show && !DAY.fail && !DAY.bad &&
 const dayLeft = () => { const s = 86400 - Math.floor((Date.now() / 1000 + 32400) % 86400), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}시간 ${m}분` : `${Math.max(1, m)}분`; };
 const dayTurnText = () => !DAY ? '' : DAY.show ? '답을 보여 주는 중' : `${DAY.i + 1}번 문제 · ${KN[DAY.k]} 수 안에 날리기`;
 function dayGuide() {
-  const Y = '#ffd166'; if (!DAY) return { t: '', c: Y }; if (DAYCARD) return { t: LAST ? LAST.text : '', c: Y }; if (DAY.show) return { t: LAST ? LAST.text : '답을 보여 드릴게요.', c: Y }; if (DAY.fail) return { t: DAY.why, c: '#ff9c8f' };
+  const Y = '#ffd166'; if (!DAY) return { t: '', c: Y }; if (DAYCARD) return { t: '', c: Y }; if (DAY.show) return { t: LAST ? LAST.text : '답을 보여 드릴게요.', c: Y }; if (DAY.fail) return { t: DAY.why, c: '#ff9c8f' };
   if (PEND) return null; if (S.over && S.over.win === 'b' && DAY.wt && performance.now() >= DAY.wt) return { t: '맞았어요! 상대 대장이 섬 밖으로 떨어졌어요.', c: Y }; if (S.over || BUSY) return { t: S.turn === 'r' && !S.over && DAY.used < DAY.k ? '상대가 생각하는 중이에요.' : '', c: '#e8dcc8' }; if (PEEK && S.by[PEEK]) return null;
   const n = DAY.k - DAY.used, sp = SEL && S.by[SEL]; if (sp) return { t: MOVES.some(m => m.a === 'hit') ? '빨간 고리가 뜬 상대 말을 누르면 부딪혀요.' : MOVES.length ? '갈 칸을 누르면 움직여요.' : '이 말은 지금 갈 곳이 없어요.', c: '#fff4dc' };
   if (DAY.bad) return { t: `${DAY.why1 || '상대가 막아 냈어요.'} 더 둬 보거나 '다시 놓기'를 눌러요.`, c: '#ffb9a8' };
@@ -1639,22 +1643,28 @@ function replayBest() {
 /* 진 판의 고비: 뒤에서부터 보아, 다른 수를 뒀으면 대장이 살던(말 수로 진 판은 말 수가 안 밀리던) 마지막 자리. 결과 카드가 뜬 뒤 한 자리씩 나눠 셈 */
 function findTurn(wait) {
   TURN = REWOUND || !HIST.length ? 0 : null; if (TURN === 0) return; const g = GEN, cnt = S.over.why === 'count', H0 = HIST; let i = HIST.length - 1, left = 9, fb = 0;
-  const step = () => { if (g !== GEN || HIST !== H0) return; if (REPLAY) { setTimeout(step, 300); return; }
-    const h = HIST[i], rs = rate(h.s, 3, 220), same = o => o.m.id === h.m.id && o.m.x === h.m.x && o.m.y === h.m.y, me = rs.find(same);
-    if (cnt) { if (count(h.s, 'b') >= count(h.s, 'r')) { const c = clone(h.s), nx = HIST[i + 1]; act(c, h.m); if (!fb) fb = { i, n: 0, ply: h.s.ply + 1 }; if (me && rs[0].v - me.v > 8 && (!nx || count(nx.s, 'b') < count(nx.s, 'r'))) { TURN = fb; return; } if (fb) { TURN = fb; return; } } }
-    else { const n = rs.filter(o => o.v > -1000 && !same(o)).length; if (n && n < 3 && i > 1) { /* 살 길이 한둘뿐이면 이미 몰린 자리 → 한 수 앞으로 */ TURN = { i: i - 1, n: 0, far: 2, ply: HIST[i - 1].s.ply + 1 }; return; } if (n) { /* 이미 말 수가 셋 넘게 밀린 자리면 이어 둬도 어려우니, 말 수가 벌어지기 직전으로 */
-      const gap = s => count(s, 'r') - count(s, 'b'); let j = i; while (j > 0 && gap(HIST[j].s) > 2) j--; TURN = j < i && gap(HIST[j].s) <= 2 ? { i: j, n: 0, far: 1, ply: HIST[j].s.ply + 1 } : { i, n, ply: h.s.ply + 1 }; return; } }
+  const isM = (h, m) => m.id === h.m.id && m.x === h.m.x && m.y === h.m.y, gap = s => count(s, 'r') - count(s, 'b'), live = () => g === GEN && HIST === H0;
+  /* 고른 자리에서 둔 수가 엔진이 보기에도 가장 좋은 수였으면 '고비'라고 할 수 없음 → 조금 더 앞에서 찾고, 없으면 대장을 살릴 수 있던 자리(fin) */
+  const settle = (j, far, fin) => { let k = 4; const look = () => { if (!live()) return; if (REPLAY) { setTimeout(look, 300); return; } if (j < 0 || k-- < 1) { TURN = fin; return; } const h = HIST[j]; if (!isM(h, rate(h.s, 3, 220)[0].m)) { TURN = { i: j, n: 0, far, ply: h.s.ply + 1 }; return; } j--; setTimeout(look, 40); }; setTimeout(look, 40); };
+  const step = () => { if (!live()) return; if (REPLAY) { setTimeout(step, 300); return; }
+    const h = HIST[i], rs = rate(h.s, 3, 220), me = rs.find(o => isM(h, o.m)), best = isM(h, rs[0].m);
+    if (cnt) { if (count(h.s, 'b') >= count(h.s, 'r')) { const at = { i, n: 0, ply: h.s.ply + 1 }; if (!best) { TURN = at; return; } if (!fb) fb = at; } }
+    else { const n = rs.filter(o => o.v > -1000 && !isM(h, o.m)).length; if (n && !(best && me.v > -1000)) { const fin = { i, n, ply: h.s.ply + 1 };
+      if (n < 3 && i > 1) return settle(i - 1, 2, fin); /* 살 길이 한둘뿐이면 이미 몰린 자리 → 앞으로 */
+      let j = i; while (j > 0 && gap(HIST[j].s) > 2) j--; if (j < i && gap(HIST[j].s) <= 2) return settle(j, 1, fin); /* 말 수가 셋 넘게 밀렸으면 벌어지기 직전으로 */
+      TURN = fin; return; } }
     if (--i < 0 || --left < 0) { TURN = fb; return; } setTimeout(step, 40); };
   setTimeout(step, wait);
 }
 /* 고비 자리로 돌아가 이어 둠(한 판에 한 번). 경험치는 진 판에서 받은 만큼 뺌 */
 function rewind() {
-  if (!TURN || REWOUND || !S.over) return; const h = HIST[TURN.i]; GEN++; PAID = GAINED ? GAINED.g : 0; GAINED = null; BEST = h.best; HIST = HIST.slice(0, TURN.i); REWOUND = 1; TURN = 0; clearPlay(); POP = null;
-  S = clone(h.s); S.seen = {}; TOPSIG = ''; WAS = { fx: h.fx, fy: h.fy, tx: h.m.x, ty: h.m.y, k: h.k }; NOTE = { text: `여기가 고비였어요. 아까는 ${h.m.a === 'hit' ? KIND[h.k].n + ({ 검객: '으로', 대장: '으로' }[KIND[h.k].n] || '로') + ' 부딪혔어요' : josa(KIND[h.k].n, '을', '를') + ' 움직였어요'}.`, t0: performance.now() + 900 }; SND.reveal(); calcDanger();
+  if (!TURN || REWOUND || !S.over) return; const h = HIST[TURN.i], sunk = S.over.why === 'sink'; GEN++; PAID = GAINED ? GAINED.g : 0; GAINED = null; BEST = h.best; HIST = HIST.slice(0, TURN.i); REWOUND = 1; TURN = 0; clearPlay(); POP = null;
+  S = clone(h.s); S.seen = {}; TOPSIG = ''; WAS = { id: h.m.id, sunk, fx: h.fx, fy: h.fy, tx: h.m.x, ty: h.m.y, k: h.k }; NOTE = { text: `여기가 고비였어요. 아까는 ${h.m.a === 'hit' ? KIND[h.k].n + ({ 검객: '으로', 대장: '으로' }[KIND[h.k].n] || '로') + ' 부딪혔어요' : josa(KIND[h.k].n, '을', '를') + ' 움직였어요'}.`, t0: performance.now() + 900 }; SND.reveal(); calcDanger();
 }
 function selectPiece(p) { PEEK = 0; SEL = p.id; MOVES = legal(S, p); }
 function showHint() {
-  if (TUT || S.over || BUSY || REPLAY || S.turn !== 'b' || HINTS <= 0 || MODE === 'day') return; const m = botPick(S, { d: 3, wob: 0, lim: 500 }); if (!m) return;
+  if (TUT || S.over || BUSY || REPLAY || S.turn !== 'b' || HINTS <= 0 || MODE === 'day') return; /* 고비로 돌아온 첫 수에는 방금 진 수를 빼고 권함 */
+  const w = WAS && rate(S, 3, 500).find(o => !(o.m.id === WAS.id && o.m.x === WAS.tx && o.m.y === WAS.ty)), m = w ? w.m : botPick(S, { d: 3, wob: 0, lim: 500 }); if (!m) return;
   HINTS--; selectPiece(S.by[m.id]); HINT = { m, t0: performance.now() }; HOVER = [m.x, m.y]; PEND = null; PENDK = 0;
 }
 function tapCell(gx, gy, touch) {
@@ -1702,7 +1712,7 @@ window.__bt = { humanExec, dayNext, dayAnswer, dayText, sumClose: () => { DAYSUM
   N: () => N, screen: (gx, gy) => [CX(gx, gy), CY(gx, gy)], pickCell, gridAt, lay: () => ({ ...L, W, H }), btns: () => BTN.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ov: b.ov, label: b.label || '' })), panels: () => PANELS.map(b => ({ ...b })),
   scr: () => SCR, inMatch, talk: () => TALK && { ...TALK }, prog: () => ({ ...PROG }), mod: () => ({ ...MOD }), isle: i => (i == null ? CUR : startIsle(i)), quick: startQuick, toMap, restart, level: v => { if (v != null) LEVEL = v; return LEVEL; },
   tut: () => TUT && { step: TUT.step, done: TUT.done, n: TUTN }, tutStart, tutNext, tutEnd, rules: v => { if (v != null) RULEASK = !!v; return RULEASK; }, ruleIn: () => RULEIN,
-  sel: id => { const p = S.by[id]; if (p) selectPiece(p); else { SEL = null; MOVES = []; } }, selId: () => SEL, moves: () => MOVES.map(m => ({ ...m })), tap: (gx, gy, touch) => tapCell(gx, gy, !!touch), hover: (gx, gy) => (HOVER = [gx, gy]), pend: () => PEND && { at: PEND, kind: PENDK }, hint: showHint, hintsLeft: () => HINTS,
+  sel: id => { const p = S.by[id]; if (p) selectPiece(p); else { SEL = null; MOVES = []; } }, selId: () => SEL, moves: () => MOVES.map(m => ({ ...m })), tap: (gx, gy, touch) => tapCell(gx, gy, !!touch), hover: (gx, gy) => (HOVER = [gx, gy]), pend: () => PEND && { at: PEND, kind: PENDK }, hint: () => { showHint(); return HINT && HINT.m; }, hintsLeft: () => HINTS,
   modal: () => !!(RULEASK || DAYSUM || DAYCARD || TALK || (TUT && TUT.step >= TUTN) || (S.over && CARDAT && performance.now() >= CARDAT && !REPLAY && SCR === 'game')), danger: () => [...DANGER], threat: () => !!LTHREAT, last: () => LAST, best: () => BEST, card: () => !!(S.over && CARDAT && performance.now() >= CARDAT && !REPLAY), replay: () => REPLAY, replayBest, busy: () => BUSY, think: () => THINK.slice(), guide: () => guide(), note: () => NOTE, pop: () => POP && { ...POP }, popTest: (h, t) => (h ? popHost(t) : popLeader(t)),
   mute: v => { if (v != null) MUTE = !!v; return MUTE; }, music: v => musToggle(v), musicState: () => ({ on: MUS.on, loaded: MUS.ok, cur: MUS.cur }), ready: () => READY, guard: () => GUARD - performance.now(), games: () => GAMES, ruleHide: v => { if (v != null) { RULEHIDE = !!v; layout(); } return RULEHIDE; }, talkGeo: () => ({ face: TALKFACE, fig: TALKFIG }), bandIcons: () => ({ ...BANDI }), cardIcons: () => CARDI && { ...CARDI } };
 </script></body></html>
