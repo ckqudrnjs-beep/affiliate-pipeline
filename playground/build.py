@@ -652,7 +652,7 @@ function nck(x){const c=x.nc&&NCOLORS.find(k=>k.id===x.nc);return c?'<span style
 (function(){const G=location.pathname.split('/').pop();const $r=id=>document.getElementById(id);$r('mynick').textContent=myNick();
 $r('renick').onclick=()=>{location.href='/profile'};
 let W=0;document.querySelectorAll('#rankbox [data-w]').forEach(b=>b.onclick=()=>{W=+b.dataset.w;document.querySelectorAll('#rankbox [data-w]').forEach(x=>x.style.fontWeight=x===b?'800':'400');load()});
-async function load(f){try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();const me=myNick();
+let lsq=0;async function load(f){const sq=++lsq;try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();if(sq!==lsq)return;const me=myNick();
 if(!Array.isArray(r)){$r('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+' 게임은 그대로 할 수 있어요.</li>';return}
 $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):(W?'<li class="muted">최근 7일 프로필 기록이 아직 없어요. 프로필을 만들고 도전해 보세요!</li>':'<li class="muted">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!</li>')}catch(e){$r('rk').innerHTML='<li class="muted">순위를 불러오지 못했어요.</li>'}}
 window.submitScore=async function(score,day){if(/^\\d{4}-\\d\\d-\\d\\d$/.test(day||''))KST=day;score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
@@ -678,10 +678,10 @@ if(b0>0&&window.Profile&&Profile.code()&&mk!==bpk()){const k=await post(b0);if(k
 RANK_PAGE_JS = """
 function ttl(id){const t=id&&TITLES.find(x=>x.id===id);return t?' <span class="ttl">「'+t.name+'」</span>':''}
 function nck(x){const c=x.nc&&NCOLORS.find(k=>k.id===x.nc);return c?'<span style="color:'+c.c+';font-weight:800;text-shadow:0 0 8px '+c.c+'88">'+x.nick+'</span>':x.nick}
-let cur=document.querySelector('[data-g]').dataset.g,W=0;const me=myNick();
+let cur=document.querySelector('[data-g]').dataset.g,W=0,rseq=0;const me=myNick();
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{W=+b.dataset.w;document.querySelectorAll('[data-w]').forEach(x=>x.style.fontWeight=x===b?'800':'400');show(cur)});
 async function show(g){cur=g;document.querySelectorAll('[data-g]').forEach(b=>b.style.fontWeight=b.dataset.g===g?'800':'400');
-try{const r=await (await fetch('/api/score?game='+g+'&day='+KST+(W?'&week=1':''))).json();if(!Array.isArray(r)){document.getElementById('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+'</li>';return}document.getElementById('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):'<li class="muted">아직 기록이 없어요.</li>'}catch(e){}}
+const sq=++rseq;try{const r=await (await fetch('/api/score?game='+g+'&day='+KST+(W?'&week=1':''))).json();if(sq!==rseq)return;if(!Array.isArray(r)){document.getElementById('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+'</li>';return}document.getElementById('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):'<li class="muted">아직 기록이 없어요.</li>'}catch(e){}}
 document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>show(b.dataset.g));show(cur);
 """
 
@@ -1754,18 +1754,18 @@ BOARD_CSS = """.blist li{display:flex;gap:6px;flex-wrap:wrap;align-items:baselin
 .hguide{border-color:#ff8fb166;background:linear-gradient(180deg,#ff3d7f14,transparent)}.hreq{border-color:#ffd23f55}.hok{margin-top:12px;padding:14px;border-radius:14px;background:#3ddc8414;border:2px solid #3ddc8466;line-height:1.7}
 .hok .hcode{display:inline-block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono",monospace;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--y);background:#0b0620;border-radius:10px;padding:8px 12px;margin:4px 0}.btabs button.hb{border-color:#ff8fb188}.btabs button.hb.on{border-color:var(--y)}"""
 BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const code=()=>window.Profile&&Profile.code(),post=async b=>{const r=await fetch('/api/board',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
+const code=()=>window.Profile&&Profile.code(),post=async b=>{let r;try{r=await fetch('/api/board',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)})}catch(e){return {msg:'인터넷 연결을 확인해 주세요.',_s:0}}let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
 if(/^isle/.test(new URLSearchParams(location.search).get('c')||''))location.replace('/board/eightsome'+location.search);
 const CAT={help:'🛟 문의·복구','':'전체',guide:'📖 공략',brag:'🏆 뽐내기',make:'🛠️ 게임 만들기 팁',free:'💬 자유'};let cat=(new URLSearchParams(location.search).get('c')||'');if(!(cat in CAT))cat='';
 function tabs(){$('btabs').innerHTML=Object.keys(CAT).map(k=>`<button type="button" data-t="${k}" class="${k===cat?'on':''}${k==='help'?' hb':''}">${CAT[k]}</button>`).join('');$('bhelp').hidden=cat!=='help';$('btabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cat=b.dataset.t;history.replaceState(null,'',cat?'?c='+cat:'/board');tabs();list();const s=$('bc');if(s&&cat){s.value=cat;s.onchange&&s.onchange()}})}
-let pg=0;async function list(more){if(!more){pg=0;$('bl').innerHTML=''}try{const j=await (await fetch('/api/board?page='+pg+(cat?'&cat='+cat:''))).json();
- $('bl').insertAdjacentHTML('beforeend',j.list.map(p=>`<li>${cat?'':`<span class="bcat">${CAT[p.cat]||''}</span>`}<a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>${p.replied?' <span class="tag">답변</span>':''} <small>${esc(p.nick)} · ${esc(p.created)}</small></li>`).join('')||(more?'':'<li class="muted">아직 글이 없어요. 첫 글을 남겨 보세요!</li>'));$('bmore').hidden=!j.more;pg++}catch(e){$('bl').innerHTML='<li class="muted">목록을 불러오지 못했어요.</li>'}}
+let pg=0,lseq=0;async function list(more){const sq=++lseq;if(!more){pg=0;$('bl').innerHTML=''}$('bmore').disabled=true;try{const j=await (await fetch('/api/board?page='+pg+(cat?'&cat='+cat:''))).json();if(sq!==lseq)return;$('bmore').disabled=false;
+ $('bl').insertAdjacentHTML('beforeend',j.list.map(p=>`<li>${cat?'':`<span class="bcat">${CAT[p.cat]||''}</span>`}<a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>${p.replied?' <span class="tag">답변</span>':''} <small>${esc(p.nick)} · ${esc(p.created)}</small></li>`).join('')||(more?'':'<li class="muted">아직 글이 없어요. 첫 글을 남겨 보세요!</li>'));$('bmore').hidden=!j.more;pg++}catch(e){if(sq!==lseq)return;$('bmore').disabled=false;$('bl').innerHTML='<li class="muted">목록을 불러오지 못했어요.</li>'}}
 async function view(id){const v=$('bv');const j=await post({a:'read',id,code:code()});v.hidden=false;
  if(!j.id){v.innerHTML='<p class="muted">'+esc(j.msg||'글을 볼 수 없어요.')+'</p>';return}
  v.innerHTML=`<h2>${j.secret?'🔒 ':''}${esc(j.title)}</h2><small class="muted">${esc(j.nick)} · ${esc(j.created)}</small><p class="bbody">${esc(j.body)}</p>${j.reply?`<div class="brep"><b>🔧 관리자 답변</b> <small class="muted">${esc(j.replied_at||'')}</small>\n${esc(j.reply)}</div>`:''}
  <p><button class="share" type="button" data-r="1">🚨 신고</button> ${j.mine?'<button class="share" type="button" data-d="1">삭제</button>':''} <button class="share" type="button" data-c="1">닫기</button></p><p class="bmsg"></p>`;
  v.querySelector('[data-r]').onclick=async()=>{if(!confirm('이용 지침을 어긴 글로 신고할까요?'))return;const r=await post({a:'report',id});v.querySelector('.bmsg').textContent=r.msg||'신고했어요.'};
- const d=v.querySelector('[data-d]');if(d)d.onclick=async()=>{if(!confirm('이 글을 지울까요?'))return;await post({a:'del',id,code:code()});v.hidden=true;history.replaceState(null,'','/board');list()};
+ const d=v.querySelector('[data-d]');if(d)d.onclick=async()=>{if(!confirm('이 글을 지울까요?'))return;const r=await post({a:'del',id,code:code()});if(!r.ok){v.querySelector('.bmsg').textContent=r.msg||'지우지 못했어요. 잠시 뒤 다시 해 주세요.';return}v.hidden=true;history.replaceState(null,'','/board');list()};
  v.querySelector('[data-c]').onclick=()=>{v.hidden=true;history.replaceState(null,'','/board')};scrollTo(0,0)}
 function form(){const f=$('bwf'),c=code(),n=window.Profile&&Profile.nick();
  if(!c||!n){f.innerHTML='<p>글을 쓰려면 <b>프로필(별명 + 복구 코드)</b>이 있어야 해요.</p><p><a class="btn" href="/profile">👤 프로필 만들기</a></p><p class="muted">복구 코드를 잃어버렸나요? → <a href="/board?c=help#hreq"><b>🛟 복구 요청</b></a> (로그인 없이 보낼 수 있어요)</p>';return}
@@ -1893,7 +1893,7 @@ Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.stat
  const inp=pg.querySelector('.nm');if(!inp.dataset.init){inp.value=name;inp.dataset.init=1}
  const msg=pg.querySelector('.nmsg'),chk=()=>{const v=inp.value.trim();msg.textContent=!v?'한글·영문·숫자 2~10자':nameOk(v)?'✅ 쓸 수 있어요':'❌ 2~10자 한글·영문·숫자만, 욕설·운영자 사칭 금지';return nameOk(v)};inp.oninput=chk;chk();
  pg.querySelector('.save').onclick=async()=>{if(!chk())return;const v=inp.value.trim();
-  try{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'nick',nick:pg.dataset.av+' '+v,code:Profile.code()||''})});const j=await r.json();if(j.taken){msg.textContent='❌ 이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요';return}}catch(e){}
+  try{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'nick',nick:pg.dataset.av+' '+v,code:Profile.code()||''})});let j={};try{j=await r.json()}catch(e){}if(j.taken){msg.textContent='❌ 이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요';return}if(!r.ok||j.ok===false){msg.textContent='❌ '+(j.msg||'이 이름은 쓸 수 없어요. 다른 이름을 골라 주세요');return}}catch(e){Profile.setNick(pg.dataset.av,v);Bonus.toast('이 기기에만 저장했어요. 인터넷이 될 때 한 번 더 저장해 주세요');Profile.page(pg);return}
   Profile.setNick(pg.dataset.av,v);Bonus.toast('✅ 저장했어요! 순위에 새 별명으로 올라가요');Profile.page(pg)};
  const cb=pg.querySelector('.codebox');
  cb.innerHTML=code?`<p>내 복구 코드</p><div class="code">${pg.dataset.show?code:code.slice(0,4)+'-••••-••••'}</div><div class="row"><button type="button" class="share" data-c="show">${pg.dataset.show?'가리기':'보기'}</button><button type="button" class="share" data-c="copy">복사</button></div><p class="muted">이 코드만 있으면 다른 폰·PC에서 코인·스킨·출석·별명을 그대로 이어 써요. <b>이 코드가 열쇠라서</b> 메모장이나 사진으로 저장해 두세요. 잃어버리면 아래 '복구 요청'으로 확인을 거쳐야 해요. 남에게 알려 주지 마세요.</p>`

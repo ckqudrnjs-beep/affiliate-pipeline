@@ -39,6 +39,12 @@ export function boardCmd(text, quoted = "") {
   if (m) return { k: { 답: "reply", 답변: "reply", 글: "read", 숨김: "hide", 보임: "show", 해결: "done" }[m[1]], id: +m[2], text: m[3].trim() };
   const ids = [...new Set([...String(quoted || "").matchAll(/^#(\d{1,9}) \[/gm)].map((x) => +x[1]))];
   if (ids.length && (/^\/?(오늘\s*)?(방문자?|손님|숫자|요약|도움말|주간|일주일|7일)\s*(수|보기|기록)?[?？]?$/.test(t) || /^\/\w+$/.test(t))) return null;   // 알림에 답장으로 보낸 명령이 공개 답변이 되지 않게
+  const bare = t.match(/^(답변?|글|숨김|보임|해결)$/);   // 번호 없이 명령 한 단어만 답장: 공개 답변으로 달지 않고 그 글에 명령으로
+  if (ids.length && bare) {
+    if (ids.length > 1) return { k: "which", ids };
+    if (bare[1][0] === "답") return null;
+    return { k: { 글: "read", 숨김: "hide", 보임: "show", 해결: "done" }[bare[1]], id: ids[0], text: "" };
+  }
   if (ids.length === 1 && t) return { k: "reply", id: ids[0], text: t };
   if (ids.length > 1) return { k: "which", ids };
   return null;

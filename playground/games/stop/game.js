@@ -49,7 +49,7 @@ function pouchPop(X,Y,big){const n=big?46:28;for(let i=0;i<n;i++){const a=-Math.
 $('st-again').onclick=e=>{e.stopPropagation();start()};
 $('st-sh').onclick=e=>{e.stopPropagation();shareText('5락실 딱 멈춰! '+KST.slice(5)+'\n🎯 '+lv+'단계 성공 '+score+'점. 이겨 볼래?\n'+challengeUrl(score))};
 cab.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();hit()});
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();hit()}});
+addEventListener('keydown',e=>{if(e.code!=='Space')return;const ae=document.activeElement;if(!(ae===cab||((ae===document.body||!ae)&&(()=>{const b=cab.getBoundingClientRect(),v=Math.min(b.bottom,innerHeight)-Math.max(b.top,0);return v>=b.height*.5})())))return;e.preventDefault();if(!e.repeat)hit()}); // 입력 칸·스크롤 중엔 안 잡음(반응속도와 같은 규칙)
 /* 꾸미기 그림(겉모습만, 판정은 pos 그대로): 윷가락 막대·복주머니·색동 조각은 미리 그려 두고 매 프레임 복사 */
 const ART={};
 function art(k,w,h,f){const q=k+'_'+w.toFixed(1)+'_'+h.toFixed(1)+'_'+d;if(ART[k]&&ART[k].q===q)return ART[k];const cv=document.createElement('canvas');cv.width=Math.ceil(w*d);cv.height=Math.ceil(h*d);const C=cv.getContext('2d');C.scale(cv.width/w,cv.height/h);f(C,w,h);return ART[k]={q,cv,w,h}}

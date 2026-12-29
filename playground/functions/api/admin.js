@@ -81,6 +81,8 @@ async function reissueCode(env, h) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (h, game, day))"),
       env.DB.prepare("UPDATE pscores SET h = ? WHERE h = ?").bind(nh, h),
     ]);
+    try { await env.DB.prepare("UPDATE OR IGNORE scores SET h = ? WHERE h = ?").bind("p" + nh.slice(0, 31), "p" + h.slice(0, 31)).run(); } catch { /* 표 없음 */ }   // 오늘 순위 줄도 새 코드로(같은 별명 두 줄 안 뜨게)
+    try { await env.DB.prepare("UPDATE OR IGNORE bgruns SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 표 없음 */ }
     for (const t of ["sky_saves", "sky_rank"]) { try { await env.DB.prepare(`UPDATE ${t} SET h = ? WHERE h = ?`).bind(nh, h).run(); } catch { /* 표 없음 */ } }   // 12/24: 하늘 저장이 옛 코드에 남아 사라져 보이던 것
     try { await ensurePlays(env.DB); await env.DB.prepare("UPDATE pgame SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 게임 기록 표 문제는 재발급을 막지 않음 */ }
     return { code: code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8), h: nh };
@@ -143,17 +145,22 @@ export async function onRequestPost({ request, env }) {
     const q = await env.DB.prepare("SELECT * FROM qprops WHERE id = ?").bind(Math.floor(+b.id || 0)).first();
     if (!q || q.st) return json({ error: "none", msg: "이미 처리했거나 없는 제안이에요." }, 404);
     if (a === "qreject") { await env.DB.prepare("UPDATE qprops SET st = 2 WHERE id = ?").bind(q.id).run(); await log(env, "qreject", q.nick, { a: q.a, b: q.b }); return json({ ok: true }); }
-    let p = null;
+    // 먼저 '처리 중'으로 잡는다: 두 번 눌러도 보상은 한 번만
+    const cl = await env.DB.prepare("UPDATE qprops SET st = 1 WHERE id = ? AND st = 0").bind(q.id).run();
+    if (!(cl.meta && cl.meta.changes)) return json({ error: "none", msg: "이미 처리했거나 없는 제안이에요." }, 404);
+    const undo = () => env.DB.prepare("UPDATE qprops SET st = 0 WHERE id = ?").bind(q.id).run();
+    let p = null; const day = kst();
+    try { await snapStmt(env.DB, q.h, day, "adm").run(); } catch { /* 사본 실패가 지급을 막지 않음 */ }
     for (let i = 0; i < 4; i++) {
       p = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(q.h).first();
       if (!p) break;
       let d = {}; try { d = JSON.parse(p.data); } catch {}
       d.own = Object.assign({}, d.own, { "t:author": 1 }); d.coins = (+d.coins || 0) + 10;
       const c = clean(d);
-      if (!c || (await putRev(env, c, p.updated, p))) break;
-      if (i === 3) return BUSY();
+      if (!c) { await undo(); return json({ error: "too_big", msg: "그 사람 기록이 너무 커서 보상을 넣지 못했어요. 채택은 하지 않았어요." }, 400); }
+      if (await putRev(env, c, day, p)) break;
+      if (i === 3) { await undo(); return BUSY(); }
     }
-    await env.DB.prepare("UPDATE qprops SET st = 1 WHERE id = ?").bind(q.id).run();
     await log(env, "qadopt", q.nick, { a: q.a, b: q.b });
     return json({ ok: true, msg: p ? "채택했어요. 그 사람에게 칭호 「출제자」와 🪙10 을 줬어요. 질문은 사이트 질문 목록에 따로 넣어 주세요." : "채택했어요(프로필이 지워져서 보상은 못 줬어요)." });
   }
