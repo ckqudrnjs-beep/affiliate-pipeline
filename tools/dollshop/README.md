@@ -23,6 +23,8 @@ python tools/dollshop/serve_local.py /tmp/site 8770   # 빌드한 사이트 + �
 - 미끼 판(기획 2판 '4라운드 뒤 판정'): 문 개수가 별 2개 문턱 바로 아래, 문 가는 길에 안전한 금빛 하나, 눈에 띄게 위험한 마지막 사탕. 넣는 조건은 익숙한 손의 '전부' 별 3개 30~50%, 고수 30% 이상, 처음 하는 손이 문 열리자 나가면 통과 90% 이상.
 - 규칙 숫자(sim.js `CFG`)나 판의 문 개수(levels.js `need`)를 바꾸면: sync.sh → valid → rules_check → greed_rates 20 → stage_rates 40 → guide_numbers 순서로 돌리고 공략 글 표를 맞춘다.
 
+- `fonts.py`: 게임 글꼴 두 벌을 줄여 만든다. `python tools/dollshop/fonts.py <DoHyeon.ttf> <YeonSung.ttf>` (fonttools·brotli 필요). 연성체는 게임 글에 나오는 글자만 담으므로 글을 바꾼 뒤 다시 돌린다.
+
 ## 표지 그림
 
 인형·주인·가게 모습이 바뀌면 `node tools/dollshop/poster_shot.js http://localhost:<포트>`(지은 사이트를 띄운 뒤)로 첫 화면을 새로 찍고 `python playground/posters.py dollshop`을 돌린다. posters.py 만 돌리면 옛 표지를 그대로 다시 찍는다.
