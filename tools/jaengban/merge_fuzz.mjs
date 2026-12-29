@@ -1,6 +1,5 @@
 // 맵 기록 합치기 비교: 서버(profile.js)·사이트(build.py)·게임(keep.js)이 같은 답을 내나. 저장소 맨 위에서 node tools/jaengban/merge_fuzz.mjs
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
 const R=new URL('../../playground/',import.meta.url).href;const m=await import(R+'functions/api/profile.js'),k=await import(R+'static/jaengban-app/keep.js');
 globalThis.window=globalThis;const st={};globalThis.localStorage={getItem:x=>x in st?st[x]:null,setItem(x,v){st[x]=String(v)},removeItem(x){delete st[x]}};
 globalThis.addEventListener=()=>{};globalThis.dispatchEvent=()=>{};globalThis.document={addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[]};globalThis.location={pathname:'/'};
@@ -27,5 +26,5 @@ let thr={sv:0,site:0,game:0},diff=0,dx=[],poison=0;for(let i=0;i<5000;i++){const
 console.log('이상한 5000쌍 던짐',thr,'다름',diff,'좋은 기록이 깨진 값에 밀림',poison);console.log(dx.join('\n---\n').slice(0,2500));for(const q of['thr','poison','g'])if(ex[q])console.log(q,ex[q].map(x=>String(x).slice(0,900)).join('\n  '));
 // 크기
 const full={v:1,c:Object.fromEntries(ids.map(i=>[i,[123,65.1234,21.1234,21.1234,21.1234]])),top:4,dash:1,dy:Object.fromEntries(Array.from({length:40},(_,d)=>[20800+d,[ids[(20800+d)%10],65.1234]])),st:40};console.log('jb 최대 크기',JSON.stringify(full).length);
-const own=JSON.parse(fs.readFileSync('/tmp/jb/g1/qa/own.json','utf8'));const plots=Array.from({length:18},()=>({s:1,c:'a'}));const tbs=n=>{const o={v:2,day:9,plots,inv:{},coins:3,scene:'field',pick:{},rel:{},cook:{},seat:{},memo:[],due:[],gid:'g1',pad:''};o.pad='x'.repeat(Math.max(0,n-JSON.stringify(o).length));return {v:2,p:9001,t:1,s:JSON.stringify(o)}};
+const own=Object.fromEntries(Array.from({length:306},(_,i)=>['a:item'+String(i).padStart(4,'0'),1]));const plots=Array.from({length:18},()=>({s:1,c:'a'}));const tbs=n=>{const o={v:2,day:9,plots,inv:{},coins:3,scene:'field',pick:{},rel:{},cook:{},seat:{},memo:[],due:[],gid:'g1',pad:''};o.pad='x'.repeat(Math.max(0,n-JSON.stringify(o).length));return {v:2,p:9001,t:1,s:JSON.stringify(o)}};
 for(const n of[2000,3000,4000,6000]){const b={coins:5,own,tb:tbs(n)},A=m.clean(b),B=m.clean({...b,jb:full});console.log('가진 것',Object.keys(own).length,'텃밭',n,'| jb 없이 크기',JSON.stringify(A).length,'tb',!!A.tb,'| jb 함께 tb',!!(B&&B.tb),'jb',!!(B&&B.jb),B&&JSON.stringify(B).length)}
