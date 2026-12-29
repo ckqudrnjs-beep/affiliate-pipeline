@@ -241,9 +241,14 @@ class DollshopTest(unittest.TestCase):
                 ("events(dt, dt * (slow ? .25 : 1))", "안내 글과 발소리 간격은 화면 주사율과 상관없어요"),
                 ("tipHold -= dt;", "안내 글은 실제 시간으로 줄어요"),
                 ("syncStars(); if (G.stars >", "다른 탭에서 받은 별을 덮어쓰지 않아요"),
-                ("return n > 2; }", "몸이 거의 다 보이면 흰 원을 안 띄워요")):
+                ("return n > 2; }", "몸이 거의 다 보이면 흰 원을 안 띄워요"),
+                ("&& !fb && !e.repeat && mode === 'res'", "단추에 초점이 있으면 Enter 는 그 단추를 눌러요"),
+                ("if (!SHOPA?.bear || !OWNA)", "그림 묶음을 못 받으면 '여는 중'에 멈추지 않고 다시 열기를 보여줘요"),
+                ("if (mode === 'res') { if (portrait)", "들킨 장면은 결과 창에 안 가리게 비켜요")):
             self.assertIn(name, m, why)
         self.assertNotIn("tipHold -= DT", m)
+        k = (APP / "models.js").read_text(encoding="utf-8")
+        self.assertLess(k.index("denim = T('denim')"), k.index("await Promise.all(PEND)"), "인형 무늬까지 다 받은 뒤에 첫 사진을 찍어요")
         self.assertEqual(t.count('<img alt="">'), 3, "첫 화면 진열칸 세 개에 물건 사진 자리")
         self.assertIn('id="resd"', t, "결과 창 위에 서는 내 인형")
         self.assertIn(".catch(", (ROOT / "playground/games/dollshop/game.js").read_text(encoding="utf-8").split("nrTester()")[1][:260])
