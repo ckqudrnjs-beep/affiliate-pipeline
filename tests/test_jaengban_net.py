@@ -54,6 +54,11 @@ class JaengbanNetTest(unittest.TestCase):
         self.assertTrue(all(a[k] for k in ("took", "back", "ai", "aiBack", "wait", "dead", "alive", "done", "same")), a)
         self.assertGreater(a["moved"], 100)
 
+    def test_finish_seen_after_coming_back(self):
+        for n, v in self.o["finhid"].items():
+            with self.subTest(n):
+                self.assertEqual(v, {"e": True, "knows": True, "end": True, "same": True})
+
     def test_course(self):
         o = self.o["course"]
         self.assertEqual((o["join"], o["lobby"], o["run"]), ([2, 2], [0, 0], [2, 2, True]), o)
