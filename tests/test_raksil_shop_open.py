@@ -37,7 +37,7 @@ const shop=g=>{const body={innerHTML:"",querySelectorAll:()=>[]},sm=el();sm.inse
 for(const [k,d] of rows){const r={id:own(k,d)};
  at(shift(d.from,-1),"23:59");set({coins:199,own:{}});r.early=pick(k,d);r.said=said;r.kept=get().coins;r.hid=!shop(d.g).includes(">"+d.name+"<");
  set({coins:0,own:{[own(k,d)]:1}});r.gift=pick(k,d)&&now(k,d)===d.id&&shop(d.g).includes(">"+d.name+"<");
- at(d.from,"00:00");set({coins:199,own:{}});r.shown=shop(d.g).includes(">"+d.name+"<")&&shop(d.g).includes("NEW");r.bought=pick(k,d);r.paid=199-get().coins===d.p;r.on=now(k,d)===d.id;
+ at(d.from,"00:00");set({coins:199,own:{}});r.shown=shop(d.g).includes(">"+d.name+"<")&&shop(d.g).includes("NEW");r.bought=pick(k,d);{const g=(get().mis||{}).got||{};r.paid=199-get().coins+(g.u?1:0)===d.p}r.on=now(k,d)===d.id;   // 그날 미션이 '꾸미기 하나 바꿔 보기'면 🪙1 이 바로 돌아온다
  at(shift(d.from,14),"12:00");const h=shop(d.g);r.old=h.includes(">"+d.name+"<")&&!new RegExp("NEW</i><b>(<i>전설</i> )?"+d.name+"<").test(h);
  out.rows.push(r)}
 // 카드 순서(기본, 새것, 싼 것부터, 전설 맨 뒤)와 조건이 있는 칭호
