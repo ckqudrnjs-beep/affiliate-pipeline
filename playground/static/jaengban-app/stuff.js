@@ -123,7 +123,7 @@ function softLane(X, p, scene) {
 }
 // 길바닥 그림: 긴 곧은 길이 비어 보이지 않게 40m 쯤마다 하나. 색만 바르는 것이라 달리는 데에는 아무 영향이 없다
 const ART = (() => {
-  const c = f => () => cv(512, 768, (g, w, h) => { g.lineJoin = g.lineCap = 'round'; f(g, w, h); wear(g, w, h, .34); });
+  const c = f => () => cv(512, 768, (g, w, h) => { g.lineJoin = g.lineCap = 'round'; f(g, w, h); wear(g, w, h, .17); });
   const word = (t, col, bg) => c((g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(20, 20, w - 40, h - 40); } g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; const n = t.length; g.save(); g.scale(1, h / w * (n > 1 ? 1 : .9)); g.font = '900 ' + Math.min(400, 900 / n) + 'px Pretendard, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif'; g.fillText(t, w / 2, w / 2, w - 50); g.restore(); });
   const hop = c((g, w, h) => { g.strokeStyle = '#fff6e8'; g.lineWidth = 13; g.fillStyle = '#ffd15c'; g.font = '900 96px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const B = (x, y, n) => { g.strokeRect(x - 66, y - 70, 132, 140); g.fillText(n, x, y); }; B(256, 690, 1); B(256, 550, 2); B(190, 410, 3); B(322, 410, 4); B(256, 270, 5); g.beginPath(); g.arc(256, 200, 128, Math.PI, 0); g.closePath(); g.stroke(); g.fillText('하늘', 256, 140, 180); });
   // 자리를 정해 찍는 바닥 글씨와 꺾인 화살표(maps.js 의 marks). 흙길에서도 읽히게 어두운 테를 두르고 덜 닳게 한다. dir: d 와 같은 부호(+ 왼쪽, - 오른쪽)
@@ -131,7 +131,7 @@ const ART = (() => {
   const put2 = (g, t, x, y, px, sy, col, mw, ed) => { g.save(); g.translate(x, y); g.scale(1, sy); g.font = '900 ' + px + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = px * .15; g.strokeStyle = edge(ed); g.strokeText(t, 0, 0, mw); g.fillStyle = col; g.fillText(t, 0, 0, mw); g.restore(); };
   const say = (t, col, ed) => mark((g, w, h) => put2(g, t, w / 2, h / 2, Math.min(330, 900 / t.length), h / w * 1.05, col, w - 60, ed));
   const turn = (dir, t, col, ed) => mark((g, w, h) => { const y0 = t ? 510 : 720, x1 = w / 2 - dir * 150, a = Math.atan2(-dir * 150, 170); for (const [c, lw, r] of [[edge(ed), 88, 1.16], [col, 58, 1]]) { g.strokeStyle = g.fillStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(w / 2, y0); g.lineTo(w / 2, 330); g.lineTo(x1, 160); g.stroke(); g.save(); g.translate(x1, 160); g.rotate(a); g.scale(r, r); g.beginPath(); g.moveTo(0, -118); g.lineTo(-98, 30); g.lineTo(98, 30); g.closePath(); g.fill(); g.restore(); } if (t) put2(g, t, w / 2, 662, 158, 1.25, col, w - 40, ed); });
-  const W = '#f4f1e4', Y = '#f6c22c';
+  const W = '#f4f1e4', Y = '#ffc93a';
   // 진짜 길에 칠해져 있을 말만 적는다. 흙길(귤밭·장독)은 칠이 없다
   return { say, turn, jang: [word('천천히', W), word('주차금지', Y)], ice: [word('상차장', Y), word('얼음길', W)], roof: [hop], dark: [word('천천히', W), word('소방차', Y)], gyul: [], sea: [word('부두', W), word('서행', Y)], box: [word('천천히', '#ffd23a', ''), word('출고', '#fff6e0', ''), word('3', '#ffd23a', ''), word('반품', '#fff6e0', '')], eight: [word('천천히', W), word('30', W)], fire: [word('자전거', W), word('천천히', Y)], jar: [] };
 })();
