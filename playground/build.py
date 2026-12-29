@@ -202,7 +202,7 @@ el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').te
 const m=mine[el.dataset.q];if(m)el.querySelector('.'+m).classList.add('mine')}
 async function load(){const els=[...document.querySelectorAll('.q[data-q]')];if(!els.length)return;
 let data={};try{data=await (await fetch(API+'?ids='+els.map(e=>e.dataset.q).join(','))).json()}catch(e){}
-els.forEach(el=>{const c=data[el.dataset.q]||{};if(mine[el.dataset.q])paint(el,c);else el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').textContent=c[x.dataset.r]||''});el._c=c})for(const v of pq())await send(v[0],v[1])}
+els.forEach(el=>{const c=data[el.dataset.q]||{};if(mine[el.dataset.q])paint(el,c);else el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').textContent=c[x.dataset.r]||''});el._c=c});for(const v of pq())await send(v[0],v[1])}
 const PQ='bn_votes_q',pq=()=>{try{const a=JSON.parse(localStorage.getItem(PQ)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}},pw=a=>{try{a.length?localStorage.setItem(PQ,JSON.stringify(a.slice(-20))):localStorage.removeItem(PQ)}catch(e){}};
 /* 못 보낸 표는 적어 두었다가 다음에 페이지를 열 때 다시 보낸다(같은 날 두 번 세는 일은 서버가 막음) */
 async function send(qid,opt){const x=pq().filter(v=>v[0]!==qid||v[1]!==opt);let ok=false;try{const r=await fetch(API,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({qid,opt})});ok=r.ok||(r.status>=400&&r.status<500)}catch(e){}pw(ok?x:x.concat([[qid,opt]]))}
