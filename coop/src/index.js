@@ -123,7 +123,7 @@ export class Room {
     if (!a.id) return;
     const host = this.hostId(); this.cast({ k: "leave", id: a.id, host });
     if (!host) await this.ctx.storage.delete("started");
-    if (a.rc) { const n = this.peers().length; await this.report(a.rc, n, n > 0 && !(await this.ctx.storage.get("started")), false); if (!n) await this.ctx.storage.deleteAlarm(); }
+    if (a.rc) { const n = this.peers().length; await this.report(a.rc, n, n > 0 && !(await this.ctx.storage.get("started")), false); if (!this.peers().length) await this.ctx.storage.deleteAlarm(); }
   }
 }
 

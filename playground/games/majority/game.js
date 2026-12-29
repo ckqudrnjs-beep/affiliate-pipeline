@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);let qs=[],i=0,score=0,busy=false,lockT=0
 /* 2026-12-13 감독관 지적: '같은 문제 다시 풀기'를 누르면 불러오는 동안 앞 판 머리줄(10 / 10·점·정답 수)을 비운다(겉모습만), 화면이 숨겨지면 소리 장치 쉼. */
 // 2026-12-13 비평 2라운드: 새 판 첫 문제에도 입력 잠금(다시 풀기·다시 시도 뒤 0.5초), 질문 글 해시로 카드마다 무늬·색 기울기·기호(코드로 그림), 다시 시도 0.4초 '불러오는 중…'. 채점·출제·등급·서버 호출은 그대로.
 // 2026-12-13 비평 1라운드: 탭→뜸(0.26초)→판정 연출, 50:50 양쪽 밝게, 넘김 전환+0.35초 잠금, 키(←/→·1/2), 끝 화면(점수 차오름·등급 도장·문제별 결과·다시 하기). 채점·출제·등급 기준·서버 호출은 그대로.
-let A=null;const ac=()=>{if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state==='suspended')A.resume()};
+let A=null;const ac=()=>{if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state!=='running')A.resume()};
 document.addEventListener('visibilitychange',()=>{if(!A)return;try{if(document.hidden)A.suspend();else A.resume()}catch(e){}}); /* 감독관 지적: 화면이 숨겨지면 소리 장치를 쉬게, 돌아오면 다시 */
 const tone=(f,d,a,t,dl)=>{if(!A)return;const s=A.currentTime+(dl||0),o=A.createOscillator(),g=A.createGain();o.type=t||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(a,s+.005);g.gain.exponentialRampToValueAtTime(.0005,s+d);o.connect(g);g.connect(A.destination);o.start(s);o.stop(s+d+.02)};
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
@@ -48,7 +48,7 @@ function show(){busy=false;if(i>=qs.length){finish();return}
  // 문제마다 무대 빛의 자리가 바뀐다(넘어간 것이 보이게)
  $('bm1').style.transform='translate('+(i%5)*26+'%,'+(i%2)*10+'%)';$('bm2').style.transform='translate('+-(i%5)*26+'%,'+-(i%3)*8+'%)';
  again(v,'in');const lk=i>0?350:fresh?500:250;lockT=performance.now()+lk;fresh=0;v.classList.add('lock');clearTimeout(lockTm);lockTm=setTimeout(()=>v.classList.remove('lock'),lk)} /* 새 문제가 뜬 뒤 0.35초는 입력 잠금: 앞 문제에 누른 늦은 탭이 새 문제에 들어가지 않게. 새 판 첫 문제도 잠근다('같은 문제 다시 풀기'·'다시 시도' 두 번 탭이 1번 답으로 들어가던 문제, 그 뒤 0.5초) */
-function pick(o){if(busy||i>=qs.length||performance.now()<lockT)return;busy=true;ac();const q=qs[i],t=q.na+q.nb,pa=Math.round(q.na/t*100);const tie=q.na===q.nb;const win=tie?o:(q.na>q.nb?'a':'b');const ok=o===win;if(ok)score++;
+function pick(o){if(busy||i>=qs.length||performance.now()<lockT)return;busy=true;ac();const q=qs[i],t=q.na+q.nb,tie=q.na===q.nb;let pa=Math.round(q.na/t*100);if(!tie&&pa===50)pa=q.na>q.nb?51:49;/* 근소한 차이가 50:50 으로 보이지 않게 */const win=tie?o:(q.na>q.nb?'a':'b');const ok=o===win;if(ok)score++;
  const A_=$('ba'),B_=$('bb'),P=o==='a'?A_:B_,bx=$('box'),n=i;log.push({o,ok,tie,pa});
  // 1) 누른 즉시: 눌림 + 틱 + 짧은 진동
  P.classList.add('pick','down');tone(1320,.05,.09,'square');buzz(8);

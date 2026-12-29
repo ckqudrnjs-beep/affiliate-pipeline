@@ -16,7 +16,7 @@ const C = { cy: '#22d3ee', pk: '#ff3d9a', ye: '#ffd23f', gr: '#3ddc84', pu: '#b0
 const A = { ctx: null, master: null, mus: null, muted: false, next: 0, step: 0, last: {}, bq: [] };
 try { A.muted = localStorage.getItem('dg_mute') === '1'; } catch (e) {}
 function audioInit() {
-  if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+  if (A.ctx) { if (A.ctx.state!=='running') A.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try { A.ctx = new AC(); A.master = A.ctx.createGain(); A.master.gain.value = A.muted ? 0 : .45; A.master.connect(A.ctx.destination); A.mus = A.ctx.createGain(); A.mus.gain.value = .3; A.mus.connect(A.master); } catch (e) { A.ctx = null; }
 }

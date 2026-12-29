@@ -202,8 +202,10 @@ el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').te
 const m=mine[el.dataset.q];if(m)el.querySelector('.'+m).classList.add('mine')}
 async function load(){const els=[...document.querySelectorAll('.q[data-q]')];if(!els.length)return;
 let data={};try{data=await (await fetch(API+'?ids='+els.map(e=>e.dataset.q).join(','))).json()}catch(e){}
-els.forEach(el=>{const c=data[el.dataset.q]||{};if(mine[el.dataset.q])paint(el,c);else el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').textContent=c[x.dataset.r]||''});el._c=c})}
-async function send(qid,opt){try{await fetch(API,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({qid,opt})})}catch(e){}}
+els.forEach(el=>{const c=data[el.dataset.q]||{};if(mine[el.dataset.q])paint(el,c);else el.querySelectorAll('.re button[data-r]').forEach(x=>{x.querySelector('span').textContent=c[x.dataset.r]||''});el._c=c});for(const v of pq())await send(v[0],v[1])}
+const PQ='bn_votes_q',pq=()=>{try{const a=JSON.parse(localStorage.getItem(PQ)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}},pw=a=>{try{a.length?localStorage.setItem(PQ,JSON.stringify(a.slice(-20))):localStorage.removeItem(PQ)}catch(e){}};
+/* 못 보낸 표는 적어 두었다가 다음에 페이지를 열 때 다시 보낸다(같은 날 두 번 세는 일은 서버가 막음) */
+async function send(qid,opt){const x=pq().filter(v=>v[0]!==qid||v[1]!==opt);let ok=false;try{const r=await fetch(API,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({qid,opt})});ok=r.ok||(r.status>=400&&r.status<500)}catch(e){}pw(ok?x:x.concat([[qid,opt]]))}
 document.addEventListener('click',e=>{const btn=e.target.closest('.vs button');if(btn){const el=btn.closest('.q'),q=el.dataset.q;if(mine[q])return;const opt=btn.classList.contains('a')?'a':'b';
 mine[q]=opt;save();if(window.Bonus)Bonus.mission('v');const c=Object.assign({a:0,b:0},el._c||{});c[opt]++;paint(el,c);send(q,opt);return}
 const r=e.target.closest('.re button[data-r]');if(r){const el=r.closest('.q'),k=el.dataset.q+':'+r.dataset.r;if(mine[k])return;mine[k]=1;save();const s=r.querySelector('span');s.textContent=(+s.textContent||0)+1;send(el.dataset.q,r.dataset.r);return}
@@ -607,7 +609,7 @@ ANI = ["수달", "고양이", "강아지", "판다", "펭귄", "다람쥐", "여
 # 아이폰 사파리는 일반 페이지 전체 화면 API가 없어서 CSS로 화면 채우기만 한다(주소창은 사파리가 알아서 줄임).
 # 자체 전체 화면이 있는 게임(meta.json "ownfs": true)은 건드리지 않는다.
 LAND_CSS = """html.lsm header,html.lsm footer,html.lsm .lsx{display:none!important}html.lsm main.wrap{max-width:none;padding:6px 10px 10px}html.lsm main.wrap>.lsp{margin-top:0;margin-bottom:8px}
-html.lsm .challenge{display:none}.lsbar{display:none}html.lsm .lsbar{display:flex;justify-content:flex-end;gap:6px;margin:0 0 8px}html.lsm .lsbar button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#0c0620cc;color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer}
+html.lsm .challenge{display:none}.lsbar{display:none}html.lsm .lsbar{display:flex;justify-content:flex-end;gap:6px;margin:0 0 8px}html.lsm .lsbar button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--line);background:#0c0620cc;color:var(--ink);border-radius:999px;padding:6px 10px;cursor:pointer;min-height:44px;min-width:44px}
 html.lsm #dg{width:min(100%,calc((100dvh - 40px) / 1.2))!important;margin:0 auto}html.lsm .pad{height:min(220px,calc(100dvh - 120px))}"""
 LAND_JS = r"""(function(){const T=matchMedia('(pointer: coarse)'),L=matchMedia('(orientation: landscape)'),H=document.documentElement,d=document;
 const m=d.querySelector('main.wrap');if(!m)return;let play=false;
@@ -641,7 +643,7 @@ COMMON_JS = (
     "if(!(c>0)||!nickOk(n)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(d||''))return;const h=document.querySelector('main h1');if(!h)return;"
     "const b=document.createElement('div');b.className='challenge';const t=document.createElement('b');t.textContent=n+'님의 '+(d===KST?'오늘':d.slice(5).replace('-','/'))+' 기록 '+c.toLocaleString()+'점';"
     "b.append('🔥 ',t,document.createElement('br'),d===KST?'같은 판으로 이겨 보세요!':'오늘 판으로 도전해 보세요!');h.after(b)});"
-    "function myNick(){let n=null;try{n=localStorage.getItem('nr_nick')}catch(e){}if(!n||!(/^\\S+ \\S+ \\d{1,2}$/.test(n)||profileNickOk(n))){n=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)]+' '+Math.floor(Math.random()*100);try{localStorage.setItem('nr_nick',n)}catch(e){}}return n}"
+    "let NK0=null;function myNick(){let n=NK0;try{n=localStorage.getItem('nr_nick')||n}catch(e){}if(!n||!(/^\\S+ \\S+ \\d{1,2}$/.test(n)||profileNickOk(n))){n=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)]+' '+Math.floor(Math.random()*100);try{localStorage.setItem('nr_nick',n)}catch(e){NK0=n}}return n}"
 )
 
 RANK_HTML = """<div class="card" id="rankbox"><h2 style="margin-top:0">도전 순위</h2><p class="muted">오늘은 모두 같은 판이에요. 내 별명: <b id="mynick"></b> <button class="share" type="button" id="renick">별명·프로필 설정</button></p><p class="re"><button class="share" type="button" data-w="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-w="1">최근 7일 (프로필)</button></p><ol id="rk" class="list"><li class="muted">불러오는 중…</li></ol><p class="muted rnote">오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>돼서 \'최근 7일\' 순위와 내 프로필에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</p><p><a href="/rank">전체 순위 보기 →</a></p><p class="mkp" hidden><a class="btn" href="/profile">별명 정하고 순위 올리기</a></p></div>"""
@@ -675,7 +677,7 @@ function pend(score){try{let o=null;try{o=JSON.parse(localStorage.getItem('nr_pe
 // 대기 기록은 서버가 받은 뒤에만 지운다(2026-12-28): 먼저 지우면 올리는 사이에 창을 닫았을 때 그 기록이 사라진다. 받으면 '오늘 최고'로도 적는다
 function kept(v){try{const b='nr_best_'+G+'_'+KST;if(v>(+localStorage.getItem(b)||0))localStorage.setItem(b,v);const o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(!o||o.d!==KST||!(o.s>v))localStorage.removeItem('nr_pend_'+G)}catch(e){}}
 (async function(){let p=null;try{p=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');if(p&&(p.d!==KST||!(p.s>0)))localStorage.removeItem('nr_pend_'+G)}catch(e){}
-if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k)kept(p.s);if(k===1)return load(1)}
+if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k)kept(p.s);if(k===1){if(window.Bonus)Bonus.mission('r');return load(1)}}
 let b0=0,mk='';try{b0=+localStorage.getItem('nr_best_'+G+'_'+KST)||0;mk=localStorage.getItem('nr_bp_'+G)||''}catch(e){}
 if(b0>0&&window.Profile&&Profile.code()&&mk!==bpk()){const k=await post(b0);if(k===1)return load(1)}load()})()})();
 """
@@ -1101,8 +1103,8 @@ BONUS_CODE = (
     r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
 const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};/* 저장이 배열·글자·숫자로 깨져 있으면 빈 칸으로 읽는다: 배열에 담은 것은 저장할 때 사라진다 */
-function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.des=ob(s.des);s.own=ob(s.own);for(const k of ['th','gi'])if(s[k])s[k]=ob(s[k]);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
-function sv(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}try{dispatchEvent(new Event('bonus-save'))}catch(e){}}
+let MEM=null;/* 저장이 막힌 브라우저: 이 창에서만이라도 이어지게 */function ld(){try{s=JSON.parse(MEM||localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.des=ob(s.des);s.own=ob(s.own);for(const k of ['th','gi'])if(s[k])s[k]=ob(s[k]);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
+function sv(){const j=JSON.stringify(s);try{localStorage.setItem(K,j);MEM=null}catch(e){MEM=j}try{dispatchEvent(new Event('bonus-save'))}catch(e){}}
 function lk(){try{dispatchEvent(new Event('bonus-look'))}catch(e){}}/* 고른 꾸미기가 바뀜: 게임이 첫 화면을 다시 그린다 */
 function yday(){return new Date(Date.parse(day()+'T00:00:00Z')-864e5).toISOString().slice(0,10)}
 const NOWG={pixelcard:'지금 만드는 카드에 바로 둘렀어요.',numpuzzle:'숫자 타일이 지금 바로 바뀌었어요.',stop:'지금 바로 바뀌었어요.',lasso:'지금 바로 바뀌었어요.',starcandy:'지금 바로 바뀌었어요.'};/* 고르면 그 자리에서 바뀌는 게임(나머지는 다음 판부터) */
@@ -1348,7 +1350,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
-   try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}
+   // 답만 끊겼을 수 있으니 한 번 더 물어본다(서버는 오늘 받은 같은 글이면 '받았어요'로 답함)
+   for(let t=0;t<2&&j._ok===undefined;t++){if(t)await new Promise(r=>setTimeout(r,1500));try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}}
    if(j._ok){m.textContent='✅ 제안했어요! 채택되면 칭호 「출제자」와 🪙 '+QPROP+'개를 돌려받아요.';qp.querySelector('[name=qa]').value='';qp.querySelector('[name=qb]').value=''}else{ld();add(QPROP);sv();B.render();m.textContent=(j.msg||'지금은 보낼 수 없어요.')+' (코인은 돌려 드렸어요)'}}}}};
 document.addEventListener('toggle',e=>{const t=e.target;if(t.open&&t.classList&&t.classList.contains('gshop'))B.says()},true);
 // 상점 그림을 못 받으면(연결이 끊김) 깨진 그림 대신 그 아이템의 이모지로. 접힌 줄의 작은 그림은 빼기만 한다
@@ -1584,6 +1587,7 @@ P.render();
 addEventListener('bonus-save',()=>P.sync());
 addEventListener('pagehide',()=>{if(t){clearTimeout(t);t=0;const c=P.code(),n=P.nick();if(c&&n){if(!LS('nr_pgone')&&n+'|'+(LS('nr_bonus')||'')!==LS('nr_psent'))api(put(c,n)).catch(()=>{})}else if(!c)guest()}});
 addEventListener('online',()=>{tries=0;P.sync(500)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&t)P.sync(0)});/* 아이폰은 앱 전환 때 pagehide 가 안 온다 */
 document.addEventListener('DOMContentLoaded',()=>{P.pull();P.render()});
 return P})();
 """
@@ -2057,8 +2061,8 @@ SKY_ITEM_EN = {"au": "Aura", "tr": "Footstep trail", "wind": "Wind Ring", "bloom
 SKY_EN_BONUS_JS = r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
 const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.own=ob(s.own);if(s.gi)s.gi=ob(s.gi);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
-function sv(){try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}}
+let MEM=null;/* 저장이 막힌 브라우저: 이 창에서만이라도 이어지게 */function ld(){try{s=JSON.parse(MEM||localStorage.getItem(K)||'{}')}catch(e){s={}}s=ob(s);s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=ob(s.ach);s.own=ob(s.own);if(s.gi)s.gi=ob(s.gi);s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
+function sv(){const j=JSON.stringify(s);try{localStorage.setItem(K,j);MEM=null}catch(e){MEM=j}}
 function add(n){const b=s.coins;s.coins=Math.min(BONUS_MAX,s.coins+n);return s.coins-b}
 const own=(k,p)=>p<=0||!!s.own[k],yday=()=>new Date(Date.parse(day()+'T00:00:00Z')-864e5).toISOString().slice(0,10);
 const B={coins:()=>ld().coins,done:()=>ld().last===day(),

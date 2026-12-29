@@ -28,7 +28,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
   function beep(f, dur, type, vol, when, f2) {
     if (!AC || !sndOn) return;
     try {
-      if (AC.state === 'suspended') AC.resume();
+      if (AC.state!=='running') AC.resume();
       const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
       o.type = type || 'square'; o.frequency.setValueAtTime(f, t);
       if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -1054,7 +1054,9 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
       SND.stamp(); fx('stamp', `⚡ 실측 ${ms}ms 인증!`); flashCp();
     }
   }
-  reflexPad.onclick = reflexPress;
+  let padT = -1e4; // 누르는 순간에 잰다(손을 뗄 때 재면 휴대폰에서 늘 느리게 나옴). 뒤따라오는 click 은 무시
+  reflexPad.addEventListener('pointerdown', e => { if (e.button || reflexState === 'idle') return; padT = performance.now(); reflexPress(); });
+  reflexPad.onclick = () => { if (performance.now() - padT < 900) return; reflexPress(); };
   reflexPad.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reflexPress(); } };
 
   /* PNG 만들기: toBlob 은 브라우저가 한가할 때까지 미뤄져 몇 초 늦을 수 있어서(2배 캔버스에서 6.7초 걸린 적 있음) 바로 만든다 */

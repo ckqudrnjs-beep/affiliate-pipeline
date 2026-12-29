@@ -383,7 +383,7 @@ card.addEventListener('click',()=>{if(!inView())snap()});
 const found=new Set();let t0=Date.now(),pen=0,done=false,hidAt=0;/* 전화·앱 전환으로 화면을 떠나 있던 시간은 기록에서 뺀다 */document.addEventListener('visibilitychange',()=>{if(done)return;if(document.hidden)hidAt=Date.now();else if(hidAt){t0+=Date.now()-hidAt;hidAt=0}});addEventListener('pageshow',e=>{if(e.persisted&&hidAt&&!done){t0+=Date.now()-hidAt;hidAt=0}});const tick=setInterval(()=>{if(!done)$('sp-time').textContent=Math.floor((Date.now()-t0)/1000+pen)+'초'},250);
 let wrongs=0,hints=0;
 // 소리(WebAudio 합성): 정답 = 올라가는 종소리 + 반짝, 오답 = 낮은 버저 + 툭, 힌트 = 물방울 두 번, 끝 = 아르페지오 + 화음
-let AU=null;const ac=()=>{if(!AU){const C=window.AudioContext||window.webkitAudioContext;if(C)try{AU=new C()}catch(e){}}if(AU&&AU.state==='suspended')AU.resume()};
+let AU=null;const ac=()=>{if(!AU){const C=window.AudioContext||window.webkitAudioContext;if(C)try{AU=new C()}catch(e){}}if(AU&&AU.state!=='running')AU.resume()};
 const tn=(f,d,a,t,dl,f2)=>{if(!AU)return;const z=AU.currentTime+(dl||0),o=AU.createOscillator(),g=AU.createGain();o.type=t||'triangle';o.frequency.setValueAtTime(f,z);if(f2)o.frequency.exponentialRampToValueAtTime(f2,z+d);g.gain.setValueAtTime(0,z);g.gain.linearRampToValueAtTime(a,z+.005);g.gain.exponentialRampToValueAtTime(.0005,z+d);o.connect(g);g.connect(AU.destination);o.start(z);o.stop(z+d+.02)};
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const ovOf=k=>PIC[k].querySelector('.sp-ov'),scOf=k=>{const m=ovOf(k).getScreenCTM();return m&&Math.abs(m.a)||1};

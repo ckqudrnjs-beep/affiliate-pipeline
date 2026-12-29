@@ -150,20 +150,20 @@ export async function onRequestPost({ request, env }) {
     const cl = await env.DB.prepare("UPDATE qprops SET st = 1 WHERE id = ? AND st = 0").bind(q.id).run();
     if (!(cl.meta && cl.meta.changes)) return json({ error: "none", msg: "이미 처리했거나 없는 제안이에요." }, 404);
     const undo = () => env.DB.prepare("UPDATE qprops SET st = 0 WHERE id = ?").bind(q.id).run();
-    let p = null; const day = kst();
+    let p = null, got = 10; const day = kst();
     try { await snapStmt(env.DB, q.h, day, "adm").run(); } catch { /* 사본 실패가 지급을 막지 않음 */ }
     for (let i = 0; i < 4; i++) {
       p = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(q.h).first();
       if (!p) break;
       let d = {}; try { d = JSON.parse(p.data); } catch {}
-      d.own = Object.assign({}, d.own, { "t:author": 1 }); d.coins = (+d.coins || 0) + 10;
-      const c = clean(d);
+      d.own = Object.assign({}, d.own, { "t:author": 1 }); const was = +d.coins || 0; d.coins = was + 10;
+      const c = clean(d); if (c) got = Math.max(0, (+c.coins || 0) - was);
       if (!c) { await undo(); return json({ error: "too_big", msg: "그 사람 기록이 너무 커서 보상을 넣지 못했어요. 채택은 하지 않았어요." }, 400); }
       if (await putRev(env, c, day, p)) break;
       if (i === 3) { await undo(); return BUSY(); }
     }
     await log(env, "qadopt", q.nick, { a: q.a, b: q.b });
-    return json({ ok: true, msg: p ? "채택했어요. 그 사람에게 칭호 「출제자」와 🪙10 을 줬어요. 질문은 사이트 질문 목록에 따로 넣어 주세요." : "채택했어요(프로필이 지워져서 보상은 못 줬어요)." });
+    return json({ ok: true, msg: p ? "채택했어요. 그 사람에게 칭호 「출제자」와 🪙" + got + " 을 줬어요" + (got < 10 ? "(코인이 가득 차서 여기까지)" : "") + ". 질문은 사이트 질문 목록에 따로 넣어 주세요." : "채택했어요(프로필이 지워져서 보상은 못 줬어요)." });
   }
   if (["posts", "phide", "pdel", "reply", "ban", "pin", "pdone", "notice", "chide", "cdel", "cban"].includes(a)) {
     await ensureBoard(env.DB);
