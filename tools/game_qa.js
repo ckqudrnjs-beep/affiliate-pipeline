@@ -2,7 +2,9 @@
 // game_shots.js 가 '잘 보이나'를 찍는다면, 이 도구는 '험하게 써도 안 깨지나'를 한 번에 돌린다(도구 호출 절약).
 // 점검 순서 아이디어는 Claude Code Game Studios(MIT, Donchitos)의 qa-tester·soak-test·smoke-check 를 우리 웹게임에 맞게 줄여 옮긴 것.
 //
-//   node tools/game_qa.js <게임 주소> <저장 폴더> [--start "#go"] [--keys "Space,ArrowLeft"] [--click 0.5,0.6|none] [--soak 90] [--only pc|phone]
+//   node tools/game_qa.js <게임 주소> <저장 폴더> [--start "#go"] [--keys "Space,ArrowLeft"] [--click 0.5,0.6|none] [--soak 90] [--only pc|phone] [--set '<JSON>']
+//   --set: 첫 화면을 열기 전에 localStorage 에 넣어 둘 값(꾸미기를 낀 채로 험하게 쓸 때).
+//          예: --set '{"nr_bonus":{"coins":50,"own":{"d:tongtong:sheep":1},"des":{"tongtong":"sheep"}}}'
 //   입력: 휴대폰 = --click 자리(화면 비율) 탭, PC = --keys 를 돌아가며 누름과 --click 자리 클릭을 번갈아(--click none 이면 키만).
 //   2·3·4 단계 전에 판 도중인지 본다: --playing "<JS 식>"(예: "window.__tw && __tw.phase==='play'") 이 있으면 그것으로,
 //   없으면 2초 뒤 시작 버튼이 보이나 + 0.5초 간격 사진이 똑같나로. 아니면 다시 시작하고 --warmup ms(카운트다운) 기다린 뒤 다시 보고,
@@ -10,22 +12,24 @@
 //
 // PC 1920×1080 과 휴대폰(iPhone 13) 각각 새 브라우저(첫 방문)로 아래 6가지를 차례로 하고 사진 + report.json 을 남긴다.
 //  1 연타     : 시작 직후 1초에 입력 20번(두 번 눌림·겹친 판·멈춤)
-//  2 숨김복귀 : 탭 숨김 이벤트 + 페이지 3초 얼림(CDP, rAF·타이머 멈춤) → 복귀(돌아온 순간 시간이 튀어 억울하게 죽나)
+//  2 숨김복귀 : 탭 숨김 이벤트 + 그림 고리(rAF)를 6초 붙잡아 둠 → 복귀(돌아온 순간 시간이 튀어 억울하게 죽나). 게임 장면이 정말 멈췄는지 세어 stopped 로 적음
+//              (12/28: 전에는 CDP 로 얼렸는데 이 브라우저에서는 3초에 180장이 계속 그려져 시험이 되지 않았다. 타이머 setInterval 은 멈추지 않음)
 //  3 크기바꿈 : 판 도중 창 크기 3번 바꿈 + orientationchange(PC 1280×720·800×1000·1920×1080 / 휴대폰 가로·세로·작은 가로)
 //  4 끊김     : 판 도중 5초 오프라인 → 복귀(점수 저장·순위 보내기 실패 처리)
-//  5 오래하기 : --soak 초 동안 0.3~0.8초마다 아무 입력, 10초마다 FPS·JS 메모리·긴 작업(50ms+) 수 기록, 게임 끝나면 다시 시작
+//  5 오래하기 : --soak 초 동안 0.3~0.8초마다 아무 입력, 10초마다 FPS·JS 메모리(쓰레기 치운 뒤, 0.1MB 단위)·긴 작업(50ms+) 수 기록, 게임 끝나면 다시 시작
 //  6 저장깨짐 : localStorage 값을 모두 깨진 글자로 바꾸고 새로고침 → 첫 화면이 뜨고 시작되나(그다음 원래 값으로 되돌려 둠)
 // 판정은 하지 않는다. 숫자·사진·오류를 모아 줄 뿐이다. 자동으로 못 본 것은 report 의 notAssessed 에 적는다.
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 
 function args(argv) {
-  const o = { url: argv[2], out: argv[3], press: ' ', keys: '', click: '', start: '', playing: '', warmup: 3500, soak: 90, only: '' };
+  const o = { url: argv[2], out: argv[3], press: ' ', keys: '', click: '', start: '', playing: '', warmup: 3500, soak: 90, only: '', set: '' };
   for (let i = 4; i < argv.length; i += 2) {
     const k = argv[i].replace(/^--/, ''), v = argv[i + 1];
     o[k] = ['soak', 'warmup'].includes(k) ? +v : v;
   }
-  if (!o.url || !o.out) { console.error('쓰는 법: node tools/game_qa.js <주소> <폴더> [--start 선택자] [--keys "Space,ArrowLeft"] [--click 0.5,0.6|none] [--playing "JS 식"] [--warmup 3500] [--soak 90] [--only pc|phone]'); process.exit(2); }
+  if (!o.url || !o.out) { console.error('쓰는 법: node tools/game_qa.js <주소> <폴더> [--start 선택자] [--keys "Space,ArrowLeft"] [--click 0.5,0.6|none] [--playing "JS 식"] [--warmup 3500] [--soak 90] [--only pc|phone] [--set \'{"nr_bonus":{…}}\']'); process.exit(2); }
+  if (o.set) o.set = JSON.parse(o.set);
   return o;
 }
 
@@ -33,25 +37,31 @@ function args(argv) {
 // 전체 화면 요청은 막는다(헤드리스 창은 전체 화면에서 크기를 못 바꾸고, 빠져나오면 멈추는 게임이 많아 크기바꿈 시험이 무의미해짐).
 const PROBE = `(() => {
   try { const ok = function () { return Promise.resolve(); }; Element.prototype.requestFullscreen = ok; if (Element.prototype.webkitRequestFullscreen) Element.prototype.webkitRequestFullscreen = ok; } catch (e) {}
-  const q = window.__qa = { frames: 0, long: 0, t0: performance.now() };
-  const tick = () => { q.frames++; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  const q = window.__qa = { frames: 0, long: 0, game: 0, t0: performance.now() };
+  const R = window.requestAnimationFrame.bind(window), C = window.cancelAnimationFrame.bind(window), held = []; let hold = false, id = -1;
+  const run = f => R(t => { q.game++; f(t); });
+  window.requestAnimationFrame = f => hold ? (held.push([--id, f]), id) : run(f);
+  window.cancelAnimationFrame = n => { const i = held.findIndex(h => h[0] === n); if (i >= 0) held.splice(i, 1); else C(n); };
+  window.__qaHold = on => { hold = on; if (!on) for (const h of held.splice(0)) run(h[1]); };
+  const tick = () => { q.frames++; R(tick); }; R(tick);
   try { new PerformanceObserver(l => { q.long += l.getEntries().length; }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
 })();`;
 
-async function sample(page) {
-  return page.evaluate(() => {
+async function sample(page, cdp) {
+  const r = await page.evaluate(() => {
     const q = window.__qa, now = performance.now();
-    const fps = q ? Math.round(q.frames * 1000 / Math.max(1, now - q.t0)) : null;
-    if (q) { q.frames = 0; q.t0 = now; }
-    const mem = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-    return { fps, heapMB: mem, longTasks: q ? q.long : null };
+    return { fps: q ? Math.round(q.frames * 1000 / Math.max(1, now - q.t0)) : null, heapMB: null, longTasks: q ? q.long : null };
   }).catch(() => ({ fps: null, heapMB: null, longTasks: null }));
+  if (cdp) await cdp.send('HeapProfiler.collectGarbage').catch(() => {});
+  r.heapMB = await page.evaluate(() => { const q = window.__qa; if (q) { q.frames = 0; q.t0 = performance.now(); } return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 104857.6) / 10 : null; }).catch(() => null);
+  return r;
 }
 
 async function one(browser, name, ctxOpt, o) {
   const dir = path.join(o.out, name); fs.mkdirSync(dir, { recursive: true });
   const ctx = await browser.newContext(ctxOpt); await ctx.addInitScript(PROBE);
   const page = await ctx.newPage(), log = [], steps = {}, notAssessed = [];
+  const cdp = await ctx.newCDPSession(page).catch(() => null);
   let step = 'load', crashed = null, nIn = 0;
   const env = s => /googlesyndication|adsbygoogle|\/api\/|ERR_TUNNEL|ERR_PROXY|ERR_INTERNET_DISCONNECTED|net::ERR/.test(s);
   page.on('pageerror', e => { const t = String(e.message || e) + ' ' + String(e.stack || ''); log.push({ step, kind: 'pageerror', env: env(t), text: t.slice(0, 400) }); });
@@ -105,6 +115,10 @@ async function one(browser, name, ctxOpt, o) {
   }, v).catch(() => {});
 
   try {
+    if (o.set) {
+      await page.goto(new URL('/robots.txt', o.url).href);
+      await page.evaluate(v => { for (const [k, x] of Object.entries(v)) localStorage.setItem(k, typeof x === 'string' ? x : JSON.stringify(x)); }, o.set);
+    }
     await page.goto(o.url, { waitUntil: 'load' }); await page.waitForTimeout(900);
     await shot('0-land.png');
     await start(); await page.waitForTimeout(600);
@@ -115,21 +129,20 @@ async function one(browser, name, ctxOpt, o) {
     await page.waitForTimeout(400); await shot('1-mash.png');
     steps.mash = { gameErrors: errsIn('mash') };
 
-    // 2 숨김복귀: 숨김 이벤트 + 실제로 페이지를 3초 얼림(rAF·타이머 멈춤 → 돌아오면 시간이 3초 건너뜀, 휴대폰 탭 전환과 같음)
+    // 2 숨김복귀: 숨김 이벤트 + 그림 고리를 6초 붙잡음(돌아오면 시간이 6초 건너뜀, 휴대폰 탭 전환과 같음)
     step = 'hidden';
     const playing2 = await ensurePlaying('숨김복귀');
-    const before = await sample(page);
+    const before = await sample(page, cdp);
     await shot('2-before.png');
     await setVis(true);
-    let froze = false;
-    try { const cdp = await ctx.newCDPSession(page); await cdp.send('Page.setWebLifecycleState', { state: 'frozen' }); froze = true;
-          await new Promise(r => setTimeout(r, 3000)); await cdp.send('Page.setWebLifecycleState', { state: 'active' }); }
-    catch (e) { await page.waitForTimeout(3000); }
-    await setVis(false);
+    const count = () => page.evaluate(() => window.__qa.game).catch(() => null);
+    await page.evaluate(() => window.__qaHold(true)).catch(() => {}); await page.waitForTimeout(100);
+    const g0 = await count(); await page.waitForTimeout(6000); const g1 = await count(), stopped = g0 != null && g1 === g0;
+    await setVis(false); await page.evaluate(() => window.__qaHold(false)).catch(() => {});
     await page.waitForTimeout(150); await shot('2-back-0.15s.png');
     await page.waitForTimeout(600); await shot('2-back.png');
-    steps.hidden = { playing: playing2, frozen: froze, gameErrors: errsIn('hidden'), fpsBefore: before.fps };
-    if (!froze) notAssessed.push('숨김복귀: 페이지 얼리기(CDP) 실패 — 실제 rAF 멈춤은 재현 안 함');
+    steps.hidden = { playing: playing2, stopped, gameErrors: errsIn('hidden'), fpsBefore: before.fps };
+    if (!stopped) notAssessed.push('숨김복귀: 숨기는 동안 게임 장면이 멈추지 않음 — 돌아온 순간의 시간 튐은 못 봄');
     notAssessed.push('숨김복귀: 돌아온 순간 시간·적이 튀어 억울하게 죽었는지는 2-before / 2-back-0.15s / 2-back 사진을 눈으로 비교');
 
     // 3 크기바꿈
@@ -163,11 +176,11 @@ async function one(browser, name, ctxOpt, o) {
     step = 'soak';
     const samples = [], t0 = Date.now(); let restarts = 0, nextSample = 10000;
     await page.evaluate(() => { if (window.__qa) window.__qa.long = 0; }).catch(() => {});
-    await sample(page);
+    await sample(page, cdp);
     while (Date.now() - t0 < o.soak * 1000) {
       await input(); await page.waitForTimeout(300 + Math.floor(Math.random() * 500));
       if (await startVisible()) { if (await start()) restarts++; }
-      if (Date.now() - t0 >= nextSample) { samples.push({ t: Math.round((Date.now() - t0) / 1000), ...(await sample(page)) }); nextSample += 10000; }
+      if (Date.now() - t0 >= nextSample) { samples.push({ t: Math.round((Date.now() - t0) / 1000), ...(await sample(page, cdp)) }); nextSample += 10000; }
     }
     await shot('5-soak-end.png');
     const fpsList = samples.map(s => s.fps).filter(x => x != null), heap = samples.map(s => s.heapMB).filter(x => x != null);
@@ -176,7 +189,7 @@ async function one(browser, name, ctxOpt, o) {
       fpsMin: fpsList.length ? Math.min(...fpsList) : null,
       fpsAvg: fpsList.length ? Math.round(fpsList.reduce((a, b) => a + b, 0) / fpsList.length) : null,
       heapStartMB: heap[0] ?? null, heapEndMB: heap[heap.length - 1] ?? null,
-      heapGrowthMB: heap.length > 1 ? heap[heap.length - 1] - heap[0] : null,
+      heapGrowthMB: heap.length > 1 ? Math.round((heap[heap.length - 1] - heap[0]) * 10) / 10 : null,
       longTasksDuringSoak: samples.length ? samples[samples.length - 1].longTasks : null,
     };
     if (!heap.length) notAssessed.push('오래하기: JS 메모리(performance.memory 없음)');
@@ -209,7 +222,7 @@ async function one(browser, name, ctxOpt, o) {
 
 (async () => {
   const o = args(process.argv);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] }); // 이 옵션이 없으면 메모리가 10MB 단위로만 보인다
   const res = [];
   if (o.only !== 'phone') res.push(await one(browser, 'pc', { viewport: { width: 1920, height: 1080 } }, o));
   if (o.only !== 'pc') res.push(await one(browser, 'phone', { ...devices['iPhone 13'] }, o));

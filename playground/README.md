@@ -8,9 +8,21 @@
 - 가로 화면(휴대폰): 게임 페이지는 가로로 돌리면 머리글·설명·규칙을 숨기고 게임만 꽉 채움(build.py `LAND_JS`), 가로 상태 첫 터치에 전체 화면 요청(안드로이드). 아이폰은 화면 채우기만. 자체 전체 화면이 있는 게임은 meta.json `"ownfs": true` 로 제외(starlight·survivor·tongtong·tower 등).
 - **게임 내리기·종료(BK 12/13)**: 잠시 내리려면 meta.json 에 `"down": true` 한 줄(지우면 원래대로), 아예 없앨 때는 파일을 지우고 build.py `RETIRED` 에 이름을 넣는다. 자세한 것은 아래 '게임 내리기'.
 - `build.py` 질문은 `data/questions.json`(date가 오늘(KST) 이하인 것만 공개).
-- 쇼츠에 나온 질문: `data/shorts_questions.json` (5락실 쇼츠 업로드가 자동으로 덧붙임, id `YYYYMMDD-9`(-8…), 하루 3개 상한과 따로, 틀리거나 중복이면 빌드는 건너뜀). 질문 예약 작업은 이 파일을 건드리지 않는다. 홈 맨 위 "📺 쇼츠에 나온 질문"(오늘·어제 것), 페이지 제목은 상황 문장.
-- `functions/api/vote.js` 투표·이모지 반응 집계, `functions/api/score.js` 오늘의 도전 순위(자동 별명만)(D1 바인딩 `DB`, 비밀값 `VOTE_SALT`).
+- 쇼츠에 나온 질문: `data/shorts_questions.json` (5락실 쇼츠 업로드가 자동으로 덧붙임, id `YYYYMMDD-9`(-8…), 하루 3개 상한과 따로, 틀리거나 중복이면 빌드는 건너뜀). 질문 예약 작업은 이 파일을 건드리지 않는다. 밸런스게임 메뉴(/archive) 맨 위 "📺 쇼츠에 나온 질문"(오늘·어제 것), 페이지 제목은 상황 문장.
+- `functions/api/vote.js` 투표·이모지 반응 집계, `functions/api/score.js` 오늘의 도전 순위(자동 별명만; 에잇섬 `isle` 은 서버가 점수를 다시 계산하고 하루 3번까지만 받음 — D1 `stries`, `schema.sql`)(D1 바인딩 `DB`, 비밀값 `VOTE_SALT`).
+- `functions/api/bgrun.js` 빙글 탑 순위(12/27): 화면이 보낸 입력 기록을 `static/binggeul-app/sim.js` 로 다시 돌려 확인한 점수만 D1 `bgruns`(처음 호출될 때 자동 생성, `schema.sql`)에 넣는다. 판 이름 `d날짜.1`·`w월요일.1`·`e날짜.1`·`all`(뒤 숫자 = `sim.js` 의 규칙 판 `RULES`). 자정·월요일을 넘겨 끝낸 판은 2시간, 끝없는 탑은 7일까지 받는다(앱이 못 올린 기록을 다시 보냄). 오늘의 탑은 `score.js` 를 거쳐 보통 순위에도 넣고, `/api/score` 로 직접 올리는 길은 막혀 있다(`VERIFIED`). `sim.js` 의 규칙·숫자를 바꾸면 `RULES` 를 1 올린다(그날 순위가 새로 시작되므로 0시 직후에 올린다. 안 올리면 옛 기록을 새 규칙으로 돌려 1위 따라 보기가 어긋난다). 시험 `tests/test_binggeul.py`.
 - `schema.sql` D1 테이블. 원본 IP 저장 안 함(해시 2일 보관).
+
+## 글꼴·모양 원칙 (2026-12-24 BK A안 '게임 스토어형'으로 바꿈, 12/15 원칙 대체)
+- 바탕: 차분한 어두운 회색(`--bg #0d0f14`, 칸 `--card #141824`, 선 `--line #232838`). 별 무늬·네온 번짐·굵은 색 테두리·깜빡임은 쓰지 않는다. 포인트 색은 빨강(`--a`)과 노란 버튼(`--btn`) 두 개.
+- 글꼴: 본문·제목 모두 `--sans` = Pretendard Variable(OFL, `static/fonts/pretendard/` 직접 배포, 글자 조각만 받음) → 시스템 글꼴. `--hd` 도 같은 글꼴(굵기 800). Jua·Black Han Sans 는 캔버스 게임 때문에 구글 글꼴 링크에만 남김. 픽셀 글꼴 `--px` 는 큰 점수 숫자에만.
+- 홈 첫 화면: config.json `featured` 첫 게임이 큰 그림(`img/<slug>-key.jpg` → 없으면 포스터), 나머지 3개는 옆 목록. '오늘의 도전'은 순위 게임 3개를 날짜마다 돌리고, 숫자는 `/api/score` 실제 기록만(없으면 '비어 있음'). 홈·게임 목록은 넓은 화면(`main.wide`, 1240px), 글 페이지는 760px.
+- **첫 화면은 게임만(BK 12/25 "사이트 아래의 글을 위의 메뉴로 따로 빼놓으면", "첫 화면은 게임만 구분해서")**: 홈·`/games` 는 게임을 종류별 제목(`genre_sections`: 액션·슈팅, 퍼즐·두뇌, 타이밍·리듬, 키우기·만들기)으로 나눠 보여 주고 긴 글은 두지 않는다. '무슨 게임부터 해 볼까' 글은 `/guide/pick`(메뉴 공략·추천), 오늘의 밸런스게임 투표는 `/archive` 위쪽. 옛 주소 `/games#pick`·`/#vs`·`/#guides` 는 새 자리로 넘긴다. '게임별 공략 글' 목록은 공략 허브와 겹쳐 뺐다.
+- 게임 카드: 16:9 실제 게임 화면 + 아래 이름·한 줄 설명, '순위전' 딱지는 왼쪽 위 어두운 알약. 포스터에 게임 이름이 그려져 있으니 그림 위에 이름 글자를 겹치지 않는다.
+- 모서리: 딱지·알약은 `border-radius:999px`, 카드 14~18px, 테두리는 1px 어두운 선. 체크 표시는 ⬜/✅ 대신 CSS 동그라미(`.cb`). 휴대폰 글자 12px 이상, 누르는 곳 44px 이상.
+- 아이콘(2026-12-15 BK '위에 아이콘들이 너무 AI스러워, AI 슬롭'): 머리 메뉴·첫 화면 버튼·공유 버튼은 이모지 대신 build.py `UI_ICON` 선 아이콘 한 벌(24 격자, 선 굵기 2.3, 둥근 끝, `currentColor`). 새 아이콘도 같은 격자·굵기로 그려 `UI_ICON` 에 넣는다. 코인만 노란 동전 그림.
+- 게임 목록 카드는 이모지 대신 실제 게임 화면: 포스터(`static/img/<slug>-poster.jpg`) → 없으면 게임판 사진(`static/img/cards/<slug>.jpg`, `scripts/game_cards.js` + `scripts/game_cards_jpg.py` 로 찍음) → 둘 다 없을 때만 meta 의 icon 이모지. 새 게임은 포스터 조리법이나 game_cards.js 조리법을 함께 넣는다. 게임판 모양을 크게 바꾸면 그 게임 카드 사진을 다시 찍는다.
+- 머리 메뉴는 320·360·390·425~430·480~500 폭에서 `scrollWidth ≤ clientWidth` 를 재서 확인한다(출석 알림 점이 오른쪽으로 2px 삐져나오던 것 고침).
 
 ## Cloudflare Pages 설정 (don3chon과 별도 프로젝트)
 - 저장소 affiliate-pipeline, 루트 디렉터리 `playground`, 빌드 명령 `python build.py dist`, 출력 `dist`, 환경변수 PYTHON_VERSION=3.12
@@ -45,6 +57,7 @@
 
 ## 공략·가이드 글 (2026-11-16)
 - `guides/<slug>.md` → `/guide/<slug>`, 허브 `/guide`, 게임 페이지·홈에 자동 연결, 사이트맵 포함. 규칙·형식·검사 기준은 docs/RAKSIL_GUIDES.md.
+- 테스터 전용(`hidden`) 게임의 공략은 글 검사만 하고 짓지 않는다. `hidden` 을 지우면 그 빌드부터 나온다(2026-12-28).
 
 ## 게임 내리기 (down) · 서비스 종료 (RETIRED) (2026-12-13 BK)
 - **잠시 내리기**: `games/<slug>/meta.json` 에 `"down": true` 를 넣는다. 파일은 지우지 않는다. build.py 가 그 게임을
@@ -91,15 +104,17 @@
   - 통통 이어 달리기 🪙3(한 판 1번): 실제 밟은 땅 중 죽은 곳 2칸 앞 + 검사기(solve) 통과 지점에서 3-2-1 후 재개, 거리 이어서.
 - 코인 쓰임 2단계(2026-11-14 BK 승인, 모두 꾸미기):
   - 게임 배경 테마(`THEMES`, own `h:<게임>:<id>`, 🪙10~20): 별빛 얼음 성운·붉은 초신성·사탕 은하(starlight.js `THEME_NEB` 성운·별 색), 통통 노을·네온정글·눈 오는 밤(game.js draw 하늘·해/달·건물·눈). 장애물·적은 그대로.
-  - 꼬리 효과(`TRAILS`, own `r:<id>`, 🪙4~10): 반짝이·하트·별가루·무지개. 두 게임 `trailFx`.
+  - 꼬리 효과(`TRAILS`, own `r:<id>`, 🪙4~10): 반짝이·하트·별가루·무지개. 별빛·통통·생존자·하늘 탑이 `static/js/trail.js`(산 사람에게만 불러옴)를 같이 쓴다. 어느 게임 상점에 보일지는 build.py `GSHOP_SHARED`.
   - 사운드 팩(`SOUNDS`, own `s:chip`, 🪙6): tone() 음색을 네모파(낮은 sine 은 삼각파)로.
   - 별명 색(`NCOLORS`, own `n:<id>`, 🪙15): 최근 7일 순위(`json_extract(data,'$.nc')`). 서버 clean() 이 산 색만 남김.
-  - 이달의 한정 아바타(`lib/nick.js` `AV_LIMITED`, 🪙12): 그 달(KST)에만 판매, 산 건 계속. 2026-11 🍁 ~ 2027-03 🌸 — 이후 달은 추가 필요.
+  - 이달의 한정 아바타(`lib/nick.js` `AV_LIMITED`, 🪙12): 그 달(KST)에만 판매, 산 건 계속. 2026-11 🍁 ~ 2027-12 ⛄ — 이후 달은 추가 필요. /bonus 에 다음 달 아바타를 미리 알려 준다.
   - 수집왕: 상점 아바타 30종 모두 → 칭호 「수집왕」 무료 + 프로필 금테.
   - 질문 제안 🪙10(`functions/api/qprop.js`, D1 `qprops`): 프로필 필요, 하루 1번, badText 검사. 관리자 /admin '질문 제안'에서 채택 → 칭호 「출제자」(own `t:author`) + 🪙10, 반려. 채택 질문은 질문 데이터에 따로 넣어야 함.
 - 게임별 미니 상점(2026-11-14 BK): 코인은 하나, 게임 화면마다 `<details class="gshop" data-g>`(build.py 가 아이템 있는 게임에 자동으로 넣음, `Bonus.gshop`). /bonus 에도 '게임별 꾸미기'.
-  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 색, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
+  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 모양, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
   - 별빛·통통 미니 상점은 기존 디자인·배경 테마·꼬리·사운드·네온 색을 그 게임 것만 보여 줌. 새 게임은 `GAME_ITEMS` 에 그 게임 항목을 넣으면 상점이 자동으로 생김.
+  - 테스터 전용(`hidden`) 게임의 꾸미기는 그 게임 페이지의 '이 게임 상점'에서만 보인다(build.py `HIDDEN_SHOP`·`shop_js(path)`). /bonus 와 다른 페이지에는 안 나오고, `hidden` 을 지우면 저절로 모든 곳에 나온다(2026-12-28 얼음! 인형가게).
+- 여는 날과 상점 그림(2026-12-27): `DESIGNS`·`THEMES`·`GAME_ITEMS` 줄의 `"from":"YYYY-MM-DD"` = 그날 0시(KST)부터 보이고 팔림, 14일 NEW. 카드 그림 `static/img/shop/<게임>-<종류>-<id>.webp`(288×216, 4만 바이트 미만, 스킨의 종류는 `d`, 기본 모습의 id 는 `base`. 사는 창의 큰 그림은 `shop/big/`)는 `python playground/shopshots.py` 가 실제 게임을 띄워 찍는다(찍는 법은 `scripts/shop_shots.js`). 사는 창(`B.ask`)의 한 줄 소개는 `static/js/shop-say.json`. 자세한 것은 docs/GAME_QUALITY.md 5장.
 - 스킨(겉모습만, 판정 동일): build.py `DESIGNS`(별빛: 냥냥 요격기 6·원반 UFO 8·드래곤 파이터 12 / 통통: 냥이 5·개구리 7·우주인 10) + `SKINS` 색(0~5). 그림은 starlight.js `shipSprite`, tongtong game.js 그리기 코드.
 - 코드: build.py `BONUS_JS`(window.Bonus: checkin/spend/ach/buy/skin/design), `BONUS_CSS`, `BONUS_BODY`. 게임 boot 옵션 `bonus`, `skin`, `design`.
 
@@ -150,7 +165,7 @@
 ## 트래픽 폭주 대비 (2026-11-14)
 - `functions/api/_middleware.js`: 모든 /api/* 를 감싼다. 순위(GET /api/score: 오늘 15초·7일 2분)·게시판 목록(20초) 엣지 캐시, 주소에 `f=` 가 있으면 새로 읽음(내 기록 올린 직후).
   D1 오류·한도 초과는 503 `{error:"busy", msg}` 로 바꿔 화면이 "잠시 쉬는 중"을 보여 준다. 환경변수 `API_PAUSE=1` 이면 저장(POST)만 멈춤(/api/admin 제외).
-- 화면: 순위 저장이 실패하면 `nr_pend_<게임>` 에 두었다가 같은 날 다시 열면 재전송. 프로필은 바뀐 게 없으면 저장 요청을 안 보내고(`nr_psent`), 서버가 진짜 `nocode` 라고 할 때만 기기에서 코드를 지운다.
+- 화면: 순위 저장이 실패하면 `nr_pend_<게임>` 에 두었다가 같은 날 다시 열면 재전송. 기다리는 기록은 서버가 받았다고 답한 뒤에만 지우고(먼저 지우면 올리는 사이에 창을 닫았을 때 사라짐), 게임이 스스로 '오늘 최고'를 보여 줄 때는 `nr_best_` 를 직접 읽지 말고 못 올린 기록까지 보는 `dayBest('<게임>')` 를 쓴다(2026-12-28, `tests/test_raksil_rank_keep.py`). 프로필은 바뀐 게 없으면 저장 요청을 안 보내고(`nr_psent`), 서버가 진짜 `nocode` 라고 할 때만 기기에서 코드를 지운다.
 - 새 API를 만들 때: 같은 사람에게 매 판 요청하지 말 것, 오래된 행 삭제는 확률로 가끔, WHERE 조건 열에 색인. 사용량 알림은 `.github/workflows/cf-usage.yml` (plan/SCALING.md 8장).
 
 ## 별똥별 피하기 v2 (2026-11-14 디자인 개편)
@@ -225,7 +240,6 @@
 - 밸런스게임 질문 페이지 `q/<id>` 는 noindex(사이트맵 제외). 질문 한 줄 + 해설 1~2문장이라 애드센스·애드핏 심사에서 얇은 페이지로 보인다. 공유 링크·직접 방문은 그대로.
 - 도전 순위 `/rank` 도 noindex(숫자만 JS로 채움).
 - 글이 짧던 게임 4개(reaction·stop·majority·chosung) body.html 에 설명 한 단락씩 추가.
-- 홈 첫 화면(히어로)에 대표 게임 버튼을 두지 않는다(BK 11/16). 버튼은 '게임 고르기'(#games)로 목록에 이동.
 
 ## 게이머 면허증·도트 프사 (/games/pixelcard, 2026-11-16)
 - BK가 안티그래비티로 만든 도구를 게임 페이지 틀로 옮김(docs/ANTIGRAVITY.md). 순위 없음, genre `etc`. 사진은 캔버스에서만 처리.
@@ -243,13 +257,30 @@
 - BK: GSC URL 검사 → 색인 생성 요청(하루 약 10개), feed.xml 사이트맵 추가 제출, 네이버 서치어드바이저·Bing 웹마스터 등록.
 - 네이버 IndexNow (2026-11-22): 서치어드바이저 수집이 11월 중순 5페이지 뒤 멈춰서 추가. 키 파일 `static/51a65e446919aab35804afef44b9a0ad.txt`(공개용, 지우거나 이름 바꾸지 말 것). Actions `indexnow` 가 main 에 게임·공략이 들어오면 배포를 기다렸다가 새·바뀐 주소(사이트맵에 있는 것만)를 네이버·빙에 보낸다. 손으로 전체 보내기: Actions → indexnow → Run workflow → '사이트맵 전체 보내기'. 사이트맵·RSS 는 11/12 서치어드바이저 제출 완료.
 
-## 네온 듀얼 (BK 제작 3D 대전, 2026-12-05)
+## 네온 듀얼 (BK 제작 3D 대전, 2026-12-05 ~ 12/26 서비스 종료)
+- **12/26 내림**(BK 카드 '내리고 에잇섬 연습장 만들기'). 게임 페이지·공략·공개방 목록·상점 아이템을 뺐고, 본체 폴더는 에잇섬이 같이 써서 남겼다. 아래는 본체 파일 설명 기록.
 - 본체는 BK 원본 그대로 `static/duel-app/`(index.html·game.js·assets.js·audio.js·three.js·PeerJS·models/Mannequin.glb·models/guns.glb). 게임 페이지 `games/duel/` 이 시작 버튼을 누르면 `/duel-app/index.html` 을 전체 화면 안 창(iframe)으로 연다. `/duel-app/*` 은 noindex(_headers), 방문 신호는 바깥 페이지가 보냄.
 - 총 모델 `static/duel-app/models/guns.glb`: Quaternius Ultimate Gun Pack(CC0, opengameart.org/content/low-poly-guns-pack)에서 8종(Bullpup_1·AssaultRifle_2·AssaultRifle2_4·SubmachineGun_2·SniperRifle_4·Shotgun_ShortStock·Pistol_5·Revolver_2)을 골라 길이 1·총구 -Z로 맞춰 묶고 weld·quantize(KHR_mesh_quantization)로 줄임. 냉동총·활·칼·주먹·수류탄은 코드 모델.
 - 12/11 손맛: 반동 3겹(총 모델 용수철 vm, 보이는 화면 툭 vp, 조준 반동 pitchKick 멈추면 빠른 복귀·연사 좌우 무늬), 화면 후처리 셰이더 renderPost(선명·대비·채도·가장자리·입자, 설정 '🎞 화면 보정' localStorage neon_duel_post_v1, WebGL2만), 소리(audio.js: 총 3벌·연사 꼬리 줄임·저음, hit 몸/머리, kill, whiz 스침, stepAt 상대 발소리, 금속 장전음). pixelfx(Free Pixel Effects Pack, CC0, opengameart.org/content/free-pixel-effects-pack)는 실사풍 3D와 화풍이 섞여 12/11 BK 카드로 듀얼에서 뺌 → 2D 게임에 쓸 후보.
 - 캐릭터 모델 `static/duel-app/models/Mannequin.glb`: Quaternius Universal Animation Library(CC0, quaternius.com·itch.io)의 마네킹에서 동작 10개(Idle·Walk·Jog·Sprint·Crouch_Idle·Crouch_Fwd·Pistol_Idle·Hit_Chest·Death01·Jump_Loop)만 남기고 손가락 트랙 정리·quantize(505KB, 원본 45개 중 더 필요하면 scratchpad 아닌 원본 zip 에서 다시 뽑기). 꾸미기 = `static/duel-app/avatar.json` 한 곳(슬롯 av_c 몸 색·av_h 모자·av_f 얼굴·av_b 등·av_a 소품 색·av_e 표정(12/6, assets.js faceTexture 가 캔버스로 그려 머리 앞 곡면에 붙임, 맞으면 hurt·쓰러지면 dead); assets.js `AVATAR`가 읽음, "c.h.f.b.a.e" 번호 문자열을 roster·hello 로 주고받음 → 새 항목은 목록 맨 뒤에만, 순서 바꾸기·지우기 금지; 관절은 팀색, AI 는 회색 `bot`). 12/6 코인 상점: p>0 항목은 build.py `_duel_avatar_items()`가 GAME_ITEMS(g:duel)로 만들어 5락실 게임 상점·/bonus·/admin 에 자동으로 뜸. 게임은 부모 페이지 `Bonus.state().own` / `gitem` / `setGitem` 으로 사고 입음(두 번 눌러 사기), 5락실 밖에서는 무료만. 12/6 소품 3D: `models/acc.glb`(92KB) = Higgsfield Tripo text→3D 색 없는 모양 5개(카우보이·왕관·헬멧·헤드셋·무전기 배낭, 1개 2.5 크레딧, 상업 이용 OK), 노드 이름·자리 맞춤은 assets.js `ACC_FIT`, 소품 색으로 칠함, 못 불러오면 코드 모양. 원본 GLB /mnt/project-files/5raksil-duel/higgsfield-원본/, 합치기 스크립트 scratchpad gconv/mk_acc.mjs(UV 빼기→weld→simplify 0.3→quantize). 제트팩 GLB 는 모양이 엉켜 안 씀. 예전 Soldier.glb(Mixamo 원본)는 뺌.
 - 에잇섬(12/13, 테스터 전용 체험판 `games/eightsome/`, meta hidden): 본체는 같은 폴더의 `static/duel-app/island.html`·`island.css`·`island-sim.js`(three.js 없이 판 상태·봇, 나중에 서버 판정용)·`island-world.js`(섬 그림)·`island.js`(화면·입력). 네온 듀얼의 vendor/three·assets.js(guns.glb)·audio.js 를 같이 쓰지만 네온 듀얼 파일은 고치지 않는다. 적 모델 `models/island/soldier.glb`(Quaternius CC0, 출처 `models/island/LICENSE.md`, 만드는 법 `tools/island_char_build.mjs`). 판 수는 게임 페이지 game.js 가 본체 `__isle.state().over` 를 보고 `Bonus.played('eightsome')`. 사진 찍기 `tools/island_shots.js`.
+- 에잇섬 **오늘의 섬**(12/21, 순위 1단계): `static/duel-app/island-daily.js`(시작 화면 카드·결과 화면 순위·자랑 카드, 본체와는 `__isleCore.startDaily(run)` / `ISLE_DAILY.result(info)` 로만 이어짐). 씨앗 = `seedOf(KST 날짜)`(FNV-1a 정수 해시, 1~999,999,937), 혼자 + 봇 7명·섬·모두 적, 하루 3번(`localStorage.isleDaily`, 서버는 D1 `stries`). 점수(정수, score.js `MAX.isle` = 9389): 1위 7000 + 처치×300 + 시간(360초에서 8초마다 10, 최대 280) + 체력÷10 / 2~8위 (8−순위)×1000 + 처치×100 + 10. POST `/api/score` `{game:"isle", day, nick, place, kills, secs, hp}` → 서버가 `isleOk`(처치 ≤ 7, 1위는 60초 이상·체력 1 이상, 탈락은 체력 0·처치 ≤ 6)로 거르고 `isleScore` 로 다시 계산해 저장, 답 `{ok, score, best, rank, left}`; 4번째는 429 `{error:"limit"}`. 다른 게임의 POST·GET 은 그대로. '첫 물때' 표시 = 기록 꾸러미 isle 의 `ft:1`(12/25~1/7 KST 에 한 판 끝내면, `island-prog.js`·profile.js `cleanIsle`/`mergeIsle`·build.py `MI` 가 모두 '한쪽에 있으면 있음'). 도전 링크 `/games/eightsome?c=점수&n=별명&d=날짜` 는 게임 페이지 game.js 가 `nickOk`·날짜 모양·점수 상한을 본 뒤 본체 주소에 붙여 넘김(보여 주기만). 시험 `tests/test_isle_daily.py`.
 - 사이트 상점 아이템: GAME_ITEMS `duel` 조준점 색(xh)·총알 궤적(tr). 게임 안에서 `window.parent.Bonus.gitem('duel', k)` 로 읽음(duel-app/game.js `SITE_SKIN`).
 - 멀티플레이는 PeerJS 공개 중계 서버(방 연결만) + 기기끼리 직접 연결. 다른 사람이 보낸 명단·궤적 값은 모양 확인 후 사용(글자 주입 막기).
 - **12/5 부터 이 저장소 사본이 원본(마스터)**(BK: '안티그래비티에서 했던 건데 이리로 가져와서 이 파일 기준으로 수정'). 이후 수정은 `static/duel-app/` 에 바로 한다. 그래도 BK 가 바깥에서 고친 압축 파일을 주면: 직전 BK 판과의 차이만 patch 로 얹고 위 고친 점(가상 무기 이름·escHtml·roster/tracer 검사·SITE_SKIN·--nd-xh·제목/noindex/canonical·라이선스 문구)을 다시 넣는다.
 - 순위 없음(점수형이 아니라 승패형).
+
+## 얼음! 인형가게 (/games/dollshop, 2026-12-28, 테스터 전용)
+- 밤의 장난감 가게에서 곰인형이 사탕을 머리에 쌓아 문으로 나가는 3D 잠입 게임. 본체 `static/dollshop-app/`(three.js 는 `/duel-app/vendor/` 것을 같이 씀), 게임 페이지 `games/dollshop/` 이 안 창(iframe)으로 연다. `/dollshop-app/*` 은 noindex(_headers).
+- 파일: `sim.js`(규칙 엔진, 1/60초 고정 걸음·씨앗 난수라 node 에서도 같은 판) · `levels.js`(판 40개 + 오늘의 가게) · `models.js`(곰·인형 12종·주인·차림) · `toys.js`(진열 장난감 묶음) · `room.js`(방·바닥 물건) · `main.js`(화면·입력·카메라) · `audio.js`.
+- 규칙은 하나: 손전등 빛 속에서 움직이면 의심이 오르고 다 차면 들킨다. 사탕을 많이 일수록 느리고 오래 흔들리며, 줍는 소리에 주인이 돌아본다. 문은 사탕 절반쯤(`need`, 판마다 `levels.js` 에서 따로 줄 수 있음)에서 열린다. 숫자는 `sim.js` `CFG`·`THEMES`.
+- 별과 금빛 사탕(2026-12-28 기획 2판): 별은 문으로 이고 나간 사탕 수(`starsFor`: 문 개수 1개 · 70% 올림 `star2` 2개 · 전부 3개, 들킨 횟수와 무관). 문이 열린 뒤 바닥에 남은 사탕은 금빛이고, 금빛 사탕을 이고 들키면 문 개수를 넘긴 만큼 주인이 먹어 그 판에서 사라진다(`g.eaten`, 남은 것은 제자리). 금빛 사탕 하나마다 빛을 보고 멈췄을 때 남는 의심이 `greedKeep` 만큼 늘고 억울함 막는 시간이 `greedFair` 만큼 준다. 빛이 오기 전에 멈춰 있던 인형은 몇 개를 이고 있어도 안 들킨다(`tools/dollshop/rules_check.mjs` 가 지킴). 화면: 왼쪽 위 사탕 칸(`#pips`, 별 문턱에 별 칸, 먹힌 것은 ✕), 문 위 별 간판 3칸, 문이나 그 간판이 화면 밖이면 화면 끝 문 표시(`#darw`: 문 그림 + 같은 별 3칸, 닫혀 있으면 남은 사탕 수. 인형과 머리 위 사탕 탑은 가리지 않고 위·아래·옆으로 비켜 감), 사탕이 화면에 하나도 안 보이면 화면 끝 사탕 표시(`#carw`). 들킨 장면: 금빛 사탕이 주인 입으로 날아가 0.3초 물렸다가 '냠!' 하고 사라지고, 그때마다 '들켰다!' 아래 큰 별 줄(`.st3`)의 별이 하나씩 깨진다. 위쪽 칸·문 간판·문 표시도 같은 순간에 줄어든다(`leftNow()`: 규칙은 들킨 순간 지우지만 화면은 삼킬 때마다). 들킨 장면의 자리(`holdSpot`)는 카메라 앞 가구가 화면을 덮지 않는 곳을 고른다. 금빛 사탕을 먹히면 그 판 별 3개가 안 되므로 멈춤 창에 '다시 하기'(`#redo`, 두 번 눌러야 함)를 둠. 멈춘 동안에는 안내 글·말풍선·화면 끝 표시를 숨김.
+- 장소마다 바닥이 다르다(`room.js` `rug()`·`deco()`): 가게는 땋은 깔개·장난감 길 놀이판·분필 그림, 백화점은 나침반 별 깔개·금테 긴 깔개·바둑판 깔개·발자국 스티커 길·색종이, 창고는 노란 선·바퀴 자국·포장 딱지, 다락방은 조각보 이불·윷놀이판·옛 신문·옛 사진. 새 장소를 만들면 `KS` 표에 그 장소만의 꾸밈을 3가지 이상 넣는다.
+- 순위: 오늘의 가게(KST 날짜 씨앗, 모두 같은 판 90초)만 사이트 순위에 올린다. 인형마다 다른 작은 능력은 판에서만 쓰이고 오늘의 가게는 모두 같은 몸이다.
+- 차림 4종(build.py `DESIGNS` g `dollshop`: bow·pack·muffler·cape, 겉모습만): `models.js` `dressBear`. 게임은 `window.parent.Bonus.design('dollshop')` 으로 읽는다.
+- 휴대폰: 진열 장난감은 바닥 6m 칸마다 한 덩어리로 묶어 화면 밖 칸을 안 그린다(`toys.js` `ToyBatch`). 놀이 중 초당 27장을 1.5초씩 두 번 잇달아 못 그리면 해상도를 ×0.8 씩, 절반까지 낮춘다(`main.js` `PRS`). 자동 시험(`navigator.webdriver`)에서는 꺼지고 `#dsdebug&adapt` 로 켠다.
+- 확인용 주소 `…/dollshop-app/index.html#dsdebug`: `__ds.start(n)`(0 = 오늘의 가게) · `__ds.skip()` · `__ds.god(on)` · `__ds.look(…)` · `__ds.info()`(그리기 수·삼각형·해상도 배율) · `#dsdebug&wear=<id>`(차림 미리 입기) · `__ds.hold(true)` 로 세우고 `__ds.fast(입력, n)` 으로 n걸음씩 넘기면 느린 자동 화면 찍기에서도 원하는 순간을 찍을 수 있다(세운 동안에는 그리기와 안내 글 시간까지 멈춘다. 화면 끝 표시 자리는 그리기가 돌아야 바뀌므로 자리를 볼 때는 `hold(false)` 로 잠깐 풀었다가 찍는다. `__ds.skip()` 뒤에는 100걸음쯤 넘겨야 카메라가 자리를 잡는다) · `__ds.drops()`(날아가는 사탕 목록) · `__ds.scr(x, y, z)`(그 자리의 화면 좌표).
+- 도구 `tools/dollshop/`(README): `sync.sh`(브라우저용 js 를 node 용 .mjs 로 복사) · `valid.mjs`(판 검사: 주인·로봇 길이 가구를 지나는지, 사탕·문에 갈 수 있는지) · `stage_rates.mjs`(판마다 처음 하는 손·초보 손 통과율, 씨앗 40개 이상) · `daily_scores.mjs`(오늘의 가게 점수 분포) · `greed_rates.mjs`(별·금빛 사탕 잣대: 손 네 가지의 별과 통과율, 씨앗 20개 이상) · `rules_check.mjs`(별 문턱·들킴 규칙·미리 멈추면 안전) · `guide_numbers.mjs`(공략 글 표 숫자 다시 재기) · `comment_trap.mjs`(한 줄 문장 안 `//` 주석이 뒤 코드를 삼키는 것 찾기) · `serve_local.py`(빌드한 사이트 + 흉내 낸 /api/, 검수용). 숫자를 바꾸면 이 도구로 다시 재고 공략 글 표도 맞춘다.
+- 검사 `tests/test_dollshop.py`: 주석 함정, 배너, 판 수, 규칙(node 가 있으면 `rules_check.mjs`), 화면 칸(`#pips`·`#carw`), 노린 순간(문 표시 별 3칸·큰 별 줄·주인 고개·장소별 바닥), meta, 차림 사다리와 그림, 테스터 전용인 동안 홈·상점·공략·사이트맵에 새지 않는지.
+- 에셋은 모두 CC0(Poly Haven 가게 모델·무늬, OpenGameArt 곰 몸, Quaternius 뼈대·동작·로봇). 출처는 `THIRD_PARTY_NOTICES.md` 와 `dollshop-app/assets/**/LICENSE.md`.
+- 겉모습(2026-12-28 BK '클로드로 만들었구나 라는 생각이 들게 하지 말아줘'): 화면은 문방구 물건(간판 `.sign`·공책 `.nb`·값표 `#tl`·영수증 `#res .p`·건물 `.fl`), 글꼴은 `static/fonts/dollshop-dohyeon.woff2`(단추·숫자)와 `dollshop-yeonsung.woff2`(간판·외침. 게임 글에 쓰인 글자만 들어 있어 **글을 바꾸면 `tools/dollshop/fonts.py` 를 다시 돌림**). 인형 몸매는 models.js `BUILD`, 목에 두른 것은 `neckwear`. 진열 규칙은 toys.js `LINE`·`stockShelf` 와 models.js `tops()`.

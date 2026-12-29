@@ -1,0 +1,12 @@
+{
+ "note": "관리자(/admin) 지급용 게임 안 아이템(장터에서 번 동전으로 사는 꾸미기, 겉모습만). own 키 g:teotbat:<k>:<id>",
+ "items": [
+  {"k": "cloth", "kn": "좌판 천", "id": "cred", "name": "빨간 줄 좌판 천", "icon": "🧺"},
+  {"k": "cloth", "kn": "좌판 천", "id": "cblue", "name": "파란 줄 좌판 천", "icon": "🧺"},
+  {"k": "cloth", "kn": "좌판 천", "id": "cflower", "name": "꽃무늬 좌판 천", "icon": "🧺"},
+  {"k": "hat", "kn": "허수아비 모자", "id": "hknit", "name": "허수아비 털모자", "icon": "👒"},
+  {"k": "hat", "kn": "허수아비 모자", "id": "hred", "name": "허수아비 빨간 모자", "icon": "👒"},
+  {"k": "fence", "kn": "울타리", "id": "fpaint", "name": "색칠한 울타리", "icon": "🪵"},
+  {"k": "fence", "kn": "울타리", "id": "fflower", "name": "꽃 넝쿨 울타리", "icon": "🪵"}
+ ]
+}

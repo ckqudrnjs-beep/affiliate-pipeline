@@ -51,7 +51,7 @@ h1{margin:12px 0 2px}.lead{margin:0 0 6px}.preshare{margin:2px 0 8px}
 
 /* 판 */
 .nl-stage{
-  grid-area:stage;position:relative;width:100%;aspect-ratio:4/3;justify-self:center;
+  grid-area:stage;position:relative;width:100%;aspect-ratio:var(--ar);justify-self:center;
   background:#070314;border:3px solid var(--b);border-radius:18px;overflow:hidden;
   box-shadow:0 8px 0 #00000088,0 0 26px #22d3ee44,inset 0 0 36px #000;
   touch-action:none;user-select:none;-webkit-user-select:none
@@ -60,7 +60,7 @@ h1{margin:12px 0 2px}.lead{margin:0 0 6px}.preshare{margin:2px 0 8px}
 .nl-stage.t5{border-color:#ff4d4d}
 /* 테두리 빛(5·8·12개 번쩍·마지막 10초 박동): 판의 box-shadow 를 바꾸면 매 프레임 판 전체를 다시 칠함 →
    판 위에 같은 크기의 빛 테를 미리 칠해 두고 불투명도만 바꿈(game.js 가 자리·크기를 맞춤, 누르기는 통과) */
-.nl-play{position:relative;overflow-x:clip}  /* 빛 테가 화면 옆으로 넘쳐 휴대폰이 축소되지 않게 */
+.nl-play{--ar:4/3;position:relative;overflow-x:clip}  /* --ar = 판 가로/세로: 판 도중 휴대폰을 돌려도 지금 판의 모양을 지키려고 game.js 가 넣음 */ /* 빛 테가 화면 옆으로 넘쳐 휴대폰이 축소되지 않게 */
 @supports not (overflow-x:clip){.nl-glow .nl-rl,.nl-glow .nl-rr,.nl-glow .nl-rtl,.nl-glow .nl-rtr,.nl-glow .nl-rbl,.nl-glow .nl-rbr{display:none}}
 .nl-glow{position:absolute;pointer-events:none;z-index:3;--gc:#ffd23f;--gh:54px;--bw:3px;--gr:18px}
 .nl-glow i{position:absolute;opacity:0;will-change:opacity;pointer-events:none}
@@ -91,10 +91,10 @@ html.nl-on .nl-wrap{touch-action:none}
 .nl-hglow{position:absolute;inset:0;border-radius:inherit;border:2px solid #fff3b0;box-shadow:inset 0 0 18px #ffd23fcc;opacity:0;will-change:opacity;pointer-events:none}
 
 /* 좁은 세로(휴대폰): 판 640×750, 화면 높이를 넘지 않게 */
-@media (min-width:561px){.nl-stage{width:min(100%,calc((100vh - 200px)*4/3));width:min(100%,calc((100dvh - 200px)*4/3))}}
+@media (min-width:561px){.nl-stage{width:min(100%,calc((100vh - 200px)*var(--ar)));width:min(100%,calc((100dvh - 200px)*var(--ar)))}}
 @media (max-width:560px){
-  .nl-play{gap:6px}
-  .nl-stage{aspect-ratio:640/750;width:min(100%,calc((100vh - 205px)*640/750));width:min(100%,calc((100dvh - 205px)*640/750))}
+  .nl-play{--ar:640/750;gap:6px}
+  .nl-stage{width:min(100%,calc((100vh - 205px)*var(--ar)));width:min(100%,calc((100dvh - 205px)*var(--ar)))}
   .nl-hud{gap:5px}
   .nl-hcard{padding:5px 6px 7px;border-radius:10px;text-align:center}
   .nl-hcard b{font-size:18px;margin-top:1px}
@@ -106,7 +106,7 @@ html.nl-on .nl-wrap{touch-action:none}
 /* 넓은 화면·가로 휴대폰: 점수 칸은 왼쪽, 버튼은 오른쪽, 판은 화면 높이에 맞춰 크게 */
 @media (min-width:900px) and (min-aspect-ratio:5/4),(orientation:landscape) and (max-height:500px){
   .nl-wrap{--gw:min(1760px,calc(100vw - 48px));width:var(--gw);margin-left:calc(50% - var(--gw)/2)}
-  .nl-play{--sh:calc(100vh - 84px);--sh:calc(100dvh - 84px);--cmin:104px;--sw:min(calc(var(--sh)*4/3),calc(var(--gw) - var(--cmin)*2 - 24px));
+  .nl-play{--sh:calc(100vh - 84px);--sh:calc(100dvh - 84px);--cmin:104px;--sw:min(calc(var(--sh)*var(--ar)),calc(var(--gw) - var(--cmin)*2 - 24px));
     grid-template-columns:minmax(var(--cmin),170px) var(--sw) minmax(var(--cmin),170px);grid-template-areas:"hud stage btns";justify-content:center;align-items:start;gap:12px}
   .nl-stage{width:var(--sw)}
   .nl-hud{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -238,6 +238,7 @@ html.lsm .nl-topbtns .lsbar button[hidden]{display:none}
       <button type="button" class="nl-sbtn" id="btnFreeSeed" title="매 판 새로운 배치로 연습합니다. 순위에는 안 올라가요">연습</button>
       <button type="button" class="nl-sbtn" id="btnMute" aria-pressed="false">소리 켜짐</button>
       <a class="nl-sbtn" href="/guide/lasso">공략</a>
+      <button type="button" class="nl-sbtn" id="btnLsmBack" hidden title="머리글을 숨기고 판을 가로 화면에 꽉 채웁니다">⛶ 꽉 채우기</button>
     </div>
 
     <div class="nl-hud">

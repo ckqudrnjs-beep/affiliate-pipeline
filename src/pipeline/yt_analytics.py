@@ -23,6 +23,8 @@ import urllib.request
 from .youtube import KST, access_token
 
 OUT = pathlib.Path("data/youtube/analytics.json")
+TRAFFIC = pathlib.Path("data/youtube/traffic.json")  # BK 12/15 2주 시험 F: 영상별 유입 경로(쇼츠 피드·검색·채널 등) 조회수
+TRAFFIC_TOP = 20   # 채널마다 최근 28일 조회수 상위 몇 편까지 (영상마다 요청 1번)
 AUD = pathlib.Path("data/youtube/audience.json")  # 채널별 나이·성별 비율 (BK 11/22 '타깃층에 맞춰서' → 타깃 확인용)
 API = "https://youtubeanalytics.googleapis.com/v2/reports"
 METRICS = "views,averageViewPercentage,averageViewDuration,shares,likes,subscribersGained"
@@ -43,6 +45,19 @@ def query_audience(token: str, start: str, end: str) -> dict:
     req = urllib.request.Request(API + "?" + urllib.parse.urlencode(q), headers={"Authorization": f"Bearer {token}"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read())
+
+
+def query_traffic(token: str, start: str, end: str, vid: str) -> dict:
+    q = {"ids": "channel==MINE", "startDate": start, "endDate": end, "metrics": "views",
+         "dimensions": "insightTrafficSourceType", "filters": f"video=={vid}", "sort": "-views"}
+    req = urllib.request.Request(API + "?" + urllib.parse.urlencode(q), headers={"Authorization": f"Bearer {token}"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read())
+
+
+def traffic_rows(js: dict) -> dict[str, int]:
+    """(insightTrafficSourceType, views) 행 → {'SHORTS': 812, 'YT_SEARCH': 40, ...}."""
+    return {str(r[0]): int(r[1]) for r in (js.get("rows") or []) if len(r) >= 2}
 
 
 def audience_rows(js: dict) -> dict[str, float]:
@@ -84,7 +99,7 @@ def fetch(now: dt.datetime | None = None) -> int:
     cid, sec = os.environ.get("YT_CLIENT_ID", ""), os.environ.get("YT_CLIENT_SECRET", "")
     end = now.date()
     start = end - dt.timedelta(days=28)
-    snap, aud = {}, {}
+    snap, aud, tr = {}, {}, {}
     for ch, env in CHANNELS.items():
         rt = os.environ.get(env, "").strip()
         if not (cid and sec and rt):
@@ -96,6 +111,12 @@ def fetch(now: dt.datetime | None = None) -> int:
             step = "분석 조회"
             snap[ch] = rows_to_dict(query(tok, start.isoformat(), end.isoformat()))
             print(f"{ch}: {len(snap[ch])}편")
+            try:  # 유입 경로(BK 12/15): 실패해도 영상별 수치는 남긴다
+                top = sorted(snap[ch], key=lambda v: -snap[ch][v]["views"])[:TRAFFIC_TOP]
+                tr[ch] = {v: traffic_rows(query_traffic(tok, start.isoformat(), end.isoformat(), v)) for v in top}
+                print(f"{ch}: 유입 경로 {len(tr[ch])}편")
+            except Exception as e:
+                print(f"{ch}: 유입 경로 읽기 실패 {why(e)}")
             try:  # 나이·성별은 따로: 실패해도 영상별 수치는 남긴다
                 aud[ch] = audience_rows(query_audience(tok, start.isoformat(), end.isoformat()))
                 print(f"{ch}: 나이·성별 {len(aud[ch])}칸")
@@ -108,6 +129,10 @@ def fetch(now: dt.datetime | None = None) -> int:
     data = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     data[end.isoformat()] = snap
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if tr:
+        t = json.loads(TRAFFIC.read_text(encoding="utf-8")) if TRAFFIC.exists() else {}
+        t[end.isoformat()] = tr
+        TRAFFIC.write_text(json.dumps(t, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     if aud:
         a = json.loads(AUD.read_text(encoding="utf-8")) if AUD.exists() else {}
         a[end.isoformat()] = aud

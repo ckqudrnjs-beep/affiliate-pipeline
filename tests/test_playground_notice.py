@@ -49,12 +49,22 @@ class RetiredTest(unittest.TestCase):
             for path in (f"games/{slug}.html", f"guide/{slug}.html"):
                 html = self.read(path)
                 self.assertIn(f"{name}{pg.josa(name)} 서비스를 종료했어요", html, path)
-                self.assertIn('<a class="btn" href="/">', html, path)
+                self.assertIn(f'<a class="btn" href="{pg.RETIRED_TO[slug][1] if slug in pg.RETIRED_TO else "/"}">', html, path)
                 self.assertIn('<meta name="robots" content="noindex', html, path)
                 self.assertNotIn("adsbygoogle", html, path)
                 self.assertNotIn('class="ad"', html, path)
                 self.assertNotIn("VideoGame", html, path)
                 self.assertNotIn("<canvas", html, path)
+
+    def test_duel_goes_to_eightsome(self):
+        # BK 2026-12-26 '내리고 에잇섬 연습장 만들기': 본체 폴더는 에잇섬이 쓰니 남기고, 듀얼 본체 주소만 안내로 넘긴다
+        self.assertIn('href="/games/eightsome"', self.read("games/duel.html"))
+        app = self.read("duel-app/index.html")
+        self.assertIn('top.location.replace("/games/duel")', app)
+        self.assertLess(len(app), 1000)
+        self.assertTrue((self.out / "duel-app/island.html").exists())
+        for rel in ("index.html", "games.html", "sitemap.xml", "guide.html", "bonus.html"):
+            self.assertNotIn("/games/duel", self.read(rel), rel)
 
     def test_josa(self):
         self.assertEqual([pg.josa(n) for n in ("봉투 꽉!", "한 상 콤보", "동전탑", "네온 사격장")], ["은", "는", "은", "은"])
@@ -67,7 +77,7 @@ class RetiredTest(unittest.TestCase):
             self.assertNotIn(f"/guide/{slug}<", feed)
             for page in ("index.html", "games.html", "guide.html", "rank.html", "about.html", "bonus.html"):
                 html = self.read(page)
-                self.assertNotIn(name, html, f"{page}: {name}")
+                self.assertNotIn(name, re.sub(r"<script.*?</script>", "", html, flags=re.S), f"{page}: {name}")  # 코인을 돌려줄 때 뜨는 알림 글(스크립트 안)은 뺀다
                 self.assertNotIn(f"/games/{slug}\"", html, f"{page}: {slug}")
 
     def test_no_page_links_to_retired(self):

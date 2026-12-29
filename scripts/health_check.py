@@ -49,8 +49,21 @@ def when(s: str) -> dt.datetime:
     return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
+def last_check_time(now: dt.datetime) -> dt.datetime:
+    """직전 상태 점검이 돈 시각. 그 뒤에 난 실패만 새로 알린다(같은 실패를 매일 다시 알리지 않게, 12/17).
+    GitHub 예약이 몇 시간씩 밀려 점검 간격이 들쭉날쭉하므로 고정 창 대신 직전 점검 시각을 쓴다.
+    못 읽으면 예전처럼 3일 창."""
+    me = os.environ.get("GITHUB_RUN_ID", "")
+    runs = gh("actions/workflows/health.yml/runs?per_page=5&status=completed") or {}
+    for r in runs.get("workflow_runs") or []:
+        if str(r.get("id")) != me and r.get("conclusion") == "success":
+            return when(r["created_at"])
+    return now - dt.timedelta(days=3)
+
+
 def check_workflows(now: dt.datetime) -> list[str]:
     out = []
+    since = last_check_time(now)
     wfs = gh("actions/workflows?per_page=100")
     if not wfs:
         return ["• 예약 작업 목록을 못 읽었어요(GitHub API)."]
@@ -62,8 +75,8 @@ def check_workflows(now: dt.datetime) -> list[str]:
         r = (runs.get("workflow_runs") or [None])[0]
         if not r or r.get("conclusion") not in BAD:
             continue
-        if now - when(r["created_at"]) > dt.timedelta(days=3):
-            continue  # 오래된 실패는 이미 알렸거나 지금은 안 쓰는 작업
+        if when(r["created_at"]) <= since or now - when(r["created_at"]) > dt.timedelta(days=3):
+            continue  # 직전 점검에서 이미 알린 실패, 또는 오래돼 지금은 안 쓰는 작업
         out.append(f"• 작업 실패: {w['name']} ({r['conclusion']})\n  {r['html_url']}")
     return out
 

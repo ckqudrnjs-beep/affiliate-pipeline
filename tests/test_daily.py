@@ -87,6 +87,9 @@ class DailyTest(unittest.TestCase):
             (root / "2026-11-20.json").write_text(json.dumps({"date": "2026-11-20", "grocery": g, "groceryAsOf": "2026-11-18"}))
             self.assertEqual(DY.carry_grocery(dt.date(2026, 11, 21), root), (g, "2026-11-18"))
             self.assertIsNone(DY.carry_grocery(dt.date(2026, 11, 22), root))
+            # 같은 날 다시 돌 때 오늘 앞서 받은 값을 지우지 않는다 (12/16)
+            (root / "2026-11-22.json").write_text(json.dumps({"date": "2026-11-22", "grocery": g}))
+            self.assertEqual(DY.carry_grocery(dt.date(2026, 11, 22), root), (g, "2026-11-22"))
         latest = {"date": "2026-11-20", "grocery": g, "groceryAsOf": "2026-11-18"}
         self.assertIn("장바구니(11월 18일 (수) 기준)", DY.today_block(latest))
 

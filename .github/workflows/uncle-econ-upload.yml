@@ -59,4 +59,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/youtube/uncle_econ.json
-          git diff --cached --quiet || (git commit -qm "삼촌 경제 한 컷 업로드 기록" && git pull -q --rebase && git push -q)
+          git diff --cached --quiet && exit 0
+          git commit -qm "삼촌 경제 한 컷 업로드 기록"
+          # main 에 다른 푸시가 겹치면 기록만 빠지므로(12/15 두 번) 몇 번 다시 시도한다
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep $((i * 5)); done
+          exit 1

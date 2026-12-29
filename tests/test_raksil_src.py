@@ -1,5 +1,5 @@
 """5락실 들어온 경로 세기(playground/functions/api/src.js, 2026-12-05 BK '유입 먼저 시험 2주'): 진짜 SQLite(node:sqlite)로 D1 흉내.
-같은 사람·같은 키는 하루 1번, 정해진 모양의 키만, 다른 사이트·봇은 안 셈. 홈 도전 코드 칸과 코드 목록 형식도 본다."""
+같은 사람·같은 키는 하루 1번, 정해진 모양의 키만, 다른 사이트·봇은 안 셈. 홈 도전 코드 칸은 2026-12-26 에 뺐다(다시 안 들어오게 본다)."""
 import json
 import re
 import shutil
@@ -57,21 +57,13 @@ class SrcCounter(unittest.TestCase):
         self.assertEqual(o["stats"]["tot"], {"r:yt": 2, "c:DUEL": 1, "s:yt-ch": 1, "p:home": 1, "a:kakao": 1})
 
 
-class CodeBox(unittest.TestCase):
-    def test_codes_file_shape(self):
-        sys.path.insert(0, str(PG))
-        import build
-        codes = build.load_codes()
-        self.assertTrue(codes)
-        for k, go in codes.items():
-            self.assertRegex(k, r"^[A-Z0-9]{3,10}$")
-            self.assertTrue(go.startswith("/") and not go.startswith("//"))
-            slug = re.match(r"^/games/([a-z0-9]+)$", go)
-            if slug:
-                self.assertTrue((PG / "games" / slug.group(1)).is_dir(), f"{k}: 없는 게임 {go}")
-        box = build.code_box()
-        self.assertIn('id="cci"', box)
-        self.assertIn("nrSrc('c:'+v)", box)
+class CodeBoxGone(unittest.TestCase):
+    def test_home_has_no_code_box(self):
+        """2026-12-26 BK '쇼츠 도전 코드 홈페이지에서 빼줘 이전 이벤트': 칸이 다시 들어오지 않게 막는다."""
+        src = (PG / "build.py").read_text(encoding="utf-8")
+        self.assertNotIn("def code_box", src)
+        self.assertNotIn('id=\\"code\\"', src)
+        self.assertFalse((PG / "data/codes.json").exists())
 
 
 if __name__ == "__main__":

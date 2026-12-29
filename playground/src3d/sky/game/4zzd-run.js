@@ -13,7 +13,7 @@ const RN = { on: 0, S: null, room: null, bu: null, ui: null, sim: 0, dying: 0 };
 const RN_FL = [ /* 층마다 적 레벨·배수·무리 종류·우두머리 */
   { lv: [6, 8], hp: .9, dmg: .9, pool: ['fluff', 'fluff', 'seed', 'bird', 'shellsnail'], boss: 'keeper', bhp: 5.5 },
   { lv: [9, 11], hp: .95, dmg: .92, pool: ['mudfluff', 'bogpod', 'heronling', 'rustfluff', 'boltpod', 'scarecrow'], boss: 'cogkeeper', bhp: 5 },
-  { lv: [12, 14], hp: 1.02, dmg: 1.02, pool: ['saltfluff', 'barnpod', 'gull', 'crab', 'rustcrow', 'rustfluff'], boss: 'fluffking', bhp: 5.5 } ];
+  { lv: [12, 14], hp: 1.02, dmg: 1.02, pool: ['saltfluff', 'barnpod', 'gull', 'crab', 'rustcrow', 'rustfluff'], boss: 'fluffking', bhp: 7 } ];
 const WVT0 = Object.assign({}, WVT); /* 판이 끝나면 바람 성질 표를 되돌림 */
 /* ---- 글씨(번역표 extra.tsv) ---- */
 const RNL = { mode: '하늘길 도전', modeSub: '한 판 15~20분 · 키운 캐릭터와 따로 · 기록도 따로', cont: '하늘길 이어 하기', fresh: '새로 도전',
@@ -46,8 +46,8 @@ const RNRI = Object.fromEntries(RNR.map(r => [r.id, r]));
 const rnHas = id => RN.on && RN.S && RN.S.rel.includes(id);
 /* ---- 이야기 표: 한 줄 = 이야기 하나, 고르기 둘 ---- */
 const RNE = [
-  { id: 'gamble', n: '떠돌이 내기꾼', d: '바람에 실려 온 내기꾼이 동전을 튕겨요. 「금화 30을 걸면, 반반으로 70을 돌려주지.」',
-    a: [['금화 30 걸기', S => { if (S.gold < 30) return RNL.poor; S.gold -= 30; if (rnRand() < .5) { S.gold += 70; return '이겼어요! 금화 +70'; } return '졌어요…'; }], ['지나가기', () => '']] },
+  { id: 'tinker', n: '떠돌이 땜장이', d: '바람에 실려 온 땜장이가 연장통을 열어요. 「금화 30이면 갑옷 끈을 다시 조여 주지. 한결 버틸 만할걸.」', /* 12/15: 동전 내기(반반 70)를 바꿈 — 내기·도박 그림은 안 씀 */
+    a: [['금화 30 내고 손보기 (생명 35%)', S => { if (S.gold < 30) return RNL.poor; S.gold -= 30; rnHealF(.35); return '끈을 조이니 몸이 한결 가벼워요'; }], ['지나가기', () => '']] },
   { id: 'vane', n: '부서진 바람개비', d: '꺾인 바람개비 밑에서 무언가 반짝여요. 손을 넣으면 날이 스쳐요.',
     a: [['생명 25%를 내주고 유물 줍기', S => { const r = rnRelicRand(); if (!r) return RNL.none; rnHurtF(.25); S.rel.push(r.id); return `${r.n}을(를) 얻었어요`; }], ['바람개비 그늘에서 쉬기(생명 30%)', () => { rnHealF(.3); return RNL.healD; }]] },
   { id: 'spirit', n: '길 잃은 바람 정령', d: '작은 정령이 길을 잃었어요. 데려다주면 고마워할 거예요.',
@@ -297,9 +297,9 @@ function rnRender() { const U = RN.ui, S = RN.S; if (!U || !S || !G) return; let
       <div class="rn-side"><h4>${rnEsc(RNL.relics)}</h4><div class="rn-li">${S.rel.map(id => `<div><b>${rnEsc(RNRI[id].n)}</b> <span>${rnEsc(RNRI[id].d)}</span></div>`).join('') || `<div><span>${rnEsc(RNL.none)}</span></div>`}</div></div>
       <div class="rn-row" style="margin-top:12px"><button class="rn-b a" data-r="again">${rnEsc(RNL.again)}</button><button class="rn-b" data-r="title">${rnEsc(RNL.toTitle)}</button></div></div>`; }
   panel.innerHTML = h; }
-function rnShopItems() { const S = RN.S, out = [], r1 = rnRelicRand(); if (r1) out.push({ o: { k: 'relic', id: r1.id }, pr: 90 + S.f * 20 });
-  const o2 = rnOpts('fight').filter(o => o.k !== 'relic').slice(0, 2); for (const o of o2) out.push({ o, pr: 55 + S.f * 10 });
-  out.push({ o: { k: 'heal' }, pr: 35 }, { o: { k: 'pot' }, pr: 25 }); return out.slice(0, 6); }
+function rnShopItems() { const S = RN.S, out = [], r1 = rnRelicRand(); if (r1) out.push({ o: { k: 'relic', id: r1.id }, pr: 90 + S.f * 55 });
+  const o2 = rnOpts('fight').filter(o => o.k !== 'relic').slice(0, 2); for (const o of o2) out.push({ o, pr: 55 + S.f * 30 });
+  out.push({ o: { k: 'heal' }, pr: 35 + S.f * 15 }, { o: { k: 'pot' }, pr: 25 + S.f * 10 }); /* 12/15 r5: 값이 층마다 오름(3층 금화 1,330 vs 값 340 → 다 사고 남던 것) */ return out.slice(0, 6); }
 { const f = rnOptText; rnOptText = function (o) { if (o.k === 'pot') return [RNL.heal, RNL.potion, RNL.potionD]; return f.apply(this, arguments); }; }
 function rnAct(a, ds) { const U = RN.ui, S = RN.S; if (!U) return; sfx('click');
   if (a === 'go') { const n = rnNodes()[+ds.n]; if (n && rnAvail().includes(n)) rnGo(n); return; }

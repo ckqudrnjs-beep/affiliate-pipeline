@@ -7,28 +7,42 @@
   <meta name="robots" content="noindex" />
   <!--
     에잇섬(EIGHTSOME): 열대 섬 8인 생존 사격(혼자 하기: 나 + AI 봇 7명).
-    그림·소리 출처: 지형·하늘·바다·건물·식물·효과는 모두 코드로 그림(island-world.js).
+    그림·소리 출처: 지형·하늘·바다·건물·식물·효과 모양은 모두 코드로 그림(island-world.js). 땅·잎·나무껍질 무늬는 Poly Haven(CC0) 사진, 목록 tex/LICENSE.md.
+    새 지도 '소금장터'(?map=town, island-town.js): 건물·길·소품 모양은 코드, 겉면 무늬 tex/town/*.jpg = Poly Haven(CC0), 목록 tex/town/LICENSE.md.
     총 모델 models/guns.glb, 사람 모델 models/Mannequin.glb = Quaternius(CC0), 네온 듀얼과 같이 씀(assets.js).
-    총소리·발소리 = audio.js 코드 합성(녹음 파일 없음). 새로 받아 온 파일 없음.
-    주소 옵션: ?mode=ffa|duo|squad4(혼자 하기 방식) ?seed=숫자(섬·물건 고정) &autostart=1(바로 시작) &nodrop=1(하늘 낙하 없이 바로 땅) &bots=0(봇 멈춤)
+    총소리·발소리 = audio.js 코드 합성(녹음 파일 없음).
+    오늘의 섬(island-daily.js, 12/21): 한국 날짜로 정한 씨앗 하나로 그날 모두 같은 섬 · 하루 3번 기록 · 순위는 /api/score 게임 열쇠 isle. 도전 링크 ?c=점수&n=별명&d=날짜(보여 주기만).
+    주소 옵션: ?mode=ffa|duo|squad4(혼자 하기 방식) ?seed=숫자(섬·물건 고정) &autostart=1(바로 시작) &nodrop=1(하늘 낙하 없이 바로 땅) &bots=0(봇 멈춤) &v=day|dawn|sunset|rain(날씨) &rule=tide|snipe(규칙) &map=town(소금장터)
   -->
-  <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
-  <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261214_11" />
+  <link rel="preload" as="image" href="tex/menu.jpg?v=1" media="(min-height: 501px)" />
+  <link rel="preload" as="image" href="tex/menu_m.jpg?v=1" media="(max-height: 500px)" />
+  <link rel="stylesheet" href="island.css?v=20261229_look33" />
+  <!-- 말 고르기(12/25): ?lang=en|ko > 이 기기에서 고른 말(isleLang) > 브라우저 언어에 한국어가 하나도 없고 한국 시간대가 아니면 영어. 영어일 때만 island-en.js 를 받는다(한국어면 받지도 않음). 자동 조종 브라우저(시험·녹화)는 주소로 고를 때만 영어 -->
+  <script>(function () { var l = "ko"; try { var ok = function (v) { return v === "en" || v === "ko" ? v : ""; }, tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+    l = ok(new URLSearchParams(location.search).get("lang")) || ok(localStorage.getItem("isleLang")) || (navigator.webdriver || tz === "Asia/Seoul" || (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "ko"]).some(function (x) { return /^ko\b/i.test(x); }) ? "ko" : "en"); } catch (e) {}
+    window.__isleLang = l; if (l === "en") document.write('<script src="island-en.js?v=20261229_look33"><\/script>');
+    document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("button[data-lang]"); if (!b || b.dataset.lang === window.__isleLang) return; try { localStorage.setItem("isleLang", b.dataset.lang); } catch (er) {}
+      var st = document.getElementById("start"), u = new URL(location.href); if (st && st.classList.contains("hidden")) { b.textContent = b.dataset.lang === "en" ? "English: after this match" : "한국어: 이 판이 끝나고 다시 열면"; return; }   // 판 도중에는 판을 끊지 않음
+      u.searchParams.delete("lang"); location.replace(u.toString()); }, true); })();</script>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
-  <canvas id="c"></canvas>
+  <canvas id="c" class="warming"></canvas>
 
   <div id="hud" class="hidden">
+    <div id="blind" aria-hidden="true"></div>
     <div id="vign"></div>
+    <div id="killflash"></div>
     <div id="zone-tint"></div>
     <div id="compass"><div id="compass-strip"></div><div id="compass-mark"></div><div id="compass-deg">0</div></div>
+    <div id="duel-bar" class="hidden"><span class="dl" id="duel-me">나</span><b class="ds" id="duel-sc">0 : 0</b><span class="dr" id="duel-op">상대</span><span class="dt" id="duel-rd">R1</span></div>
+    <div id="duel-count" class="hidden"></div>
     <div id="topright">
       <canvas id="minimap" width="200" height="200"></canvas>
       <div id="infobar"><span id="alive">생존 8</span><span id="kills">처치 0</span></div>
       <div id="zoneinfo"><i class="wave"></i><span id="zone-label">밀물까지</span><b id="zone-time">0:45</b></div>
     </div>
+    <button id="sens-open" title="감도·조작 설정">⚙</button>
     <div id="feed"></div>
     <div id="banner" class="hidden"><div class="b1"></div><div class="b2"></div></div>
     <div id="center-msg"></div>
@@ -36,27 +50,35 @@
     <div id="dmg-layer"></div>
     <div id="hurt-layer"></div>
     <div id="fps-show" class="hidden"></div>
-    <div id="fragaim" class="hidden"><b>0m</b><span class="pc">떼면 던짐 · 위아래로 거리 · 오른쪽 클릭 취소</span><span class="mob">손 떼면 던짐 · 위아래로 거리 · 취소</span></div>
+    <div id="fragaim" class="hidden"><b></b><span class="pc">떼면 던짐 · 위를 볼수록 멀리 · 달리거나 점프하며 던지면 더 멀리 · 오른쪽 클릭 취소</span><span class="mob">손 떼면 던짐 · 위를 볼수록 멀리 · 달리거나 점프하면 더 멀리</span></div>
     <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
+    <div id="bow-draw"><i></i></div>
     <div id="hitmark"><i></i><i></i><i></i><i></i></div>
     <div id="scope" class="hidden"><div class="ring"></div></div>
     <div id="prompt" class="hidden"></div>
+    <div id="coach" class="hidden" role="status"></div>
+    <div id="speedo"><b id="spd-n">0</b><span>km/h</span><i><em id="spd-hp"></em></i></div>
     <div id="progress" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
     <div id="downbig" class="hidden"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg><b id="downsec">30</b></div><div id="downt1">쓰러짐</div><div id="downt2">동료가 E를 4초 누르면 살아나요</div></div>
     <div id="revring" class="hidden"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg><span id="revname">살리는 중</span></div>
+    <div id="death-recap" class="hidden"><div class="dr-head"><b id="dr-title">처치됨</b><span id="dr-sec">3.0초</span></div><div id="dr-rows"></div><div class="dr-bar"><i id="dr-fill"></i></div></div>
     <div id="out-warn" class="hidden">밀물 밖! 체력이 깎입니다 — 안쪽으로</div>
     <div id="drop-msg" class="hidden">착지 중… 가까운 빛기둥이 무기입니다</div>
     <div id="status">
-      <div class="row"><span class="ico">♥</span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-num">100</b></div>
-      <div class="row"><span class="ico">◆</span><div class="bar ar"><i id="ar-fill"></i></div><b id="ar-num">0</b></div>
-      <div id="items"><span id="it-band">붕대 0</span><span id="it-frag">수류탄 0</span></div>
+      <div id="armor-badge" class="hidden"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2L4 5v6.1c0 5.1 3.4 9.8 8 10.9 4.6-1.1 8-5.8 8-10.9V5l-8-3z"/></svg><span id="armor-badge-txt">방탄복 50</span></div>
+      <div class="row"><span class="ico" role="img" aria-label="체력"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z"/></svg></span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-num">100</b></div>
+      <div class="row"><span class="ico" role="img" aria-label="방탄"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M8 1.5 2.8 3.6v4c0 3.3 2.2 6 5.2 6.9 3-.9 5.2-3.6 5.2-6.9v-4z"/></svg></span><div class="bar ar"><i id="ar-fill"></i></div><b id="ar-num">0</b></div>
+      <div id="items"><span id="it-band">붕대 0</span><span id="it-frag">수류탄 0</span><span id="it-smoke">연막탄 0</span></div>
     </div>
     <div id="weapons">
-      <div id="ammo"><b id="ammo-mag">-</b><span id="ammo-res"></span></div>
       <div id="wname"></div>
-      <div id="slots"><div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot frag" data-s="2"></div></div>
+      <div id="gun-wrap">
+        <div id="gun-icon" aria-hidden="true"></div>
+        <div id="ammo"><b id="ammo-mag">-</b><span id="ammo-res"></span></div>
+      </div>
+      <div id="slots"><div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot frag" data-s="2"></div><div class="slot frag smoke" data-s="3"></div><div class="slot frag flash none" data-s="4"></div></div>
     </div>
-    <div id="keys-hint">WASD 이동 · Shift 달리기 · Space 점프 · C 앉기 · 우클릭 조준 · R 장전 · E 줍기·차 타기 · 1·2 무기 · 3/G 수류탄 · H 붕대 · M 지도</div>
+    <div id="keys-hint" class="hidden"></div>
   </div>
 
   <div id="touch" class="hidden">
@@ -73,19 +95,33 @@
     <button class="tb" id="tb-heal">붕대</button>
     <button class="tb" id="tb-frag">던지기</button>
     <button class="tb" id="tb-fragx">취소</button>
+    <button class="tb hidden" id="tb-smoke">연막</button>
+    <button class="tb hidden" id="tb-flash">섬광</button>
+    <button class="tb" id="tb-lean-l" aria-label="왼쪽 기울이기">◀<small>기울기</small></button>
+    <button class="tb" id="tb-lean-r" aria-label="오른쪽 기울이기">▶<small>기울기</small></button>
     <button class="tb" id="tb-swap">무기</button>
   </div>
 
+  <!-- 12/22 BK '메이저 게임 초기 화면처럼, 도는 섬 대신 퀄리티 있는 정지 그림': 바탕 = tex/menu*.jpg(우리 병사·섬으로 그린 정지 그림), 왼쪽 = 방식·시작, 오른쪽 = 내 기록·오늘의 섬, 맨 아래 = 설정 -->
   <div id="start">
-    <div class="sky-glow"></div>
-    <div class="logo"><div class="ko">에잇섬</div><div class="en">EIGHTSOME</div></div>
-    <div class="tag">열대 섬에 여덟 명. 밀물이 들어오기 전에, 마지막 한 사람이 되세요.</div>
-    <button id="btn-start" disabled>불러오는 중…</button>
-    <div class="how">
-      <div class="pc"><b>PC</b> WASD 이동 · 마우스 보기 · 왼클릭 쏘기 · 우클릭 조준 · Shift 달리기 · Space 점프 · C 앉기 · R 장전 · E 줍기·차 타기 · 1·2 무기 · G 수류탄 · H 붕대 · 휠 무기 바꾸기 · V 운전 시점 · F FPS</div>
-      <div><b>휴대폰(가로)</b> 왼쪽 끌어서 이동 · 오른쪽 끌어서 보기 · 쏘기 버튼(양쪽)</div>
+    <picture class="s-art"><source media="(max-height: 500px)" srcset="tex/menu_m.jpg?v=1" /><img src="tex/menu.jpg?v=1" alt="" decoding="async" /></picture>
+    <div class="logo"><svg role="img" aria-label="에잇섬" xmlns="http://www.w3.org/2000/svg" viewBox="-6 0 326 110" fill="none" stroke="currentColor" stroke-width="13.5" stroke-miterlimit="6"><clipPath id="k"><path d="M-4,0H330V110H-4Z"/></clipPath><clipPath id="k2"><path d="M-9,0H100V54H-9Z"/></clipPath><g clip-path="url(#k)"><g transform="translate(0,0)"><path d="M15.478,31L34.522,31L48,45.064L48,64.936L34.522,79L15.478,79L2,64.936L2,45.064ZM48,55H67M67,4V106M91,0V110"/></g><g transform="translate(114,0)"><path d="M21.064,6.5L40.936,6.5L55,19.099L55,36.900999999999996L40.936,49.5L21.064,49.5L7,36.900999999999996L7,19.099ZM85,0V60M51,63V77L12,116M51,77L90,116"/></g><g transform="translate(227,0)"><path clip-path="url(#k2)" d="M31,0V20L-3,64M31,20L65,64"/><path d="M58,25H84M84,0V60M22.5,75H84V103.2H22.5Z"/></g></g></svg><div class="en">EIGHTSOME</div></div>
+    <div id="s-prof"></div>
+    <div id="s-main">
+      <div id="go-row"><button id="btn-start" disabled>준비 중</button></div>
+      <div id="start-bar"><i style="width:12%"></i></div>
     </div>
-    <div class="places">장소: 빈등대 · 소금부두 · 갈매기 마을 · 봉우리 무전탑 · 숨은굴 · 귤밭 농가 · 돌깨는 골 · 구름재 관측소</div>
+    <div id="s-side"></div>
+    <div id="s-foot">
+      <details class="keys how"><summary>조작</summary>
+        <div class="kp">
+          <div class="pc"><b>PC</b> WASD&nbsp;이동 · 마우스&nbsp;보기 · 왼클릭&nbsp;쏘기 · 우클릭&nbsp;조준 · Shift&nbsp;달리기 · X&nbsp;조용히&nbsp;걷기 · Space&nbsp;점프 · C&nbsp;앉기 · R&nbsp;장전 · E&nbsp;줍기·차&nbsp;타기 · 1&nbsp;주무기 · 2&nbsp;보조무기 · 3/G&nbsp;수류탄 · 4&nbsp;연막탄 · H&nbsp;붕대(한&nbsp;판&nbsp;한&nbsp;번) · 휠&nbsp;무기&nbsp;바꾸기 · V&nbsp;운전&nbsp;시점 · F&nbsp;FPS</div>
+          <div><b>휴대폰(가로)</b> 왼쪽 끌어서 이동(안쪽 고리 안에서 살살 = 조용히 걷기) · 오른쪽 끌어서 보기 · 쏘기 버튼(양쪽)</div>
+          <div>이어폰을 끼면 발소리 방향(앞뒤·위층)이 잘 들려요</div>
+        </div>
+      </details>
+      <a id="s-board" href="/board/eightsome" target="_blank" rel="noopener">게시판</a>
+    </div>
   </div>
 
   <div id="result" class="hidden">
@@ -93,14 +129,16 @@
       <div class="game">에잇섬 EIGHTSOME</div>
       <div id="r-title"></div>
       <div id="r-place"></div>
-      <div class="stats"><div><b id="r-kills">0</b><span>처치</span></div><div><b id="r-dmg">0</b><span>준 피해</span></div><div><b id="r-time">0:00</b><span>버틴 시간</span></div></div>
+      <div class="stats"><div><b id="r-kills">0</b><span>처치</span></div><div><b id="r-dmg">0</b><span id="r-dmg-lbl">준 피해</span></div><div><b id="r-time">0:00</b><span id="r-time-lbl">버틴 시간</span></div></div>
       <div id="r-by"></div>
-      <div class="btns"><button id="btn-again">다시 하기</button><button id="btn-watch" class="ghost">끝까지 보기</button></div>
+      <div class="btns"><button id="btn-again">다시 하기</button><button id="btn-watch" class="ghost">끝까지 보기</button><button id="btn-exit" class="ghost hidden">나가기</button></div>
     </div>
   </div>
 
-  <div id="rotate"><div>📱↻</div><div>가로로 돌려 주세요</div></div>
+  <div id="rotate"><svg viewBox="0 0 120 84" width="150" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><rect x="8" y="8" width="38" height="68" rx="6" opacity=".35"/><rect x="40" y="34" width="72" height="42" rx="6" fill="#0e1b22"/><path d="M58 12c14-2 26 3 32 13M82 24l9 2 2-10" stroke="#e8893a"/></svg><b>폰을 가로로 돌려 주세요</b><span id="rot-load">게임을 불러오는 중…</span><small>화면이 안 돌아가나요?<br>아이폰: 오른쪽 위를 쓸어내려 <em>세로 화면 고정</em> 끄기<br>안드로이드: 위쪽을 쓸어내려 <em>자동 회전</em> 켜기</small><button id="rot-out" type="button" hidden>다른 브라우저로 열기</button></div>
+  <script>try { const P = window.parent, b = document.getElementById("rot-out"); if (P !== window && P.__esOut) { b.hidden = false; b.onclick = () => P.__esOut(m => { b.previousElementSibling.textContent = m; }); } } catch (e) {}   // 카톡 같은 앱 안 화면은 가로로 안 돌아갈 수 있음</script>
 
+  <script>addEventListener("error", e => { const t = e.target; if (!t || t.tagName !== "SCRIPT" || !(t.type === "module" || /(assets|island[-\w]*)\.js/.test(t.src))) return; const b = document.getElementById("btn-start"), l = document.getElementById("rot-load"), m = "게임 파일을 받지 못했어요. 새로 고침해 주세요."; if (!b || window.__scFail || window.__isleCore) return; window.__scFail = 1; b.addEventListener("click", v => { v.stopImmediatePropagation(); location.reload(); }, true); const say = () => { b.disabled = false; b.textContent = "새로 고침"; let d = document.getElementById("mode-desc"); if (!d) { d = document.createElement("div"); d.id = "mode-desc"; b.after(d); } d.textContent = m; if (l) l.textContent = m; }; say(); setTimeout(say, 800); setTimeout(say, 4000); }, true);</script>
   <script type="module">
     import * as THREE from "./vendor/three.module.js";
     import { GLTFLoader } from "./vendor/jsm/loaders/GLTFLoader.js";
@@ -112,11 +150,15 @@
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script defer src="assets.js?v=20261211_4"></script>
-  <script defer src="audio.js?v=20261214_heavy"></script>
-  <script defer src="island-sim.js?v=20261215_bot1"></script>
-  <script defer src="island-world.js?v=20261214_bld1_guns"></script>
-  <script defer src="island-veh.js?v=20261214_4cut"></script>
-  <script defer src="island.js?v=20261215_bgm1"></script>
-  <script defer src="island-net.js?v=20261214_guns"></script>
+  <script defer src="audio.js?v=20261229_look33"></script>
+  <script defer src="island-prog.js?v=20261229_look33"></script>
+  <script defer src="island-id.js?v=20261229_look33"></script>
+  <script defer src="island-daily.js?v=20261229_look33"></script>
+  <script defer src="island-sim.js?v=20261229_look33"></script>
+  <script defer src="island-world.js?v=20261229_look33"></script>
+  <script defer src="island-veh.js?v=20261229_look33"></script>
+  <script defer src="island-helm.js?v=20261229_look33"></script>
+  <script defer src="island.js?v=20261229_look33"></script>
+  <script defer src="island-net.js?v=20261229_look33"></script>
 </body>
 </html>

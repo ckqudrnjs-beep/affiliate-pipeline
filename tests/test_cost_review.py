@@ -89,6 +89,21 @@ class CostReviewTest(unittest.TestCase):
         many = {**maxp, "subscriptions": maxp["subscriptions"] + [{"name": "X", "krw_month": 30000}]}
         self.assertIn("Meshy", R.budget_lines(many)[0])
 
+    def test_elevenlabs_lines(self):
+        # BK 12/17: ElevenLabs 크레딧 아껴 쓰기 — 남은 양·하루 몫·쇼츠 편수, 70% 경고, 초기화 지나면 새 기록
+        paid = {"credits": [{"name": "ElevenLabs 크레딧", "monthly": 40000, "next_reset": "2027-01-14",
+                             "per_short_cap": 800, "month_cap": 30000, "warn_pct": 70}]}
+        log = [{"seen": "2026-12-17", "used": 8356, "limit": 40000, "reset": "2027-01-14"}]
+        lines = R.eleven_lines(paid, log, dt.date(2026, 12, 17))
+        self.assertIn("21,644", lines[0])   # 30,000 - 8,356
+        self.assertIn("쇼츠 약 27편", lines[0])
+        self.assertEqual(len(lines), 1)
+        hi = [{**log[0], "used": 29000}]
+        self.assertTrue(any("70%" in x for x in R.eleven_lines(paid, hi, dt.date(2026, 12, 17))))
+        self.assertIn("초기화가 지남", R.eleven_lines(paid, log, dt.date(2027, 1, 15))[0])
+        self.assertTrue(any("4일" in x for x in R.eleven_lines(paid, log, dt.date(2026, 12, 22))))
+        self.assertEqual(R.eleven_lines({}, log, dt.date(2026, 12, 17)), [])
+
 
 if __name__ == "__main__":
     unittest.main()

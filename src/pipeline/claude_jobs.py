@@ -48,7 +48,7 @@ PAID = ROOT / "config/paid_services.json"   # 회차별 크레딧 금액 (12/13 
 # 작업별 회차 상한. 합계가 CAP 보다 작고, 남는 돈은 polish 가 회차 끝에 쓴다.
 # 11/28 BK '남은 크레딧 최대한, 12/1 전에': toon 15→25(12월 빈 편 후보 미리), 묶음 작업(credit_burn) 상한 추가
 # 12/5 BK 두 번째 묶음(남은 45달러): fix·raksilrev·faq 추가, drafts 10→16(1월분)
-JOB_CAP = {"fix": 14.0, "raksilrev": 9.0, "faq": 2.0, "toon": 25.0, "boost": 15.0, "drafts": 16.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
+JOB_CAP = {"bughunt": 64.9, "gamecrit": 6.0, "econ": 8.0, "b60cards": 20.0, "fix": 14.0, "raksilrev": 9.0, "faq": 2.0, "toon": 25.0, "boost": 15.0, "drafts": 16.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
            "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "english": 2.0, "raksilvoice": 3.0, "polish": 1000.0}  # polish 는 회차 전체 상한(cap_usd)이 막는다
 # 12/5 raksilvoice: 5락실 해설 음성 대본 (pipeline.raksil_voice, Sonnet + 장면 사진, 한 편 약 2~3센트)
 # 11/29 english: 5락실·BEEKAY SONGS 영어 제목·설명 (pipeline.yt_english, Sonnet 한 편 약 0.005달러)
@@ -154,12 +154,12 @@ def cost(model: str, usage: dict) -> float:
             + (made - w1h) * pin * 1.25 + w1h * pin * 2.0) / 1e6
 
 
-def record(d: dt.date, job: str, model: str, usage: dict, batch: bool = False) -> float:
+def record(d: dt.date, job: str, model: str, usage: dict, batch: bool = False, bid: str = "") -> float:
     usd = round(cost(model, usage) * (0.5 if batch else 1.0), 4)
     rows = load_ledger(d)
     rows.append({"date": d.isoformat(), "job": job, "model": model, "in": usage.get("input_tokens", 0),
                  "out": usage.get("output_tokens", 0), "cache": usage.get("cache_read_input_tokens", 0),
-                 "cache_w": usage.get("cache_creation_input_tokens", 0) or 0, **({"batch": True} if batch else {}), "usd": usd})
+                 "cache_w": usage.get("cache_creation_input_tokens", 0) or 0, **({"batch": True} if batch else {}), **({"bid": bid} if bid else {}), "usd": usd})
     p = ledger_path(d)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
@@ -947,8 +947,9 @@ def naver(today: dt.date | None = None) -> int:
         return 0
     system = ("너는 '돈 줍는 삼촌' 네이버 블로그 글쓴이다. 사이트 글을 그대로 옮기지 말고(중복 문서 방지) 블로그용으로 새로 쓴다: "
               "이 순서로만 쓴다: '## 제목 (복사)' 아래 제목 1개 → '## 본문 (위에서부터 차례로 복사)' 아래 본문 1,000~1,500자 "
-              "(이웃에게 말하듯 ~해요체, 사진 넣을 자리 [사진 N: 설명] 2~3곳, 마지막에 '자세한 계산은 돈삼촌(don3chon.com)에서' 한 줄만) → "
-              "'## 태그 (네이버 태그 칸에 그대로 붙여넣기)' 아래 태그 5~10개를 한 줄에 띄어쓰기로만 구분한다(쉼표·# 없이, 예: 연말정산 홈택스 카드소득공제 — 태그 칸이 띄어쓰기마다 #를 자동으로 붙임, BK 12/11). 본문에는 해시태그(#) 줄을 넣지 않는다. "
+              "(이웃에게 말하듯 ~해요체, 사진 넣을 자리 [사진 N: 설명] 2~3곳(각 자리 바로 아래 줄에 '사진 설명: ' 뒤로 검색어를 넣은 20자 안팎 설명, 네이버 사진 설명 칸용, BK 12/16), 마지막에 '자세한 계산은 돈삼촌(don3chon.com)에서' 한 줄만) → "
+              "'## 태그 (네이버 태그 칸에 그대로 붙여넣기)' 아래 태그 5~10개를 목적 순서(핵심 검색어 → 같이 찾는 질문 → 상황·관련 정보 → 사이트로 이어지는 말, 글과 상관없는 태그 금지, BK 12/16)로 한 줄에 띄어쓰기로만 구분한다(쉼표·# 없이, 예: 연말정산 홈택스 카드소득공제 — 태그 칸이 띄어쓰기마다 #를 자동으로 붙임, BK 12/11). 본문에는 해시태그(#) 줄을 넣지 않는다. "
+              "1인칭·링크 소개·맺음 문장은 판에 박힌 틀('제가 ~해 보니', '저라면 ~겠어요', '…를 기준으로 썼어요')을 피하고 글마다 다르게 쓴다(감독관 12/16). "
               "제휴 링크·상품 추천·광고 문구 금지. " + POLICY)
     body = ask("naver", system, json.dumps({k: pick[k] for k in ("title", "desc", "body")}, ensure_ascii=False),
                model=SONNET, effort="medium", need=0.3)

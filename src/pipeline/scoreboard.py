@@ -44,11 +44,40 @@ def uncle_group(slug: str, styles: dict[str, str]) -> str:
 
 
 def raksil_group(key: str, title: str) -> str:
+    if "-special-" in key:
+        return "다른 게임 특별편 (종료)"
     if "-game-" in key or title.startswith("[신작]"):
         return "게임 소개"
     if re.fullmatch(r"\d{4}-\d{2}-\d{2}", key) or "밸런스" in title:
         return "밸런스게임"
     return "기타"
+
+
+DEVLOG_LONG, DEVLOG_SHORT = "에잇섬 롱폼", "에잇섬 쇼츠"
+
+
+def raksil_video_group(title: str, series: str = "", long: bool = False) -> str:
+    """해설·직접 플레이·주간 롱폼 기록의 형식 (12/22 BK '5락실은 우선 에잇섬 롱폼과 쇼츠'). '종료' 가 든 이름엔 제안을 안 한다."""
+    if "개발일지" in title or "에잇섬" in title:
+        return DEVLOG_LONG if long or "#shorts" not in title else DEVLOG_SHORT
+    if series == "toon" or "동전 아재" in title:
+        return "동전 아재 만화 (종료)"
+    if "그 시절 오락실" in title:
+        return "그 시절 오락실 광고형 (12/22 종료)"
+    return "다른 게임 롱폼 (종료)" if long or "#shorts" not in title else "다른 게임 해설·플레이 쇼츠 (종료)"
+
+
+def raksil_ids(root: pathlib.Path = ROOT) -> dict[str, str]:
+    """영상 id → 형식. 뒤에 넣는 기록이 앞을 덮는다(직접 적은 개발일지 id 가 마지막)."""
+    yt = root / "data/youtube"
+    ids = {u.get("id"): raksil_group(k, u.get("title", "")) for k, u in jload(yt / "raksil_uploaded.json", {}).items()}
+    for name in ("raksil_voice_samples.json", "raksil_voice.json", "raksil_play.json", "raksil_longform.json"):
+        for u in jload(yt / name, {}).values():
+            ids[u.get("id") or u.get("yt")] = raksil_video_group(u.get("title", ""), u.get("series") or "", name == "raksil_longform.json")
+    dev = jload(root / "config/raksil_devlog.json", {})
+    ids.update({v: DEVLOG_LONG for v in dev.get("long", [])})
+    ids.update({v: DEVLOG_SHORT for v in dev.get("short", [])})
+    return ids
 
 
 def youtube_groups(root: pathlib.Path = ROOT) -> dict[str, dict[str, list[dict]]]:
@@ -62,10 +91,10 @@ def youtube_groups(root: pathlib.Path = ROOT) -> dict[str, dict[str, list[dict]]
         if m.get("slug"):
             styles[m["slug"]] = m.get("style", "")
     uncle_ids = {u.get("video_id"): uncle_group(slug, styles) for slug, u in jload(root / "data/youtube/uploaded.json", {}).items()}
-    raksil_ids = {u.get("id"): raksil_group(k, u.get("title", "")) for k, u in jload(root / "data/youtube/raksil_uploaded.json", {}).items()}
+    raksil = raksil_ids(root)
     out: dict[str, dict[str, list[dict]]] = {}
     for ch, vids in last.items():
-        ids = uncle_ids if ch == "uncle" else raksil_ids
+        ids = uncle_ids if ch == "uncle" else raksil
         rows = vids.items() if isinstance(vids, dict) else vids
         for vid, s in rows:
             g = ids.get(vid, "기록 없음(수동·예전)")

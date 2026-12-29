@@ -17,7 +17,7 @@
     if(c.startsWith(id+'0|')&&Date.now()-(+c.slice(id.length+2))<6e5)return false;
     let ok=false,err=false;
     if(dev){const j=await ask({a:'dev',t:dev});ok=!!j.dev;err=!!j.err}
-    if(!ok&&code){const j=await ask({a:'tester',code});ok=!!j.tester;err=!!j.err}
+    if(!ok&&code){const j=await ask({a:'tester',code});ok=!!j.tester;err=err||!!j.err}
     if(ok||!err)lss('nr_tester',id+(ok?'1':'0|'+Date.now()));return ok; // 서버 오류·횟수 초과는 '아님'으로 기억하지 않음
   }
   window.nrTester=()=>busy||(busy=check().finally(()=>{busy=null}));

@@ -123,17 +123,20 @@ def collect(today: dt.date) -> dict | None:
     if env("KAMIS_KEY") and "grocery" not in data:
         prev = carry_grocery(today)
         if prev:
-            data["grocery"], data["groceryAsOf"] = prev
-            print(f"grocery: 오늘 못 받아 {prev[1]} 값을 그대로 씀")
+            data["grocery"] = prev[0]
+            if prev[1] != today.isoformat():
+                data["groceryAsOf"] = prev[1]
+            print(f"grocery: 이번에 못 받아 {prev[1]} 값을 그대로 씀")
     return data if len(data) > 1 else None
 
 
 def carry_grocery(today: dt.date, root: pathlib.Path | None = None, days: int = 3) -> tuple[list, str] | None:
     """KAMIS 가 끝내 응답하지 않은 날: 최근 3일 안에 받은 장바구니 값을 받은 날짜와 함께 이어 쓴다 (2026-11-20).
-    이어 쓴 값은 원래 받은 날짜(groceryAsOf)로 따지므로 3일이 지나면 칸이 빠진다."""
+    이어 쓴 값은 원래 받은 날짜(groceryAsOf)로 따지므로 3일이 지나면 칸이 빠진다.
+    같은 날 두 번째 실행이 앞서 받은 오늘 값을 지우지 않도록 오늘 파일도 본다 (2026-12-16)."""
     for d in load_all(root or OUT, limit=days + 2):
         day = dt.date.fromisoformat(d.get("date", "1900-01-01"))
-        if day >= today or not d.get("grocery"):
+        if day > today or not d.get("grocery"):
             continue
         asof = dt.date.fromisoformat(d.get("groceryAsOf") or d["date"])
         if (today - asof).days <= days:

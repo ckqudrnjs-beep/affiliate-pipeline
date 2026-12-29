@@ -5,6 +5,7 @@
 const TTL = {
   "/api/score": (u) => (u.searchParams.get("week") ? 120 : 15), // 오늘 순위 15초, 최근 7일 순위 2분
   "/api/board": () => 20,
+  "/api/coop/isle/servers": () => 5, // 에잇섬 서버 1~5 사람 수(12/15): 5초 엣지 캐시
 };
 const BUSY = "지금 접속이 많아 순위·저장이 잠시 쉬어요. 게임은 그대로 할 수 있고, 기록은 이 기기에 남아 있어요.";
 const busy = () => new Response(JSON.stringify({ error: "busy", msg: BUSY }), {

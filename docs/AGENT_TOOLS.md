@@ -78,3 +78,52 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 | claude-animated-shorts | MIT | 스킬만 설치. 캐릭터 스토리 쇼츠 형식용, 쓸 때 BK 확인 |
 | OpenMontage | AGPL-3.0 | 안 씀(공개 저장소에 코드 섞으면 AGPL 전파, 유료 API 중심) |
 | anything2explainer, video-talkcraft | PolyForm 비상업 | 사용 금지(상업은 작가 허가 필요) |
+
+## 6차: 스킬 저장소 5종 (2026-12-17, BK "오토 온톨로지, 앤트로픽 스킬즈, 에이전트 데스크톱, 클로드 코드 게임 스튜디오, 허더 — 적용 가능한 것 검토해서 적용")
+
+말로 부른 이름이라 가장 별 많은 같은 이름 저장소로 골랐다(별 수는 12/17 gh 검색 기준). LICENSE 원문 확인(12/17 클론). 12/11~12/16 줄의 근거: 프로젝트 파일 reports/2026-12-16/쇼츠-아이디어-오픈소스-조사.md, VIDEO_OSS.md, ACE_STEP.md.
+
+| 부른 이름 | 고른 저장소 | 라이선스 | 판정 |
+|---|---|---|---|
+| 오토 온톨로지 | gogoymh/auto-ontology-mcp (★617(12/17 검색), NVIDIA Auto Ontology 의미층 MCP) · 같이 본 것 Curt-Park/autology (MIT) | Apache-2.0 | 보류: DB 질의·개인 지식창고 서버. 우리는 메모리·DIRECTION·D1 로 충분하고 서버를 늘 켜 둬야 함. autology(결정 지식 그래프)는 결정 충돌 점검과 겹침 |
+| 앤트로픽 스킬즈 | anthropics/skills @c82f95b | Apache-2.0 (스킬 폴더마다 LICENSE.txt) | **frontend-design 도입**(`.claude/skills/frontend-design`, 원문 그대로 + PROVENANCE). 나머지 보류: webapp-testing=game_qa.js·Playwright 와 겹침, docx/pdf/pptx/xlsx·skill-creator=앱에 이미 있음, algorithmic-art·canvas-design=쓸 곳 적음, doc-coauthoring=LICENSE 파일 없음 |
+| 에이전트 데스크톱 | vercel-labs/agent-desktop (★29k(12/17 검색), 데스크톱 앱 조작 CLI) | Apache-2.0 | 보류: 우리 일은 클라우드·브라우저. BK PC 앱 조작은 앱 내장 기능으로 충분 |
+| 클로드 코드 게임 스튜디오 | Donchitos/Claude-Code-Game-Studios | MIT | 추가 없음: 12/13 이후 새 버전 없음(v1.3.0). 남은 후보 perf-profile 은 엔진용이고 `tools/isle_town_perf.js` 가 이미 함 |
+| 허더 | herder-sh/herder (여러 계정·기기에서 코딩 에이전트 돌리기) | Apache-2.0 | 안 씀: 한도에 걸리면 다른 계정으로 넘기는 기능 = 사용 한도 우회, 약관 위험 (omniroute 와 같은 이유). '허크'라면 herk-edit-kit 은 5차에서 이미 도입 |
+
+
+정기 정찰은 다른 스레드의 `oss-radar`(Actions, 0토큰) + `oss-scout` 설계를 따른다(docs/OSS_RADAR.md, 이미 본 것 목록 = `config/oss_radar.json` 의 known). 이번 6차 판정도 그쪽 known 에 넣는다.
+
+## 7차: 상업용 오픈소스 정기 검토 (2026-12-17, BK "주기적으로 … 검토 보고서 만들어 주는 서치 에이전트")
+
+`oss-radar`(월 06:30 KST, GitHub 공식 검색, 토큰 0) → `docs/OSS_RADAR_WEEKLY.md` → 고른 것만 `oss-scout` 에이전트 깊은 검토 → BK. 설치는 하지 않는다. 이미 쓰는/뺀 도구 목록은 `config/oss_radar.json` `known` 에 모은다(이 문서 표가 바뀌면 같이 고침). 자세히 [OSS_RADAR.md](OSS_RADAR.md).
+
+## 8차: 게임 제작 오픈소스 10종 (2026-12-18, BK 사진 "적용할 것들 검토해줘")
+
+검토만 했고 설치는 하지 않았다. 기준: 상업 사용 가능, 0원이거나 저비용, GPU 없는 클라우드 컨테이너에서 돌 것. 1/16 에잇섬 공개 전에는 새로 들일 도구가 없다. 판정은 `config/oss_radar.json` `known` 에도 넣었다.
+
+| 이름 | 저장소 | 라이선스 | 판정 |
+|---|---|---|---|
+| Claude Code Game Studios | Donchitos/Claude-Code-Game-Studios | MIT | 이미 적용(12/13 game-qa·game-balance) |
+| ACE-Step 1.5 | ace-step/ACE-Step-1.5 | MIT | 이미 적용(12/14, CPU 동작) |
+| pixelcore | xikhar/pixelcore | MIT | 나중: 1/16 뒤 픽셀 횡스크롤 기획 때 1순위 시험(WebGL2 엔진 + Node 22·헤드리스 Chrome 도구, 설치할 것 없음. GPU 없이 느릴 수 있어 selftest 먼저) |
+| MengTo Skills | MengTo/Skills | MIT | 나중: three.js 효과 스킬(입자 흩어짐·끝없는 배경 등), 필요한 것만 읽어 씀 |
+| Sculta | wrong-nebula/sculta | GPL-3.0 | 나중(보류): CPU 3D 모델링 CLI. GPL 실행만 = 보류 규칙, 지금은 코드 그림이 기본 |
+| Game-Anything | HKUDS/Game-Anything | MIT | 안 씀: 공부용 게임 생성기, 방향 다름 |
+| Godot AI | hi-godot/godot-ai | MIT | 안 씀: 우리 게임은 웹(three.js) |
+| raea | shinyobjectz/raea | FSL-1.1 | 안 씀: 경쟁 사용 금지 조건 + 자기 GPU 렌더 |
+| Blender MCP | ahujasid/mcp-for-blender | GPL-3.0 | 안 씀: 블렌더를 띄워 둬야 함, 12/8 자체 모델 검토기 있음 |
+| Just Add Z | lurkar/just-add-z | MIT | 안 씀: 무료 엔진은 NVIDIA 16GB+ 필요, 뼈대·동작은 Meshy 로 됨 |
+
+## 9차: 3D 제작 도구 5종 (2026-12-20, BK 사진 "쓸만한 플러그인")
+
+검토만 했고 설치는 하지 않았다. 기준은 8차와 같다(상업 사용 가능, 0원·저비용, GPU 없는 클라우드 컨테이너). 그림은 코드로 그리는 0원 방식이 기본이고, 3D 모델·뼈대·동작이 꼭 필요하면 Meshy Pro 를 쓴다. 판정은 `config/oss_radar.json` `known` 에도 넣었다.
+
+| 이름 | 저장소 | 라이선스 | 판정 |
+|---|---|---|---|
+| Poly Haven | polyhaven.com (자산 사이트) | CC0 | 이미 적용(에잇섬 소금장터 무늬 11벌·가구 7종·하늘 반사) |
+| UniRig | VAST-AI-Research/UniRig | MIT(코드) | 나중: Meshy 자동 뼈대가 사람 모양 아닌 모델에서 안 될 때만. CUDA GPU 8GB+ 필요, 쓰기 전 가중치 라이선스 확인 |
+| MapAnything | facebookresearch/map-anything | Apache-2.0(코드) | 안 씀: 기본 가중치 CC-BY-NC(상업 금지), 상업용은 map-anything-apache 따로. 결과가 깊이·점 덩어리라 게임 모델이 아님, GPU 필요 |
+| TRELLIS.2 | microsoft/TRELLIS.2 | MIT | 안 씀: 안에서 쓰는 nvdiffrast·nvdiffrec 가 NVIDIA '연구·평가용만' 라이선스 + GPU 24GB 필요. 사진→3D 는 Meshy 로 됨 |
+| Hunyuan3D | Tencent-Hunyuan/Hunyuan3D-2·2.1 | Tencent 커뮤니티 라이선스 | 안 씀: 사용 지역에서 한국 제외 |
+| Blender MCP | ahujasid/mcp-for-blender | GPL-3.0 | 안 씀(8차 판정 유지): 같은 도구 |

@@ -1,7 +1,7 @@
 name: d1-backup
 
-# 5락실 데이터(D1 5raksil-db) 주간 백업 (2026-11-15 BK, plan/SECURITY.md C).
-# 매주 일요일 04:20 KST 에 전체를 SQL 로 내보내 **암호화한 뒤** 작업 결과물(Artifacts)로 90일 보관한다.
+# 5락실 데이터(D1 5raksil-db) 매일 백업 (2026-11-15 BK, plan/SECURITY.md C. 2026-12-25 주 1회 → 매일: BK '기록을 최우선으로 보호').
+# 매일 04:20 KST 에 전체를 SQL 로 내보내 **암호화한 뒤** 작업 결과물(Artifacts)로 90일 보관한다.
 # 이 저장소는 공개라서 결과물을 누구나 받을 수 있다 → 평문은 절대 올리지 않고 AES256 암호화 파일만 올린다(2026-11-18).
 # 안에는 별명·복구 코드 해시·게시판 글(비밀글 포함)이 있다. 원본 IP·이메일·전화번호는 없다.
 # 필요(BK가 GitHub Secrets 에 직접 등록):
@@ -12,7 +12,7 @@ name: d1-backup
 #   풀기: gpg --decrypt 5raksil-db-날짜.sql.gz.gpg > x.sql.gz  (암호 입력)
 on:
   schedule:
-    - cron: "20 19 * * 6"   # 일 04:20 KST (접속 적은 시간)
+    - cron: "20 19 * * *"   # 매일 04:20 KST (접속 적은 시간)
   workflow_dispatch:
 
 permissions:

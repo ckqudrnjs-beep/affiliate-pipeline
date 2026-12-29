@@ -13,6 +13,7 @@
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|phantom|selenium|puppeteer|playwright|python|curl|wget|go-http|okhttp|axios|node-fetch|yeti|gtmetrix|pingdom|uptime/i;
 export const SLUG = /^[a-z0-9]{2,11}$/;
 export const MAXG = 60, PCAP = 300, SMAX = 1e9;
+import { pushSoon } from "../../lib/tgpush.js";
 import { normCode } from "./profile.js";
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const none = () => new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
@@ -82,7 +83,7 @@ async function profilePlay(db, env, request, game, day) {
     .bind(ph, game, day, pr.nick, s).run();
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.DB) return none();
   const ua = request.headers.get("user-agent") || "";
   if (ua.length < 20 || BOT.test(ua)) return none();
@@ -91,6 +92,7 @@ export async function onRequestPost({ request, env }) {
   if (!ip) return none();
   const u = new URL(request.url), game = u.searchParams.get("g") || "", k = u.searchParams.get("k");
   if (!SLUG.test(game) || (k !== "o" && k !== "p")) return none();
+  pushSoon(env, waitUntil);   // 밤에 온 게시판 글 알림을 아침 첫 판에(lib/tgpush.js)
   const db = env.DB, day = kst();
   await ensurePlays(db);
   // 오늘 처음 보는 게임 이름이면, 오늘 게임 수가 상한 미만일 때만 받는다

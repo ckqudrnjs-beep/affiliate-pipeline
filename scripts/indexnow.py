@@ -77,6 +77,8 @@ def urls_for_changed(paths: list[str]) -> set[str]:
         m = re.match(r"playground/games/([\w-]+)/", p)
         if m:
             out.add(f"{BASE}/games/{m.group(1)}")
+            if p.endswith("/en.html"):
+                out.add(f"{BASE}/en/{m.group(1)}")
     return out
 
 

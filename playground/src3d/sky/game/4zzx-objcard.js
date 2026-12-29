@@ -3,7 +3,7 @@
    휴대폰은 왼쪽 위가 생명·바람 원 자리라 그리지 않고 지금처럼 위 띠 글자만. #skydebug-objoff 로 끔. */
 const OBJC = { off: /objoff/.test(location.hash) };
 function objProg(R) { const o = R.obj; if (o.k === 'knock') return [Math.min(1, o.c / o.q), `${Math.min(o.c, o.q)} / ${o.q}`, '#9fe4ff'];
-  if (o.k === 'pillar') { if (o.pl.down) return [0, RGL.pillarDown, '#ff6a5a']; const v = o.pl.hp / o.pl.mhp; return [v, `${Math.round(v * 100)}%`, v < .35 ? '#ff6a5a' : '#bfe8ff']; }
+  if (o.k === 'pillar') { if (o.pl.down) return [0, o.st ? RGL.pillarDownS : RGL.pillarDown, '#ff6a5a']; const v = o.pl.hp / o.pl.mhp; return [v, `${Math.round(v * 100)}%`, v < .35 ? '#ff6a5a' : '#bfe8ff']; }
   if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return [left / 40, left > 0 ? `${Math.ceil(left)}초` : '', '#ff9a7a']; }
   if (o.k === 'herd') return [null, `잡음 ${o.c} · 놓침 ${o.esc}`, '#b6f0a0'];
   if (o.k === 'crumble') return [null, `떨어뜨림 ${o.c}`, '#ffd27a'];

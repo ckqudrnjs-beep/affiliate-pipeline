@@ -68,9 +68,10 @@ def covered(q: str, arts: list[dict], by: str = "") -> str:
         return by
     nq = _norm(q)
     words = [_norm(w) for w in q.split() if w not in FILLER] or [nq]
-    for a in arts:
+    for a in arts:  # 정확한 짝(search 칸·주 검색어)을 먼저 본다. 제목 낱말 맞춤과 한 바퀴에 섞으면 글 순서에 따라 답이 바뀐다(12/20 daily 실패)
         if a.get("search") == q or _norm((a.get("keywords") or [""])[0]) == nq:
             return a.get("slug", "")
+    for a in arts:
         title = _norm(a.get("title", ""))
         if all(w in title for w in words):
             return a.get("slug", "")
@@ -184,7 +185,15 @@ def promote_topics(rows: list[dict], topics: list[dict], n: int = PROMOTE) -> li
 
 
 def load_articles(d: str = "data/articles") -> list[dict]:
-    return [json.loads(f.read_text(encoding="utf-8")) for f in pathlib.Path(d).glob("*.json")]
+    return [json.loads(f.read_text(encoding="utf-8")) for f in sorted(pathlib.Path(d).glob("*.json"))]
+
+
+def ask(words: list[str], key: str, secret: str, customer: str) -> str:
+    """고른 말들의 한 달 검색 수만 보여 준다(5락실 등 삼촌 글 밖의 말을 재 볼 때). 파일은 아무것도 바꾸지 않는다."""
+    vol, related = volumes(words, key, secret, customer)
+    rows = sorted(((vol.get(w, 0), w) for w in words), reverse=True)
+    return "\n".join(["| 검색어 | 한 달 검색 수(PC+모바일) |", "|---|---:|", *[f"| {w} | {n:,} |" for n, w in rows],
+                      *[f"| (연관) {r['q']} | {r['volume']:,} |" for r in related[:20]]])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -192,6 +201,14 @@ def main(argv: list[str] | None = None) -> int:
     cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
     arts = load_articles()
     key, secret, cust = (os.environ.get(n, "") for n in ("NAVER_AD_API_KEY", "NAVER_AD_SECRET", "NAVER_AD_CUSTOMER_ID"))
+    args = argv if argv is not None else sys.argv[1:]
+    if args[:1] == ["--ask"]:
+        words = [w.strip() for w in ",".join(args[1:]).split(",") if w.strip()][:50]
+        if not words or not (key and secret and cust):
+            print("잴 말이나 네이버 검색광고 키가 없습니다.")
+            return 1
+        print(ask(words, key, secret, cust))
+        return 0
     vol, related, source = None, [], "계절 달력만 (네이버 검색광고 API 키 없음)"
     if key and secret and cust:
         try:

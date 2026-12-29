@@ -9,7 +9,7 @@
    (6) 이야기: 이야기 조각 12개(판이 끝날 때 하나씩, 조건: 층·우두머리·쓰러진 곳·만남), 우두머리 등장·쓰러짐 대사가 판을 거듭하며 이어짐,
        만남 칸은 층마다 RPG 인물(촌장 들메·풍차지기 대들보·항구지기 닻줄·상인 얼레·이야기꾼 솔바람) 이야기. 저장은 sky_run_meta_v1 (st·bk).
    끄개: __sky.rg().off = 1 (예전 그대로 + 측정만). 측정은 봇 out.rg(rnSimRun). */
-const RG = { off: 0, NR: 7, m: null, tilt: '', st: 0, PH: 2, RAID: .5, D: { crumble: 66, knock: 82, pillar: 64, gust: 66, herd: 60, hunt: 75, plain: 62 }, DENSE: 3, EHP: [3.5, 4.5, 4.5], KHP: 1.4, KKB: 1.4, place: '' };
+const RG = { off: 0, NR: 7, m: null, tilt: '', st: 0, PH: 2, RAID: .5, D: { crumble: 66, knock: 82, pillar: 64, gust: 66, herd: 60, hunt: 75, plain: 62 }, DENSE: 3, EHP: [3.5, 4.5, 4.5], KHP: 1.15, /* 12/15 r5: 1.4→1.15(날려 떨어뜨리기 이룸 67→79%) */ KKB: 1.4, place: '' };
 const rgOn = () => !RG.off && typeof RN !== 'undefined' && RN.on && RN.S;
 /* ---- 목표 표 ---- */
 const RGO = {
@@ -23,7 +23,7 @@ const RGO = {
 const rgKnockQ = f => 3 + f;
 const rgObjD = (k, f) => k === 'knock' ? `적 ${rgKnockQ(f)}마리를 섬 밖으로 날리면 끝나요` : RGO[k].d;
 function rgObjFill(o, f) { const O = RGO[o.k]; if (!O) return o; o.n = O.n; o.d = rgObjD(o.k, f); o.ic = O.ic; o.tn = O.tn; if (o.k === 'knock') o.q = rgKnockQ(f); return o; }
-const RGL = { done: '목표 완료', fail: '목표를 놓쳤어요', sweep: '바람이 남은 적을 쓸어 갔어요', combo: '조합!', cards: '조합', pillarDown: '바람 기둥이 무너졌어요', esc: '달아남!', caught: '잡았다!', huntFast: '빠른 사냥!', fork: '갈림길' };
+const RGL = { pillarDownS: '끝까지 지키지 못했어요', done: '목표 완료', fail: '목표를 놓쳤어요', sweep: '바람이 남은 적을 쓸어 갔어요', combo: '조합!', cards: '조합', pillarDown: '바람 기둥이 무너졌어요', esc: '달아남!', caught: '잡았다!', huntFast: '빠른 사냥!', fork: '갈림길' };
 /* ---- 지도: 6줄 + 우두머리, 싸움 칸마다 목표, 한 갈림길 안에 같은 칸 없음 ---- */
 { const f = rnGenMap; rnGenMap = function (seed) { if (RG.off || (typeof RN3 !== 'undefined' && RN3.off)) return f.apply(this, arguments); return rgGenMap(seed); }; }
 function rgGenMap(seed) { const R = srand(seed >>> 0), F = [], sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, NR = RG.NR;
@@ -125,7 +125,7 @@ function rgChange(o) { const P = G.P, S = RN.S; if (!P || !S) return '';
   const S = RN.S, k = n.obj.k, fl = S.f; rgLanesOff(); R.obj = { k, c: 0, esc: 0, run: 0, ok: 0, q: n.obj.q || rgKnockQ(fl), t0: R.t };
   R.dur = (RG.D[k] || R.dur) + (k === 'plain' ? fl * 4 : 0);
   if (k === 'pillar') rgPillarMake(R); if (k === 'gust') rgLanesMake(R); if (k === 'crumble') R.obj.nx = 3; rgTag(R, G.mobs.filter(m => !m.dead && !m.D.big)); /* 첫 물결은 rnFight 안에서 이미 나옴 */
-  if (!RN.sim) { G.cut = { s: RGO[k].n, c: RGO[k].c, t: 0 }; say(n.obj.d || RGO[k].d, RGO[k].c); }
+  if (!RN.sim) { G.cut = { s: n.obj.sn || RGO[k].n, c: n.obj.st ? '#8fd0ff' : RGO[k].c, t: 0 }; /* 12/15 r5: 부탁 칸은 큰 띠도 부탁 이름·파랑 */ say(n.obj.d || RGO[k].d, RGO[k].c); }
   return r; }; }
 { const f = rnWave; rnWave = function () { const R = RN.room, o = R && R.obj; if (!o || RG.off) return f.apply(this, arguments);
   const before = new Set(G.mobs), k0 = R.k; if (o.k === 'hunt' && R.wave >= 1) R.k = 'fight'; let r; try { r = f.apply(this, arguments); } finally { R.k = k0; }
@@ -144,7 +144,7 @@ function rgDone(R, ok) { const o = R.obj; if (!o || o.end) return; o.end = 1; o.
   if (o.k === 'hunt') { if (!o.el) o.el = G.mobs.find(m => m.elite && !m.dead); if (o.el && o.el.dead && o.elD == null) { o.elD = R.t; o.ok0 = R.t - o.t0 <= 40 ? 1 : 0; R.over = 1; if (o.ok0 && !RN.sim) G.txt.push({ x: o.el.x, y: o.el.y, z: 2.8, t: 0, s: RGL.huntFast, c: '#ff9a7a', pop: 1, big: 1 }); } if (o.elD != null && R.t - o.elD > 10) { rgDone(R, o.ok0); return r; } }
   if (o.k === 'crumble' && R.t >= o.nx && R.t < R.dur) { o.nx = R.t + Math.max(2.4, 4 - R.t / 30); rgCrack(R); }
   if (o.k === 'herd') rgHerd(R, dt);
-  if (o.k === 'pillar') { const Pl = o.pl; if (Pl && Pl.hp <= 0 && !Pl.down) { Pl.down = 1; if (!RN.sim) { say(RGL.pillarDown, '#ff8a74', 1); G.shake = Math.max(G.shake, 6); } } if (Pl && !Pl.down && R.t >= R.dur) { rgDone(R, 1); return r; } }
+  if (o.k === 'pillar') { const Pl = o.pl; if (Pl && Pl.hp <= 0 && !Pl.down) { Pl.down = 1; if (!RN.sim) { say(o.st ? RGL.pillarDownS : RGL.pillarDown, '#ff8a74', 1); G.shake = Math.max(G.shake, 6); } } if (Pl && !Pl.down && R.t >= R.dur) { rgDone(R, 1); return r; } }
   if (o.k === 'gust') rgGustPush(dt);
   if (R.t > R.dur + 14 && !R.done) { rgDone(R, o.k === 'crumble' || o.k === 'gust' || o.k === 'plain' || (o.k === 'herd' && o.esc <= o.run / 3)); return r; }
   return r; }; }
@@ -209,7 +209,7 @@ function rgGustPush(dt) { if (typeof ISL === 'undefined') return; const P = G.P;
   x.restore(); return r; }; }
 function rgObjLine(R) { const o = R.obj, O = RGO[o.k]; if (!o || !O) return '';
   if (o.k === 'knock') return `${o.n || O.n} ${Math.min(o.c, o.q)} / ${o.q}`;
-  if (o.k === 'pillar') return o.pl.down ? RGL.pillarDown : `${o.n || O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
+  if (o.k === 'pillar') return o.pl.down ? (o.st ? RGL.pillarDownS : RGL.pillarDown) : `${o.n || O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
   if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return left > 0 ? `${o.n || O.n} · 덤까지 ${Math.ceil(left)}초` : o.n || O.n; }
   if (o.k === 'herd') return `${o.n || O.n} · 잡음 ${o.c} · 놓침 ${o.esc}`;
   if (o.k === 'crumble') return `${o.n || O.n} · 떨어뜨림 ${o.c}`;
@@ -293,7 +293,7 @@ RGE.forEach(e => { e.story = 1; RNE.push(e); });
 { const f = tbDist; tbDist = function () { const r = f.apply(this, arguments); return rgOn() && RN.S.rgSeed === RN.S.f + 1 ? r * 1.1 : r; }; }
 { const f = castSkill; castSkill = function () { const on = rgOn() && RN.S.rgOil === RN.S.f + 1 && G.P.cds, c0 = on ? Object.assign({}, G.P.cds) : null, r = f.apply(this, arguments); if (on) for (const k in G.P.cds) if (G.P.cds[k] > (c0[k] || 0) + .05) G.P.cds[k] *= .9; return r; }; }
 /* ---- 직업마다 받는 피해 배수 다시 맞춤(RN3CD는 주인공이 받는 피해 ×, 클수록 어려움 · 덫사냥꾼 적 생명 덤 끔 — 봇 40판 × 5직업) ---- */
-if (typeof RN3CD !== 'undefined') Object.assign(RN3CD, { warden: .97, drifter: .95, windcaller: .93, trapper: 1.15, ringer: .82 });
+if (typeof RN3CD !== 'undefined') Object.assign(RN3CD, { warden: .92, drifter: .95, windcaller: .93, trapper: 1.05, ringer: .82 } /* 12/15 r5: 방패 .97→.92 · 덫 1.15→1.05(봇 40판: 덫 18→50% · 방패 28→30%) */);
 if (typeof R3D !== 'undefined' && R3D.hk) R3D.hk.trapper = 1;
 /* ---- 봇 결과에 측정 붙이기 · 시험 도구 ---- */
 { const f = rnSimRun; rnSimRun = function () { const out = f.apply(this, arguments); out.rg = RG.m; return out; }; }

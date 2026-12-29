@@ -1,0 +1,18 @@
+// 할머니 텃밭: 두 판(고치기 전·후)의 그림이 점 하나까지 같은지, 굽는 데 얼마나 걸리는지 견준다.
+// 쓰는 법: node tools/teotbat_fast_check.js <옛 판 주소> <새 판 주소>   (둘 다 build.py 로 지은 폴더를 파일 서버로 연 주소)
+const { chromium } = require('/opt/node-tools/node_modules/playwright');
+const names=['-art','-sound','-draw','-map','-fa-season','-fa-art','-fa-people','-fa-light','-fa-field','-fa-mk','-fa-face','-fa-items','-fa-ui','-fa-screens','-fa-talk','-skin','-ui','-mkskin','-fa-place','-place','-fa-cook'];
+const run=async(b,u)=>{const p=await b.newPage();p.on('pageerror',e=>console.log('오류',e.message));await p.goto(u+'/games/teotbat.html');for(const n of names)await p.addScriptTag({url:u+'/js/teotbat'+n+'.js'});
+ return p.evaluate(async()=>{const F=window.FarmArt,F2=window.FarmArt2,A=window.FarmArt3,out={},H=c=>{const d=new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer);let h=7;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619)>>>0;return c.width+'x'+c.height+':'+h};
+  const T=async(k,f)=>{const t=performance.now();let r;try{r=f()}catch(e){r='X'+e.message}out[k]=[r,performance.now()-t];await new Promise(r=>setTimeout(r))};const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+  const plots=[...Array(18)].map((_,i)=>({s:i%3,wet:i%2,c:['spinach','radish','yeolmu'][i%3]&&'spinach',st:1+i%3}));
+  for(const k of ['pc','phone']){const f=F.field(k,null),c=cv(f.W,f.H),g=c.getContext('2d',{willReadFrequently:true});for(const [d,t,w] of [[1,'morning',null],[1,'night',null],[5,'day',null],[13,'day','rain'],[19,'day','fog'],[22,'dusk',null]])await T('밭 '+k+d+(w||t),()=>{f.draw(g,1.3,f.W,f.H,{day:d,time:t,weather:w,plots,ng:[1,1,1,1],ents:[],noUI:1,cam:[0,0],me:{x:300,y:300}});return H(c)});for(let i=0;i<3;i++)await T('칸 바꾸기 '+k+i,()=>{const q=plots.map((p,j)=>j===i*5?{s:2,wet:1,c:'radish',st:3}:p);f.draw(g,1.3+i,f.W,f.H,{day:22,time:i===2?'night':'dusk',weather:null,plots:q,ng:[1,0,1],ents:[],noUI:1,cam:[0,0],me:{x:300,y:300}});return H(c)})}
+  for(const n of ['me','sunja','boss','v1','kid','g1','s2'].filter(n=>F.CAST[n])){await T('걷기 '+n,()=>F.walk4(n).map(w=>w.walk.concat(w.idle).map(f=>H(f.c)+H(f.sh)).join()).join())}
+  for(const a of ['hoe','water','sow','pull'])await T('손 '+a,()=>F.hero(a,a==='pull'?'spinach':undefined).map(f=>H(f.c)).join());
+  for(const w of ['sunja','me','halmoni','manseok','mikyung','jiyoung'])for(const m of ['normal','smile','sad'])await T('얼굴 '+w+m,()=>H(window.Portraits.tile(w,m,0)));
+  if(TBDraw.placeReady&&!A.SCREENS.room)await new Promise(r=>setTimeout(r,300));
+  for(const id in A.SCREENS)for(const k of ['pc','phone']){if(/^(title|field|farm|mk)/.test(id))continue;await T('곳 '+id+k,()=>{const s=A.SCREENS[id](k,{});if(!s||!s.draw||!s.W)return '-';const c=cv(s.SW||s.W,s.SH||s.H);s.draw(c.getContext('2d',{willReadFrequently:true}),1.3,c.width,c.height);return H(c)})}
+  if(F2.fontReady)await F2.fontReady;for(const k of ['pc','phone'])for(const d of [3,13,23])await T('장터 '+k+d,()=>{const j=F2.prepare(k,{day:d,time:'day'});while(!j.done)j.step(1e6);const c=cv(j.scene.W,j.scene.H);j.scene.draw(c.getContext('2d',{willReadFrequently:true}),1.3,c.width,c.height);return H(c)});
+  return out})};
+(async()=>{const b=await chromium.launch(),[,,a,c]=process.argv,x=await run(b,a),y=await run(b,c);let bad=0,s=[0,0];for(const k in x){const o=x[k][0]===y[k][0];s[0]+=x[k][1];s[1]+=y[k][1];if(!o)bad++;if(!o||x[k][1]>60||y[k][1]>30)console.log(o?'같음':'다름',k,Math.round(x[k][1])+' → '+Math.round(y[k][1])+'ms',o?(/^X/.test(x[k][0])?x[k][0]:''):String(x[k][0]).slice(0,60)+' / '+String(y[k][0]).slice(0,60))}
+ console.log(`${Object.keys(x).length}가지 가운데 다른 것 ${bad} · 모두 ${Math.round(s[0])} → ${Math.round(s[1])}ms`);await b.close();process.exit(bad?1:0)})();

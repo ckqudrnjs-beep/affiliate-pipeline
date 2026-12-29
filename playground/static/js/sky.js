@@ -7663,7 +7663,7 @@ const RN = { on: 0, S: null, room: null, bu: null, ui: null, sim: 0, dying: 0 };
 const RN_FL = [ /* 층마다 적 레벨·배수·무리 종류·우두머리 */
   { lv: [6, 8], hp: .9, dmg: .9, pool: ['fluff', 'fluff', 'seed', 'bird', 'shellsnail'], boss: 'keeper', bhp: 5.5 },
   { lv: [9, 11], hp: .95, dmg: .92, pool: ['mudfluff', 'bogpod', 'heronling', 'rustfluff', 'boltpod', 'scarecrow'], boss: 'cogkeeper', bhp: 5 },
-  { lv: [12, 14], hp: 1.02, dmg: 1.02, pool: ['saltfluff', 'barnpod', 'gull', 'crab', 'rustcrow', 'rustfluff'], boss: 'fluffking', bhp: 5.5 } ];
+  { lv: [12, 14], hp: 1.02, dmg: 1.02, pool: ['saltfluff', 'barnpod', 'gull', 'crab', 'rustcrow', 'rustfluff'], boss: 'fluffking', bhp: 7 } ];
 const WVT0 = Object.assign({}, WVT); /* 판이 끝나면 바람 성질 표를 되돌림 */
 /* ---- 글씨(번역표 extra.tsv) ---- */
 const RNL = { mode: '하늘길 도전', modeSub: '한 판 15~20분 · 키운 캐릭터와 따로 · 기록도 따로', cont: '하늘길 이어 하기', fresh: '새로 도전',
@@ -7696,8 +7696,8 @@ const RNRI = Object.fromEntries(RNR.map(r => [r.id, r]));
 const rnHas = id => RN.on && RN.S && RN.S.rel.includes(id);
 /* ---- 이야기 표: 한 줄 = 이야기 하나, 고르기 둘 ---- */
 const RNE = [
-  { id: 'gamble', n: '떠돌이 내기꾼', d: '바람에 실려 온 내기꾼이 동전을 튕겨요. 「금화 30을 걸면, 반반으로 70을 돌려주지.」',
-    a: [['금화 30 걸기', S => { if (S.gold < 30) return RNL.poor; S.gold -= 30; if (rnRand() < .5) { S.gold += 70; return '이겼어요! 금화 +70'; } return '졌어요…'; }], ['지나가기', () => '']] },
+  { id: 'tinker', n: '떠돌이 땜장이', d: '바람에 실려 온 땜장이가 연장통을 열어요. 「금화 30이면 갑옷 끈을 다시 조여 주지. 한결 버틸 만할걸.」', /* 12/15: 동전 내기(반반 70)를 바꿈 — 내기·도박 그림은 안 씀 */
+    a: [['금화 30 내고 손보기 (생명 35%)', S => { if (S.gold < 30) return RNL.poor; S.gold -= 30; rnHealF(.35); return '끈을 조이니 몸이 한결 가벼워요'; }], ['지나가기', () => '']] },
   { id: 'vane', n: '부서진 바람개비', d: '꺾인 바람개비 밑에서 무언가 반짝여요. 손을 넣으면 날이 스쳐요.',
     a: [['생명 25%를 내주고 유물 줍기', S => { const r = rnRelicRand(); if (!r) return RNL.none; rnHurtF(.25); S.rel.push(r.id); return `${r.n}을(를) 얻었어요`; }], ['바람개비 그늘에서 쉬기(생명 30%)', () => { rnHealF(.3); return RNL.healD; }]] },
   { id: 'spirit', n: '길 잃은 바람 정령', d: '작은 정령이 길을 잃었어요. 데려다주면 고마워할 거예요.',
@@ -7947,9 +7947,9 @@ function rnRender() { const U = RN.ui, S = RN.S; if (!U || !S || !G) return; let
       <div class="rn-side"><h4>${rnEsc(RNL.relics)}</h4><div class="rn-li">${S.rel.map(id => `<div><b>${rnEsc(RNRI[id].n)}</b> <span>${rnEsc(RNRI[id].d)}</span></div>`).join('') || `<div><span>${rnEsc(RNL.none)}</span></div>`}</div></div>
       <div class="rn-row" style="margin-top:12px"><button class="rn-b a" data-r="again">${rnEsc(RNL.again)}</button><button class="rn-b" data-r="title">${rnEsc(RNL.toTitle)}</button></div></div>`; }
   panel.innerHTML = h; }
-function rnShopItems() { const S = RN.S, out = [], r1 = rnRelicRand(); if (r1) out.push({ o: { k: 'relic', id: r1.id }, pr: 90 + S.f * 20 });
-  const o2 = rnOpts('fight').filter(o => o.k !== 'relic').slice(0, 2); for (const o of o2) out.push({ o, pr: 55 + S.f * 10 });
-  out.push({ o: { k: 'heal' }, pr: 35 }, { o: { k: 'pot' }, pr: 25 }); return out.slice(0, 6); }
+function rnShopItems() { const S = RN.S, out = [], r1 = rnRelicRand(); if (r1) out.push({ o: { k: 'relic', id: r1.id }, pr: 90 + S.f * 55 });
+  const o2 = rnOpts('fight').filter(o => o.k !== 'relic').slice(0, 2); for (const o of o2) out.push({ o, pr: 55 + S.f * 30 });
+  out.push({ o: { k: 'heal' }, pr: 35 + S.f * 15 }, { o: { k: 'pot' }, pr: 25 + S.f * 10 }); /* 12/15 r5: 값이 층마다 오름(3층 금화 1,330 vs 값 340 → 다 사고 남던 것) */ return out.slice(0, 6); }
 { const f = rnOptText; rnOptText = function (o) { if (o.k === 'pot') return [RNL.heal, RNL.potion, RNL.potionD]; return f.apply(this, arguments); }; }
 function rnAct(a, ds) { const U = RN.ui, S = RN.S; if (!U) return; sfx('click');
   if (a === 'go') { const n = rnNodes()[+ds.n]; if (n && rnAvail().includes(n)) rnGo(n); return; }
@@ -8210,7 +8210,7 @@ function rn2Lane(m) { const k = 1 - m.rW / (m.rN0 > 1 && m.rN < m.rN0 ? .32 : .6
    (4) 날리기: 섬 밖으로 날아갈 때 짧은 느린 장면 + 꼬리 + 떨어진 자리에 거리 숫자 터짐.
    (5) 우두머리(4zzh-boss3.js), 전리품(4zzi-loot3.js), 키 설정(4zzj-keys.js), 깃털·끝 화면·층 땅(4zzk-meta3.js).
    끄개: __sky.run3().off = 1 (전/후 비교). */
-const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.55], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
+const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [.8, 1.3, 1.55] /* 12/15 r5: 1층 1→.8(봇 200판: 죽음의 66%가 1층, 이긴 판 25% → 39%) */, FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
 const rn3On = () => !RN3.off && typeof RN !== 'undefined' && RN.on && G && G.run;
 /* 갈래마다 생명 덤(기본 공격 몇 번에 쓰러지나 맞춤) · 예고·빈틈 시간 */
 const RN3A = {
@@ -9032,7 +9032,7 @@ function rn3Meta() { let M = null; try { M = JSON.parse(localStorage.getItem(RN3
 function rn3MetaSave(M) { try { localStorage.setItem(RN3M.K, JSON.stringify(M)); } catch (e) {} }
 const rn3Un = (M, id) => M.un.includes(id);
 const rn3Next = M => RN3UN.find(u => !rn3Un(M, u.id));
-function rn3Feathers(S) { const fl = S.win ? 3 : S.f, base = fl * 12 + (S.win ? 25 : 0) + (S.eliteN || 0) * 2 + (S.bossN || 0) * 6 + Math.floor(S.score / 1500); return Math.round(base * (1 + (S.asc || 0) * .2)); }
+function rn3Feathers(S) { const fl = S.win ? 3 : S.f, base = fl * 12 + (S.win ? 25 : 0) + (S.eliteN || 0) * 2 + (S.bossN || 0) * 6 + Math.floor(S.score / 1500) + 3 + Math.min(5, Math.floor((S.path || []).reduce((a, b) => a + b.length, 0) / 2)); /* 12/15 r5: 1층에서 져도 3~8개(전 1.4개) */ return Math.round(base * (1 + (S.asc || 0) * .2)); }
 /* 판이 끝날 때 한 번: 깃털 받고 해금 */
 { const f = rnEnd; rnEnd = function (win) { const S = RN.S, done0 = S && S.done; if (S && !done0 && win) rn3Sb(S).win += 1500; const r = f.apply(this, arguments);
   if (!RN3.off && S && !done0 && S.done && !RN.sim) { const M = rn3Meta(), got = rn3Feathers(S); M.fe += got; M.tot += got; M.runs++; if (S.win) { M.wins++; if ((S.asc || 0) >= M.asc && M.asc < 5) { M.asc = (S.asc || 0) + 1; S.ascUp = M.asc; } }
@@ -9327,6 +9327,7 @@ function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(
     else if (dzObj(n) && DZOT[n.obj.k]) g += dzObjBig(n.obj, cx, cy - 14); /* r53: 칼 대신 목표 표지 */
     else g += dzProp(n.t, cx, cy + 3, 1.25);
     if (isD && st !== 'here') g += `<circle cx="${cx + r * .72}" cy="${cy - r * .18}" r="8" fill="#211d1a" stroke="#9fe8a0" stroke-width="1.5"/><path d="M${cx + r * .72 - 3.5} ${cy - r * .18}l2.5 2.6l4.8 -5" fill="none" stroke="#9fe8a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (n.obj && n.obj.st && !isD && !boss) g += `<circle cx="${cx}" cy="${cy - 12}" r="${r * .95}" fill="none" stroke="#fff" stroke-width="5" stroke-opacity=".9"/><circle cx="${cx}" cy="${cy - 12}" r="${r * .95}" fill="none" stroke="#1d4e89" stroke-width="3" stroke-dasharray="7 5"/><circle cx="${cx - r * .72}" cy="${cy - r * .5}" r="11" fill="#1d4e89" stroke="#fff" stroke-width="1.8"/><path d="M${cx - r * .72} ${cy - r * .5 - 5}v6M${cx - r * .72} ${cy - r * .5 + 4}v.6" stroke="#dff1ff" stroke-width="2.2" stroke-linecap="round"/>`; /* 12/15 r5: 부탁 받은 칸은 누르기 전에도 파란 고리·느낌표(휴대폰은 이름표가 없음) */
     { const o = dzObj(n); if (o && !boss && !isA) { const fs = 14, /* r2fix 지도 이름 14 · r56 '지도 칸 이름 11px로 작음' */ tw = dzW(o.n, fs), pw = tw + 30, py = cy + r * .5 + 16, px = clamp(cx - pw / 2, 4, W - pw - 4); SLB.push([px, py - 10, px + pw, py + 10]); SLB[SLB.length - 1].s = `<g pointer-events="none"><rect x="${px}" y="${py - 10}" width="${pw}" height="20" rx="10" fill="${o.st ? '#1d3348' : '#211d1a'}" fill-opacity=".92" stroke="${o.st ? '#8fd0ff' : U9A}" stroke-opacity="${o.st ? 1 : .7}" stroke-width="${o.st ? 1.6 : 1}"/>${dzObjIc(o, px + 11, py, .95)}<text x="${px + 23}" y="${py + 4}" font-size="${fs}" fill="${o.st ? '#dff1ff' : '#ece3d3'}">${dzEsc(o.n)}</text></g>`; } }
     g += `<rect x="${cx - r - 16}" y="${cy - r - 40}" width="${2 * r + 32}" height="${2 * r + 70}" fill="transparent"/></g>`; h += g;
     if (isA || boss) { const o = isA && dzObj(n), t1 = RNT[n.t], f1 = HZ ? 19 : 16, f2 = HZ ? 15 : 13, w1 = dzW(t1, f1), ly0 = cy + r * .5 + (boss ? 10 : 12), lh = HZ ? 30 : 24;
@@ -9658,7 +9659,7 @@ function grdFthLine(P) { const F = P.flags.grdF || 0, left = Object.keys(GRDF).f
    (6) 이야기: 이야기 조각 12개(판이 끝날 때 하나씩, 조건: 층·우두머리·쓰러진 곳·만남), 우두머리 등장·쓰러짐 대사가 판을 거듭하며 이어짐,
        만남 칸은 층마다 RPG 인물(촌장 들메·풍차지기 대들보·항구지기 닻줄·상인 얼레·이야기꾼 솔바람) 이야기. 저장은 sky_run_meta_v1 (st·bk).
    끄개: __sky.rg().off = 1 (예전 그대로 + 측정만). 측정은 봇 out.rg(rnSimRun). */
-const RG = { off: 0, NR: 7, m: null, tilt: '', st: 0, PH: 2, RAID: .5, D: { crumble: 66, knock: 82, pillar: 64, gust: 66, herd: 60, hunt: 75, plain: 62 }, DENSE: 3, EHP: [3.5, 4.5, 4.5], KHP: 1.4, KKB: 1.4, place: '' };
+const RG = { off: 0, NR: 7, m: null, tilt: '', st: 0, PH: 2, RAID: .5, D: { crumble: 66, knock: 82, pillar: 64, gust: 66, herd: 60, hunt: 75, plain: 62 }, DENSE: 3, EHP: [3.5, 4.5, 4.5], KHP: 1.15, /* 12/15 r5: 1.4→1.15(날려 떨어뜨리기 이룸 67→79%) */ KKB: 1.4, place: '' };
 const rgOn = () => !RG.off && typeof RN !== 'undefined' && RN.on && RN.S;
 /* ---- 목표 표 ---- */
 const RGO = {
@@ -9672,7 +9673,7 @@ const RGO = {
 const rgKnockQ = f => 3 + f;
 const rgObjD = (k, f) => k === 'knock' ? `적 ${rgKnockQ(f)}마리를 섬 밖으로 날리면 끝나요` : RGO[k].d;
 function rgObjFill(o, f) { const O = RGO[o.k]; if (!O) return o; o.n = O.n; o.d = rgObjD(o.k, f); o.ic = O.ic; o.tn = O.tn; if (o.k === 'knock') o.q = rgKnockQ(f); return o; }
-const RGL = { done: '목표 완료', fail: '목표를 놓쳤어요', sweep: '바람이 남은 적을 쓸어 갔어요', combo: '조합!', cards: '조합', pillarDown: '바람 기둥이 무너졌어요', esc: '달아남!', caught: '잡았다!', huntFast: '빠른 사냥!', fork: '갈림길' };
+const RGL = { pillarDownS: '끝까지 지키지 못했어요', done: '목표 완료', fail: '목표를 놓쳤어요', sweep: '바람이 남은 적을 쓸어 갔어요', combo: '조합!', cards: '조합', pillarDown: '바람 기둥이 무너졌어요', esc: '달아남!', caught: '잡았다!', huntFast: '빠른 사냥!', fork: '갈림길' };
 /* ---- 지도: 6줄 + 우두머리, 싸움 칸마다 목표, 한 갈림길 안에 같은 칸 없음 ---- */
 { const f = rnGenMap; rnGenMap = function (seed) { if (RG.off || (typeof RN3 !== 'undefined' && RN3.off)) return f.apply(this, arguments); return rgGenMap(seed); }; }
 function rgGenMap(seed) { const R = srand(seed >>> 0), F = [], sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }, NR = RG.NR;
@@ -9774,7 +9775,7 @@ function rgChange(o) { const P = G.P, S = RN.S; if (!P || !S) return '';
   const S = RN.S, k = n.obj.k, fl = S.f; rgLanesOff(); R.obj = { k, c: 0, esc: 0, run: 0, ok: 0, q: n.obj.q || rgKnockQ(fl), t0: R.t };
   R.dur = (RG.D[k] || R.dur) + (k === 'plain' ? fl * 4 : 0);
   if (k === 'pillar') rgPillarMake(R); if (k === 'gust') rgLanesMake(R); if (k === 'crumble') R.obj.nx = 3; rgTag(R, G.mobs.filter(m => !m.dead && !m.D.big)); /* 첫 물결은 rnFight 안에서 이미 나옴 */
-  if (!RN.sim) { G.cut = { s: RGO[k].n, c: RGO[k].c, t: 0 }; say(n.obj.d || RGO[k].d, RGO[k].c); }
+  if (!RN.sim) { G.cut = { s: n.obj.sn || RGO[k].n, c: n.obj.st ? '#8fd0ff' : RGO[k].c, t: 0 }; /* 12/15 r5: 부탁 칸은 큰 띠도 부탁 이름·파랑 */ say(n.obj.d || RGO[k].d, RGO[k].c); }
   return r; }; }
 { const f = rnWave; rnWave = function () { const R = RN.room, o = R && R.obj; if (!o || RG.off) return f.apply(this, arguments);
   const before = new Set(G.mobs), k0 = R.k; if (o.k === 'hunt' && R.wave >= 1) R.k = 'fight'; let r; try { r = f.apply(this, arguments); } finally { R.k = k0; }
@@ -9793,7 +9794,7 @@ function rgDone(R, ok) { const o = R.obj; if (!o || o.end) return; o.end = 1; o.
   if (o.k === 'hunt') { if (!o.el) o.el = G.mobs.find(m => m.elite && !m.dead); if (o.el && o.el.dead && o.elD == null) { o.elD = R.t; o.ok0 = R.t - o.t0 <= 40 ? 1 : 0; R.over = 1; if (o.ok0 && !RN.sim) G.txt.push({ x: o.el.x, y: o.el.y, z: 2.8, t: 0, s: RGL.huntFast, c: '#ff9a7a', pop: 1, big: 1 }); } if (o.elD != null && R.t - o.elD > 10) { rgDone(R, o.ok0); return r; } }
   if (o.k === 'crumble' && R.t >= o.nx && R.t < R.dur) { o.nx = R.t + Math.max(2.4, 4 - R.t / 30); rgCrack(R); }
   if (o.k === 'herd') rgHerd(R, dt);
-  if (o.k === 'pillar') { const Pl = o.pl; if (Pl && Pl.hp <= 0 && !Pl.down) { Pl.down = 1; if (!RN.sim) { say(RGL.pillarDown, '#ff8a74', 1); G.shake = Math.max(G.shake, 6); } } if (Pl && !Pl.down && R.t >= R.dur) { rgDone(R, 1); return r; } }
+  if (o.k === 'pillar') { const Pl = o.pl; if (Pl && Pl.hp <= 0 && !Pl.down) { Pl.down = 1; if (!RN.sim) { say(o.st ? RGL.pillarDownS : RGL.pillarDown, '#ff8a74', 1); G.shake = Math.max(G.shake, 6); } } if (Pl && !Pl.down && R.t >= R.dur) { rgDone(R, 1); return r; } }
   if (o.k === 'gust') rgGustPush(dt);
   if (R.t > R.dur + 14 && !R.done) { rgDone(R, o.k === 'crumble' || o.k === 'gust' || o.k === 'plain' || (o.k === 'herd' && o.esc <= o.run / 3)); return r; }
   return r; }; }
@@ -9858,7 +9859,7 @@ function rgGustPush(dt) { if (typeof ISL === 'undefined') return; const P = G.P;
   x.restore(); return r; }; }
 function rgObjLine(R) { const o = R.obj, O = RGO[o.k]; if (!o || !O) return '';
   if (o.k === 'knock') return `${o.n || O.n} ${Math.min(o.c, o.q)} / ${o.q}`;
-  if (o.k === 'pillar') return o.pl.down ? RGL.pillarDown : `${o.n || O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
+  if (o.k === 'pillar') return o.pl.down ? (o.st ? RGL.pillarDownS : RGL.pillarDown) : `${o.n || O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
   if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return left > 0 ? `${o.n || O.n} · 덤까지 ${Math.ceil(left)}초` : o.n || O.n; }
   if (o.k === 'herd') return `${o.n || O.n} · 잡음 ${o.c} · 놓침 ${o.esc}`;
   if (o.k === 'crumble') return `${o.n || O.n} · 떨어뜨림 ${o.c}`;
@@ -9942,7 +9943,7 @@ RGE.forEach(e => { e.story = 1; RNE.push(e); });
 { const f = tbDist; tbDist = function () { const r = f.apply(this, arguments); return rgOn() && RN.S.rgSeed === RN.S.f + 1 ? r * 1.1 : r; }; }
 { const f = castSkill; castSkill = function () { const on = rgOn() && RN.S.rgOil === RN.S.f + 1 && G.P.cds, c0 = on ? Object.assign({}, G.P.cds) : null, r = f.apply(this, arguments); if (on) for (const k in G.P.cds) if (G.P.cds[k] > (c0[k] || 0) + .05) G.P.cds[k] *= .9; return r; }; }
 /* ---- 직업마다 받는 피해 배수 다시 맞춤(RN3CD는 주인공이 받는 피해 ×, 클수록 어려움 · 덫사냥꾼 적 생명 덤 끔 — 봇 40판 × 5직업) ---- */
-if (typeof RN3CD !== 'undefined') Object.assign(RN3CD, { warden: .97, drifter: .95, windcaller: .93, trapper: 1.15, ringer: .82 });
+if (typeof RN3CD !== 'undefined') Object.assign(RN3CD, { warden: .92, drifter: .95, windcaller: .93, trapper: 1.05, ringer: .82 } /* 12/15 r5: 방패 .97→.92 · 덫 1.15→1.05(봇 40판: 덫 18→50% · 방패 28→30%) */);
 if (typeof R3D !== 'undefined' && R3D.hk) R3D.hk.trapper = 1;
 /* ---- 봇 결과에 측정 붙이기 · 시험 도구 ---- */
 { const f = rnSimRun; rnSimRun = function () { const out = f.apply(this, arguments); out.rg = RG.m; return out; }; }
@@ -10029,7 +10030,7 @@ const TKINTRO = ['왔구나, 이음꾼. 큰바람이 멎은 지 벌써 석 달�
 /* 하늘길 */
 const TKRUN = ['하늘길이 열렸네. 갇힌 큰바람이 새어 나와 잠깐 여는 길이야.', '길은 탈 때마다 모양이 바뀌어. 닫히기 전에 끝까지 가 봐.'];
 const TKRUNB = ['오늘도 동쪽 섬이 한 뼘 더 멀어졌다.', '다리를 하나 놓으면, 바람은 둘을 떼어 놓는다.', '바람을 멈추면 아무도 떠나지 않는다. 그것이면 된다.'];
-const TKEV = { gamble: ['merchant-eolle', ['이 길에선 장사가 안 돼서 말이야. 대신 내기 한 판 어때?']],
+const TKEV = { tinker: ['merchant-eolle', ['이 길에선 장사가 안 돼서 말이야. 대신 연장통을 들고 다니지.']],
   vane: ['storyteller', ['이 바람개비도 언덕 쪽으로 꺾였네. 바람이 끌려간 자리야.']],
   spirit: ['guildhead', ['길 잃은 정령이군. 길을 이어 주는 게 우리 이음꾼 일이지.']],
   cloud: ['anchorlead', ['거기 뛰어들 셈이냐? 묶여 있지 않은 건 다 떨어진다.']] };
@@ -10324,7 +10325,7 @@ if (/skydebug/.test(location.hash)) window.__l4 = { drop: (r, dx) => rn3DropAt(G
    휴대폰은 왼쪽 위가 생명·바람 원 자리라 그리지 않고 지금처럼 위 띠 글자만. #skydebug-objoff 로 끔. */
 const OBJC = { off: /objoff/.test(location.hash) };
 function objProg(R) { const o = R.obj; if (o.k === 'knock') return [Math.min(1, o.c / o.q), `${Math.min(o.c, o.q)} / ${o.q}`, '#9fe4ff'];
-  if (o.k === 'pillar') { if (o.pl.down) return [0, RGL.pillarDown, '#ff6a5a']; const v = o.pl.hp / o.pl.mhp; return [v, `${Math.round(v * 100)}%`, v < .35 ? '#ff6a5a' : '#bfe8ff']; }
+  if (o.k === 'pillar') { if (o.pl.down) return [0, o.st ? RGL.pillarDownS : RGL.pillarDown, '#ff6a5a']; const v = o.pl.hp / o.pl.mhp; return [v, `${Math.round(v * 100)}%`, v < .35 ? '#ff6a5a' : '#bfe8ff']; }
   if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return [left / 40, left > 0 ? `${Math.ceil(left)}초` : '', '#ff9a7a']; }
   if (o.k === 'herd') return [null, `잡음 ${o.c} · 놓침 ${o.esc}`, '#b6f0a0'];
   if (o.k === 'crumble') return [null, `떨어뜨림 ${o.c}`, '#ffd27a'];
@@ -10362,14 +10363,31 @@ const STY = { off: /storyoff/.test(location.hash),
       { k: 'knock', n: '얼레가 말한 낭떠러지', d: '얼레가 알려 준 낭떠러지로 적을 날려요', go: '여기 끝이 가팔라. 밀면 그냥 날아가지.', bs: '얼레: 「살아서 다시 와. 외상값 받아야 하니까.」' }],
     datj: [{ k: 'gust', n: '풀린 닻줄 바람길', d: '풀린 배들이 바람길을 열었어요. 바람 쪽으로 쳐요', go: '배들이 풀리니 바람길이 열렸어! 타고 가.', bs: '닻줄: 「지름길 끝에 녀석이 있어. 조심해.」' },
       { k: 'herd', n: '그물 빠져나간 떼', d: '그물에서 빠져나간 떼가 달아나요. 잡아요', go: '그물 구멍으로 녀석들이 빠져나갔어! 잡아 줘.', bs: '고쳐 놓은 그물이 항구를 지켜요' }] } };
-function styPick() { const N = rnNodes(), A = rnAvail().filter(n => n.t === 'fight'); if (A.length) return A[Math.floor(rnRand() * A.length)];
-  const cur = N[RN.S.at]; return N.find(n => n.t === 'fight' && cur && n.r > cur.r && !(RN.S.path[RN.S.f] || []).includes(n.id)) || null; }
-function styApply(e, i) { const t = STY.T[e.id] && STY.T[e.id][i], S = RN.S; if (!t || !S) return ''; const n = styPick(); if (!n) return '';
-  n.obj = rgObjFill({ k: t.k }, S.f); n.obj.n = t.n; n.obj.d = t.d; n.obj.who = e.who; n.obj.pk = STY.P && STY.P[e.id]; n.obj.go = t.go; n.obj.st = 1;
-  (S.styB || (S.styB = {}))[S.f] = t.bs; if (RN.ui) RN.ui.styN = { n: t.n, d: t.d, k: t.k, go: t.go }; return t.n; }
+/* 12/15 r5: 답을 고를 때 RN.S.at 은 아직 앞 칸이라(만남 칸은 S.node) 이야기 싸움이 못 가는 섬에 붙던 것 → 지금 밟은 칸 기준.
+   바로 다음에 싸움 칸이 없으면 부탁을 들고 가다(S.styP) 처음 들어가는 싸움 칸에 붙인다(styFollow, rnGo). 이야기 이름은 obj.sn·sd 에 따로 둬 rnBoot 의 rgObjFill 이 지우지 못하게. */
+function styBase() { const S = RN.S, N = rnNodes(); return S.node != null ? N[S.node] : S.at >= 0 ? N[S.at] : null; }
+function styPick(b) { const N = rnNodes(); b = b || styBase(); const A = (b ? b.nx.map(i => N[i]) : N.filter(n => n.r === 0)).filter(n => n && n.t === 'fight' && !(n.obj && n.obj.st)); return A.length ? A[Math.floor(rnRand() * A.length)] : null; }
+function styMark(n, e, i) { const t = STY.T[e.id][i], S = RN.S; if (!('obj0' in n)) n.obj0 = n.obj ? JSON.parse(JSON.stringify(n.obj)) : null;
+  n.obj = rgObjFill({ k: t.k }, S.f); const d = TOUCH.on ? t.d : `${e.who}의 부탁 · ${t.d}`; /* 휴대폰 지도 카드는 한 줄이 넘치면 '보상' 줄이 잘림 — 누구 부탁인지는 지도 위 줄에 있음 */ Object.assign(n.obj, { n: t.n, d, sn: t.n, sd: d, who: e.who, pk: STY.P && STY.P[e.id], go: t.go, st: 1, sid: e.id, si: i }); if (t.sp) n.obj.sp = t.sp; }
+function styUnmark(n) { if (n && n.obj && n.obj.st && 'obj0' in n) { n.obj = n.obj0; delete n.obj0; } }
+/* 들고 있는 부탁 줄(손댄·깨진 저장은 버림) */
+function styQ() { const S = RN.S; if (!S) return []; if (!Array.isArray(S.styQ)) S.styQ = []; const Q = S.styQ; for (let k = Q.length - 1; k >= 0; k--) { const p = Q[k]; if (!p || typeof p !== 'object' || !RGE.some(q => q.id === p.id) || !(STY.T[p.id] && STY.T[p.id][p.i])) Q.splice(k, 1); } return Q; }
+function styApply(e, i) { const t = STY.T[e.id] && STY.T[e.id][i], S = RN.S; if (!t || !S) return ''; const Q = styQ(); if (Q.length) return ''; /* 부탁은 한 번에 하나(약속한 '다음 싸움'이 다른 부탁에 밀리지 않게) */
+  const p = { id: e.id, i, n: null, f: S.f }; Q.push(p); const n = styPick(); if (n) { p.n = n.id; styMark(n, e, i); }
+  if (RN.ui) RN.ui.styN = { n: t.n, d: t.d, k: t.k, go: t.go, soon: p.n != null ? 0 : 1 }; return t.n; }
+/* 지도를 그릴 때: 들고 있는 부탁이 아직 표시가 없으면 지금 자리에서 갈 수 있는 싸움 칸에 미리 표시(층을 넘긴 뒤·장터 뒤) */
+function styHint() { const S = RN.S, Q = S && styQ(); if (!Q || !Q.length || S.node != null) return; const p = Q[0], e = RGE.find(q => q.id === p.id); if (!e) return; if (p.f !== S.f) { p.f = S.f; p.n = null; }
+  if (p.n != null) return; const m = styPick(); if (m) { p.n = m.id; styMark(m, e, p.i); } }
+/* 들고 가는 부탁(S.styQ, 먼저 받은 것부터): 싸움 칸에 들어가면 하나를 그 칸에 붙이고, 다른 칸이면 지도 표시를 다음 갈 수 있는 싸움 칸으로 옮김. 층을 넘어가도 들고 감 */
+function styFollow(n) { const S = RN.S, Q = S && styQ(); if (!Q || !Q.length || !n) return; const p = Q[0], e = RGE.find(q => q.id === p.id);
+  if (!e) { Q.shift(); return; } if (p.f !== S.f) { p.f = S.f; p.n = null; } const N = rnNodes(), old = p.n != null ? N[p.n] : null;
+  if (n.t === 'fight') { if (p.n !== n.id) { styUnmark(old); styMark(n, e, p.i); } Q.shift(); return; }
+  if (p.n != null && n.nx.includes(p.n)) return; styUnmark(old); const m = n.t === 'boss' ? null : styPick(n); p.n = m ? m.id : null; if (m) styMark(m, e, p.i); }
+{ const f = rgObjFill; rgObjFill = function (o) { const r = f.apply(this, arguments); if (o && o.st && o.sn) { o.n = o.sn; o.d = o.sd; } return r; }; }
+{ const f = rnGo; rnGo = function (n, resume) { try { if (!STY.off && !resume) styFollow(n); } catch (e) { console.warn(e); } return f.apply(this, arguments); }; }
 RGE.forEach(e => e.a.forEach((a, i) => { const f = a[1]; a[1] = function (S) { const r = f.apply(this, arguments); if (STY.off) return r; try { styApply(e, i); /* 다음 싸움은 아래 상자(rnRender)로 보임 */ } catch (err) { console.warn(err); } return r; }; }));
 { const f = rnFight; rnFight = function (n) { const r = f.apply(this, arguments); if (STY.off || RN.sim) return r; try { const S = RN.S; if (n && n.obj && n.obj.st && RN.room && RN.room.obj) Object.assign(RN.room.obj, { n: n.obj.n, d: n.obj.d, st: 1 });
-    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => { const k = n.obj.pk; if (k && typeof talkBubble === 'function' && !(typeof SHOT !== 'undefined' && SHOT)) talkBubble(k, `「${n.obj.go}」`, { name: n.obj.who, dur: 4200 }); else say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'); });
+    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => { const k = n.obj.pk; if (k && typeof talkBubble === 'function' && !TOUCH.on && !(typeof SHOT !== 'undefined' && SHOT)) /* 12/15 r5: 휴대폰은 말풍선이 주인공·지킬 물건을 덮어 위 알림 한 줄로 */ talkBubble(k, `「${n.obj.go}」`, { name: n.obj.who, dur: 4200 }); else say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'); });
     if (n && n.t === 'boss' && S.styB && S.styB[S.f]) later(3.2, () => say(S.styB[S.f], '#cfe8ff')); } catch (e) { } return r; }; }
 if (/skydebug/.test(location.hash)) window.__sty = { show: id => rnShow('event', { ev: RGE.find(e => e.id === id) }), node: () => { const n = rnNodes().find(n => n.obj && n.obj.st); return n && n.id; } };
 /* 12/9 r46 '만남은 초상 없는 글 상자', '고른 결과가 안 보임': 왼쪽에 인물 초상(대화창 그림), 답을 고르면 '다음 싸움' 상자(목표 그림·이름·설명) */
@@ -10379,8 +10397,8 @@ if (typeof TKFOC !== 'undefined') Object.assign(TKFOC, { storyteller: '50% 64%',
 { const f = rnRender; rnRender = function () { const r = f.apply(this, arguments), U = RN.ui; if (STY.off || !U || U.k !== 'event' || !U.ev || !U.ev.story) return r; try { styCss();
     const box = panel.querySelector('.rn'), k = styPort(U.ev.id); if (!box || box.classList.contains('sty')) return r; box.classList.add('sty');
     if (k && typeof tkImg === 'function') { const src = (tkImg(k) || {}).src || tkSrc(k); const bd = document.createElement('div'); bd.className = 'sty-body'; while (box.firstChild) bd.appendChild(box.firstChild); box.appendChild(bd); box.insertAdjacentHTML('afterbegin', `<div class="sty-pic" style="background-image:url('${src}');background-position:${(TKFOC[k] || '50% 30%').replace(/\d+%$/, v => Math.max(0, parseInt(v) - 20) + '%')}"></div>`); }
-    if (U.res == null) { const row = box.querySelector('.rn-row'); if (row) row.insertAdjacentHTML('afterend', `<div class="sty-hint">고른 답이 다음 싸움 하나를 바꿔요</div>`); }
-    else if (U.styN) { const m = box.querySelector('.rn-msg'); if (m) { m.insertAdjacentHTML('afterend', `<div class="sty-next"><small>다음 싸움</small><b>${rnEsc(U.styN.n)}</b><span>${rnEsc(U.styN.d)}</span><i>${rnEsc(U.ev.who)}: 「${rnEsc(U.styN.go)}」</i></div>`); } }
+    if (U.res == null) { if (styQ().length) return r; const row = box.querySelector('.rn-row'); if (row) row.insertAdjacentHTML('afterend', `<div class="sty-hint">고른 답이 다음 싸움 하나를 바꿔요</div>`); }
+    else if (U.styN) { const m = box.querySelector('.rn-msg'); if (m) { m.insertAdjacentHTML('afterend', `<div class="sty-next"><small>${U.styN.soon ? '곧 만날 싸움' : '다음 싸움'}</small><b>${rnEsc(U.styN.n)}</b><span>${rnEsc(U.styN.d)}</span><i>${rnEsc(U.ev.who)}: 「${rnEsc(U.styN.go)}」</i></div>`); } }
   } catch (e) { console.warn(e); } return r; }; }
 function styCss() { if (document.getElementById('sty-css')) return; const st = document.createElement('style'); st.id = 'sty-css'; st.textContent = `.sk-pn .rn.sty{position:relative;min-height:300px}.sk-pn .rn.sty .sty-body{margin-left:224px}
 .sk-pn .rn.sty .sty-pic{pointer-events:none;position:absolute;left:0;top:0;bottom:0;width:214px;background-size:cover;background-color:#2a2420;border-radius:10px 0 0 10px;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
@@ -11162,6 +11180,69 @@ function zkFirstLoot(o) { o = o || {}; const P = G.P, Wd = G.Wd; const t = zkWea
    (G.upIt 은 그대로 두어 일어난 뒤에 뜬다). */
 { const f = chipHide; chipHide = function () { const r = f.apply(this, arguments); if (G && G.P && G.P.dead) for (const e of ov.querySelectorAll('.sk-upchip,.sk-fbchip')) e.style.visibility = 'hidden'; return r; }; }
 { const f = upChipTick; upChipTick = function () { if (G && G.P && G.P.dead) { chipHide(); return; } return f.apply(this, arguments); }; }
+
+/* 4zzzm-r5.js — 12/15 r5 '이야기 목표 칸' 비평 고침(끄개 #skydebug-r5off, 시험 손잡이 __sky.r5()).
+   ① 이야기 싸움이 끝나면 그 인물의 맺음 한 줄(이룸/놓침)과 답례 금화, 보상 창은 이야기 이름으로. 우두머리 앞 맺음 줄은 그 부탁을 이룬 층에서만.
+   ② 끝 화면에 '이번 판에 들어준 부탁' 줄.
+   ③ 휴대폰: 위 상태 줄은 진행 숫자만(목표 이름은 둘째 줄), 단추 왼쪽 끝을 안 넘게. 두 줄 알림 줄 간격을 글씨 바닥(12px)에 맞춤. 판 창 단추 44px.
+   적 수·피해·점수 규칙은 그대로. 답례 금화만 새로(15 + 10×층, 이룬 때만). */
+const R5 = { off: /r5off/.test(location.hash), GOLD: [15, 25, 35] };
+{ const L = { dlme: [['씨앗이 저 멀리까지 갔어. 내년엔 저기도 꽃밭이겠군.', '씨앗이 발밑에 떨어졌네. 괜찮아, 여기도 땅은 땅이지.'], ['우물이 무사하군. 차는 언제든 마시러 오게.', '우물 둘레가 좀 갉혔어. 그래도 물은 나오니 됐네.']],
+    sol: [['이번엔 네가 다리의 이야기를 새로 썼어.', '이야기 속 이음꾼도 처음엔 놓쳤다더군.'], ['길목이 훤하네. 금화값은 했지?', '길목에 아직 몇 녀석 남았어. 돌아가는 길도 길이지.']],
+    dae: [['날개가 저리 잘 도는 건 오랜만이야.', '바람이 좀 헛돌았군. 날개는 내가 마저 손보지.'], ['한 마리도 안 놓쳤군! 기름통은 무사해.', '몇 마리는 기름통을 핥고 갔어. 뭐, 다시 짜면 되지.']],
+    erle: [['물건이 멀쩡해! 다음엔 싸게 줄게.', '수레가 좀 갉혔네. 외상에 달아 둘게.'], ['봤지? 밀면 그냥 날아간다니까.', '생각보다 안 날아가네. 내 눈대중이 틀렸나.']],
+    datj: [['바람길을 제대로 탔군. 배들도 따라오겠어.', '바람길이 엇나갔어. 줄은 내가 다시 맬게.'], ['다 잡았군! 그물 구멍은 오늘 밤에 꿰매지.', '몇 마리는 바다로 갔어. 그물부터 고쳐야겠군.']] };
+  for (const id in L) L[id].forEach((p, i) => { const t = STY.T[id] && STY.T[id][i]; if (t) { t.ok = p[0]; t.no = p[1]; } }); }
+/* ① 맺음: 싸움이 끝날 때(보상 창을 그리기 전) 판에 적어 둠 */
+{ const f = rnAfterFight; rnAfterFight = function () { try { const R = RN.room, S = RN.S, n = R && R.n, o = n && n.obj; if (S && R && !R.r5d && !(!RN2.off && !RN.sim && PANEL && PANEL !== 'run')) /* 다른 창이 열려 있으면 안쪽(run2)이 250ms 뒤 다시 부름 → 싸움마다 한 번만(답례 금화가 되풀이 들어갔음) */ { R.r5d = 1; S.styRes = null; /* 앞 싸움 맺음이 저장에 남아 다음 보상 창에 또 뜨지 않게 */
+      if (!R5.off && !STY.off && R.obj && o && o.st && o.sid) { const t = STY.T[o.sid] && STY.T[o.sid][o.si], ok = R.obj.ok ? 1 : 0, g = ok ? R5.GOLD[S.f] || 15 : 0;
+      if (t) { (Array.isArray(S.styD) ? S.styD : (S.styD = [])).push({ w: o.who, n: o.sn || o.n, ok }); (S.styB || (S.styB = {}))[S.f] = ok ? t.bs : null; if (g) S.gold += g; S.styRes = { w: o.who, n: o.sn || o.n, ln: ok ? t.ok : t.no, ok, g, pk: o.pk }; } } } } catch (e) { console.warn(e); }
+    return f.apply(this, arguments); }; }
+{ const f = rnRender; rnRender = function () { const r = f.apply(this, arguments); try { const U = RN.ui, S = RN.S; if (R5.off || !U || !S) return r; r5Css();
+      if (U.k === 'reward' && !U.rp && S.styRes && typeof S.styRes.w === 'string' && typeof S.styRes.ln === 'string' && !panel.querySelector('.r5-fin')) { const Q = S.styRes, res = panel.querySelector('.rg-res'), O = S.rgRes && RGO[S.rgRes.k];
+        if (res) res.textContent = Q.ok ? `${RGL.done}: ${Q.n}${O && O.tn ? ' · ' + O.tn : ''}` : `${RGL.fail}: ${Q.n}`;
+        const h = `<div class="r5-fin ${Q.ok ? 'ok' : 'no'}"><b>${rnEsc(Q.w)}</b><span>「${rnEsc(Q.ln)}」</span>${+Q.g > 0 ? `<i>${rnEsc(`답례 금화 +${Q.g}`)}</i>` : ''}</div>`;
+        const at = res || panel.querySelector('.rn > .rn-sub'); if (at) at.insertAdjacentHTML('afterend', h); } } catch (e) { console.warn(e); } return r; }; }
+{ const f = rnAct; rnAct = function (a) { const U = RN.ui; if (a === 'pick' && U && U.k === 'reward' && !U.rp && RN.S) RN.S.styRes = null; return f.apply(this, arguments); }; }
+/* 부탁 싸움 도중 쓰러진 판: 판이 끝나기 전에(rnEnd 가 RN.room 을 비움) '놓침'으로 적어 둠 */
+{ const f = rnEnd; rnEnd = function () { try { const R = RN.room, S = RN.S, o = R && !R.r5d && R.n && R.n.obj; if (!R5.off && S && !S.done && !RN.sim && o && o.st && typeof o.who === 'string') { R.r5d = 1; (Array.isArray(S.styD) ? S.styD : (S.styD = [])).push({ w: o.who, n: o.sn || o.n, ok: 0 }); } } catch (e) { console.warn(e); } return f.apply(this, arguments); }; }
+/* ② 끝 화면: 이번 판에 들어준 부탁 */
+{ const f = rgStoryEnd; rgStoryEnd = function () { const r = f.apply(this, arguments); try { const S = RN.S, D = S && Array.isArray(S.styD) ? S.styD.filter(d => d && typeof d.w === 'string' && typeof d.n === 'string') : []; const Q0 = S ? styQ() : []; const RM = ''; if (R5.off || !D || !(D.length + Q0.length + (RM ? 1 : 0)) || panel.querySelector('.r5-help')) return r; const st = panel.querySelector('.rg-st'); if (!st) return r;
+      st.insertAdjacentHTML('beforebegin', `<div class="rg-st r5-help"><small>${rnEsc('이번 판에 들어준 부탁')}</small>${D.map(d => `<span class="${d.ok ? 'ok' : 'no'}">${rnEsc(d.w)} · ${rnEsc(d.n)}${d.ok ? '' : ` ${rnEsc('(놓침)')}`}</span>`).join('')}${Q0.map(q => { const e = RGE.find(z => z.id === q.id), t = e && STY.T[q.id] && STY.T[q.id][q.i]; return t ? `<span class="no">${rnEsc(e.who)} · ${rnEsc(t.n)} ${rnEsc('(못 만남)')}</span>` : ''; }).join('')}${RM}</div>`); } catch (e) { console.warn(e); } return r; }; }
+function r5Css() { if (document.getElementById('r5-css')) return; const st = document.createElement('style'); st.id = 'r5-css'; st.textContent = `.sk-pn .rn .r5-fin{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 8px;padding:6px 10px;border-radius:6px;background:#1d3348;border-left:3px solid #8fd0ff;font-size:14px;color:#dff1ff}
+.sk-pn .rn .r5-fin.no{background:#2a2521;border-left-color:#8d8172;color:#c9bba6}.sk-pn .rn .r5-fin b{color:#8fd0ff;font-weight:400}.sk-pn .rn .r5-fin.no b{color:#a6998a}.sk-pn .rn .r5-fin i{font-style:normal;color:#ffb547;font-size:13px}
+.sk-pn .rn .r5-help span{display:block}.sk-pn .rn .r5-help span.no{color:#a6998a}
+@media (min-width:1500px){.sk-pn .rn .rg-st{font-size:16px}.sk-pn .rn .rg-st small{font-size:13px}}
+@media (max-height:460px){.sk-pn .rn .r5-fin{font-size:12px;margin:0 0 5px;padding:3px 8px}.sk-pn .rn .r5-fin i{font-size:12px}
+html.r5t .sk-pn.rnp .rn button{min-height:44px;min-width:64px}html.r5t .sk-pn .rn .rn-hd{flex-wrap:nowrap}html.r5t .sk-pn .rn .rn-hd h2{white-space:nowrap;flex:none}html.r5t .sk-pn .rn .rn-hd .r5-carry{display:block;flex:1 1 0;min-width:0;margin:0 0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.r5t .sk-pn .rn .rn-hd .r5-carry b{margin-right:8px}}
+@media (max-height:340px){html.r5t .sk-pn .rn .sty-next{margin:2px 0!important;padding:2px 8px!important}html.r5t .sk-pn .rn .sty-next span{display:none}html.r5t .sk-pn .rn .rn-msg{margin:2px 0!important}}`; document.head.appendChild(st); }
+/* ③ 휴대폰 위 상태 줄(직접 그림): 진행 숫자 · 시계 · 금화만, 글씨 12px 바닥. 구슬과 단추 사이에 들어가면 맨 위 줄, 안 들어가면(667·640) 단추 줄 아래. 목표 이름은 그 밑 둘째 줄 */
+function r5Pill(t, cx, y, fz, col, lo, hi) { x.font = `${fz}px SkyJua,system-ui`; const w = x.measureText(t).width + 18, X = clamp(cx - w / 2, lo, Math.max(lo, hi - w)); x.fillStyle = 'rgba(22,18,15,.86)'; rr(X, y, w, fz + 9, 6); x.fill(); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + w / 2, y + (fz + 9) / 2 + .5); return y + fz + 9; }
+{ const f = rnHud; rnHud = function () { const R = RN.room, S = RN.S; if (R5.off || !TOUCH.on || !G || !G.P || !S || !R || typeof UI9 === 'undefined' || UI9.off) return f.apply(this, arguments);
+    const { cw, ch } = lay, s = hudS(cw, ch), mb = zhMB(s), mw = mb * 1.35, orbR = Math.max(UI9.bandL0 || 0, 10 + SAFE_L() + 35 * Math.max(s, 1.1) * 4.4) + 8, btnL = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4 - 8, fz = Math.max(12, Math.round(13 * hudK(cw, ch)));
+    const boss = R.k === 'boss', O = R.obj && RGO[R.obj.k], live = !R.done, over = R.over || R.t >= R.dur, left = Math.max(0, R.dur - R.t);
+    let main = ''; try { main = O && live ? (R.obj.k === 'pillar' && R.obj.pl && R.obj.pl.down ? (R.obj.st ? RGL.pillarDownS : RGL.pillarDown) : objProg(R)[1]) || '' : ''; } catch (e) {}
+    const tl = live && !boss ? (over ? `${RNL.left} ${G.mobs.filter(m => !m.dead).length}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`) : '';
+    let parts = [main, tl, `${RNL.gold} ${S.gold}`].filter(Boolean); x.save(); x.font = `${fz}px SkyJua,system-ui`; const wOf = L => x.measureText(L.join('  ·  ')).width + 18;
+    let lo = orbR, hi = btnL, y = 10, lc = 0; if (wOf(parts) > hi - lo) { if (boss) { x.restore(); return; } /* 우두머리는 띠가 있으니 안 그림 */ lc = 1; lo = 10 + SAFE_L(); hi = lo + Math.max(210, cw * .34); y = 10 + 35 * Math.max(s, 1.1) * 2.2 + 3; /* 작은 휴대폰: 가운데는 주인공 자리라 왼쪽 구슬 아래 기둥에(조이스틱 위) */ while (parts.length > 1 && wOf(parts) > hi - lo) parts.pop(); }
+    let yb = r5Pill(parts.join('  ·  '), lc ? lo : (lo + hi) / 2, y, fz, over && live ? RNA : '#ece3d3', lo, hi);
+    const nm = O && live ? R.obj.n || O.n : ''; if (nm && !G.cut && !TOSS.hud && !PANEL) /* 큰 띠가 떠 있는 동안은 같은 이름을 두 번 안 그림 */ { let t = nm; x.font = `${fz}px SkyJua,system-ui`; while (t.length > 4 && x.measureText(t).width > hi - lo - 20) t = t.slice(0, -2) + '\u2026'; yb = r5Pill(t, lc ? lo : (lo + hi) / 2, yb + 3, fz, R.obj.st ? '#8fd0ff' : '#ffb547', lo, hi); }
+    x.restore(); R5.colW = Math.max(210, cw * .34); R5.colY = lc ? yb + 4 : 10 + 35 * Math.max(s, 1.1) * 2.2 + 8; if (!lc) G.hudBandY = Math.max(G.hudBandY || 0, yb + 6); }; }
+/* 지도: 들고 있는 부탁 표시(미리 붙이기 + PC 한 줄) */
+{ const f = rnRender; rnRender = function () { const U = RN.ui; try { if (!R5.off && !STY.off && U && U.k === 'map') styHint(); } catch (e) { console.warn(e); } const r = f.apply(this, arguments);
+    try { const S = RN.S, Q = S && styQ(); if (!R5.off && U && U.k === 'map' && Q && Q.length && !panel.querySelector('.r5-carry')) { const p = Q[0], e = RGE.find(q => q.id === p.id), t = e && STY.T[p.id][p.i], box = panel.querySelector('.rn'); if (t && box) { const h2 = box.querySelector('h2') || box.firstElementChild;
+        if (TOUCH.on) { const sb = box.querySelector('.rn-hd .rn-sub'); if (sb) sb.remove(); } /* 작은 화면: 줄이 넘쳐 지도가 내려가 '여기로 가기'가 잘렸음 */
+        if (h2) h2.insertAdjacentHTML('afterend', `<div class="r5-fin r5-carry"><b>${rnEsc('들고 있는 부탁')}</b><span>${rnEsc(e.who)} · ${rnEsc(t.n)}</span>${TOUCH.on ? '' : `<i>${rnEsc(p.n != null ? '파란 이름표 칸에서 들어줄 수 있어요' : '다음에 들어가는 싸움에 붙어요')}</i>`}</div>`); } } } catch (e) { console.warn(e); } return r; }; }
+/* 두 줄 알림: 글씨 바닥(4zzzi ZI.fmin 12px)에 맞춰 알림 전체를 같은 배율로(줄 간격 17·13×s 가 글씨보다 작아 겹쳤음) */
+/* 휴대폰 싸움 알림: 가운데(주인공 몸 위) 대신 왼쪽 구슬 아래 기둥에 쌓음. 자리(R5.colY·colW)는 앞 프레임의 rnHud 가 잰 값 */
+{ const f = hud; hud = function () { R5.myL = R5.my; R5.my = 0; return f.apply(this, arguments); }; }
+{ const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { if (R5.off || !TOUCH.on) return f.call(this, m, cx, y, mw, s); if (typeof ZI !== 'undefined' && ZI.fmin) s = Math.max(s, ZI.fmin / 10.5);
+    if (!(G && G.run && RN.room && R5.colY && typeof UI9 !== 'undefined' && !UI9.off)) return f.call(this, m, cx, y, mw, s);
+    const w = R5.colW, yy = R5.colY + (R5.my || 0), h = f.call(this, m, 10 + SAFE_L() + w / 2, yy, w, s); R5.my = (R5.my || 0) + (h || 0) + 4; return -4; /* 가운데 띠 자리는 안 차지함 */ }; }
+/* 휴대폰: 왼쪽 기둥 알림이 떠 있는 동안 가운데 '더 좋은 장비' 단추는 잠깐 숨김(대사 뒤쪽을 가렸음) */
+{ const f = chipHide; chipHide = function () { const r = f.apply(this, arguments); if (!R5.off && TOUCH.on && G && G.run && RN.room && R5.myL > 0) for (const e of ov.querySelectorAll('.sk-upchip,.sk-fbchip')) e.style.visibility = 'hidden'; return r; }; }
+{ const f = rnShow; rnShow = function () { try { document.documentElement.classList.toggle('r5t', !R5.off && !!TOUCH.on); } catch (e) {} return f.apply(this, arguments); }; }
+if (/skydebug/.test(location.hash)) setTimeout(() => { if (window.__sky) window.__sky.r5 = () => R5; }, 0);
 
 
 /* =================== 그리기 =================== */
