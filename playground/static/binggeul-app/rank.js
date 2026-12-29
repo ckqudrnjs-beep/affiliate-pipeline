@@ -78,7 +78,7 @@ export function rivalFor(key, seed) {
   return ghostFor(key, seed);
 }
 export const hasTop = key => key in rivalRec;   // 이 판의 순위를 받은 적이 있나
-const num = v => { v = Math.floor(+v); return Number.isFinite(v) ? v : 0; };
+const num = v => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(0, v) : 0; };
 // 서버가 준 값은 숫자 자리에 숫자만 남긴다(화면 글에 그대로 들어가므로)
 const clean = r => { if (!r || typeof r !== 'object') return r; for (const k of ['total', 'rank', 'would']) if (r[k] !== undefined) r[k] = num(r[k]); for (const x of [...(Array.isArray(r.list) ? r.list : []), r.ghost, r.rival, r.last]) if (x && typeof x === 'object') for (const k of ['score', 'stage', 'rank', 'total']) if (x[k] !== undefined && x[k] !== null) x[k] = num(x[k]); return r; };
 const keep = (key, r) => { clean(r); if (r) rivalRec[key] = r.rival || null; if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
@@ -89,16 +89,21 @@ export async function next(kind, key, score) { const S = site(); const r = clean
 // 이 사람이 아직 못 올린 가장 좋은 판을 올린다(프로필이 없을 때 한 판도 같이 봄: 프로필을 만들면 그 사람 것이 됨). 다른 프로필의 못 올린 판은 그 사람이 돌아올 때까지 그대로 둔다.
 // 프로필에 남았거나(saved) 서버가 틀린 기록·남의 판이라고 확정하면(reject) '올릴 것'에서 지움
 const busy = {};   // 같은 판을 보내는 중이면 끝난 뒤에 보냄(두 번 보내지 않게)
-function sendUp(S, key, res) { const p = (busy[key] || Promise.resolve()).catch(() => {}).then(() => sendOne(S, key, res)); busy[key] = p; return p; }
-async function sendOne(S, key, res) {
-  const w = who(), all = () => [...new Set([w, ''])].map(x => upKey(key, x)).map(k => [k, okRec(LS.get(k))]).filter(x => x[1] && x[1].inputs).sort((a, b) => b[1].score - a[1].score);
+// 이름은 줄을 선 때의 것: 차례가 왔을 때 프로필이 바뀌었으면 보내지 않고 그 사람 몫으로 남겨 둔다. 앞 보내기가 끝나지 않으면 25초까지만 기다림
+function sendUp(S, key, res) {
+  const w = who(), prev = busy[key], p = (prev ? Promise.race([prev.catch(() => {}), new Promise(r => setTimeout(r, 25000))]) : Promise.resolve()).then(() => sendOne(S, key, res, w));
+  busy[key] = p; return p;
+}
+async function sendOne(S, key, res, w) {
+  const all = () => [...new Set([w, ''])].map(x => upKey(key, x)).map(k => [k, okRec(LS.get(k))]).filter(x => x[1] && x[1].inputs).sort((a, b) => b[1].score - a[1].score);
   let r = null, sentRes = false;
   for (let n = 0; n < 3; n++) {
+    if (who() !== w) break;
     const L = all(); if (res && !sentRes && !L.some(x => x[1].score >= res.score)) L.unshift(['', slim(res)]);   // 저장을 못 했으면 이번 판을 바로 보냄
     const rec = L.length ? L[0][1] : res && !sentRes ? slim(res) : null; if (!rec) break;
     r = await S.submit(rec, key, dev()); if (res && rec.score === res.score) sentRes = true;
     if (!r || !(r.saved || r.reject)) break;
-    for (const [k, x] of L) if (k && (r.saved ? x.score <= rec.score : k === L[0][0])) LS.del(k);
+    for (const [k, x] of L) if (k && (r.saved ? x.score <= rec.score : k === L[0][0]) && (okRec(LS.get(k)) || x).score <= x.score) LS.del(k);   // 보내는 사이 더 좋은 판이 들어왔으면 남김
     if (r.saved) break;
   }
   return keep(key, r);
