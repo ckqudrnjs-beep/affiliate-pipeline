@@ -23,7 +23,7 @@ function dock(f,x){const t=setInterval(()=>{if(!x.isConnected){clearInterval(t);
  const mo=!!(B.modal&&B.modal());x.style.visibility=mo?'hidden':'';if(mo)return;
  const W=innerWidth,H=innerHeight,w=x.offsetWidth,h=x.offsetHeight,ps=B.panels?B.panels():[],rs=B.btns().concat(ps),band=ps.find(p=>p.label==='bandr'),tt=ps.find(p=>p.label==='title'),c=[];
  if(B.scr&&B.scr()==='game'&&B.screen&&B.S){const S=B.S(),n=(B.N&&B.N())||9,o=B.screen(0,0),e=B.screen(1,0),dx=Math.abs(e[0]-o[0])||20,dy=Math.abs(e[1]-o[1])||12;
-  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const q=B.screen(i,j);rs.push({x:q[0]-dx,y:q[1]-dy,w:2*dx,h:2*dy})}
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(S.on&&S.on[j*n+i]!==1)continue;/* 무너진 칸은 빈자리 */const q=B.screen(i,j);rs.push({x:q[0]-dx,y:q[1]-dy,w:2*dx,h:2*dy})}
   for(const p of S.P||[]){const q=B.screen(p.x,p.y);rs.push({x:q[0]-dx*.7,y:q[1]-dy*4,w:dx*1.4,h:dy*4.5})}}
  if(tt){const Y=tt.y+tt.h+12;c.push([W-w-8,Y],[tt.x,Y],[W-w-8,Y+28])}
  if(band){const Y=band.y+band.h+6;c.push([band.x+band.w-w,Y],[band.x+band.w/2-w/2,Y],[band.x,Y])}c.push([W/2-w/2,6],[6,6],[W-w-6,H-h-6],[6,H-h-6],[W/2-w/2,H-h-6]);
