@@ -68,7 +68,7 @@
       ov = document.createElement("div"); ov.id = "keep"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "병사 등록"); document.body.appendChild(ov);
       ov.addEventListener("mousedown", e => e.stopPropagation());
       ov.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (e.target === ov) { if (view !== "tag" || kept()) close(); return; } if (b && b.dataset.a) act(b.dataset.a); });
-      for (const t of ["keydown", "keyup", "keypress"]) ov.addEventListener(t, e => { e.stopPropagation(); if (t !== "keydown") return; if (e.key === "Escape") close(); else if (e.key === "Enter" && !e.isComposing && e.target.tagName === "INPUT") { e.preventDefault(); act(view === "load" ? "doload" : "new"); } });
+      for (const t of ["keydown", "keyup", "keypress"]) ov.addEventListener(t, e => { e.stopPropagation(); if (t !== "keydown") return; if (e.key === "Escape") close(); else if (e.key === "Enter" && !e.isComposing && e.target.tagName === "INPUT") { e.preventDefault(); act(view === "load" ? "doload" : view === "ren" ? "doren" : "new"); } });
     }
     return ov;
   }
@@ -87,18 +87,37 @@
       <label class="kl">별명<input id="k-nick" maxlength="10" value="${esc(draft)}" placeholder="한글·영문·숫자 2~10자" autocomplete="off" spellcheck="false"></label>
       <p class="km" role="status">${esc(msg)}</p><div class="kr">${btn("new", busy ? "등록하는 중" : "등록하기", "kgo")}${btn("x", "나중에")}</div>
       <p class="kf">이메일이나 전화번호는 받지 않아요. ${btn("load", "이미 등록했어요", "kt")}</p>`;
-    else if (view === "tag") h = `<b>인식표가 나왔어요</b><p>아래 <b>복구 코드</b>가 기록을 되찾는 열쇠예요. ${navigator.share ? "그림으로 저장하거나 나에게 보내 두세요." : "그림으로 저장하거나 코드를 적어 두세요."}</p>
+    else if (view === "tag") h = `<b>기록을 저장했어요</b><p class="knk">별명 <b>${esc(nick())}</b> ${site() ? btn("ren", "바꾸기", "kt") : ""}</p><p>인식표의 <b>복구 코드</b>가 기록을 되찾는 열쇠예요. ${navigator.share ? "그림으로 저장하거나 나에게 보내 두세요." : "그림으로 저장하거나 코드를 적어 두세요."}</p>
       <div class="kimg"><img alt="인식표: 별명 ${esc(nick())}, 복구 코드 ${esc(code())}" src="${await tag()}"></div>
       <p class="km" role="status">${esc(msg)}</p><div class="kr">${btn("save", "그림 저장", "kgo")}${btn("copy", "코드 복사")}${navigator.share ? btn("send", "나에게 보내기") : ""}${btn("x", kept() ? "닫기" : "나중에")}</div>`;
+    else if (view === "ren") h = `<b>별명 바꾸기</b><label class="kl">별명<input id="k-nick" maxlength="10" value="${esc(draft || nick())}" placeholder="한글·영문·숫자 2~10자" autocomplete="off" spellcheck="false"></label>
+      <p class="km" role="status">${esc(msg)}</p><div class="kr">${btn("doren", busy ? "바꾸는 중" : "바꾸기", "kgo")}${btn("tag", "취소")}</div>`;
     else if (view === "load") h = `<b>기록 불러오기</b><p>인식표에 적힌 <b>복구 코드</b>를 넣어 주세요.${p.n > 0 && !reg() ? ` 이 기기의 기록(레벨 ${lv()})과 합쳐서 높은 쪽이 남아요.` : reg() ? ` 지금 별명 ${esc(nick())} 대신 그 기록으로 바뀌어요.` : ""}</p>
       <label class="kl">복구 코드<input id="k-code" maxlength="16" value="${esc(draft && /^[A-Z0-9-]{9,}$/.test(draft) ? draft : "")}" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <p class="km" role="status">${esc(msg)}</p><div class="kr">${lost ? btn("undel", force ? "그래도 되살리기" : "되살리기", "kgo") : btn("doload", busy ? "불러오는 중" : force ? "그래도 불러오기" : "불러오기", "kgo")}${btn("back", "뒤로")}</div>
       <p class="kf">코드를 잃어버렸나요? ${btn("help", "복구 요청 보내기", "kt")}</p>`;
     else if (gone()) h = `<b>${esc(nick())}</b><p>다른 기기에서 지운 프로필이에요. 지금 기록은 <b>이 기기에만</b> 있고, 30일 안에는 되살릴 수 있어요.</p><p class="km" role="status">${esc(msg)}</p><div class="kr">${btn("revive", busy ? "되살리는 중" : "되살리기", "kgo")}${btn("load", "다른 기록 불러오기")}${btn("x", "닫기")}</div>`;
     else h = `<b>${esc(nick())}</b>${stateLine()}${kept() ? "" : '<p class="kw">인식표를 아직 저장하지 않았어요. 브라우저를 지우면 복구 코드가 있어야 되찾을 수 있어요.</p>'}
-      <div class="kr">${btn("tag", "인식표 보기", kept() ? "" : "kgo")}${site() ? btn("load", "기록 불러오기") : ""}${site() ? btn("prof", "별명 바꾸기") : ""}${btn("x", "닫기")}</div>`;
+      <div class="kr">${btn("tag", "인식표 보기", kept() ? "" : "kgo")}${site() ? btn("load", "기록 불러오기") : ""}${site() ? btn("ren", "별명 바꾸기") : ""}${btn("x", "닫기")}</div>`;
     ov.innerHTML = `<div class="kc k-${view}">${h}</div>`;
   }
+  // 12/29 한 번에 등록: 별명을 쓰는 칸 없이 바로 서버에 저장하고 인식표를 보여 줌(별명은 거기서 바꿈). 5락실 별명이 이미 있으면 그대로 씀
+  const AUTO = ["샛바람", "갈마바람", "높새바람", "윤슬", "물마루", "너럭바위", "솔바람", "달무리", "노을빛", "갯마을", "바람꽃", "새벽별"];
+  const AUTO_EN = ["Tern", "Heron", "Puffin", "Osprey", "Cove", "Harbor", "Pebble", "Reef", "Breeze", "Moon", "Coral", "Gull"];
+  // 별명은 10자까지: 숫자가 네 자리까지 붙으므로 이름은 6자를 넘기지 말 것
+  const autoNick = () => (window.__isleLang === "en" ? AUTO_EN : AUTO)[Math.floor(Math.random() * 12)] + (100 + Math.floor(Math.random() * 9900));
+  async function quick() {
+    const s = site(); if (busy) return; if (!s || reg()) return open();
+    busy = true; paintQuick(); const old = LS("nr_nick"), had = s.Profile.nick(), inRes = document.body.classList.contains("result"); let j = {}, ren = false;
+    for (let i = 0; i < 4; i++) {
+      ren = !!had && i > 0; try { j = had && i === 0 ? await s.Profile.create() : s.Profile.setNick(had ? had.slice(0, had.indexOf(" ")) : "🎮", autoNick()) ? await s.Profile.create() : {}; } catch (e) { j = {}; }
+      if (j.code || !j.taken) break;
+    }
+    busy = false;
+    if (j.code) { try { PG().load(); } catch (e) {} PG().badge(); draft = ""; afterResult(); if (inRes && !document.body.classList.contains("result")) return;   /* 저장을 기다리다 새 판을 시작했으면 판을 가리지 않음 */ open("tag"); if (j.back || ren) { msg = j.back ? "이 브라우저에 저장돼 있던 기록을 찾아서 되살렸어요." : "쓰던 별명은 이미 다른 사람이 쓰고 있어 새 별명을 붙였어요."; paint(); } return; }
+    LS("nr_nick", old); afterResult(); if (inRes && !document.body.classList.contains("result")) return; open("new"); msg = j.msg || "지금은 등록하지 못했어요. 기록은 이 기기에 그대로 있으니 잠시 뒤 다시 해 주세요."; paint();
+  }
+  function paintQuick() { const b = $("r-keep"), t = b && b.querySelector("button"); if (t) { t.disabled = true; t.textContent = "저장하는 중"; } }
   function out(path) { try { window.open(path, "_blank", "noopener"); } catch (e) { location.href = path; } }
   async function act(a) {
     if (busy) return; const s = site(), ov = $("keep"), v = q => { const i = ov.querySelector(q); return i ? i.value.trim() : ""; };
@@ -113,6 +132,17 @@
     }
     if (a === "back") return open();
     if (a === "tag") return open("tag");
+    if (a === "ren") { draft = ""; return open("ren"); }
+    if (a === "doren") {
+      const n = v("#k-nick"); draft = n; if (n === nick()) return open("tag");
+      if (!okNick(n)) { msg = NICK_RE.test(n) ? "쓸 수 없는 말이 들어 있어요. 다른 별명을 골라 주세요." : "한글·영문·숫자로 2~10자를 써 주세요."; return paint(); }
+      busy = true; msg = ""; paint(); const all = nickAll() || "🎮 ", av = all.slice(0, all.indexOf(" ")); let j = {};
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+      try { j = await (await s.fetch("/api/profile", { signal: ac.signal, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: "nick", nick: av + " " + n, code: code() }) })).json(); } catch (e) { j = {}; }
+      clearTimeout(tm); busy = false;
+      if (!j.ok) { msg = j.taken ? "이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요." : "지금은 바꾸지 못했어요. 잠시 뒤 다시 해 주세요."; return paint(); }
+      s.Profile.setNick(av, n); draft = ""; afterResult(); paintKeep(); return open("tag");
+    }
     if (a === "revive") {
       busy = true; msg = ""; paint(); let j = {}; try { j = await s.Profile.undel(code()); } catch (e) { j = {}; } busy = false;
       if (j.data) { try { PG().load(); } catch (e) {} PG().badge(); afterResult(); return open("me"); }
@@ -165,9 +195,10 @@
   }
   function afterResult() {
     const x = $("r-xp"); if (!x || !PG()) return; let b = $("r-keep");
-    if (!b) { b = document.createElement("div"); b.id = "r-keep"; b.addEventListener("click", e => { const t = e.target.closest("button"); if (t) { e.stopPropagation(); open(t.dataset.v || undefined); } }); }
+    if (!b) { b = document.createElement("div"); b.id = "r-keep"; b.addEventListener("click", e => { const t = e.target.closest("button"); if (t) { e.stopPropagation(); if (t.dataset.v === "new") quick(); else open(t.dataset.v || undefined); } }); }
     if (b.previousElementSibling !== x) x.insertAdjacentElement("afterend", b);
-    if (!reg()) b.innerHTML = '<span>이 기록은 아직 이 브라우저에만 있어요</span><button type="button" data-v="new">기록 지키기</button>';
+    if (busy) return;
+    if (!reg()) b.innerHTML = '<span>이 기록은 아직 이 브라우저에만 있어요</span><button type="button" data-v="new">이 기록 지키기</button>';
     else if (gone()) b.innerHTML = '<span>다른 기기에서 지운 프로필이에요</span><button type="button" data-v="me">되살리기</button>';
     else if (!kept()) b.innerHTML = '<span>복구 코드를 아직 저장하지 않았어요</span><button type="button" data-v="tag">인식표 보기</button>';
     else { const s = site(); b.innerHTML = s && s.Profile.saved ? `<span class="${s.Profile.saved() ? "ok" : ""}">${s.Profile.saved() ? "기록이 서버에 저장됐어요" : "서버에 저장하는 중이에요"}</span>` : ""; }
@@ -176,7 +207,7 @@
   // 저장소를 브라우저가 멋대로 비우지 않게 부탁(허락 창이 뜨는 파이어폭스는 뺌). 한 판을 끝낸 뒤 한 번
   let asked = false;
   function persist() { if (asked) return; asked = true; try { if (navigator.storage && navigator.storage.persist && !/Firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); } catch (e) {} }
-  window.ISLE_ID = { open, close, paintKeep, afterResult() { afterResult(); persist(); }, reg, kept, _tag: tag };
+  window.ISLE_ID = { open, quick, close, paintKeep, afterResult() { afterResult(); persist(); }, reg, kept, _tag: tag };
   addEventListener("storage", e => { if (["nr_pcode", "nr_nick", "nr_psent", null].includes(e.key)) { paintKeep(); if (document.body.classList.contains("result")) afterResult(); } });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", paintKeep); else paintKeep();
 })();

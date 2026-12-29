@@ -1310,7 +1310,7 @@ body.mob #prompt:not(.hidden):not(.drv) ~ * #wname { opacity: 0 !important; tran
   #keep .kc { padding: 12px 18px; }
   #keep p { margin: 5px 0 8px; font-size: 13px; }
   #keep .k-tag { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 16px; width: min(820px, 96vw); }
-  #keep .k-tag .kimg { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+  #keep .k-tag .kimg { grid-column: 1; grid-row: 1 / span 5; align-self: center; }
   #keep .k-tag > :not(.kimg) { grid-column: 2; }
   #r-keep { margin: 0 0 5px; font-size: 12.5px; }
 }
@@ -1524,3 +1524,54 @@ body.specon #status, body.specon #weapons { visibility: hidden; }   /* 동료를
 #bow-draw.full i { background: #ffd58a; }
 @media (max-height: 337px) { body.mob:not(.mapbig) #minimap { width: 104px; height: 104px; } }   /* 세로가 낮은 휴대폰: 조준·무기 단추가 작은 지도를 덮지 않게 */
 @media (max-height: 316px) { body.mob:not(.mapbig) #minimap { width: 84px; height: 84px; } }
+
+/* 12/29 탈락 뒤: 진 까닭 한 줄 + 바로 새 판 */
+#dr-why { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 14px; font-weight: 700; line-height: 1.35; color: #f4f1e8; word-break: keep-all; }
+#dr-why.near { color: #ffd9a8; } #dr-why.hidden { display: none; }
+body.mob #dr-why { font-size: 13px; margin-top: 5px; padding-top: 5px; }
+#dr-again { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); z-index: 13; pointer-events: auto; min-width: 200px; min-height: 52px; padding: 0 22px; border: 0; border-radius: 0; background: var(--hot); color: #14100a; font-family: inherit; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+#dr-again b { font-weight: 800; } #dr-again small { font-size: 13px; opacity: .75; }
+#dr-again:hover { filter: brightness(1.08); } #dr-again:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#dr-again.hidden, body.result #dr-again { display: none; }
+body.mob #dr-again { min-width: 150px; left: 42%; bottom: 14px; }
+body.specon #dr-again { left: auto; right: max(26px, env(safe-area-inset-right)); bottom: 26px; transform: none; background: rgba(10, 17, 20, .82); color: #f4f1e8; border: 1px solid rgba(255, 255, 255, .5); }
+body.mob.specon #dr-again { right: max(14px, env(safe-area-inset-right)); bottom: 14px; min-width: 130px; }
+#keep .knk { display: flex; align-items: center; gap: 8px; } #keep .knk b { display: inline; font-size: 17px; color: #fff; }
+body.mob #death-recap #dr-rows { gap: 2px 10px; grid-template-columns: auto auto; } body.mob #death-recap .dr-item { padding: 1px 0; line-height: 1.25; } body.mob #death-recap .dr-item b { white-space: nowrap; }
+#r-by .why { display: block; margin-top: 3px; font-size: 15px; font-weight: 700; color: #ffd9a8; word-break: keep-all; } #result.f3 #r-by .why, #result.f4 #r-by .why { display: none; }
+@media (max-height: 500px) { #r-by .why { font-size: 13px; margin-top: 1px; } }
+/* 12/29 휴대폰 아래 칸: 체력·방탄 줄 사이를 좁혀 왼손과 땅을 덜 가리고, 네모난 뒤판 대신 위·오른쪽이 스며드는 바탕 */
+body.mob #status .row { height: 15px; margin-top: 3px; gap: 7px; }
+body.mob #status b { line-height: 15px; font-size: 15px; font-weight: 800; }
+body.mob #status { bottom: 44px; }
+body.mob #status::before { top: -9px; bottom: -42px; left: -14px; right: -34px; background: linear-gradient(90deg, rgba(8, 14, 18, .5), rgba(8, 14, 18, .4) 62%, rgba(8, 14, 18, 0)); -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
+/* 12/29 휴대폰 오른쪽 위: '생존 · 처치' 두 줄을 한 줄로 줄여 앞을 넓게. 영어는 글이 길어 그대로 */
+html:not([lang="en"]) body.mob #infobar { flex-direction: row; gap: 0; }
+html:not([lang="en"]) body.mob #infobar span { flex: 1 1 auto; font-size: 12.5px; padding: 4px 0; white-space: nowrap; letter-spacing: -.02em; }
+/* 세로가 낮은 휴대폰: 기울기 단추가 이동 판을 덮던 것 → 왼쪽 쏘기와 함께 위로 */
+@media (max-height: 345px) { #tb-fire2 { top: 66px; } #tb-lean-l, #tb-lean-r { top: 126px; width: 44px; height: 44px; } #tb-lean-r { left: 64px; } #tb-heal, #tb-frag, #tb-smoke, #tb-flash, #tb-fragx { top: 66px; } }
+/* 12/29 시험관: 낮은 휴대폰에서 인식표 창의 닫기가 아래로 잘리던 것 → 오른쪽 위 구석으로, 별명 줄은 낮게 */
+@media (max-height: 500px) {
+  #keep .k-tag { position: relative; align-content: start; }
+  #keep .k-tag > b { padding-right: 84px; min-height: 42px; font-size: 18px; line-height: 1.25; }
+  #keep .k-tag .kr [data-a="x"] { position: absolute; top: 6px; right: 8px; flex: none; min-width: 0; min-height: 44px; padding: 0 12px; }
+  #keep .k-tag .knk { margin: 0; } #keep .k-tag .knk .kt { min-height: 36px; }
+  #keep .k-tag .km { min-height: 0; margin: 4px 0; }
+}
+/* 탈락 카드가 오른쪽에 붙는 가로 휴대폰: '바로 새 판'은 카드 바로 왼쪽 */
+@media (max-height: 480px) and (orientation: landscape) { body.mob:not(.specon) #dr-again { left: auto; right: calc(max(14px, env(safe-area-inset-right)) + 300px); transform: none; } }
+@media (max-width: 620px) { body.mob.specon #spec-bar { left: 14px; transform: none; } }
+/* 더 낮은 휴대폰(320 아래): 단추를 두 칸으로 놓아 '나에게 보내기'까지 한눈에 */
+@media (max-height: 330px) {
+  #keep .k-tag > b { font-size: 16px; } #keep .k-tag p { font-size: 12px; line-height: 1.35; margin: 2px 0 4px; }
+  #keep .k-tag .kr { gap: 6px; } }
+@media (max-height: 500px) { #keep .k-tag .kr [data-a="save"] { flex: 1 1 100%; } #keep .k-tag .kr [data-a="copy"], #keep .k-tag .kr [data-a="send"] { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 13px; line-height: 1.2; }
+  #keep .k-tag .kr button { min-height: 44px; }
+  #keep .k-tag .km:empty { display: none; }
+}
+/* 12/29 감독관: 컴퓨터에서 '바로 새 판'이 빈 체력 막대 위에 얹히던 것 → 탈락 카드가 떠 있는 동안은 의미 없는 두 칸을 숨김 */
+body:has(#death-recap:not(.hidden)) #status, body:has(#death-recap:not(.hidden)) #weapons { visibility: hidden; }
+/* 낮은 휴대폰 팀전: 올린 투척 단추 밑에 시작 글이 깔리지 않게 */
+@media (max-height: 345px) { body.mob.duelm:not(.deadview) #banner { top: 88px; left: 294px; transform: none; padding: 0 12px; height: 24px; font-size: 14px; animation-name: bannerFade; } }
+@keyframes bannerFade { from { opacity: 0; } }
+#keep .k-tag > b, #keep .k-tag p { word-break: keep-all; overflow-wrap: anywhere; }
