@@ -33,7 +33,7 @@ window.bgOther=[['numpuzzle','오늘의 숫자 퍼즐'],['tower','하늘 탑 쌓
 async function call(b){try{const r=await fetch('/api/bgrun',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({nick:myNick(),code:(window.Profile&&Profile.code())||undefined},b)),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
  const j=await r.json().catch(()=>null);return {s:r.status,j:r.ok&&j&&Array.isArray(j.list)?j:null}}catch(e){return {s:0,j:null}}}
 const FR=(()=>{const q=new URLSearchParams(location.search),t=q.get('t')||'',f=q.get('f')||'';return /^20\d{6}\.\d{1,3}$/.test(t)&&/^[1-9]\d{0,8}$/.test(f)?{key:'d'+t,score:+f}:null})();
-if(FR){const n=Math.floor(FR.score/1e5),k=/\.1$/.test(FR.key)?FR.key:'',age=Date.now()+9*3600e3-Date.UTC(+k.slice(1,5),k.slice(5,7)-1,+k.slice(7,9));if(n>0&&age>=0&&age<8*86400e3)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
+if(FR){const n=Math.floor(FR.score/1e5),k=/\.2$/.test(FR.key)?FR.key:'',age=Date.now()+9*3600e3-Date.UTC(+k.slice(1,5),k.slice(5,7)-1,+k.slice(7,9));if(n>0&&age>=0&&age<8*86400e3)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
 window.bgRank={
  // 지금 프로필의 표(복구 코드를 그대로 넘기지 않음). 본체가 못 올린 기록을 사람마다 따로 두는 데 씀
  who(){try{const c=window.Profile&&Profile.code();if(!c)return '';let h=2166136261;for(const x of String(c))h=Math.imul(h^x.charCodeAt(0),16777619)>>>0;return h.toString(36)}catch(e){return ''}},

@@ -114,7 +114,7 @@ const MOB_NAME = { fickle: '변덕 말랑이', boss2b: '쌍둥이 왕' };
 function shownColor(m, D) {
   const wk = SIM.weakOf(G, m), per = D.rainbow || D.fickle; if (!wk || !per) return wk;
   const left = per - (G.t % per); if (left > 0.6 || ((t * 9) | 0) % 2) return wk;
-  return SIM.BASE[(SIM.BASE.indexOf(wk) + 1) % SIM.BASE.length];
+  const L = SIM.colsOf(G.M); return L[(L.indexOf(wk) + 1) % L.length];
 }
 function addAnimal(k, j, c) {
   const a = FIG.makeAnimal(FIG.KINDS[c] ? c : 'red'); const ang = slotA(j, 0), r = slotR(k);
@@ -443,7 +443,7 @@ function startGame(k = 'day') {
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   tut = first ? { step: 0, t: 0 } : null;
   clearTimeout(nextT); pace = null; const fp = fr && fr.rec && (past || !frWon); setPace(fp ? Object.assign({ friend: true }, fr.rec) : past ? null : B.board && RANK.rivalFor(B.board, seed));
-  if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play' && !(pace && (pace.beat || pace.nx))) setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
+  if (B.board && !fr && (k !== 'day' || !RANK.hasTop(B.board))) { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play' && !(pace && (pace.beat || pace.nx))) setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑(과 막 자정을 넘긴 오늘의 탑)의 1위는 첫 화면에서 안 받아 오므로 여기서
   song(); UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last });
   if (!tut) UI.hint({ text: '층을 쓸면 시작해요' });
   if (past && !rec0.past && rec0.F) UI.toast('밤 12시가 지났어요. 친구 탑은 이제 연습 판이에요', 'gold');
@@ -474,7 +474,7 @@ function startWatch(r) {   // 1위 따라 보기: 같은 씨앗에 기록된 입
   for (let i = 0; i < TIERS.length; i++) visRot[i] = 0;
   song(); UI.show('watch', { nick: r.nick, speed: 2 });
 }
-function togglePause(v) { if (mode !== 'play') return; paused = v === undefined ? !paused : v; duck(paused ? 0.3 : 1); if (paused) { dropDrag(); if (kHold) { kHold = false; SIM.input(G, { type: 'hold', on: 0, h: -1 }); } } UI.pause(paused); }
+function togglePause(v) { if (mode !== 'play' || (G && G.over)) return; paused = v === undefined ? !paused : v; duck(paused ? 0.3 : 1); if (paused) { dropDrag(); if (kHold) { kHold = false; SIM.input(G, { type: 'hold', on: 0, h: -1 }); } } UI.pause(paused); }
 const RIBBON = [0xc23a3a, 0x3f7fc4, 0x4f9a4a, 0xe0a51e, 0x8a5bb5, 0xe27fa0, 0x2f9c95, 0xf3ead6], ribbonHex = n => n ? RIBBON[(n - 1) % RIBBON.length] : 0;   // 꿀단지 리본: 받은 순서대로 색이 바뀜
 // 왜 졌나: 꿀을 가장 많이 들고 달아난 말랑이 [단계, 종류, 색, 꿀 수]
 function whyLost(G) {
@@ -527,8 +527,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mod
 if (store.get('mute')) { setMuted(true); UI.muted(true); }
 if (store.get('mus') === '0') { setMusic(false); UI.musicOn(false); }
 UI.night(nightHome()); W.setRibbon(ribbonHex(RANK.ribbons()));
+let shownDay = 0;   // 첫 화면에 보이는 것이 어느 날 판인가
+const newDay = () => { if (mode === 'title' && shownDay && shownDay !== SIM.dayKey()) refreshTitle(); };   // 첫 화면을 켜 둔 채 밤 12시를 넘기면 새 날 것으로
+setInterval(newDay, 30000); document.addEventListener('visibilitychange', newDay);
 function refreshTitle() {
-  const B = SIM.boardOf('day'), ghost = () => RANK.ghostFor(B.board, B.seed);
+  shownDay = SIM.dayKey(); const B = SIM.boardOf('day'), ghost = () => RANK.ghostFor(B.board, B.seed);
   UI.dressable(RANK.everBest() > 0 && !!RANK.shop());
   UI.title({ friend: RANK.friend(), weekMod: SIM.MODS[SIM.weekMod()], best: RANK.localBest(), ever: RANK.everBest() }); UI.setGhost(ghost());
   // 못 올린 기록부터 보내고 순위를 읽는다(방금 만든 프로필에 어제·오늘 기록이 붙은 순위가 보이게)
@@ -565,6 +568,7 @@ function demoTick() {
     if (best && (best.v > 3.6 || demoWait > 2.4)) { SIM.input(G, { type: 'rot', k: best.k, d: best.d, h: best.m }); G.inputs.length = 0; demoWait = 0; }
   }
   SIM.step(G); if (G.over) { G.over = false; }
+  if (G.tick > SIM.MAX_TICK - 600) startDemo();   // 첫 화면을 오래 켜 두면 시범 판을 새로 시작
 }
 function demoEvents() {
   for (const e of G.ev) {

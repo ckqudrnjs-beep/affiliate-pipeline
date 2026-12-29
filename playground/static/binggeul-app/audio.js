@@ -57,7 +57,7 @@ function play(n, g = 1, r = 1, at = 0, pan = 0) {
   s.start(Math.max(at, C.currentTime), o, d);
 }
 const semi = n => Math.pow(2, n / 12), deg = i => PENTA[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5);   // 5음계의 i 번째 음
-const note = (i, g, at, pan = 0) => { const s = key + deg(i); if (s >= 9) play('marh', g, semi(s - 12), at, pan); else play('mar', g * 1.1, semi(s), at, pan); };   // 0 = 가운데 도
+const note = (i, g, at, pan = 0) => { let s = key + deg(i); while (s > 20) s -= 12; if (s >= 9) play('marh', g, semi(s - 12), at, pan); else play('mar', g * 1.1, semi(s), at, pan); };   // 0 = 가운데 도. 너무 높은 음은 한 옥타브씩 내려 원래 빠르기의 1.6배 안에서만 울림(높고 딱딱한 '딸깍'이 되지 않게)
 const last = {}; const gap = (n, s) => { const t = C.currentTime; if (t - (last[n] || -9) < s) return false; last[n] = t; return true; };
 let popT = 0, popN = 0;
 const on = fn => (...a) => { if (ok()) fn(...a); };

@@ -392,6 +392,26 @@ o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1
         rules = re.search(r"RULES = (\d+);", (PG / "static/binggeul-app/sim.js").read_text(encoding="utf-8")).group(1)
         self.assertIn(f"/\\.{rules}$/.test(FR.key)", (PG / "games/binggeul/game.js").read_text(encoding="utf-8"), "규칙 번호를 올리면 게임 페이지의 친구 글도 같이")
 
+    def test_rules_two_fixes(self):
+        js = """
+const S = await import(process.argv[1]); const o = {};
+const seen = mod => { const G = S.newGame(5, { mod }), c = new Set(); for (let i = 0; i < 60 * 40; i++) { G.t = i / 60; for (const [type, id] of [["boss3", 1], ["fickle", 2], ["fickle", 3]]) c.add(S.weakOf(G, { type, id })); } return [...c].sort().join(); };
+o.noblue = seen("noblue"); o.all = seen("none");
+// 줄 빛 안에서 쌍둥이 왕을 한 방에 잡으면, 갈라져 나온 둘은 그 한 방에는 다치지 않는다
+const G = S.newGame(5, { mod: "none" }); G.nextWaveAt = Infinity; G.gauge = 1; let s = 0; const m0 = S.lineAngle(0); const { pathAt, angDiff } = await import(process.argv[2]);
+for (let q = 8; q < 60; q += 0.1) if (Math.abs(angDiff(pathAt(q).a, m0)) < 0.03) { s = q; break; }
+G.wave = 1; G.rot[1] = 0; const j = [0, 1, 2].map(() => 0); for (const k of [0, 1, 2]) G.slots[k] = Array(6).fill(null); G.slots[0][0] = { c: "red", lv: 0, xp: 0, cd: 99, shot: 0, cheer: 0, buff: 0 }; G.slots[1][0] = { ...G.slots[0][0] };
+const P = pathAt(s); G.mobs.push({ id: 900, wv: 1, type: "split", s, hp: 1, max: 46, spd: 0, slowT: 0, slow: 0, stunT: 9, burn: 0, color: null, hpMul: 1, hit: 0, bossN: 0, carry: 0, shell: false, x: P.x, y: P.y, z: P.z, a: P.a, out: false });
+let hits = -1; for (let i = 0; i < 90 && hits < 0; i++) { S.step(G); for (const e of G.ev) if (e.e === "combo") hits = e.hits; G.ev.length = 0; }
+const kids = G.mobs.filter(m => m.id !== 900 && m.type === "plain"); o.hits = hits; o.kids = kids.map(m => [m.dead || false, m.hp >= m.max]); console.log(JSON.stringify(o));
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", js, (PG / "static/binggeul-app/sim.js").as_uri(), (PG / "static/binggeul-app/geo.js").as_uri()], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(o["noblue"], "green,red,yellow", "펭귄이 없는 주에는 파란 약점이 안 나옴")
+        self.assertEqual(o["all"], "blue,green,red,yellow")
+        self.assertEqual((o["hits"], o["kids"]), (1, [[False, True], [False, True]]), "갈라져 나온 둘은 같은 한 방에 안 맞음")
+
     def test_outfits_in_shop(self):
         b = load_build()
         ds = [d for d in b.DESIGNS if d["g"] == "binggeul"]

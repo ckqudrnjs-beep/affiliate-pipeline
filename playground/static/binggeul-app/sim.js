@@ -14,7 +14,7 @@
 import { TIERS, SLOTS, slotR, slotA, lineA, pathAt, PATH_LEN, angDiff, dsin, dcos } from './geo.js';
 
 export const DT = 1 / 60;
-export const RULES = 1;               // 규칙 판 번호. 숫자나 규칙을 바꿔 같은 입력이 다른 결과를 내게 되면 1 올린다 → 순위판 열쇠가 갈려서 옛 기록을 새 규칙으로 잘못 돌리지 않음
+export const RULES = 2;               // 규칙 판 번호. 숫자나 규칙을 바꿔 같은 입력이 다른 결과를 내게 되면 1 올린다 → 순위판 열쇠가 갈려서 옛 기록을 새 규칙으로 잘못 돌리지 않음
 export const MAX_TICK = 60 * 60 * 45; // 한 판은 45분까지(끝없는 탑). 화면과 서버가 같은 틱에서 끝냄
 export const BASE = ['red', 'blue', 'yellow', 'green'];
 export const WILD = { purple: 1, pink: 1 };   // 어느 색 줄에도 끼는 동물(10·20단계 보상)
@@ -100,6 +100,7 @@ export const MODS = {
 };
 export const WEEK_MODS = ['rush', 'noblue', 'crowd', 'honey5', 'slowg'];
 
+export const colsOf = M => (M === MODS.noblue ? ['red', 'yellow', 'green'] : BASE);   // 이 판에 오는 색(펭귄 없는 주에는 파랑이 없음)
 const ipow = (b, e) => { let r = 1; for (let i = 0; i < e; i++) r *= b; return r; };
 // 씨앗 난수(mulberry32)
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -140,7 +141,7 @@ export function makeWave(n, R, M = MODS.none) {
   const out = [], hpMul = hpAt(n) * ease * (M.hp || 1), cm = M.count || 1;
   const bossN = n % 10 === 0 ? n / 10 : 0, mini = n % 10 === 5;   // 5·15·25단계 = 꼬마 왕
   const pool = ['plain', 'plain']; for (const k in FRESH) if (n >= +k) pool.push(FRESH[k]);
-  const cols = M === MODS.noblue ? ['red', 'yellow', 'green'] : BASE;
+  const cols = colsOf(M);
   const packs = Math.max(1, Math.round((TUNE.pack0 + n * TUNE.packN) * cm * (bossN || mini ? TUNE.bossPacks : 1)));
   const gap = Math.max(1.2, 3 - n * 0.07) / cm;
   const pc = n < 3 ? 0 : Math.min(TUNE.col[2], TUNE.col[0] + n * TUNE.col[1]);     // 색 떼 비율: 3단계부터, 뒤로 갈수록 많이
@@ -280,8 +281,9 @@ function mobPos(m) { pathAt(m.s, P); m.x = P.x; m.y = P.y; m.z = P.z; m.a = P.a;
 // 지금 그 젤리가 약한 색(없으면 null)
 export function weakOf(G, m) {
   const D = MOB[m.type];
-  if (D.rainbow) return BASE[Math.floor(G.t / D.rainbow) % 4];
-  if (D.fickle) return BASE[(Math.floor(G.t / D.fickle) + m.id) % 4];
+  const L = colsOf(G.M);
+  if (D.rainbow) return L[Math.floor(G.t / D.rainbow) % L.length];
+  if (D.fickle) return L[(Math.floor(G.t / D.fickle) + m.id) % L.length];
   return m.color || null;
 }
 
@@ -414,9 +416,9 @@ export function step(G) {
       u.cd = 1 / U.rate; u.shot = 1;
       const dmg = U.dmg * LV_MUL[u.lv] * TUNE.auto;
       G.ev.push({ e: 'shot', k, j, c: u.c, to: best.id, x, y, z, tx: best.x, ty: best.y, tz: best.z });
-      if (U.splash) { for (const m of G.mobs) { if (m.dead) continue; const dx = m.x - best.x, dy = m.y - best.y, dz = m.z - best.z; if (dx * dx + dy * dy + dz * dz < U.splash * U.splash) hurt(G, m, m === best ? dmg : dmg * 0.6, u.c, a); } }
+      if (U.splash) { for (const m of G.mobs.slice()) { if (m.dead) continue; const dx = m.x - best.x, dy = m.y - best.y, dz = m.z - best.z; if (dx * dx + dy * dy + dz * dz < U.splash * U.splash) hurt(G, m, m === best ? dmg : dmg * 0.6, u.c, a); } }
       else hurt(G, best, dmg, u.c, a);
-      if (U.chain) { let n = 0; for (const m of G.mobs) { if (n >= U.chain) break; if (m.dead || m === best || Math.abs(m.s - best.s) > 2.6) continue; hurt(G, m, dmg * 0.6, u.c, a); n++; } }
+      if (U.chain) { let n = 0; for (const m of G.mobs.slice()) { if (n >= U.chain) break; if (m.dead || m === best || Math.abs(m.s - best.s) > 2.6) continue; hurt(G, m, dmg * 0.6, u.c, a); n++; } }
       if (best.dead) continue;
       const B = MOB[best.type].boss;
       if (U.slow) { best.slowT = U.slowT * (B ? 0.5 : 1); best.slow = U.slow * (B ? 0.5 : 1); }
@@ -456,7 +458,7 @@ function fireCombo(G, m, c, lv) {
   const base = TUNE.comboBase * (c.n >= 3 ? TUNE.big : 1) * (1 + lvSum * TUNE.lvCombo) * ipow(TUNE.comboGrow, G.wave - 1) * (G.M.combo || 1) * TUNE.lvDmg[lv - 1];
   const width = beamHalf(c.n, lv);
   let hits = 0, kills = 0, good = 0, bad = 0, king = false; G.by = lv;   // by = 합동으로 잡힌 말랑이(그림에서 튕겨 날아감)
-  for (const mob of G.mobs) {
+  for (const mob of G.mobs.slice()) {   // 이 한 방에 갈라져 나온 새끼는 안 맞음
     if (mob.dead || mob.out) continue;
     if (Math.abs(angDiff(mob.a, A)) > width) continue;
     hits++;
