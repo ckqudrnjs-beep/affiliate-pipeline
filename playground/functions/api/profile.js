@@ -130,6 +130,23 @@ export function mergeWk(a, b) {
   const f = [...new Set([...a.f, ...b.f])], h = b.w > a.w ? b : a;
   return cleanWk(a.w === b.w ? { w: a.w, d: a.d.map((v, i) => v | b.d[i]), r: Math.max(a.r, b.r), f } : { w: h.w, d: h.d, r: h.r, f });
 }
+// 얼음! 인형가게 기록(nr_bonus.ds, 2026-12-29): {v 규칙 번호, s 판마다 별(0~3) 글자, x 날짜 모르는 옛 숙제 별, h 하루 한 글자 숙제 비트, d {yyyymmdd: 점수} 최근 14일, b {판: 세 글자씩 36진수 걸음 수(첫 칸이 전체 시간)}}. 모양 설명은 static/dollshop-app/save.js.
+// 합칠 때 줄지 않음: 별은 큰 쪽, 숙제는 합집합, 점수는 큰 쪽, 시간은 규칙 번호가 새것인 쪽 → 빠른 쪽. build.py MD 와 같은 규칙(tests/test_dollshop.py 가 견줌)
+export function cleanDs(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
+  const O = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {}), D = O(x.d), B = O(x.b), d = {}, b = {};
+  for (const k of Object.keys(D).filter((k) => /^20\d{6}$/.test(k)).sort().slice(-14)) { const v = int(D[k], 0, 9999999); if (v) d[k] = v; }
+  for (const k of Object.keys(B)) if (/^([1-9]|[1-3]\d|40)$/.test(k) && typeof B[k] === "string" && B[k].length % 3 === 0 && /^[0-9a-z]{6,120}$/.test(B[k]) && B[k] >= "01o") b[k] = B[k];
+  const s = typeof x.s === "string" && /^[0-3]{1,40}$/.test(x.s) ? x.s : "", h = typeof x.h === "string" && /^[0-7]{1,1500}$/.test(x.h) ? x.h : "", n = int(x.x, 0, 200);
+  return s || h || n || Object.keys(d).length || Object.keys(b).length ? { v: int(x.v, 1, 999), s, x: n, h, d, b } : undefined;
+}
+export function mergeDs(a, b) {
+  a = cleanDs(a); b = cleanDs(b); if (!a) return b; if (!b) return a;
+  const zip = (p, q, f) => Array.from({ length: Math.max(p.length, q.length) }, (_, i) => f(+(p[i] || 0), +(q[i] || 0))).join("");
+  const d = { ...a.d }; for (const k in b.d) d[k] = Math.max(d[k] || 0, b.d[k]);
+  const R = a.v === b.v ? { ...a.b } : a.v > b.v ? a.b : b.b; if (a.v === b.v) for (const k in b.b) if (!R[k] || b.b[k] < R[k]) R[k] = b.b[k];   // 36진수 세 글자씩이라 글자 순서 = 시간 순서
+  return cleanDs({ v: Math.max(a.v, b.v), s: zip(a.s, b.s, Math.max), x: Math.max(a.x, b.x), h: zip(a.h, b.h, (p, q) => p | q), d, b: R });
+}
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
   d = d && typeof d === "object" ? d : {};
@@ -160,6 +177,7 @@ export function clean(d) {
     isle: cleanIsle(d.isle),
     tb: cleanTb(d.tb),
     bg: cleanBg(d.bg),
+    ds: cleanDs(d.ds),
     wk: cleanWk(d.wk),
     fr: Number.isInteger(d.fr) && d.fr >= 0 && d.fr <= 4 ? d.fr : undefined,   // 고른 아바타 테두리(0 = 끔). 받은 단계보다 높으면 순위 화면이 낮춰 그린다
     q: Array.isArray(d.q) ? d.q.filter((x) => SID.test(x)).slice(-30) : undefined,   // 받아 적은 저장들의 이름(put 의 sid). 기기가 보낸 값은 put 에서 버리고 서버 것만 쓴다
@@ -170,6 +188,7 @@ export function clean(d) {
   if (out.nc && !out.own["n:" + out.nc]) out.nc = undefined; // 별명 색은 산 것만(순위에 보이니까)
   if (out.tb && out.tb.o && JSON.stringify(out).length > 16000) delete out.tb.o;   // 자리가 모자라면 8일판 사본부터 뺀다
   if (out.tb && JSON.stringify(out).length > 16000) delete out.tb;   // 텃밭 사본 때문에 프로필 전체 저장이 거절되지 않게(텃밭 사본만 뺌)
+  if (out.ds && JSON.stringify(out).length > 16000) for (const k in out.ds.b) out.ds.b[k] = out.ds.b[k].slice(0, 6);   // 인형가게는 사탕마다 견주는 시간만 줄이고 별과 최고 시간은 지킨다
   return JSON.stringify(out).length <= 16000 ? out : null;
 }
 // 별명 중복 막기(2026-11-29 BK '닉네임 중복 관리'): 아바타는 빼고 이름만, 영문 대소문자 구분 없이 비교.
@@ -334,7 +353,7 @@ export async function onRequestPost({ request, env }) {
   if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
   const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
   const old = JSON.parse(row.data || "{}"); delete data.q; if (old.q) data.q = old.q;
-  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.wk || data.wk) data.wk = mergeWk(old.wk, data.wk); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
+  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.ds || data.ds) data.ds = mergeDs(old.ds, data.ds); if (old.wk || data.wk) data.wk = mergeWk(old.wk, data.wk); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
   if (!(await hit(env, h, "putp"))) return json({ error: "limit", msg: "오늘 저장을 너무 많이 했어요. 기록은 이 기기에 그대로 있어요." }, 429);
   // 쿠키는 보내온 것과 다를 때만 새로 준다: 늦게 도착한 저장의 답이 그새 지운 쿠키(bye)를 되살려 다음 사람에게 앞사람 기록이 뜨던 것(12/25)
   const CKS = { ...(normCode(ckOf(request, "nrk")) === code ? {} : { nrk: code }), ...(ckOf(request, "nrg") ? { nrg: null } : {}) };

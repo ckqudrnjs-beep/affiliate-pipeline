@@ -1126,6 +1126,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  buy(k,p,name){ld();if(own(k,p))return true;if(s.coins<p){B.toast('🪙 코인이 '+(p-s.coins)+'개 모자라요');return false}s.coins-=p;s.own[k]=1;sv();if(!B._hush)B.toast('✨ '+name+' 획득! (🪙 -'+p+')');return true},
  skin(){ld();return SKINS.find(k=>k.id===s.skin&&own('c:'+k.id,k.p))||SKINS[0]},
  setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();lk();B.mission('u');B.render();return true},
+ ds(v){ld();if(v){s.ds=v;sv()}return s.ds||null},/* 얼음! 인형가게 별·시간(게임이 읽고 쓴다) */
  bg(v){ld();if(v){s.bg=v;sv()}return s.bg||null},bgKept(){try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}').bg||null}catch(e){return null}},/* 빙글 탑 리본·출석 도장(게임이 읽고 쓴다) */
  design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
  setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kd(d))||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();lk();B.mission('u');B.render();return true},
@@ -1486,6 +1487,9 @@ const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(
 const ND=(L,S,b)=>{const a=x=>isO(x.ach)?x.ach:{},l=a(L),s=a(S),p=a(b);return (typeof DBACK==='undefined'?[]:DBACK).reduce((t,d,i)=>t+(l['nd'+i]&&s['nd'+i]&&!p['nd'+i]?d[1]:0),0)};
 // 빙글 탑 리본(nr_bonus.bg) 합치기: 받은 수·주는 큰 쪽, 날짜 도장은 합집합. 서버 profile.js mergeBg 와 같은 규칙
 const MG=(a,b)=>{const ok=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,d=Object.assign({},ok(a.d)?a.d:{}),e=ok(b.d)?b.d:{};for(const k in e)d[k]=Math.max(n(d[k]),n(e[k]));const o={};Object.keys(d).sort().slice(-21).forEach(k=>o[k]=d[k]);const W=x=>Array.isArray(x.w)?[...new Set(x.w.filter(v=>v>2e7&&v<1e8))].sort((p,q)=>p-q).slice(-104):[],a1=W(a),b1=W(b),cut=Math.max(a1.length>103?a1[0]:0,b1.length>103?b1[0]:0),A=a1.filter(v=>v>=cut),C=b1.filter(v=>v>=cut),w=[...new Set([...A,...C])].sort((p,q)=>p-q);return {n:Math.max(n(a.n)-A.length,n(b.n)-C.length)+w.length,wk:Math.max(n(a.wk),n(b.wk)),w:w.slice(-104),d:o}};
+// 얼음! 인형가게 기록(nr_bonus.ds) 합치기: 별·점수는 큰 쪽, 숙제는 합집합, 시간은 빠른 쪽(규칙 번호가 다르면 새 규칙 것). 서버 profile.js mergeDs 와 같은 규칙
+const MD=(a,b)=>{if(!isO(a))return isO(b)?b:undefined;if(!isO(b))return a;const n=v=>+v||0,T=v=>typeof v==='string'?v:'',O=v=>isO(v)?v:{},Z=(p,q,f)=>Array.from({length:Math.max(p.length,q.length)},(_,i)=>f(+(p[i]||0),+(q[i]||0))).join(''),d=Object.assign({},O(a.d)),e=O(b.d),D={};for(const k in e)d[k]=Math.max(n(d[k]),n(e[k]));Object.keys(d).sort().slice(-14).forEach(k=>D[k]=d[k]);
+ const va=n(a.v)||1,vb=n(b.v)||1,R=Object.assign({},O((va>=vb?a:b).b)),q=va===vb?O(b.b):{};for(const k in q)if(!R[k]||q[k]<R[k])R[k]=q[k];return {v:Math.max(va,vb),s:Z(T(a.s),T(b.s),Math.max),x:Math.max(n(a.x),n(b.x)),h:Z(T(a.h),T(b.h),(p,q)=>p|q),d:D,b:R}};
 // 이번 주 도장판(nr_bonus.wk) 합치기: 같은 주면 도장은 합집합, 받은 단계는 큰 쪽. 다른 주면 새 주. 완성한 주(f)는 언제나 합집합. 서버 profile.js mergeWk 와 같은 규칙
 const MW=(a,b)=>{if(!isO(a))return isO(b)?b:undefined;if(!isO(b))return a;const n=v=>+v||0,F=x=>Array.isArray(x.f)?x.f:[],D=x=>Array.isArray(x.d)?x.d:[],f=[...new Set([...F(a),...F(b)])].sort((p,q)=>p-q).slice(-104),h=n(b.w)>n(a.w)?b:a,o=h===a?b:a;
  return n(a.w)===n(b.w)?{w:n(a.w),d:[0,1,2,3,4,5,6].map(i=>(n(D(a)[i])|n(D(b)[i]))&15),r:Math.max(n(a.r),n(b.r)),f}:{w:n(h.w),d:[0,1,2,3,4,5,6].map(i=>n(D(h)[i])&15),r:n(h.r),f}};
@@ -1497,7 +1501,7 @@ const WD=(L,S,B)=>{const N=v=>+v||0,O=v=>isO(v)?v:{},l=O(L.wk),s=O(S.wk),b=O(B.w
  if(l.w&&l.w===s.w&&typeof WKT!=='undefined'){const r0=b.w===l.w?N(b.r):0;c+=WKT.slice(r0,Math.max(r0,Math.min(N(l.r),N(s.r)))).reduce((a,x)=>a+x[1],0)}
  const nd=ND(L,S,B);return Math.max(0,Math.min(c,N(L.coins)-N(B.coins)-nd,N(S.coins)-N(B.coins)-nd))};
 const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
- for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='bg'||k==='wk'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
+ for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='bg'||k==='ds'||k==='wk'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
   if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p)-ND(L,S,b)-WD(L,S,b))):Math.max(N(l),N(s));
   else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
   else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
@@ -1506,7 +1510,7 @@ const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,
  // 환불을 더해 상한 199를 넘으면, 이 기기에서 새로 받은 환불을 넘는 만큼 물러 다음에 다시 받게 한다(표시만 남고 코인이 사라지지 않게)
  if(b&&isO(o.ach)&&typeof DBACK!=='undefined'){let c=N(S.coins)+N(L.coins)-N(b.coins)-ND(L,S,b)-WD(L,S,b);const la=isO(L.ach)?L.ach:{},sa=isO(S.ach)?S.ach:{},ba=isO(b.ach)?b.ach:{};if(c>199){DBACK.forEach((d,i)=>{const n='nd'+i;if(c>199&&la[n]&&!sa[n]&&!ba[n]){delete o.ach[n];c-=d[1]}});o.coins=Math.max(0,Math.min(199,c))}}
  const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
- const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;const mg=MG(L.bg,S.bg);if(mg)o.bg=mg;const mw=MW(L.wk,S.wk);if(mw)o.wk=mw;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
+ const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;const mg=MG(L.bg,S.bg);if(mg)o.bg=mg;const md=MD(L.ds,S.ds);if(md)o.ds=md;const mw=MW(L.wk,S.wk);if(mw)o.wk=mw;if(L.tb){const x={tb:S.tb};TBA(L.tb,x);if(x.tb)o.tb=x.tb}return o};
 const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
 // 보냈지만 답을 아직(또는 끝내) 못 받은 모습들(nr_ppend, 16개까지). 저장마다 짧은 이름(sid)을 붙이고 서버는 받아 적은 이름을 q 에 남긴다
 // → 서버 것이 어느 모습까지 담고 있는지 알 수 있어서, 답이 끊긴 저장의 코인이 두 번 더해지거나 두 번 빠지지 않는다
@@ -1551,7 +1555,7 @@ const leave=async force=>{if(!P.code())return null;const r=await flush().catch((
 // 이 기기 기록의 주인(nr_pown): 프로필을 지우거나 코드가 새로 나온 뒤에도 이 기기에 남은 기록이 누구 것인지. 다른 사람 코드를 불러오면 섞지 않고 비운다(비우기 전에 묻는다). 'to:…' = 새로 나온 코드의 프로필(id)과 같은 사람
 const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length)};
 const orphan=(c,id)=>{const o=LS('nr_pown');return !P.code()&&!!o&&o!==c&&o!=='to:'+id&&has()};
-const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me)LS('nr_bonus','{}')}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me){LS('nr_bonus','{}');if(LS('ds_stars')&&!LS('ds_moved')&&!LS('ds_own'))LS('ds_own',o)}}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
 const swap=(a,code,force)=>job(async()=>{clearTimeout(t);t=0;const c=fmt(code);if(P.code()!==c){const e=await leave(force);if(e){P.sync();return e}}const j=await api({a,code:c});if(!j.data){P.sync();return j}if(!force&&orphan(c,j.id)){await bye();return Object.assign({},GONE)}/* get 이 심은 그 사람 쿠키를 지운다. 안 그러면 취소 뒤 새로 만들 때 그 프로필에 붙는다 */own(c,j.id);P.adopt(j);return j});
 // 프로필이 없는 사람: 에잇섬 기록을 서버가 주는 쿠키에도 한 벌(사파리는 7일 안 오면 localStorage 를 지움)
 let gsent='';const guest=async()=>{if(P.code())return;const i=data().isle;if(!i||!(+i.xp>0))return;const g=JSON.stringify(i);if(g===gsent)return;gsent=g;try{await api({a:'guest',isle:i})}catch(e){gsent=''}};

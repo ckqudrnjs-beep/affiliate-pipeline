@@ -22,20 +22,20 @@ export function peep(m) {
 export const DOLLS = {
   base: { name: '솜곰이', body: '#e9b98a', belly: '#fbe6c8', scarf: '#d8432f', ear: '#c98f62' },
 };
-// 모으는 인형 12: 별을 모으면 열림. 능력은 작은 차이(판에서만, 오늘의 가게 순위는 모두 같은 몸)
+// 모으는 인형 12: 별을 모으면 열림. 생김새만 다르고 몸은 모두 같음(판마다 시간을 겨루므로)
 export const DOLL_LIST = [
-  { id: 'som', name: '솜곰이', need: 0, body: '#e9b98a', belly: '#fbe6c8', scarf: '#d8432f', ear: '#c98f62', what: '사탕이라면 자다가도 일어나요', mod: {} },
-  { id: 'berry', name: '딸기곰', kind: 'berry', need: 6, body: '#f2a3b3', belly: '#fde3e8', scarf: '#ffffff', ear: '#e07a90', what: '겁이 많아서 빨리 멈춰요', mod: { wC: 1.1, brake: 1.12 } },
-  { id: 'mint', name: '민트토끼', kind: 'rabbit', need: 12, body: '#9fdcc8', belly: '#e6fbf3', scarf: '#5a7bd8', ear: '#6fbfa6', what: '성격이 급해 걸음이 빨라요', mod: { walk: 1.06 } },
-  { id: 'honey', name: '꿀벌곰', kind: 'bee', need: 20, body: '#f0c24a', belly: '#fff0b8', scarf: '#8a4a1c', ear: '#d79a2a', what: '짐 나르기 선수. 많이 이어도 안 느려져요', mod: { carrySlow: .85 } },
-  { id: 'cloud', name: '구름양', kind: 'sheep', need: 30, body: '#f4f1ea', belly: '#ffffff', scarf: '#7ab8ff', ear: '#d9b9a8', what: '느긋해서 사탕이 덜 흔들려요', mod: { carryWob: .85 } },
-  { id: 'night', name: '밤고양이', kind: 'cat', need: 40, body: '#4b4863', belly: '#b9b3cf', scarf: '#ffd166', ear: '#35324a', what: '원래 밤에 다녀요. 덜 들켜요', mod: { susMove: .9 } },
-  { id: 'sky', name: '하늘코끼리', kind: 'elephant', need: 50, body: '#9cc4f0', belly: '#e8f2ff', scarf: '#ff8a5a', ear: '#f7bccd', what: '발은 커도 달리기는 1등', mod: { run: 1.05 } },
-  { id: 'grape', name: '포도곰', kind: 'beret', need: 62, body: '#b59ae0', belly: '#efe6ff', scarf: '#5ad8a0', ear: '#8f72c0', what: '살살 집어서 소리가 작아요', mod: { hear: .78 } },
-  { id: 'choco', name: '초코강아지', kind: 'dog', need: 75, body: '#6a4630', belly: '#d9b28c', scarf: '#ff6b9a', ear: '#3e2618', what: '혼나도 의심이 금방 풀려요', mod: { susDecay: 1.4 } },
-  { id: 'panda', name: '판다', kind: 'panda', need: 88, body: '#f6f4ef', belly: '#ffffff', scarf: '#3aa860', ear: '#262626', what: '뛰어도 티가 잘 안 나요', mod: { susRun: .9 } },
-  { id: 'rainbow', name: '무지개유니콘', kind: 'unicorn', need: 100, body: '#ffd9e6', belly: '#fff6e0', scarf: '#7a5af0', ear: '#ffb3cc', what: '뭐든 조금씩 잘해요', mod: { walk: 1.03, brake: 1.06, carrySlow: .92 } },
-  { id: 'gold', name: '황금곰', kind: 'crown', need: 115, body: '#e8c05a', belly: '#fff0c0', scarf: '#c0392b', ear: '#b8902a', what: '별 115개 모은 사람만', mod: { walk: 1.03, brake: 1.06, carrySlow: .92 }, gold: 1 },
+  { id: 'som', name: '솜곰이', need: 0, body: '#e9b98a', belly: '#fbe6c8', scarf: '#d8432f', ear: '#c98f62', what: '사탕이라면 자다가도 일어나요' },
+  { id: 'berry', name: '딸기곰', kind: 'berry', need: 6, body: '#f2a3b3', belly: '#fde3e8', scarf: '#ffffff', ear: '#e07a90', what: '겁이 많아 불을 켜고 자요' },
+  { id: 'mint', name: '민트토끼', kind: 'rabbit', need: 12, body: '#9fdcc8', belly: '#e6fbf3', scarf: '#5a7bd8', ear: '#6fbfa6', what: '당근보다 사탕이 좋아요' },
+  { id: 'honey', name: '꿀벌곰', kind: 'bee', need: 20, body: '#f0c24a', belly: '#fff0b8', scarf: '#8a4a1c', ear: '#d79a2a', what: '꽃밭 대신 사탕 가게로 와요' },
+  { id: 'cloud', name: '구름양', kind: 'sheep', need: 30, body: '#f4f1ea', belly: '#ffffff', scarf: '#7ab8ff', ear: '#d9b9a8', what: '졸리면 아무 데나 누워요' },
+  { id: 'night', name: '밤고양이', kind: 'cat', need: 40, body: '#4b4863', belly: '#b9b3cf', scarf: '#ffd166', ear: '#35324a', what: '낮에는 창가에서 졸아요' },
+  { id: 'sky', name: '하늘코끼리', kind: 'elephant', need: 50, body: '#9cc4f0', belly: '#e8f2ff', scarf: '#ff8a5a', ear: '#f7bccd', what: '코로 단추를 돌리는 버릇이 있어요' },
+  { id: 'grape', name: '포도곰', kind: 'beret', need: 62, body: '#b59ae0', belly: '#efe6ff', scarf: '#5ad8a0', ear: '#8f72c0', what: '빵모자를 하루도 안 벗어요' },
+  { id: 'choco', name: '초코강아지', kind: 'dog', need: 75, body: '#6a4630', belly: '#d9b28c', scarf: '#ff6b9a', ear: '#3e2618', what: '제 이름만 부르면 뛰어와요' },
+  { id: 'panda', name: '판다', kind: 'panda', need: 88, body: '#f6f4ef', belly: '#ffffff', scarf: '#3aa860', ear: '#262626', what: '눈 밑이 까만 건 원래 그래요' },
+  { id: 'rainbow', name: '무지개유니콘', kind: 'unicorn', need: 100, body: '#ffd9e6', belly: '#fff6e0', scarf: '#7a5af0', ear: '#ffb3cc', what: '비 온 다음 날을 기다려요' },
+  { id: 'gold', name: '황금곰', kind: 'crown', need: 115, body: '#e8c05a', belly: '#fff0c0', scarf: '#c0392b', ear: '#b8902a', what: '반짝여서 숨는 건 못해요', gold: 1 },
 ];
 export function makeDoll(skin = DOLLS.base) {
   const root = new THREE.Group(), hip = new THREE.Group(); root.add(hip);
