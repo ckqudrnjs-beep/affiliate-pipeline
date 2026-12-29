@@ -30,10 +30,10 @@ function dock(f,x){const t=setInterval(()=>{if(!x.isConnected){clearInterval(t);
  const cost=(X,Y)=>rs.reduce((a,r)=>a+Math.max(0,Math.min(X+w,r.x+r.w+4)-Math.max(X,r.x-4))*Math.max(0,Math.min(Y+h,r.y+r.h+4)-Math.max(Y,r.y-4)),0);
  let k=0,best=1/0;c.forEach((q,i)=>{const v=cost(q[0],q[1]);if(v<best-.5){best=v;k=i}});
  x.style.left=Math.round(Math.max(4,Math.min(W-w-4,c[k][0])))+'px';x.style.top=Math.round(c[k][1])+'px';x.dataset.at=k;x.dataset.cost=Math.round(best)}catch(e){}},300)}
-// 판 수 기록: 본체(__bt.S().over)를 2초마다 보고, 판이 끝난 순간 한 번만 Bonus.played 를 부른다(다시 시작하면 다음 판도 잡힘).
-// 오늘의 한 수는 순위 등록(submitScore)이 세므로 빼고, 고비부터 다시 둔 판은 진 때 이미 셌으므로 다시 세지 않는다.
-// 닫기(close) 직전에도 한 번 더 본다(판 끝나고 2초 안에 닫아도 기록). 같은 판은 was 로 한 번만.
-function watch(f){let was=false;const chk=()=>{try{const B=f.contentWindow.__bt;if(!B||B.replay()||B.tut()||B.mode()==='day')return;const s=B.S();const over=!!(s&&s.over);if(over&&!was&&!B.again()&&window.Bonus)Bonus.played('baramhansu');was=over;}catch(e){}};
+// 판 수 기록: 본체가 센 끝난 판 수(__bt.games())를 2초마다 보고, 늘었으면 Bonus.played 를 부른다(끝나자마자 다시 시작해도 안 빠짐).
+// 오늘의 한 수는 순위 등록(submitScore)이 세고, 고비부터 다시 둔 판은 진 때 이미 셌으므로 games() 가 늘지 않는다.
+// 닫기(close) 직전에도 한 번 더 본다(판 끝나고 2초 안에 닫아도 기록).
+function watch(f){let n=-1;const chk=()=>{try{const g=f.contentWindow.__bt.games();if(n>=0&&g>n&&window.Bonus)Bonus.played('baramhansu');n=g}catch(e){}};f.addEventListener('load',chk);
  const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},2000);return chk}
 function gate(cb){const m=$('bh-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
  if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
