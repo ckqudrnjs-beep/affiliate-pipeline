@@ -239,9 +239,9 @@ function pyjama(O, normal, both) {
     const PT = O.pat === 'flower' && !both ? '{ vec2 q = vP * vec2(1.5, 1.7); q.x += .5 * mod(floor(q.y), 2.); vec2 c = fract(q) - .5; float w = clamp(fwidth(q.y) * 1.2, .01, .3), l = length(c), an = atan(c.y, c.x), p = 1. - smoothstep(-w, w, l - (.23 + .07 * cos(an * 5.))), k = 1. - smoothstep(-w, w, l - .1); diffuseColor.rgb *= mix(mix(uA, uB, p), vec3(.92, .62, .16), k); }'
       : O.pat === 'check' && !both ? '{ vec2 q = vP * vec2(1., 1.); vec2 t = abs(fract(q) - .5) * 2., w = clamp(fwidth(q) * 2., .001, .6); vec2 b = smoothstep(.5 - w, .5 + w, t); diffuseColor.rgb *= mix(uB, uA, (b.x + b.y) * .5); }'
       : '{ float tw = abs(fract(vS) - .5) * 2., fw = clamp(fwidth(vS) * 2., .001, .6); diffuseColor.rgb *= mix(uA, uB, (1. - smoothstep(.5 - fw, .5 + fw, tw)) * .94); }'; /* 주인마다 잠옷 무늬가 다름: 줄무늬, 꽃무늬, 바둑판 */
-    sh.fragmentShader = 'uniform vec3 uA;uniform vec3 uB;varying float vS;varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + PT);
+    sh.fragmentShader = 'uniform vec3 uA;uniform vec3 uB;varying float vS;varying vec2 vP;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + PT).replace('#include <opaque_fragment>', '{ float L = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); if (L > .6) outgoingLight *= (.6 + .3 * (1. - exp(-(L - .6) / .6))) / L; }\n#include <opaque_fragment>'); /* 손전등이 바로 앞 다리를 비춰도 줄무늬가 하얗게 타지 않게 밝기만 눌러 줌(색은 그대로) */
   };
-  m.customProgramCacheKey = () => 'pyjama3' + (both ? '' : O.pat || '');
+  m.customProgramCacheKey = () => 'pyjama4' + (both ? '' : O.pat || '');
   return m;
 }
 // 굽은 고깔(수면 모자): 점을 따라가며 점점 가늘어지는 관. 줄무늬는 고리 모양으로 돈다
@@ -370,6 +370,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     const a = new THREE.Vector3(.08 * sx, hy + .017, .124), b = new THREE.Vector3(.122 * sx, hy + .012, .004), tp = new THREE.Mesh(new THREE.CylinderGeometry(.0036, .0036, a.distanceTo(b), 5), glM); tp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); put(tp, HD, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
   }
   const brg = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .026, 6), glM); brg.rotation.z = Math.PI / 2; if (!tall) put(brg, HD, 0, hy + .02, .129);
+  let tail = null;
   if (curl) {
     put(sp(hairM, .131, .098, .128, 20), HD, 0, hy + .062, -.018); const rl = mat('#d77f8f', { r: .6 }), rd = mat('#f3e6da', { r: .7 });
     const roll = (x, y, z, rx, rz) => { const q = new THREE.Group(); mesh(new THREE.CylinderGeometry(.034, .034, .088, 12), rl, 0, 0, 0, 1, 1, 1, q); for (const e of [-1, 1]) mesh(new THREE.CylinderGeometry(.026, .026, .004, 12), rd, 0, e * .045, 0, 1, 1, 1, q); mesh(new THREE.TorusGeometry(.0375, .008, 6, 14), hairM, 0, 0, 0, 1, 1, 1, q).rotation.x = Math.PI / 2; q.rotation.set(rx, 0, rz); put(q, HD, x, y, z); };
@@ -377,8 +378,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
     put(sp(mat('#b8434a', { r: .5 }), .024, .0095, .008, 10), HD, 0, hy - .073, .1055);
   } else {
   const band = ring(.104, .027, trim); band.rotation.x = Math.PI / 2 - .1; put(band, HD, 0, hy + .068, .0);
-  const cap = new THREE.Mesh(taperTube([[0, hy + .06, 0], [.004, hy + .15, -.012], [.07, hy + .218, -.022], [.166, hy + .205, -.026], [.232, hy + .12, -.02], [.25, hy + .03, -.014]], .106, .026), pyjama(O, null, 1)); put(cap, HD, 0, 0, 0);
-  put(sp(trim, .05, .05, .05, 12), HD, .252, hy + .008, -.014);
+  const cap = new THREE.Mesh(taperTube([[0, hy + .06, 0], [.004, hy + .15, -.012], [.07, hy + .218, -.022], [.166, hy + .205, -.026], [.232, hy + .12, -.02], [.25, hy + .03, -.014]], .106, .026), pyjama(O, null, 1)); cap.castShadow = true; tail = new THREE.Group(); const pom = sp(trim, .05, .05, .05, 12); pom.position.set(.252, hy + .008, -.014); tail.add(cap, pom); put(tail, HD, 0, 0, 0); tail.userData.q0 = tail.quaternion.clone(); /* 모자 꼬리: 몸을 돌리면 한 박자 늦게 따라옴 */
   }
   // 손전등(오른손): 노란 몸통 + 넓은 머리 + 밝은 유리. 팔을 뻗은 쪽이 곧 빛이 나가는 쪽
   const torch = new THREE.Group(), lens = new THREE.Object3D(), ty = mat('#ffc93c', { r: .45, m: .1 }), tr = mat('#e2574c', { r: .5 });
@@ -389,7 +389,7 @@ export function makeOwnerRig(A, v = 0, clothTex) {
   const chain = sd => ['DEF-upper_arm' + sd, 'DEF-forearm' + sd, 'DEF-hand' + sd].map(n => { const b = bones[n]; if (!b) return null; const q = b.getWorldQuaternion(new THREE.Quaternion()); return { b, q, d: new THREE.Vector3(0, 1, 0).applyQuaternion(q).normalize() }; }).filter(Boolean), arm = chain('R'), armL = chain('L');
   if (bones[HD]) bones[HD].scale.setScalar(HEAD_S);
   const mixer = new THREE.AnimationMixer(body), walk = mixer.clipAction(A.walk), idle = mixer.clipAction(A.idle); walk.play(); idle.play(); walk.weight = 0; idle.weight = 1;
-  root.userData = { rig: true, mixer, walk, idle, bones, torch, lens, head: bones[HD], spine: bones[S1], neck: bones['DEF-neck'], arm, armL, brows, shout, kind: v % 3, lean: 0, hold: 0 };
+  root.userData = { rig: true, mixer, walk, idle, bones, torch, lens, head: bones[HD], spine: bones[S1], neck: bones['DEF-neck'], arm, armL, brows, shout, tail, kind: v % 3, lean: 0, hold: 0 };
   if (curl) root.scale.set(1.13, .87, 1.13); if (tall) root.scale.set(.93, 1.09, .93);
   return root;
 }
@@ -410,7 +410,10 @@ export function reachOwner(m, at, k = 1) {
 }
 export function poseOwnerRig(m, dt, walking, speed, rel = 0, peer = 0, hold = 0) {
   const u = m.userData; if (!(dt > 0) && u.posed) return; u.posed = true; // 시간이 0인 프레임은 (처음 한 번 말고는) 건너뜀: 믹서는 값이 안 바뀌면 뼈를 다시 쓰지 않아서, 아래에서 덧곱하는 고개·허리 회전이 그대로 쌓임
-  const w = u.walk.weight + ((walking ? 1 : 0) - u.walk.weight) * Math.min(1, dt * 6); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = speed / 1.5; u.mixer.update(dt);
+  const ry = m.rotation.y, dy = u.ry === undefined ? 0 : Math.atan2(Math.sin(ry - u.ry), Math.cos(ry - u.ry)); u.ry = ry; u.rate = (u.rate || 0) + (Math.max(-6, Math.min(6, dt > 0 ? dy / dt : 0)) - (u.rate || 0)) * Math.min(1, dt * 12); const spin = !walking && !hold ? Math.min(1, Math.abs(u.rate) / 1.6) : 0; /* 제자리에서 돌 때도 발을 옮겨 디딤(발이 붙은 채 빙 돌지 않게) */
+  const w = u.walk.weight + ((walking ? 1 : spin * .5) - u.walk.weight) * Math.min(1, dt * 7); u.walk.weight = w; u.idle.weight = 1 - w; u.walk.timeScale = walking ? speed / 1.4 : spin ? .9 : speed / 1.4; u.mixer.update(dt);
+  { const ph = u.walk.time / u.walk.getClip().duration * Math.PI * 2, sw = Math.sin(ph) * w; if (u.spine) { u.spine.quaternion.multiply(_q1.setFromAxisAngle(_AY, .09 * sw)).multiply(_q1.setFromAxisAngle(_AZ, .035 * sw)); } if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AY, -.07 * sw - Math.max(-.3, Math.min(.3, -u.rate * .12)))); /* 고개가 몸보다 먼저 돌아감 */
+    if (u.tail) { const goal = Math.max(-.9, Math.min(.9, -u.rate * .22)) + .1 * Math.sin(ph) * w; u.tv = (u.tv || 0) + ((goal - (u.ta || 0)) * 90 - (u.tv || 0) * 8) * Math.min(dt, .033); u.ta = (u.ta || 0) + u.tv * Math.min(dt, .033); u.tail.quaternion.copy(u.tail.userData.q0).multiply(_q2.setFromAxisAngle(_AY, u.ta)); } }
   u.lean += (peer - u.lean) * Math.min(1, dt * 7);
   if (u.spine && u.lean > .002) { u.spine.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN)); if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AX, u.lean * LEAN * .5)); }
   { const h = .2 * (1 - u.hold); if (u.bones['DEF-spine003']) u.bones['DEF-spine003'].quaternion.multiply(_q1.setFromAxisAngle(_AX, h)); if (u.neck) u.neck.quaternion.multiply(_q1.setFromAxisAngle(_AX, -h * .85)); } // 구부정한 어깨
@@ -707,8 +710,8 @@ function shapeBear(K, { head, bodyG, fur, skin, u }) {
   } else if (K === 'rabbit') {
     // 긴 귀 둘(한쪽이 더 기울어짐) + 솜 꼬리. 걸으면 귀가 뒤로 젖혀지며 팔랑
     const ear = (s, lean) => { const pv = pivot(head, s * .125, .352, -.02, -.1, 0, -s * lean); bits([bit(SPH(1, 14, 10), cB, X4(0, .17, 0, .052, .2, .03)), bit(SPH(1, 12, 8), PINK, X4(0, .172, .02, .031, .15, .014))], fur, pv); return pv; };
-    const e1 = ear(1, .16), e2 = ear(-1, .3); bs.push(bit(SPH(.064, 10, 8), cL, X4(0, .09, -.212)));
-    tick = (dt, mv, fz) => { ease(dt, mv, fz); const w = Math.sin(T * 8) * .1 * fl; e1.rotation.x = -.1 - fl * .34 + w; e2.rotation.x = -.1 - fl * .42 - w; };
+    const e1 = ear(1, .3), e2 = ear(-1, .46); e1.scale.setScalar(1.15); e2.scale.setScalar(1.15); /* 위에서 내려다봐도 긴 귀로 보이게 뒤로 눕히고 벌림 */ bs.push(bit(SPH(.064, 10, 8), cL, X4(0, .09, -.212)));
+    tick = (dt, mv, fz) => { ease(dt, mv, fz); const w = Math.sin(T * 8) * .1 * fl; e1.rotation.x = -.38 - fl * .3 + w; e2.rotation.x = -.42 - fl * .34 - w; };
   } else if (K === 'bee') {
     // 더듬이 둘, 몸통 줄무늬 두 줄, 등에 반투명 날개. 걸으면 날개가 파르르
     const DK = '#3a2416', ant = s => { const pv = pivot(head, s * .06, .382, .045); bits([bit(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -.01, 0), new THREE.Vector3(s * .015, .085, .02), new THREE.Vector3(s * .07, .12, .06)), 8, .009, 6), DK), bit(SPH(.027, 10, 8), DK, X4(s * .07, .12, .06))], fur, pv); return pv; };
@@ -884,7 +887,7 @@ export function makeBearDoll(skin, A, wear) {
   const sheenC = new THREE.Color(skin.scarf).lerp(new THREE.Color('#ffffff'), .5);
   const knitM = (rx, ry, rot) => mark(new THREE.MeshPhysicalMaterial({ color: skin.scarf, roughness: .94, sheen: .9, sheenRoughness: .6, sheenColor: sheenC, map: knitTex('c', rx, ry, rot), bumpMap: knitTex('b', rx, ry, rot), bumpScale: 1.6 }));
   const sc = new THREE.Mesh(new THREE.TorusGeometry(.15, .05, 12, 28), knitM(3, 6, 1)); sc.rotation.x = Math.PI / 2 + .12; sc.scale.set(1, 1, .8); sc.position.copy(B.head.pos).add(new THREE.Vector3(0, .015, .012)); sc.castShadow = true; sc.renderOrder = 5; bodyG.add(sc);
-  const tail = new THREE.Group(); tail.position.copy(B.head.pos).add(new THREE.Vector3(.088, .02, .24)); tail.rotation.set(-.16, 0, .16); bodyG.add(tail);
+  const tail = new THREE.Group(); tail.position.copy(B.head.pos).add(new THREE.Vector3(.088, .035, .195)); tail.rotation.set(-.25, 0, .16); bodyG.add(tail);
   { const tm = knitM(2, 1, 0), g = new THREE.CapsuleGeometry(.048, .1, 4, 12), P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, U.getX(i) * 2, P.getY(i) / .106);
     const t = new THREE.Mesh(g, tm); t.scale.set(1, 1, .34); t.position.y = -.105; t.castShadow = true; t.renderOrder = 5; tail.add(t);
     for (const [x, l, a] of [[-.034, .026, -.16], [-.017, .042, -.05], [.001, .033, .04], [.018, .046, .02], [.034, .024, .18]]) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.0068, l, 3, 6), tm); f.position.set(x, -.196 - l * .5, 0); f.rotation.z = a; f.renderOrder = 5; tail.add(f); } }
@@ -892,7 +895,7 @@ export function makeBearDoll(skin, A, wear) {
   // 꿰맨 천 조각
   if (!K) { const patch = new THREE.Mesh(new THREE.CircleGeometry(.05, 4), mark(new THREE.MeshStandardMaterial({ map: A.denim.c, roughness: .9, side: THREE.DoubleSide }))); patch.renderOrder = 5; patch.position.set(-.085, .1, .198); patch.rotation.set(-.25, -.45, .9); bodyG.add(patch); }
   if (/berry|sheep|cat|unicorn/.test(K)) { const p = bodySurf(.1, 1.75, .006), lb = new THREE.Mesh(new THREE.BoxGeometry(.004, .036, .058), mark(new THREE.MeshStandardMaterial({ color: '#f6f1e2', roughness: .9 }))), ls = new THREE.Mesh(new THREE.BoxGeometry(.0055, .009, .059), mark(new THREE.MeshStandardMaterial({ color: '#b3342c', roughness: .9 }))); lb.position.copy(p); lb.rotation.set(0, .9, -.35); ls.position.y = -.006; lb.add(ls); lb.renderOrder = ls.renderOrder = 5; bodyG.add(lb); } /* 옆구리에 삐져나온 천 상표 */
-  const pile = new THREE.Group(); pile.position.set(0, .98, -.02); hip.add(pile);
+  const pile = new THREE.Group(); pile.position.set(0, K === 'unicorn' ? 1.075 : 1.015, K === 'unicorn' ? -.09 : -.05); hip.add(pile);
   root.userData = { seam: st2, hip, head, armL: aL, armR: aR, legL: lL, legR: lR, pile, body, armZ: 0, armUp: .75, bear: true, scarf: NECK, brow: BROW, shock: shockFace(head, EYES, F ? .165 + (.112 - .165) * F.mz[1] : .112, .232 + mzF, [st3, ...lidBits], K !== 'elephant') };
   if (BD) { // 몸매 입히기: 발바닥은 바닥에, 사탕 더미는 머리 위에 그대로
     const [bx, by, bz, lg, hs] = BD, lp = B.leg_L.pos.y, hp = B.head.pos.y, y0 = B.body.pos.y; let mn = 0; { const P = B.leg_L.geo.attributes.position; for (let i = 0; i < P.count; i++) mn = Math.min(mn, P.getY(i)); }

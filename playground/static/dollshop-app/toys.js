@@ -12,6 +12,8 @@ const sg = (n, min = 5) => LITE ? Math.max(min, Math.round(n * .65)) : n;
 const TOYM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 });
 const PLUSHM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97, metalness: 0 });
 export const TOY_MATS = [TOYM, PLUSHM];
+// 인형이 가구 뒤에 있을 때 뚫리는 구멍(models.js PEEP): 장난감 밑 그늘도 같이 비움. 안 그러면 그늘만 허공에 남아 인형을 덮음
+export const TOY_PEEP = { value: null };
 
 // 조각 하나: 꼭짓점을 풀고(삼각형마다 색을 따로) 자리를 옮긴 뒤 색칠. col = 색 또는 (x,y,z)=>색
 function piece(geo, col, m) {
@@ -114,11 +116,21 @@ function bearUnit(A, v, sit) { // sit = 다리를 앞으로 뻗고 앉은 곰
 }
 
 // ---------- 묶음: 장난감을 세계 좌표로 모아 두었다가 한 번에 메쉬로 ----------
+let UNDER = null;
+function underMat() {
+  if (UNDER) return UNDER; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 6, 32, 32, 32);
+  g.addColorStop(0, 'rgba(20,10,6,.72)'); g.addColorStop(.5, 'rgba(20,10,6,.5)'); g.addColorStop(1, 'rgba(20,10,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; /* 이것이 없으면 어두운 갈색이 주황 빛으로 보임 */
+  UNDER = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  UNDER.onBeforeCompile = sh => { if (!TOY_PEEP.value) return; sh.uniforms.uPeep = TOY_PEEP.value; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uPeep.z > 0. && distance(gl_FragCoord.xy, uPeep.xy) < uPeep.z && 1. / gl_FragCoord.w < uPeep.w - .12) discard;'); };
+  return UNDER;
+}
 const CELL = 6; // 한 덩어리로 묶는 바닥 칸 크기(m)
 export class ToyBatch {
-  constructor() { this.hard = []; this.soft = []; }
+  constructor() { this.hard = []; this.soft = []; this.under = []; }
+  // 놓인 자리 바로 밑의 옅은 그늘(선반 위 장난감이 떠 보이지 않게)
+  shade(g, x, y, z, s, yaw) { const q = g.userData.size; if (q) this.under.push([x, y, z, q[0] * s * .84, q[2] * s * .84, yaw]); }
   // 본 g 를 (x,y,z) 에 높이 h(본 키 1 기준 배율), 돌림 yaw 로 놓음
-  put(g, x, y, z, s, yaw = 0) { const o = g.clone(); o.userData = { cell: Math.floor(x / CELL) + '_' + Math.floor(z / CELL) }; Q.setFromAxisAngle(UP, yaw); M4.compose(V1.set(x, y, z), Q, V2.set(s, s, s)); o.applyMatrix4(M4); (g.userData.plush ? this.soft : this.hard).push(o); }
+  put(g, x, y, z, s, yaw = 0) { const o = g.clone(); o.userData = { cell: Math.floor(x / CELL) + '_' + Math.floor(z / CELL) }; Q.setFromAxisAngle(UP, yaw); M4.compose(V1.set(x, y, z), Q, V2.set(s, s, s)); o.applyMatrix4(M4); this.shade(g, x, y, z, s, yaw); (g.userData.plush ? this.soft : this.hard).push(o); }
   // 칸 크기(가로 w, 높이 h, 깊이 d)에 맞는 장난감 하나를 골라 놓음
   toy(A, r, x, y, z, w, h, d, yaw, only) {
     const kinds = only || ['bear', 'bear', 'bear', 'ball', 'ball', 'rings', 'blocks', 'roly', 'roly', 'drum', 'rocket', 'gift', 'top'];
@@ -127,7 +139,7 @@ export class ToyBatch {
   }
   // 종류와 색을 정해 칸(w, h, d)에 맞춰 놓음(곰은 앞을 봄). lay = 옆으로 넘어진 곰
   one(A, kind, v, x, y, z, w, h, d, yaw, k = .92, lay) {
-    let g = kind === 'bear' ? bearUnit(A, v % SOFT.length, lay === 'sit') : null; if (lay === 'sit') { lay = ''; if (g) k *= .82; } if (!g) g = unit(kind === 'bear' ? 'ball' : kind, v % 6); const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * k;
+    let g = kind === 'bear' ? bearUnit(A, v % SOFT.length, lay === 'sit') : null; if (lay === 'sit') { lay = ''; if (g) k *= .95; } if (!g) g = unit(kind === 'bear' ? 'ball' : kind, v % 6); const sz = g.userData.size, s = Math.min(w / sz[0], h / sz[1], d / sz[2]) * k;
     if (!lay) { this.put(g, x, y, z, s, yaw); return s * sz[1]; }
     const o = g.clone(); o.userData = { cell: Math.floor(x / CELL) + '_' + Math.floor(z / CELL) }; Q.setFromEuler(new THREE.Euler(0, yaw, Math.PI / 2 - .12, 'YXZ')); M4.compose(V1.set(x + Math.cos(yaw) * s * .5, y + s * sz[0] * .36, z - Math.sin(yaw) * s * .5), Q, V2.set(s, s, s)); o.applyMatrix4(M4); (g.userData.plush ? this.soft : this.hard).push(o); return s * sz[0];
   }
@@ -141,7 +153,12 @@ export class ToyBatch {
       const cells = new Map(); for (const o of list) { const k = o.userData.cell; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(o); }
       for (const part of cells.values()) { const g = mergeGeometries(part, false); part.forEach(x => x.dispose()); const me = new THREE.Mesh(g, m); me.castShadow = !!shadow; me.receiveShadow = true; out.add(me); }
     }
-    this.hard = []; this.soft = []; return out;
+    if (this.under.length) { // 그늘은 방 전체를 한 덩어리로(그리기 1번)
+      const n = this.under.length, P = new Float32Array(n * 12), U = new Float32Array(n * 8), I = new (n > 16000 ? Uint32Array : Uint16Array)(n * 6);
+      this.under.forEach(([x, y, z, a, b, yaw], i) => { const c = Math.cos(yaw), s = Math.sin(yaw); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([p, q], j) => { const u = p * a, v = q * b, k = i * 12 + j * 3; P[k] = x + u * c + v * s; P[k + 1] = y + .002; P[k + 2] = z - u * s + v * c; U[i * 8 + j * 2] = (p + 1) / 2; U[i * 8 + j * 2 + 1] = (q + 1) / 2; }); I.set([0, 2, 1, 0, 3, 2].map(t => t + i * 4), i * 6); });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1)); const me = new THREE.Mesh(g, underMat()); me.renderOrder = 1; out.add(me);
+    }
+    this.hard = []; this.soft = []; this.under = []; return out;
   }
 }
 
@@ -149,7 +166,7 @@ export class ToyBatch {
 const SLOTS = {
   wooden_display_shelves_01: { rows: [.41, .79, 1.16], cols: [-.345, 0, .345], w: .27, h: .32, d: .3, fill: .92 },
   Shelf_01: { rows: [.38, .66, .94, 1.22, 1.51, 1.79], cols: [-.28, 0, .28], w: .24, h: .23, d: .19, fill: .8 },
-  painted_wooden_shelves: { rows: [.02, .46, .74], cols: [-.1, .1], w: .19, h: .24, d: .26, fill: .85 },
+  painted_wooden_shelves: { rows: [.182, .46, .74], cols: [-.1, .1], w: .19, h: .24, d: .26, fill: .85 },
   drawer_cabinet: { rows: [1.13, 1.45], cols: [-.32, 0, .32], w: .27, h: .27, d: .34, fill: .85 },
 };
 // 놓인 진열대 p(models.js place 가 만든 묶음, userData.name·k)의 칸마다 장난감을 채움. p.matrixWorld 가 맞아 있어야 함.
@@ -161,7 +178,7 @@ export function stockShelf(batch, p, A, r, dens = 1) {
   S.rows.forEach((ry, ri) => {
     const kind = line[ri % line.length], v = Math.floor(r() * 30); if (S.rows.length > 4 && r() < .16) return; // 높은 책장은 한 줄이 통째로 빈 곳도 있음
     let nudge = 0; S.cols.forEach((cx, ci) => {
-      if (r() < .22 || r() > dens) { nudge = (r() - .5) * .3; return; } const n = PAIR[kind] && S.w * k * sx > .3 ? (r() < .25 ? 2 : 1) : 1, vv = kind === 'bear' ? v + ci * 3 : v + ci * 2; let lay = kind === 'bear' ? (fell && ci !== 1 ? 'lay' : r() < .3 ? 'sit' : '') : ''; if (lay === 'lay') fell = false;
+      if (r() < .22 || r() > dens) { nudge = (r() - .5) * .3; return; } const n = PAIR[kind] && S.w * k * sx > .3 ? (r() < .25 ? 2 : 1) : 1, vv = kind === 'bear' ? v + ci * 3 : v + ci * 2; let lay = kind === 'bear' ? (fell && ci !== 1 ? 'lay' : r() < .85 ? 'sit' : '') : ''; if (lay === 'lay') fell = false;
       for (let q = 0; q < n; q++) { const f = .98 + r() * .12; V1.set((cx + S.w * nudge + (n > 1 ? (q - .5) * S.w * .5 : 0) + (r() - .5) * S.w * .22) * k, ry * k, (r() - .5) * .07 * k + p.userData.d * .17).applyMatrix4(p.matrixWorld); const x = V1.x, y = V1.y + .012, z = V1.z; batch.one(A, kind, vv + q, x, y, z, S.w * k * sx / n * f, S.h * k * (kind === 'bear' ? .94 : .84) * f, S.d * k * sz * f, yaw + (r() - .5) * 1.05, lay === 'lay' ? .72 : .94, lay); }
     }); });
 }
