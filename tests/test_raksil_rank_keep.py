@@ -37,6 +37,10 @@ const tick=()=>new Promise(r=>setTimeout(r,5)),pend=()=>LS.nr_pend_tower?JSON.pa
   clear();mode='busy';let w=open();await tick();await w.submitScore(900);mode='wait';open();await tick();out.closed=pend();
   // 실패한 뒤 같은 창에서 다시 올려 성공하면 기다리던 기록은 지운다(다음에 열 때 또 보내지 않게)
   clear();mode='busy';{const x=open();await tick();await x.submitScore(900);mode='ok';await x.submitScore(950);const p1=pend();sent=[];open();await tick();out.again=[p1,sent.join()]}
+  // 못 올린 높은 기록은 같은 화면에서 낮은 점수가 올라갈 때 같이 올라간다
+  clear();mode='busy';{const x=open();await tick();await x.submitScore(5000);mode='ok';sent=[];await x.submitScore(800);out.same=[sent.join(),pend(),+LS['nr_best_tower_'+x.day]]}
+  // 올리는 도중(답이 오기 전)에도 기록은 이 기기에 적혀 있다
+  clear();mode='wait';{const x=open();await tick();x.submitScore(700);await tick();out.early=pend()}
   // 기다리던 기록을 올리는 사이에 더 높은 기록을 냈는데 그건 못 올렸다면, 앞 답이 와도 높은 기록은 남는다
   clear();mode='busy';w=open();await tick();await w.submitScore(900);mode='wait';w=open();await tick();const go=hold.pop();mode='busy';await w.submitScore(1500);go();await tick();out.higher=[pend(),+LS['nr_best_tower_'+w.day],w.top()];
   // 서버가 안 받는 점수(400)는 계속 다시 보내지 않는다
@@ -62,6 +66,8 @@ class RankKeep(unittest.TestCase):
             self.assertEqual(o[m], [5731, 5731, 0, 5731, 5731, "5731", 0, 5731, 5731], m)
         self.assertEqual(o["closed"], 900, "서버가 받았다고 답하기 전에는 지우지 않는다")
         self.assertEqual(o["again"], [0, ""], "다시 올려 성공한 뒤에는 대기 기록이 남지 않는다")
+        self.assertEqual(o["same"], ["800,5000", 0, 5000], "대기 중인 높은 기록도 같이 올린다")
+        self.assertEqual(o["early"], 700, "답이 오기 전에 창을 닫아도 남도록 먼저 적는다")
         self.assertEqual(o["higher"], [1500, 900, 1500])
         self.assertEqual(o["refused"], [0, 0])
         self.assertEqual(o["old"], [0, 0, 0])

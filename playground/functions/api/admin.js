@@ -67,7 +67,7 @@ async function reissueCode(env, h) {
   for (let i = 0; i < 3; i++) {
     const r = crypto.getRandomValues(new Uint8Array(12)), code = [...r].map((x) => ABC[x & 31]).join(""), nh = await sha(`${code}|${env.VOTE_SALT || ""}`);
     if (await env.DB.prepare("SELECT 1 FROM profiles WHERE h = ?").bind(nh).first()) continue;
-    await env.DB.batch([
+    const mv = await env.DB.batch([
       snapStmt(env.DB, h, day),
       env.DB.prepare("UPDATE profiles SET h = ?, rev = rev + 1, updated = ? WHERE h = ?").bind(nh, day, h),
       env.DB.prepare("UPDATE testers SET h = ? WHERE h = ?").bind(nh, h),
@@ -77,10 +77,11 @@ async function reissueCode(env, h) {
       env.DB.prepare("UPDATE phist SET h = ? WHERE h = ?").bind(nh, h),
       // 옛 코드 자리 표시(내용 없음, rev -1, nick = 새 해시 앞 16자): 옛 코드가 남은 기기가 heal 로 복제본을 만들지 않게
       env.DB.prepare("UPDATE ptrash SET nick = ? WHERE rev = -1 AND nick = ?").bind(nh.slice(0, 16), h.slice(0, 16)),
-      env.DB.prepare("INSERT INTO ptrash (h, day, nick, data, rev) VALUES (?, ?, ?, '', -1) ON CONFLICT(h) DO UPDATE SET day = excluded.day, nick = excluded.nick, data = '', rev = -1").bind(h, day, nh.slice(0, 16)),
+      env.DB.prepare("INSERT INTO ptrash (h, day, nick, data, rev) SELECT ?, ?, ?, '', -1 WHERE EXISTS (SELECT 1 FROM profiles WHERE h = ?) ON CONFLICT(h) DO UPDATE SET day = excluded.day, nick = excluded.nick, data = '', rev = -1").bind(h, day, nh.slice(0, 16), nh),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (h, game, day))"),
       env.DB.prepare("UPDATE pscores SET h = ? WHERE h = ?").bind(nh, h),
     ]);
+    if (mv[1] && mv[1].meta && mv[1].meta.changes === 0) return null;   // 그사이 다른 발급이 먼저 옮김: 없는 코드를 돌려주지 않는다
     try { await env.DB.prepare("UPDATE OR IGNORE scores SET h = ? WHERE h = ?").bind("p" + nh.slice(0, 31), "p" + h.slice(0, 31)).run(); } catch { /* 표 없음 */ }   // 오늘 순위 줄도 새 코드로(같은 별명 두 줄 안 뜨게)
     try { await env.DB.prepare("UPDATE OR IGNORE bgruns SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 표 없음 */ }
     for (const t of ["sky_saves", "sky_rank"]) { try { await env.DB.prepare(`UPDATE ${t} SET h = ? WHERE h = ?`).bind(nh, h).run(); } catch { /* 표 없음 */ } }   // 12/24: 하늘 저장이 옛 코드에 남아 사라져 보이던 것
@@ -184,7 +185,7 @@ export async function onRequestPost({ request, env }) {
     if (a === "chide" || a === "cdel" || a === "cban") {
       const c = await env.DB.prepare("SELECT * FROM comments WHERE id = ?").bind(id).first();
       if (!c) return json({ error: "none", msg: "댓글이 없어요." }, 404);
-      if (a === "chide") await env.DB.prepare("UPDATE comments SET hidden = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
+      if (a === "chide") await env.DB.prepare(b.on ? "UPDATE comments SET hidden = 1 WHERE id = ?" : "UPDATE comments SET hidden = 0, reports = 0 WHERE id = ?").bind(id).run();   // 다시 보이게 하면 신고 수도 처음부터
       if (a === "cdel") await env.DB.prepare("DELETE FROM comments WHERE id = ?").bind(id).run();
       if (a === "cban") {
         const d = Math.floor(+b.days || 0);
@@ -199,7 +200,7 @@ export async function onRequestPost({ request, env }) {
     if (a === "ban" && p.h === "adm") return json({ error: "bad", msg: "운영자 글이에요." }, 400);
     if (a === "pin") await env.DB.prepare("UPDATE posts SET pin = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
     if (a === "pdone") await env.DB.prepare("UPDATE posts SET done = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
-    if (a === "phide") await env.DB.prepare("UPDATE posts SET hidden = ? WHERE id = ?").bind(b.on ? 1 : 0, id).run();
+    if (a === "phide") await env.DB.prepare(b.on ? "UPDATE posts SET hidden = 1 WHERE id = ?" : "UPDATE posts SET hidden = 0, reports = 0 WHERE id = ?").bind(id).run();   // 다시 보이게 하면 신고 수도 처음부터
     if (a === "pdel") await dropPost(env, id);
     if (a === "reply") await setReply(env, id, b.text);
     if (a === "ban") {
