@@ -1119,7 +1119,11 @@
     S.enteredAt = key;
     S.target = null;
     const cb = S.opts.onEnter;
-    if (cb) setTimeout(() => cb(id), 0);
+    if (!cb || S.entering) return;
+    // 여러 손가락으로 동시에 눌러도 한 번만 들어간다
+    S.entering = true;
+    const st = S;
+    setTimeout(() => { st.entering = false; if (S === st) cb(id); }, 0);
   }
   function placeName(id) {
     if (!id) return "";
@@ -1151,7 +1155,7 @@
       }
     }
   }
-  function npcWalkable(x, y) { return walkable(x, y) && !DOOR[idx(x, y)]; }
+  function npcWalkable(x, y) { const d = DOOR[idx(x, y)]; return walkable(x, y) && (!d || d === "park"); }
   function updateNpc(n, dt) {
     if (n.moving) { if (advance(n, dt)) n.moving = false; else return; }
     if (n.wait > 0) { n.wait -= dt; return; }

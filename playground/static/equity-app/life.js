@@ -87,7 +87,7 @@
     }
   }
   // 끝난 퀘스트 처리. 결과 문장 목록을 돌려준다.
-  function settleQuests() {
+  function settleQuests(final, doneOnly) {
     const out = [];
     for (const q of data().quests) {
       const st = qs()[q.id];
@@ -98,7 +98,7 @@
         flag(q.doneFlag);
         addChronicle(`퀘스트 완료: ${q.titleKo}`);
         out.push(`✅ ${q.titleKo}\n${q.rewardKo || ""}${r ? `\n${r}` : ""}`);
-      } else if (S().day > q.deadline) {
+      } else if (!doneOnly && (S().day > q.deadline || (final && S().day >= q.deadline))) {
         st.st = "fail";
         const r = applyEffect(q.fail);
         flag(q.failFlag);
@@ -108,14 +108,14 @@
     }
     return out;
   }
-  function settleGoals() {
+  function settleGoals(final) {
     const out = [];
     const s = S();
     s.c1goals = s.c1goals || {};
     for (const g of GOALS) {
       if (s.c1goals[g.id]) continue;
       if (g.ok(s)) { s.c1goals[g.id] = "ok"; flag(g.okFlag); addChronicle(`장 목표 달성: ${g.ko} (D${s.day})`); out.push(`🎯 장 목표 달성: ${g.ko}`); }
-      else if (s.day > g.due) { s.c1goals[g.id] = "fail"; flag(g.failFlag); addChronicle(`장 목표 놓침: ${g.ko}`); out.push(`⌛ 장 목표 놓침: ${g.ko}\n${g.failKo}`); }
+      else if (s.day > g.due || (final && s.day >= g.due)) { s.c1goals[g.id] = "fail"; flag(g.failFlag); addChronicle(`장 목표 놓침: ${g.ko}`); out.push(`⌛ 장 목표 놓침: ${g.ko}\n${g.failKo}`); }
     }
     return out;
   }
@@ -309,7 +309,8 @@
     if (s.lifeDone) { openModal("1장 끝", "새 인생을 시작하거나 2장을 기다려 주세요.", [{ label: "새 인생", onClick: () => openOriginPicker() }]); return; }
     s.lifeDone = true;
     if (typeof reportPlay === "function") reportPlay();
-    settleQuests(); settleGoals();
+    // 마지막 날엔 기한이 오늘인 것도 실패로 매긴다
+    settleQuests(true); settleGoals(true);
     const end0 = pickEnding();
     // 결말 글이 함수면 지금 상태로 읽고, 고른 인생 길 한 줄을 끝에 붙인다
     const end = Object.assign({}, end0, { titleKo: end0.titleFn ? end0.titleFn(s) : end0.titleKo, epiKo: (typeof end0.epiKo === "function" ? end0.epiKo(s) : end0.epiKo) + (data().routeTailKo ? data().routeTailKo(s, end0) : "") });
@@ -366,7 +367,8 @@
       addChronicle(`${act}막 「${ACTS[act].ko}」 시작`);
       notes.push(`【${act}막 · ${ACTS[act].ko}】\n${ACT_INTRO[act]}`);
     }
-    notes.push(...settleGoals(), ...settleQuests());
+    notes.push(...(s.earlyNotes || []), ...settleGoals(), ...settleQuests());
+    s.earlyNotes = [];
     startQuests(notes);
     const relief = director(s);
     saveState();
@@ -426,7 +428,9 @@
     const n = (meta.ch1End || []).length;
     return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120\u2060일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
   }
-  window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS || !!S().c1EndNow, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
+  // 하루 마감 직전(생활비·월세가 빠지기 전)에 다 채운 퀘스트를 완료로 확정한다
+  function settleBeforeCosts() { const s = S(); const out = settleQuests(false, true); if (out.length) s.earlyNotes = (s.earlyNotes || []).concat(out); }
+  window.Life = { settleBeforeCosts, actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS || !!S().c1EndNow, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
 })();
 if (typeof state !== "undefined" && state.mode === "life") render();
 
