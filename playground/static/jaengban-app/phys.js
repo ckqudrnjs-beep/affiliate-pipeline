@@ -19,7 +19,7 @@ export function layout(T) {
 }
 export function makePhys(T, KS) {
   const props = layout(T).map((h, i) => ({ ...h, i, home: h, x: h.x, y: h.y, z: h.z, q: [0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)], px: h.x, py: h.y, pz: h.z, pq: [0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)], b: null, hit: 0, away: 0, vx: 0, vy: 0, vz: 0, w: 0 }));
-  let A = null, W = null, karts = [], live = new Map(), mark = 0, want = false; const P = { props, on: () => !!W, load, reset, step, ms: 0, free() { gone = true; if (W) { W.free(); W = null; } live.clear(); } }; let gone = false;
+  let A = null, W = null, karts = [], live = new Map(), mark = 0, want = false, last = null; const P = { props, on: () => !!W, load, reset, step, ms: 0, free() { gone = true; if (W) { W.free(); W = null; } live.clear(); } }; let gone = false;
   async function load() { if (want) return !!A; want = true; try { const m = await import('./vendor/rapier.js'); await m.init(); if (gone) return false; A = m; build(); return true; } catch (e) { A = W = null; for (const o of props) o.b = null; return false; } }
   const V = (x, y, z) => ({ x, y, z }), Q = q => ({ x: q[0], y: q[1], z: q[2], w: q[3] });
   function build() {
@@ -37,11 +37,16 @@ export function makePhys(T, KS) {
     for (const o of props) { const D = A.RigidBodyDesc.dynamic().setCcdEnabled(o.k === 'melon').setLinearDamping(o.k === 'melon' ? .25 : .1).setAngularDamping(o.k === 'melon' ? .5 : .4); o.b = W.createRigidBody(D);
       const c = o.k === 'box' ? A.ColliderDesc.roundCuboid(HK.box[0] - .015, HK.box[1] - .015, HK.box[2] - .015, .015).setDensity(.35).setFriction(.7) : o.k === 'cone' ? A.ColliderDesc.cone(.3, .2).setDensity(.6).setFriction(.8) : A.ColliderDesc.ball(HK.melon).setDensity(1).setFriction(.6);
       W.createCollider(c.setRestitution(o.k === 'melon' ? .35 : .25), o.b); }
+    // 엔진은 늦게 올 수 있다(첫 판을 이미 달리는 중): 카트와 물건을 지금 자리에 앉힌다. 이미 치인 물건은 구르던 그대로 이어 간다
+    const now = props.map(o => o.hit ? [V(o.x, o.y, o.z), Q(o.q), V(o.vx, o.vy, o.vz)] : null); props.forEach(o => put(o, o.home)); if (last) seat(last);
     for (let i = 0; i < 20; i++) W.step(); // 첫 걸음이 느리니 미리 몇 걸음 돌려 둔다
+    props.forEach((o, i) => { const n = now[i]; if (!n) return home(o); o.b.setTranslation(n[0], true); o.b.setRotation(n[1], true); o.b.setLinvel(n[2], true); o.b.setAngvel(V(0, 0, 0), true); });
   }
-  function home(o) { const h = o.home; o.x = o.px = h.x; o.y = o.py = h.y; o.z = o.pz = h.z; o.q[0] = o.q[2] = o.pq[0] = o.pq[2] = 0; o.q[1] = o.pq[1] = Math.sin(h.ry / 2); o.q[3] = o.pq[3] = Math.cos(h.ry / 2); o.gi = h.gi; o.hit = o.away = o.vx = o.vy = o.vz = o.w = 0; if (o.b) { o.b.setTranslation(V(h.x, h.y, h.z), false); o.b.setRotation(Q(o.q), false); o.b.setLinvel(V(0, 0, 0), false); o.b.setAngvel(V(0, 0, 0), false); o.b.sleep(); } }
+  function home(o) { const h = o.home; o.x = o.px = h.x; o.y = o.py = h.y; o.z = o.pz = h.z; o.q[0] = o.q[2] = o.pq[0] = o.pq[2] = 0; o.q[1] = o.pq[1] = Math.sin(h.ry / 2); o.q[3] = o.pq[3] = Math.cos(h.ry / 2); o.gi = h.gi; o.hit = o.away = o.vx = o.vy = o.vz = o.w = 0; if (o.b) put(o, h); }
+  function put(o, h) { o.b.setTranslation(V(h.x, h.y, h.z), false); o.b.setRotation(Q([0, Math.sin(h.ry / 2), 0, Math.cos(h.ry / 2)]), false); o.b.setLinvel(V(0, 0, 0), false); o.b.setAngvel(V(0, 0, 0), false); o.b.sleep(); }
+  function seat(R) { R.karts.forEach((k, i) => { const p = V(k.x, k.yg + k.y, k.z); karts[i].setTranslation(p, false); karts[i].setRotation(kq(k), false); karts[i].setNextKinematicTranslation(p); karts[i].setNextKinematicRotation(kq(k)); }); }
   const kq = k => { const s = k.spin > 0 ? (1 - k.spin / .62) * 6.2832 * (k.id % 2 ? 1 : -1) : 0, h = (k.h + s) / 2; return { x: 0, y: Math.sin(h), z: 0, w: Math.cos(h) }; };
-  function reset(R) { if (W) { for (const [, b] of live) W.removeRigidBody(b); live.clear(); R.karts.forEach((k, i) => { const p = V(k.x, k.yg + k.y, k.z); karts[i].setTranslation(p, false); karts[i].setRotation(kq(k), false); karts[i].setNextKinematicTranslation(p); karts[i].setNextKinematicRotation(kq(k)); }); } props.forEach(home); }
+  function reset(R) { last = R; if (W) { for (const [, b] of live) W.removeRigidBody(b); live.clear(); seat(R); } props.forEach(home); }
   // 쏟은 그릇이 새로 생기면 몸을 만들어 준다(냄비 모자로 날아가는 것은 규칙대로 날아가게 둔다)
   function dish(D) {
     const h = D.a / 2, q = [0, Math.sin(h), 0, Math.cos(h)], d = A.RigidBodyDesc.dynamic().setTranslation(D.x, D.y, D.z).setRotation(Q(q)).setLinvel(D.vx, D.vy, D.vz).setAngvel(V(D.wb * .5, D.wa * .4, D.wb * .35)).setAngularDamping(.5).setLinearDamping(.12), b = W.createRigidBody(d);
@@ -50,7 +55,7 @@ export function makePhys(T, KS) {
   const pull = (o, b) => { const t = b.translation(), r = b.rotation(); o.x = t.x; o.y = t.y; o.z = t.z; o.q[0] = r.x; o.q[1] = r.y; o.q[2] = r.z; o.q[3] = r.w; }, keep = o => { o.px = o.x; o.py = o.y; o.pz = o.z; for (let i = 0; i < 4; i++) o.pq[i] = o.q[i]; };
   // 너무 빠르면 늦추고, 카트에 눌려 바닥 밑으로 빠지면 위로 꺼낸다
   const cap = (b, m, o) => { const y = b.translation(), g = T.gy(o); if (y.y < g - .12) { b.setTranslation(V(y.x, g + .12, y.z), true); const u = b.linvel(); b.setLinvel(V(u.x * .6, 1.5, u.z * .6), true); } const v = b.linvel(), l = Math.hypot(v.x, v.y, v.z); if (l > m || v.y > 6.5) { const f = l > m ? m / l : 1; b.setLinvel(V(v.x * f, Math.min(6.5, v.y * f), v.z * f), true); } return l; };
-  function step(R) {
+  function step(R) { last = R;
     const ev = R.ev; for (const o of props) if (o.hit) keep(o);
     if (W) {
       mark++; for (const D of R.deb) { if (D.aim < 0 && !D.q && !D.dead) dish(D); D.mk = mark; }

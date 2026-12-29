@@ -1,6 +1,7 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 쟁반 드리프트 '같이 하기' 화면: 빠른 입장·방 만들기·코드로 들어가기, 기다리는 방, 머리 위 별명, 결과표. 통신은 net.js.
 import { CFG, COURSES } from './sim.js';
+import { S as Snd } from './audio.js';
 import { makeNet, cleanName, codeOK, newCode, PUBLIC } from './net.js';
 
 const CSS = `#gos{display:flex;gap:12px;align-items:stretch;pointer-events:auto}#title #gos{margin-top:20px}#title #gos .go{margin:0}.go.sub{background:var(--cream);box-shadow:0 6px 0 #cdb98f,inset 0 0 0 2px #cdb98f}.go.sub:active{box-shadow:0 2px 0 #cdb98f,inset 0 0 0 2px #cdb98f}
@@ -17,6 +18,7 @@ const CSS = `#gos{display:flex;gap:12px;align-items:stretch;pointer-events:auto}
 div.crs{display:flex;gap:8px;margin-top:12px}.crs{align-items:center}.crs b{flex:1;text-align:center;font:400 20px Do5,sans-serif;color:var(--ink)}.crs button{flex:0 0 52px;min-height:44px;border:2px solid #cdb98f;border-radius:12px;background:#fff;font-size:17px;color:var(--ink);cursor:pointer}#mp p.crs{color:var(--ink);font-size:19px;margin:12px 0 0}#bill .crs{text-align:center;margin:8px 0 0;font-size:17px}
 @media (orientation:portrait){#title #gos{margin:14px 0 calc(26px + var(--sb));width:min(360px,92vw)}#title #gos .go{flex:1;width:auto;padding-left:6px;padding-right:6px;font-size:clamp(23px,7vw,29px);white-space:nowrap}}
 @media (max-height:620px){#mp .c{padding:12px 16px 12px}#mp h2{font-size:22px;margin-bottom:6px}#mp .go{margin-top:9px;font-size:20px;padding:8px 10px 6px}#mp .row{margin-top:12px;padding-top:10px}#mp .x{margin-top:6px}}
+.new #gos .go.sub{font-size:19px;padding-left:18px;padding-right:18px}@media (orientation:portrait){#title #gos{flex-wrap:nowrap}.new #title #gos .go.sub{flex:0 0 auto;font-size:18px;padding:0 16px}}
 @media (orientation:landscape) and (max-height:480px){#title #gos{margin-top:10px}#mp{padding:6px calc(8px + var(--sr)) 6px calc(8px + var(--sl))}#mp .c{width:min(660px,100%);padding:10px 16px 8px}#mp h2{font-size:20px;margin:0 0 4px}#mp .two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}#mp .two .go{margin-top:8px}#mp .code{font-size:36px}#mp p{margin:4px 0;font-size:15px}#mp ul{margin:0;display:block}#mp li{padding:5px 10px 3px;margin:4px 0;font-size:16px}#mp .row{margin-top:8px;padding-top:8px}#mp .x{margin-top:0;font-size:16px;min-height:40px}#mp .n{font-size:18px;margin:2px 0 4px}}
 .nm{position:fixed;left:0;top:0;pointer-events:none;font-size:17px;line-height:1;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;white-space:nowrap;will-change:transform}
 #nx.sure{width:88px;background:var(--yel)}#nx.sure svg{display:none}#nx.sure span{display:block}
@@ -88,7 +90,7 @@ export function makeRoom(A) {
   function fail2(t) { const p = N.pub, q = qAt; N.leave(); if (p) quick(Math.max(0, q) + 1); else menu(t); }
 
   // ---------- 달리는 중 ----------
-  function start() { bk = ''; close(); shownBill = ended = false; A.start(N.course); $('re').classList.add('off'); nx.classList.remove('off'); $('bill').classList.add('off'); if (document.hidden) N.hide(); }
+  function start() { bk = ''; close(); shownBill = ended = false; A.start(N.course); $('re').classList.add('off'); nx.classList.remove('off'); $('bill').classList.add('off'); if (document.hidden) { N.hide(); Snd.music(false); } }
   function mine() { ended = true; A.end('배달 도착!'); clearTimeout(billT); billT = setTimeout(() => { shownBill = true; bill(); }, 900); }
   function final() { if (!ended) { ended = true; A.end('여기까지!'); clearTimeout(billT); billT = setTimeout(() => { shownBill = true; bill(); }, 900); } else bill(); }
   function lost(racing) { if (N.on) { if (racing) say('연결이 끊겨 혼자 이어 달려요'); else bill(); return; } const t = '연결이 끊겼어요. 다시 들어와 주세요.'; N.leave(); menu(t); }
