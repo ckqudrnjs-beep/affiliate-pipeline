@@ -435,7 +435,7 @@ function startGame(k = 'day') {
   const old = rec && rec.kind === k ? rec.key : null; kind = k; clearBoard(); watch = null;
   const first = !store.get('tut') && !QS.has('notut');
   // 친구가 보낸 탑: 오늘 것이면 순위에도 올라가는 보통 판, 지난 것이면 연습 판(기록·리본·순위에 안 들어감)
-  const F = k === 'day' ? RANK.friend() : null; fr = F && !F.old ? F : null; const past = !!fr && fr.past;
+  const F = k === 'day' ? RANK.friend() : null; const rec0 = { F: !!fr, past: !!fr && fr.past }; fr = F && !F.old ? F : null; const past = !!fr && fr.past;
   const B = fr ? fr.B : SIM.boardOf(k) || { board: null, seed: (Math.random() * 4e9) >>> 0, opts: { mod: 'none', endless: false } };   // free = 순위 없는 연습
   const { seed, opts } = B; rec = { v: 1, kind: past ? 'free' : k, key: past ? null : B.board, seed, opts };
   G = SIM.newGame(seed, opts); acc = 0; mode = 'play'; paused = false; endT = 0; emptied = go = false; drag = null; kHold = false; kAim = -1; thiefTip = null; UI.ring(null);
@@ -445,6 +445,7 @@ function startGame(k = 'day') {
   if (B.board && k !== 'day') { const R = rec; RANK.top(k).then(() => { if (rec === R && mode === 'play' && !(pace && (pace.beat || pace.nx))) setPace(RANK.rivalFor(R.key, R.seed)); }).catch(() => {}); }   // 주간·끝없는 탑의 1위는 첫 화면에서 안 받아 오므로 여기서
   song(); UI.show('hud', { kind: k, mod: SIM.MODS[opts.mod], last: G.last });
   if (!tut) UI.hint({ text: '층을 쓸면 시작해요' });
+  if (past && !rec0.past && rec0.F) UI.toast('밤 12시가 지났어요. 친구 탑은 이제 연습 판이에요', 'gold');
   if (old && rec.key && old !== rec.key) UI.toast(k === 'week' ? '새 주가 시작돼 조건이 바뀌었어요' : '밤 12시가 지나 새 탑으로 바뀌었어요', 'gold');
 }
 // 같은 판 1위 기록(없으면 내 최고): 같은 시각의 모습을 옆 작은 탑으로 같이 돌린다. 늦게 받아 와도 지금 틱까지 따라잡음
@@ -489,21 +490,21 @@ function finish() {
   if (fr && res.score > fr.score) frWon = true;
   if (res.stage > 5 && kind !== 'free') RANK.firstKing();
   // 코인이 처음 모였을 때 딱 한 번만 알림(아직 산 옷이 없을 때)
-  const sh = store.get('dn') === '1' ? null : RANK.shop(), rich = sh && sh.coins >= 5 && !sh.items.some(x => x.p && x.own) ? sh.coins : 0; if (rich) store.set('dn', '1');
-  UI.result(res, mine, { coins: rich, friend: fr, rival: pace && !pace.me && !pace.friend ? pace.final : 0, rrank: pace ? pace.rank : 1, other: RANK.other(), log: rec.kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5), rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost());
+  const sh = store.get('dn') === '1' ? null : RANK.shop(), rich = sh && sh.coins >= 5 && !sh.items.some(x => x.p && x.own) ? sh.coins : 0; 
+  UI.result(res, mine, { coins: rich, friend: fr, rival: pace && !pace.me && !pace.friend ? pace.final : 0, rrank: pace ? pace.rank : 1, other: RANK.other(), log: rec.kind === 'free' ? null : kind === 'day' ? RANK.dayLog(rec.key, res.stage) : RANK.dayLog(SIM.boardOf('day').board, 0.5), rib: ribbonHex(RANK.ribbons()) }); W.setRibbon(ribbonHex(RANK.ribbons())); UI.setGhost(ghost()); if (rich) setTimeout(() => { if (rec === R && mode === 'over' && UI.seen('o-dress')) store.set('dn', '1'); }, 1500);   // 정말로 보였을 때만 '알렸음'
   RANK.submit(res).then(r => { if (rec !== R || mode !== 'over') return; sendL = r && r.rank && res.kind === 'day' ? RANK.link(res) : null; if (r) r.link = !!sendL; UI.rank(r, res, mine); UI.setGhost(ghost()); }).catch(() => { if (rec === R && mode === 'over') UI.rank(null, res, mine); });
 }
 // ── 탑 옷: 첫 화면 붓 단추(한 판이라도 끝낸 사람에게만). 고르면 뒤의 탑이 바로 갈아입고, 안 사고 닫으면 원래대로
-let trying = '';
+let trying = '', bought = -1e4;   // bought = 방금 산 때(두 번 톡 해도 산 옷을 보고 나서 시작하게)
 const wearNow = () => { const s = RANK.shop(); W.setSkin(s ? s.cur : 'base'); return s; };
 function dress(done) { const s = RANK.shop(); if (!s) return; trying = trying || s.cur; W.setSkin(trying); UI.dress(s, trying, done); }
 UI.on('dress', () => { if (mode !== 'title') return; unlock(); trying = ''; UI.show('dress'); dress(); });
 UI.on('dressup', () => { if (fr && fr.past) RANK.friendDone(); startDemo(); duck(0.7); music('day'); refreshTitle(); trying = ''; UI.show('dress'); dress(); });
 UI.on('try', id => { trying = id; dress(); });
-UI.on('wear', () => { const s = RANK.shop(), it = s && s.items.find(x => x.id === trying), neu = it && !it.own; if (it && RANK.wear(trying)) dress(neu); else dress(); });
+UI.on('wear', () => { const s = RANK.shop(), it = s && s.items.find(x => x.id === trying), neu = it && !it.own; if (it && RANK.wear(trying)) { bought = performance.now(); dress(neu); } else dress(); });
 UI.on('undress', () => { wearNow(); trying = ''; UI.show('title'); });
 const nightHome = () => store.get('nt') === '1' && RANK.everBest() > 30;   // 완주한 사람은 첫 화면을 밤 탑으로 바꿀 수 있음
-UI.on('start', k => { unlock(); startGame(k); });
+UI.on('start', k => { if (performance.now() - bought < 700) return; unlock(); trying = ''; startGame(k); });
 UI.on('pause', () => togglePause());
 UI.on('resume', () => togglePause(false));
 UI.on('mute', () => { setMuted(!isMuted()); store.set('mute', isMuted() ? '1' : ''); UI.muted(isMuted()); });
@@ -586,10 +587,12 @@ function paceUpdate(dt) {
 const phaseOf = n => { const s = n > 30 ? (n - 31) % 30 + 1 : n; return s >= 20 ? 2 : s >= 10 ? 1 : 0; };
 let light = 0;
 const song = () => { duck(1); music(phaseOf(SIM.stageOf(G)) === 2 ? 'night' : 'day'); };
+// 완주: 끝 글자가 뜨기 전에 동물들이 차례로 깡충깡충
+const cheerAll = q => G.slots.forEach((r, k) => r.forEach((u, j) => { if (u) u.cheer = q > 0.25 ? 2 - ((3.6 - q) * 0.8 + j * 0.17 + k * 0.09) % 1 : 0; }));
 const TITLE_X = 0.15, TITLE_Y = 0.03, OVER_Y = 0.2;                             // 첫 화면(가로)에서 탑을 왼쪽으로 미는 정도: 오른쪽 카드에 안 가리게
 function frame(fix) {
   const dt = fix || Math.min(0.05, clock.getDelta()); t += dt;
-  { const side = mode === 'title' || mode === 'over', x = side && !st.portrait ? TITLE_X : 0, y = side && st.portrait ? (mode === 'over' ? OVER_Y : TITLE_Y) : 0, near = (a, b) => Math.abs(a - b) < 0.002 ? b : a + (b - a) * Math.min(1, dt * 5); if (st.sx !== x || st.sy !== y) { st.sx = near(st.sx, x); st.sy = near(st.sy, y); st.view(); } }
+  { const side = mode === 'title' || mode === 'over', x = side && !st.portrait ? TITLE_X : 0, y = side && st.portrait ? (mode === 'over' ? OVER_Y : trying ? 0.12 : TITLE_Y) : 0, near = (a, b) => Math.abs(a - b) < 0.002 ? b : a + (b - a) * Math.min(1, dt * 5); if (st.sx !== x || st.sy !== y) { st.sx = near(st.sx, x); st.sy = near(st.sy, y); st.view(); } }
   const live = G && mode === 'play' && !paused && !G.over;
   if (live) {
     // 첫 손길(돌리기·앉히기)이 닿으면 판이 흐르기 시작. 처음 하는 사람은 첫 줄을 맞출 때까지 기다려 줌(첫 합동이 첫 떼에 맞도록)
@@ -610,7 +613,7 @@ function frame(fix) {
     if (mode === 'play' && !tut && go && G.gauge >= 1 && fire < 0 && anyLine()) { idleFull += dt; if (idleFull > 4) { idleFull = -8; if (clacks < 5) UI.toast('맞춰 둔 줄은 한 칸 뺐다가 다시 맞추면 또 터져요', 'dim', 2); } } else if (idleFull > 0) idleFull = 0;
   }
   if (running) {
-    if (G.over) { if (endT <= 0) endT = 1.3; endT -= dt; if (endT <= 0) { endT = 0; finish(); } }
+    if (G.over) { if (endT <= 0) { endT = G.win ? 3.6 : 1.3; if (G.win) { UI.hint(null); } if (G.win) FX.party(W.pot.getWorldPosition(new THREE.Vector3())); } endT -= dt; if (G.win) { cheerAll(endT); if (endT < 2 && endT + dt >= 2) UI.king('완주!', '꿀단지를 끝까지 지켰어요'); } if (endT <= 0) { endT = 0; finish(); } }
     if (pace && !tut) paceUpdate(dt);
   }
   // 층 회전 그림: 끄는 동안은 손가락을 그대로, 놓으면 가까운 칸으로

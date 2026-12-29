@@ -100,18 +100,20 @@ export function mergeTb(a, b) {
   const old = (x) => (x.v === 1 ? { p: x.p, t: x.t, s: x.s } : x.o), o = newer(old(a), old(b)), m = a.v !== b.v ? (a.v === 2 ? a : b) : newer(a, b);
   return { v: 2, p: m.p, t: m.t, s: m.s, ...(o ? { o } : {}) };
 }
-// 빙글 탑 리본(nr_bonus.bg, 2026-12-29): {n 받은 리본 수, wk 마지막으로 받은 주의 월요일, d {날짜: 닿은 단계} 최근 21개}. 합칠 때 줄지 않음: n·wk 큰 쪽, d 는 합집합(같은 날은 큰 쪽). build.py MG 와 같은 규칙(tests/test_binggeul.py 가 견줌)
+// 빙글 탑 리본(nr_bonus.bg, 2026-12-29): {n 받은 리본 수, w 받은 주(월요일) 목록, wk 마지막으로 받은 주의 월요일, d {날짜: 닿은 단계} 최근 21개}. 합칠 때 줄지 않음: w 는 합집합, n = 목록에 없는 옛 몫(큰 쪽) + 목록 길이, wk 큰 쪽, d 는 합집합(같은 날은 큰 쪽). build.py MG 와 같은 규칙(tests/test_binggeul.py 가 견줌)
 export function cleanBg(x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
   const D = x.d && typeof x.d === "object" && !Array.isArray(x.d) ? x.d : {}, d = {};
   for (const k of Object.keys(D).filter((k) => /^20\d{6}$/.test(k)).sort().slice(-21)) { const v = int(D[k], 0, 999); if (v) d[k] = v; }
-  const wk = int(x.wk, 0, 99991231), n = int(x.n, 0, 5000);
-  return n || Object.keys(d).length ? { n, wk: wk > 2e7 ? wk : 0, d } : undefined;
+  const w = [...new Set((Array.isArray(x.w) ? x.w : []).filter((v) => Number.isInteger(v) && v > 2e7 && v < 1e8))].sort((p, q) => p - q).slice(-104);
+  const wk = int(x.wk, 0, 99991231), n = Math.max(int(x.n, 0, 5000), w.length);
+  return n || Object.keys(d).length ? { n, wk: wk > 2e7 ? wk : 0, w, d } : undefined;
 }
 export function mergeBg(a, b) {
   a = cleanBg(a); b = cleanBg(b); if (!a) return b; if (!b) return a;
   const d = { ...a.d }; for (const k in b.d) d[k] = Math.max(d[k] || 0, b.d[k]);
-  return cleanBg({ n: Math.max(a.n, b.n), wk: Math.max(a.wk, b.wk), d });
+  const w = [...new Set([...a.w, ...b.w])];
+  return cleanBg({ n: Math.max(a.n - a.w.length, b.n - b.w.length) + w.length, wk: Math.max(a.wk, b.wk), w, d });
 }
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {

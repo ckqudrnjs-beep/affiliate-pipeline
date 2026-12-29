@@ -32,7 +32,7 @@ function lathe(belly, paint, wob = 0.02) {
 }
 function drips(belly, mat) {
   const L = [...belly, ...MOUTH.slice(0, 2)], at = y => { for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const [a, b] = [L[i - 1], L[i]], t = (y - a[1]) / Math.max(1e-3, b[1] - a[1]); return lerp(a[0], b[0], t); } return 0.9; }, B = new Bag();
-  for (const [a, l, w] of [[1.25, 0.62, 0.115], [1.75, 0.34, 0.09], [0.55, 0.4, 0.1], [2.7, 0.5, 0.11], [4.2, 0.45, 0.1], [5.4, 0.3, 0.1]]) { const q = (r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], pts = [q(0.74, 1.54), q(0.98, 1.64), q(1.03, 1.45)]; for (let y = 1.3; y > 1.5 - l; y -= 0.16) pts.push(q(Math.max(0.99, at(y) + 0.03), y)); pts.push(q(at(1.5 - l) + 0.04, 1.5 - l)); B.add(sculptMesh(pts.slice(1).map((b, i) => C(pts[i], b, w * (i ? 1 : 1.5), w * (i === pts.length - 2 ? 1.18 : 1), 0xffffff, 0.06)), { cell: LOW ? 0.085 : 0.055, ao: 0 })); }
+  for (const [a, l, w] of [[1.2, 0.74, 0.15], [1.72, 0.3, 0.085], [0.45, 0.38, 0.11], [2.6, 0.54, 0.125]]) { const q = (r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], pts = [q(0.74, 1.54), q(0.98, 1.64), q(1.03, 1.45)]; for (let y = 1.3; y > 1.5 - l; y -= 0.16) pts.push(q(Math.max(0.99, at(y) + 0.03), y)); pts.push(q(at(1.5 - l) + 0.04, 1.5 - l)); B.add(sculptMesh(pts.slice(1).map((b, i) => C(pts[i], b, w * (i ? 1 : 1.5), w * (i === pts.length - 2 ? 1.18 : 1), 0xffffff, 0.06)), { cell: LOW ? 0.085 : 0.055, ao: 0 })); }
   const g = B.build(false); g.deleteAttribute('color'); return show(g, mat, false);
 }
 // 층 바닥: 도는 고리 셋 + 안쪽 고정 바닥 하나. size = 무늬 한 장의 크기
@@ -68,11 +68,11 @@ function jang(W, posts) {
   parts.push(inst(jg, glaze, L));
   const tg = l => block(0.29, 0.2, l * 0.97, 0.09, LOW ? 2 : 4); parts.push(...rims(W, (k, r, n, l) => { const g = tg(l); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return inst(g, glaze, ring(n, k, (i, a, x, z) => [mat4(x, 0.045, z, 0, -a), lin(i % 2 ? 0xb98b5c : 0x4a2a1c).map(q => q * rr(0.9, 1.1))])); }));
   parts.push(show(postBag(posts, (B, p, i) => { B.add(rod([p.x, p.bot, p.z], [p.x, p.top - 0.02, p.z], 0.075, 0.062, LOW ? 6 : 9), { col: i % 2 ? 0x5b3c28 : 0x654430, shade: p.sh }); B.add(new THREE.LatheGeometry([[0, -0.03], [0.07, -0.02], [0.115, 0.05], [0.1, 0.12], [0.12, 0.135], [0.03, 0.17], [0, 0.17]].map(q => new THREE.Vector2(...q)), LOW ? 8 : 12), { m: mat4(p.x, p.top, p.z), col: 0x7d4d2f }); }).build(false), WOOD()));
-  const belly = [[0, 0.02], [0.7, 0.02], [0.86, 0.1], [1.14, 0.42], [1.24, 0.74], [1.16, 1.04], [1.0, 1.24]], A = lin(0x5a3321), D = lin(0x3c2217), G = lin(0xa9764c);
+  const belly = [[0, 0.02], [0.7, 0.02], [0.86, 0.1], [1.14, 0.42], [1.24, 0.74], [1.16, 1.04], [1.0, 1.24]], A = lin(0xe6e2d6), D = lin(0xcfc9ba), G = lin(0x35507a);
   const jar = new Bag(); jar.add(lathe(belly, (a, y, n) => { const w = Math.min(Math.abs(y - 0.8 - 0.07 * Math.sin(a * 7)), Math.abs(y - 0.68 - 0.07 * Math.sin(a * 7 + 1.2))) < 0.032, c = w ? G : y > 1.42 ? D : A, s = 0.95 + n * 0.16; return c.map(q => q * s); }));
   // 뚜껑은 뒤에 기대 둠
-  jar.add(new THREE.LatheGeometry([[0, 0.02], [1.0, 0], [1.06, 0.07], [0.96, 0.15], [0.3, 0.26], [0.24, 0.38], [0, 0.4]].map(q => new THREE.Vector2(...q)), LOW ? 24 : 40), { m: mat4(-0.35, 0.98, -1.18, -1.25, 0.25, 0, 0.92), col: 0x4b2c1f });
-  parts.push(...potParts(W, belly, show(jar.build(false), lit(std({ roughness: 0.44, envMapIntensity: 0.8 }))))); parts.push(...floors(W, shards(), 4.6)); return { parts };
+  jar.add(new THREE.LatheGeometry([[0, 0.02], [1.0, 0], [1.06, 0.07], [0.96, 0.15], [0.3, 0.26], [0.24, 0.38], [0, 0.4]].map(q => new THREE.Vector2(...q)), LOW ? 24 : 40), { m: mat4(-0.35, 0.98, -1.18, -1.25, 0.25, 0, 0.92), col: 0xd8d2c4 });
+  parts.push(...potParts(W, belly, show(jar.build(false), lit(std({ roughness: 0.36, envMapIntensity: 0.8 }))))); parts.push(...floors(W, shards(), 4.6)); return { parts };
 }
 const potParts = (W, belly, jar) => { const d = drips(belly, W.honeyMat); W.pot.add(jar, d); return [jar, d]; };
 
@@ -84,14 +84,23 @@ function paper(line) {   // 종이 단면 줄(가로) 또는 표지 천
   if (!line) for (let i = 0; i < 26; i++) { const X = r() * w, Y = r() * h, q = x.createRadialGradient(X, Y, 1, X, Y, 14 + r() * 26); q.addColorStop(0, 'rgba(90,70,50,.16)'); q.addColorStop(1, 'rgba(90,70,50,0)'); x.fillStyle = q; x.fillRect(0, 0, w, h); }
   return canvasTex(c, true);
 }
-// 바닥에 겹쳐 깐 낡은 종이(줄 친 공책 종이)
-function sheets() {
-  const n = LOW ? 512 : 1024, [c, x] = mk(n, n), r = rng(61); x.fillStyle = '#b9a480'; x.fillRect(0, 0, n, n); const T = ['#cdbb97', '#c4b08a', '#d5c5a4', '#bfa982', '#c9b894'];
-  for (let i = 0; i < 54; i++) { const X = r() * n, Y = r() * n, a = r() * 6.28, w = n * (0.15 + r() * 0.05), h = w * 1.36, t = T[r() * 5 | 0], ln = r() < 0.55; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) { const cx = X + u * n, cy = Y + v * n; if (cx < -h || cy < -h || cx > n + h || cy > n + h) continue; x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = 'rgba(70,48,28,.16)'; x.fillRect(-w / 2 - n * 0.003, -h / 2 - n * 0.003, w + n * 0.009, h + n * 0.009); x.fillStyle = t; x.fillRect(-w / 2, -h / 2, w, h); if (ln) { x.strokeStyle = 'rgba(110,86,60,.28)'; x.lineWidth = n / 640; for (let q = -0.38; q < 0.42; q += 0.075) { x.beginPath(); x.moveTo(-w * 0.41, h * q); x.lineTo(w * 0.41, h * q); x.stroke(); } } x.restore(); } }
-  return std({ map: canvasTex(c, true), roughness: 0.96 });
+// 바닥: 천 표지 책을 앞면이 보이게 맞춰 깐 것(금박 테두리와 작은 무늬). 군데군데 펼친 쪽
+function covers() {
+  const n = LOW ? 512 : 1024, [c, x] = mk(n, n), r = rng(61), T = ['#34424f', '#5a322c', '#3a4a3d', '#4c3a45', '#33484c', '#5e4630'], N = 4, M = 3, w = n / N, h = n / M; x.fillStyle = '#1d1610'; x.fillRect(0, 0, n, n); let last = -1;
+  for (let j = 0; j < M; j++) for (let i = -1; i < N; i++) {
+    let t = r() * 6 | 0; if (t === last) t = (t + 1) % 6; last = t; if (i < 0) continue; const X = i * w, Y = j * h, g = n / 512, open = (i * 5 + j * 7) % 11 === 3; x.save(); x.translate(X + w / 2, Y + h / 2); x.rotate((r() - 0.5) * 0.03); const W2 = w / 2 - 1.6 * g, H2 = h / 2 - 1.6 * g;
+    if (open) { x.fillStyle = '#b9a680'; x.fillRect(-W2, -H2, W2 * 2, H2 * 2); x.fillStyle = 'rgba(70,48,28,.3)'; x.fillRect(-1.2 * g, -H2, 2.4 * g, H2 * 2); x.fillStyle = 'rgba(70,50,34,.5)'; for (const s of [-1, 1]) for (let q = -0.8; q < 0.82; q += 0.12) x.fillRect(s < 0 ? -W2 * 0.88 : W2 * 0.12, H2 * q, W2 * (0.6 + r() * 0.16), 1.3 * g); }
+    else {
+      x.fillStyle = T[t]; x.fillRect(-W2, -H2, W2 * 2, H2 * 2); x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(-W2, -H2, W2 * 0.2, H2 * 2); x.strokeStyle = x.fillStyle = '#c39c55'; x.lineWidth = 1.7 * g; x.strokeRect(-W2 * 0.7, -H2 * 0.86, W2 * 1.54, H2 * 1.72); x.lineWidth = 0.8 * g; x.strokeRect(-W2 * 0.62, -H2 * 0.8, W2 * 1.38, H2 * 1.6); const cx = W2 * 0.07, k = r() * 3 | 0;
+      if (k === 0) { x.beginPath(); for (let a = 0; a < 16; a++) { const R = a % 2 ? W2 * 0.13 : W2 * 0.36; x.lineTo(cx + Math.cos(a / 16 * PI2) * R, Math.sin(a / 16 * PI2) * R); } x.fill(); } else if (k === 1) { for (const q of [-0.4, -0.27, 0.34]) x.fillRect(cx - W2 * 0.4, H2 * q, W2 * 0.8, 2.6 * g); } else { x.lineWidth = 1.6 * g; x.beginPath(); x.ellipse(cx, 0, W2 * 0.34, H2 * 0.36, 0, 0, 7); x.stroke(); x.beginPath(); x.ellipse(cx, 0, W2 * 0.12, H2 * 0.14, 0, 0, 7); x.fill(); }
+    }
+    x.restore();
+  }
+  x.globalAlpha = 0.13; for (let i = 0; i < 9000; i++) { x.fillStyle = r() < 0.5 ? '#000' : '#fff'; x.fillRect(r() * n, r() * n, r() < 0.5 ? 4 : 1, r() < 0.5 ? 1 : 4); }
+  return std({ map: canvasTex(c, true), roughness: 0.9 });
 }
 function book(W, posts) {
-  const R = rng(1938), rr = (a, b) => a + R() * (b - a), parts = [], cov = new Bag(), pag = new Bag(), COV = [0x6e4f3b, 0x54443a, 0x85735c, 0x625b4e, 0x494645, 0x97866d, 0x6c4a42, 0x545b54, 0x7a6248, 0xa79575].map(lin), GOLD = lin(0xb99a62), cream = lin(0xdccba6);
+  const R = rng(1938), rr = (a, b) => a + R() * (b - a), parts = [], cov = new Bag(), pag = new Bag(), COV = [0x7a3a32, 0x3b5268, 0x3f5f4a, 0x8a6236, 0x6a4560, 0xa79575, 0x35595f, 0x6e4f3b, 0x8c4a3c, 0x4b5a6e].map(lin), GOLD = lin(0xb99a62), cream = lin(0xdccba6);
   const cm = std({ roughness: 0.88, map: paper(false) }), pm = std({ roughness: 0.96, map: paper(true) });
   for (let k = 0; k < 3; k++) {
     const { r, y } = TIERS[k], y0 = baseY(k), H = y - y0 - 0.1, n = Math.round(PI2 * r / 1.3); parts.push(show(wall(k, 4, 0, -0.1), std({ color: 0x3a2b20 })));
@@ -105,30 +114,30 @@ function book(W, posts) {
     const m = [5, 3, 2][k]; for (let i = 0; i < m; i++) { const a = START_A + (i * 0.62 + 0.5) / m * PI2, l = rr(0.7, 1.1), rad = r + 0.165; cov.add(slab(0.012, l, 0.12, 0.003).translate(0, -l, 0), { m: mat4(Math.cos(a) * rad, y - 0.18, Math.sin(a) * rad, 0, -a, 0.02), col: [0x7c4b44, 0x4f5a66][i % 2] }); }
   }
   parts.push(show(cov.build(), cm), show(pag.build(), pm));
-  parts.push(...rims(W, (k, r, n, l) => { const B = new Bag(), P = new Bag(); ring(n, k, (i, a, x, z) => { const m = mat4(x, 0.045, z, 0, -a), v = rr(0.92, 1.06); if (i % 2) { P.add(block(0.27, 0.14, l * 0.96, 0.02, 2), { m, col: cream.map(q => q * v * 1.12), uv: [1.1, R(), R()] }); for (const q of [-1, 1]) B.add(slab(0.29, 0.024, l * 0.98, 0.005).translate(0, q * 0.083 - 0.012, 0), { m, col: 0x7a6248 }); } else B.add(block(0.29, 0.19, l * 0.97, 0.05, 2), { m, col: lin(0x574338).map(q => q * v), uv: [0.6, R(), R()] }); }); return [show(B.build(), cm), show(P.build(), pm)]; }));
+  parts.push(...rims(W, (k, r, n, l) => { const B = new Bag(), P = new Bag(); ring(n, k, (i, a, x, z) => { const m = mat4(x, 0.045, z, 0, -a), v = rr(0.92, 1.06); if (i % 2) { P.add(block(0.27, 0.14, l * 0.96, 0.02, 2), { m, col: cream.map(q => q * v * 1.12), uv: [1.1, R(), R()] }); for (const q of [-1, 1]) B.add(slab(0.29, 0.024, l * 0.98, 0.005).translate(0, q * 0.083 - 0.012, 0), { m, col: 0x7a6248 }); } else B.add(block(0.29, 0.19, l * 0.97, 0.05, 2), { m, col: lin([0x7a3a32, 0x3b5268, 0x3f5f4a][(i >> 1) % 3]).map(q => q * v), uv: [0.6, R(), R()] }); }); return [show(B.build(), cm), show(P.build(), pm)]; }));
   // 난간은 깎아 쓴 나무 연필(칠은 벗겨짐)
   parts.push(show(postBag(posts, (B, p, i) => { const q = (y, r1, r2, y2, col, s = 6) => B.add(rod([p.x, y, p.z], [p.x, y2, p.z], r1, r2, s), { col, shade: p.sh }); q(p.bot, 0.075, 0.075, p.top - 0.17, [0x8f7656, 0x6a5a4b][i % 2]); q(p.top - 0.17, 0.075, 0.026, p.top + 0.03, 0xd8b98c, 8); q(p.top + 0.03, 0.026, 0.004, p.top + 0.1, 0x35312e); }).build(false), WOOD()));
   const belly = [[0, 0.02], [0.8, 0.02], [0.98, 0.08], [1.06, 0.3], [1.08, 0.72], [1.05, 1.05], [0.95, 1.22]], P = lin(0xb79f78), Q = lin(0x8a7252), jar = new Bag(); jar.add(lathe(belly, (a, y, n) => { const lb = Math.abs(Math.atan2(Math.sin(a - 1.57), Math.cos(a - 1.57))) < 0.62 && y > 0.32 && y < 0.92; return (lb ? lin(0xe6d8b6) : y > 1.44 ? Q : P).map(q => q * (0.94 + n * 0.14)); }));
   for (const y of [1.08, 1.13]) jar.add(new THREE.TorusGeometry(1.035, 0.022, 6, LOW ? 28 : 48).rotateX(Math.PI / 2), { m: mat4(0, y, 0), col: 0x7a5a3a });
-  parts.push(...potParts(W, belly, show(jar.build(false), lit(std({ roughness: 0.9 }))))); parts.push(...floors(W, sheets(), 7.5, 0.88)); return { parts };
+  parts.push(...potParts(W, belly, show(jar.build(false), lit(std({ roughness: 0.9 }))))); parts.push(...floors(W, covers(), 6.8)); return { parts };
 }
 
 // ── 뜨개 탑: 굵은 겉뜨기 벽(무늬 넣어 뜸), 코바늘 가장자리, 나무 단추, 대바늘 난간
 function knitTex(plain) {   // 가로 16코 × 세로 12단
-  const cw = LOW ? 32 : 64, w = cw * 16, ch = LOW ? 28 : 54, h = ch * 12, H = new Float32Array(w * h), [c, x] = mk(w, h), I = x.createImageData(w, h), D = I.data, OAT = [232, 214, 182], INK = [92, 78, 68], ASH = [158, 142, 124], ASH2 = [226, 205, 170];
+  const cw = LOW ? 32 : 64, w = cw * 16, ch = LOW ? 28 : 54, h = ch * 12, H = new Float32Array(w * h), [c, x] = mk(w, h), I = x.createImageData(w, h), D = I.data, OAT = [232, 214, 182], INK = [122, 40, 62], ASH = [190, 92, 104], ROSE = [156, 78, 92];
   const PAT = ['................', 'x.x.x.x.x.x.x.x.', '................', '...o.......o....', '..ooo.....ooo...', '.oo.oo...oo.oo..', 'oo...oo.oo...oo.', '.oo.oo...oo.oo..', '..ooo.....ooo...', '...o.......o....', '................', '.x.x.x.x.x.x.x.x'];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = i / cw, s = Math.floor(u), f = Math.abs(u - s - 0.5), V = (h - 1 - j) / ch; let best = -1, bc = null, bt = 0;
     for (const d of [0, -1]) { const row = Math.floor(V) + d, v = V - row, dx = f - (0.1 + 0.26 * v / 1.5), e = v < 0 || v > 1.55 ? -1 : 1 - (dx / 0.215) ** 2; if (e <= 0) continue; const z = Math.sqrt(e) * Math.min(1, (1.6 - v) * 2.4) + (1.5 - v) * 0.22; if (z > best) { best = z; bc = PAT[((row % 12) + 12) % 12][s]; bt = Math.sin((v * 5.5 + (u - s < 0.5 ? dx : -dx) * 9) * 6.28); } }
-    const q = (j * w + i) * 4, L = best < 0 ? 0.6 : 0.62 + 0.32 * Math.min(1.25, best) + 0.05 * bt, k = plain ? ASH2 : bc === 'x' ? INK : bc === 'o' ? ASH : OAT; H[j * w + i] = Math.max(0, best) + bt * 0.05; for (let n = 0; n < 3; n++) D[q + n] = k[n] * L; D[q + 3] = 255;
+    const q = (j * w + i) * 4, L = best < 0 ? 0.6 : 0.62 + 0.32 * Math.min(1.25, best) + 0.05 * bt, k = plain ? (Math.floor(V) % 6 < 1 ? OAT : ROSE) : bc === 'x' ? INK : bc === 'o' ? ASH : OAT; H[j * w + i] = Math.max(0, best) + bt * 0.05; for (let n = 0; n < 3; n++) D[q + n] = k[n] * L; D[q + 3] = 255;
   }
   x.putImageData(I, 0, 0); return [canvasTex(c, true), normalTex(H, w, h, LOW ? 1.6 : 3)];
 }
 function knit(W, posts) {
-  const parts = [], [map, nm] = knitTex(), m = std({ map, normalMap: nm, roughness: 1, envMapIntensity: 0.6 }); m.normalScale.set(0.8, 0.8); const yarn = felt({ scale: 1.1 }), A = lin(0xe2d6bd), Bc = lin(0x6b5b50), bt = new Bag();
+  const parts = [], [map, nm] = knitTex(), m = std({ map, normalMap: nm, roughness: 1, envMapIntensity: 0.6 }); m.normalScale.set(0.8, 0.8); const yarn = felt({ scale: 1.1 }), A = lin(0xe2d6bd), Bc = lin(0xa03a52), bt = new Bag();
   for (let k = 0; k < 3; k++) {
     parts.push(show(wall(k, 3.7, 0.05, 0.06), m)); const { r, y } = TIERS[k], n = 12;
-    for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * PI2 + START_A, M = mat4(Math.cos(a) * (r + 0.1), y - 0.52, Math.sin(a) * (r + 0.1), 0, -a, -Math.PI / 2), s = LOW ? 14 : 24; bt.add(new THREE.LatheGeometry([[0, 0], [0.2, 0], [0.225, 0.03], [0.2, 0.065], [0.15, 0.05], [0, 0.045]].map(q => new THREE.Vector2(...q)), s), { m: M, col: i % 2 ? 0x8b6b4b : 0xa58562 }); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bt.add(ball(6), { m: M.clone().multiply(mat4(u * 0.045, 0.052, v * 0.045, 0, 0, 0, 0.02, 0.008, 0.02)), col: 0x3b2b20 }); }
+    for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * PI2 + START_A, M = mat4(Math.cos(a) * (r + 0.1), y - 0.52, Math.sin(a) * (r + 0.1), 0, -a, -Math.PI / 2), s = LOW ? 14 : 24; bt.add(new THREE.LatheGeometry([[0, 0], [0.3, 0], [0.335, 0.03], [0.3, 0.07], [0.22, 0.05], [0, 0.045]].map(q => new THREE.Vector2(...q)), s), { m: M, col: i % 2 ? 0xe4cfa4 : 0xc99a5a }); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) bt.add(ball(6), { m: M.clone().multiply(mat4(u * 0.068, 0.052, v * 0.068, 0, 0, 0, 0.03, 0.01, 0.03)), col: 0x3b2b20 }); }
   }
   parts.push(show(bt.build(false), WOOD({ roughness: 0.7 })));
   // 코바늘 조개 가장자리: 두 겹 털실 고리
@@ -164,17 +173,17 @@ function najeonFloor() {
   for (let i = 0; i < G * G; i++) { const X = (i % G + 0.3 + r() * 0.4) / G * n, Y = ((i / G | 0) + 0.3 + r() * 0.4) / G * n, big = i % 3 === 0, R0 = (big ? 40 : 15) * q, t = r() * 6; for (let k = 0; k < (big ? 5 : 2); k++) { const a = t + k * PI2 / (big ? 5 : 2.6); x.fillStyle = `rgb(255,${r() * 255 | 0},${r() * 255 | 0})`; x.beginPath(); x.ellipse(X + Math.cos(a) * R0 * 0.6, Y + Math.sin(a) * R0 * 0.6, R0 * 0.44, R0 * 0.34, a, 0, 7); x.fill(); } if (big) { x.fillStyle = '#000'; x.beginPath(); x.arc(X, Y, R0 * 0.2, 0, 7); x.fill(); } }
   return canvasTex(c);
 }
-function pearl(U, map) {   // map 이 있으면 그 자리만 자개, 없으면 색(aX 대신 밝기)으로 자개·옻칠을 가름
+function pearl(U, map, base) {   // map 이 있으면 그 자리만 자개, 없으면 색(aX 대신 밝기)으로 자개·옻칠을 가름
   const m = std({ map: map || null, roughness: 0.3, envMapIntensity: 0.55 });
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vJ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vJ = position;' + (map ? '' : '\n #ifdef USE_INSTANCING\n vJ = instanceMatrix[3].xyz + position * .6;\n #endif'));
     sh.fragmentShader = 'uniform float uRot; uniform float uPow; varying vec3 vJ; float jM = 0.; float jP = 0.; float jA = 1.;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', map ? 'vec4 jT = texture2D( map, vMapUv ); jM = smoothstep( .25, .7, jT.r ); jP = jT.g + jT.b * .35;' : '')
-      .replace('#include <color_fragment>', map ? 'jA = vColor.r; diffuseColor.rgb = mix( vec3( .012, .0085, .0075 ), vec3( .5, .49, .47 ), jM ) * jA;' : 'jM = step( .5, vColor.r ); jP = fract( sin( dot( floor( vJ.xz * 1.6 ), vec2( 12.9, 78.2 ) ) ) * 437.5 ); diffuseColor.rgb = mix( vec3( .014, .01, .009 ), vec3( .5, .49, .47 ), jM ); jA = 1.;')
+      .replace('#include <color_fragment>', map ? 'jA = vColor.r; diffuseColor.rgb = mix( vec3( ' + (base || '.012, .0085, .0075') + ' ), vec3( .5, .49, .47 ), jM ) * jA;' : 'jM = step( .5, vColor.r ); jP = fract( sin( dot( floor( vJ.xz * 1.6 ), vec2( 12.9, 78.2 ) ) ) * 437.5 ); diffuseColor.rgb = mix( vec3( .014, .01, .009 ), vec3( .5, .49, .47 ), jM ); jA = 1.;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix( roughness, .5, jM );')
       .replace('#include <emissivemap_fragment>', `float jF = saturate( dot( normal, normalize( vViewPosition ) ) ); float jt = jP * .55 + uRot * .9 + jF * 1.5 + dot( vJ, vec3( .05, .16, .04 ) );
        vec3 jC = vec3( .74, .73, .75 ) + vec3( .2, .16, .2 ) * cos( 6.2832 * ( jt + vec3( .0, .36, .62 ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, jC * jC * .74 * jA, jM ); totalEmissiveRadiance += jC * jC * jM * jA * .2 * uPow;`); };
-  m.customProgramCacheKey = () => 'pearl' + !!map; return m;
+  m.customProgramCacheKey = () => 'pearl' + !!map + (base || ''); return m;
 }
 function jagae(W, posts) {
   const pow = { value: 1 }, U = [0, 1, 2].map(() => ({ uRot: { value: 0 }, uPow: pow })), U0 = { uRot: { value: 0 }, uPow: pow }, map = najeon(), parts = [];
@@ -183,7 +192,7 @@ function jagae(W, posts) {
   parts.push(...rims(W, (k, r, n, l) => inst(w1(block(0.28, 0.19, l * 0.975, 0.045, LOW ? 2 : 3)), pearl(U[k]), ring(n, k, (i, a, x, z) => [mat4(x, 0.045, z, 0, -a), i % 2 ? [1, 1, 1] : [0, 0, 0]]))));
   const BL = [0, 0, 0], WH = [1, 1, 1]; parts.push(show(postBag(posts, (B, p) => { B.add(rod([p.x, p.bot, p.z], [p.x, p.top, p.z], 0.075, 0.066, LOW ? 7 : 10), { col: BL }); for (const y of [0.1, 0.36]) B.add(new THREE.CylinderGeometry(0.082, 0.082, 0.045, LOW ? 7 : 10), { m: mat4(p.x, p.y + y, p.z), col: WH }); B.add(ball(LOW ? 8 : 12), { m: mat4(p.x, p.top + 0.04, p.z, 0, 0, 0, 0.095), col: WH }); }).build(false), pearl(U0)));
   const belly = [[0, 0.02], [0.72, 0.02], [0.84, 0.08], [1.08, 0.42], [1.17, 0.78], [1.08, 1.1], [0.95, 1.26]], g = lathe(belly, () => [1, 1, 1], 0), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) { const y = p.getY(i); u.setXY(i, u.getX(i) * 1 + 0.02, y > 1.24 || y < 0.05 ? 0.005 : 0.1 + y * 0.66); }
-  parts.push(...potParts(W, belly, show(g, lit(pearl(U0, map))))); const fm = najeonFloor(); parts.push(...floors(W, [...U, U0].map(u => pearl(u, fm)), 6.5)); return { parts, pow: v => { pow.value = v; }, update: (t, rims) => { rims.forEach((r, k) => { U[k].uRot.value = r.rotation.y / PI2 * 2; }); U0.uRot.value = U[2].uRot.value; } };
+  parts.push(...potParts(W, belly, show(g, lit(pearl(U0, map, '.34, .022, .012'))))); const fm = najeonFloor(); parts.push(...floors(W, [...U, U0].map(u => pearl(u, fm)), 6.5)); return { parts, pow: v => { pow.value = v; }, update: (t, rims) => { rims.forEach((r, k) => { U[k].uRot.value = r.rotation.y / PI2 * 2; }); U0.uRot.value = U[2].uRot.value; } };
 }
 
 const MAKE = { jang, book, knit, jagae };

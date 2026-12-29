@@ -192,6 +192,13 @@ if (DatabaseSync) {
   // 한 주 도장: 한 주에 사흘이면 리본 하나, 같은 주에 더 와도 그대로, 다음 주에 다시 셈. 빠져도 받은 리본은 남음. 주가 달을 넘어가도 같은 주
   { const D = (k, st = 5) => { const r = R.dayLog(k, st); return [r.n, r.left, r.got, r.ribbons, r.yesterday]; };
     T.week3 = [D("d20261228.1", 7), D("d20261228.1", 3), D("d20261230.1"), D("d20270102.1"), D("d20270103.1"), D("d20270104.1"), D("d20270112.1")]; T.weekOther = R.dayLog("all", 5); }
+  // 저장 공간이 꽉 차 프로필로 못 옮기면 이 기기의 리본을 지우지 않는다. 지난주 자리는 못 물어봤으면 다음에 다시 묻는다
+  { const sv = { ...kv }; for (const x in kv) delete kv[x]; let mem = null, disk = null, full = true, net = null, asked = 0;
+    globalThis.parent = { bgRank: { who: () => "a", bag: b => { if (b) { mem = b; if (!full) disk = b; } return mem; }, kept: () => disk, last: async () => { asked++; return net; } } };
+    Object.assign(kv, { bg_rib: JSON.stringify({ n: 2, wk: 20261221 }), bg_days: JSON.stringify({ 20261228: 7 }) });
+    const a = [R.ribbons(), "bg_rib" in kv]; full = false; const b = [R.ribbons(), "bg_rib" in kv, disk && disk.n];
+    const l0 = await R.lastWeek(); net = { rank: 3, total: 9 }; const l1 = await R.lastWeek(), l2 = await R.lastWeek(); T.fullDisk = [a, b]; T.lastRetry = [l0, l1, l2, asked];
+    delete globalThis.parent; for (const x in kv) delete kv[x]; Object.assign(kv, sv); }
   // 다음 날 낮: 어제 판은 안 받음, 끝없는 탑 전체 기록은 남고 1위 따라 보기는 오늘 씨앗만
   now = mid + 12 * 3600e3; T.late = (await send({ ...hi, nick: Z })).s; T.nextEnd = await top("endless"); T.nextDay = await top("day");
   // 한참 뒤 정리: 날짜 판·주간 판은 지워지고 전체 기록은 남음. 지운 지 30일 지나 비워진 프로필의 줄은 사라짐
@@ -318,6 +325,11 @@ class BinggeulTest(unittest.TestCase):
                                       [4, 0, False, 1, 5], [1, 2, False, 1, 5], [1, 2, False, 1, 0]])
         self.assertIsNone(t["weekOther"])                        # 날짜 판만 셈
 
+    def test_full_storage_and_offline_lose_nothing(self):
+        t = self.server()
+        self.assertEqual(t["fullDisk"], [[2, True], [2, False, 2]])
+        self.assertEqual(t["lastRetry"], [None, {"rank": 3, "total": 9}, {"rank": 3, "total": 9}, 2])
+
     def test_week_and_endless_need_profile(self):
         t = self.server()
         for k in ("weekAnon", "endAnon"):
@@ -361,7 +373,8 @@ class BinggeulTest(unittest.TestCase):
         b = load_build()
         pairs = [[None, None], [{"n": 2, "wk": 20261221, "d": {"20261228": 12}}, None], [None, {"n": 1, "wk": 20261221, "d": {}}],
                  [{"n": 2, "wk": 20261221, "d": {"20261228": 12, "20261229": 3}}, {"n": 1, "wk": 20261228, "d": {"20261228": 9, "20261230": 0.5, "20261231": 7}}],
-                 [{"n": 3, "wk": 20261228, "d": {str(20261201 + i): i + 1 for i in range(18)}}, {"n": 3, "wk": 20261214, "d": {str(20261212 + i): 2 for i in range(18)}}]]
+                 [{"n": 3, "wk": 20261228, "d": {str(20261201 + i): i + 1 for i in range(18)}}, {"n": 3, "wk": 20261214, "d": {str(20261212 + i): 2 for i in range(18)}}],
+                 [{"n": 3, "wk": 20261214, "w": [20261207, 20261214], "d": {}}, {"n": 2, "wk": 20261221, "w": [20261207, 20261221], "d": {}}]]
         js = PRE + b.BONUS_JS + b.PROFILE_JS + """
 import(process.argv[1]).then(S=>{const P=JSON.parse(process.argv[2]),o=[];for(const [a,c] of P){const A=a&&S.cleanBg(a),C=c&&S.cleanBg(c),x=S.mergeBg(A,C),y=S.mergeBg(C,A),d=Profile.mergeAll(Object.assign({coins:1},A&&{bg:A}),Object.assign({coins:1},C&&{bg:C}),{coins:1}).bg;o.push([x||null,y||null,d||null])}
 o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1])||null);console.log(JSON.stringify(o))})"""
@@ -372,7 +385,8 @@ o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1
             self.assertEqual(x, y, i)
             self.assertEqual(x, d, i)
         self.assertEqual((o[3][0]["n"], o[3][0]["wk"], o[3][0]["d"]["20261228"], len(o[4][0]["d"])), (2, 20261228, 12, 21))
-        self.assertEqual(o[-2:], [{"n": 0, "wk": 0, "d": {"20261228": 999}}, None])
+        self.assertEqual(o[-2:], [{"n": 0, "wk": 0, "d": {"20261228": 999}, "w": []}, None])
+        self.assertEqual((o[5][0]["n"], o[5][0]["w"]), (4, [20261207, 20261214, 20261221]), "다른 주에 받은 리본은 합치면 다 남는다")
 
     def test_outfits_in_shop(self):
         b = load_build()

@@ -1114,7 +1114,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  buy(k,p,name){ld();if(own(k,p))return true;if(s.coins<p){B.toast('🪙 코인이 '+(p-s.coins)+'개 모자라요');return false}s.coins-=p;s.own[k]=1;sv();if(!B._hush)B.toast('✨ '+name+' 획득! (🪙 -'+p+')');return true},
  skin(){ld();return SKINS.find(k=>k.id===s.skin&&own('c:'+k.id,k.p))||SKINS[0]},
  setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();lk();B.render();return true},
- bg(v){ld();if(v){s.bg=v;sv()}return s.bg||null},/* 빙글 탑 리본·출석 도장(게임이 읽고 쓴다) */
+ bg(v){ld();if(v){s.bg=v;sv()}return s.bg||null},bgKept(){try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}').bg||null}catch(e){return null}},/* 빙글 탑 리본·출석 도장(게임이 읽고 쓴다) */
  design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
  setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kd(d))||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();lk();B.render();return true},
  mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},c:{},t:{},v:0,r:0,got:{}};const m=s.mis;m.p=m.p||{};m.c=m.c||{};m.t=m.t||{};m.got=m.got||{};return m},
@@ -1446,7 +1446,7 @@ const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(
 // 네온 듀얼 환불(12/26)을 두 기기가 서로 모르고 각각 받았으면 한 번 치를 뺀다(돌려준 표시 ach.nd<번호> 가 양쪽에 새로 생김)
 const ND=(L,S,b)=>{const a=x=>isO(x.ach)?x.ach:{},l=a(L),s=a(S),p=a(b);return (typeof DBACK==='undefined'?[]:DBACK).reduce((t,d,i)=>t+(l['nd'+i]&&s['nd'+i]&&!p['nd'+i]?d[1]:0),0)};
 // 빙글 탑 리본(nr_bonus.bg) 합치기: 받은 수·주는 큰 쪽, 날짜 도장은 합집합. 서버 profile.js mergeBg 와 같은 규칙
-const MG=(a,b)=>{const ok=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,d=Object.assign({},ok(a.d)?a.d:{}),e=ok(b.d)?b.d:{};for(const k in e)d[k]=Math.max(n(d[k]),n(e[k]));const o={};Object.keys(d).sort().slice(-21).forEach(k=>o[k]=d[k]);return {n:Math.max(n(a.n),n(b.n)),wk:Math.max(n(a.wk),n(b.wk)),d:o}};
+const MG=(a,b)=>{const ok=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!ok(a))return ok(b)?b:undefined;if(!ok(b))return a;const n=v=>+v||0,d=Object.assign({},ok(a.d)?a.d:{}),e=ok(b.d)?b.d:{};for(const k in e)d[k]=Math.max(n(d[k]),n(e[k]));const o={};Object.keys(d).sort().slice(-21).forEach(k=>o[k]=d[k]);const W=x=>Array.isArray(x.w)?x.w.filter(v=>v>2e7&&v<1e8):[],w=[...new Set([...W(a),...W(b)])].sort((p,q)=>p-q);return {n:Math.max(n(a.n)-W(a).length,n(b.n)-W(b).length)+w.length,wk:Math.max(n(a.wk),n(b.wk)),w:w.slice(-104),d:o}};
 const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
  for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='tb'||k==='bg'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
   if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p)-ND(L,S,b))):Math.max(N(l),N(s));

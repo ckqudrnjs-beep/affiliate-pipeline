@@ -149,6 +149,16 @@ export function makeFX(scene, camera) {
     const v = new THREE.Vector3(pos.x / L * sp + rnd(3), 6.5 + lv * 1.3 + Math.random() * 2.5, pos.z / L * sp + rnd(3)), w = rnd(16); d.position.set(pos.x, pos.y + size * 0.6, pos.z); d.castShadow = false;
     add(d, 0.85, (p, dt) => { v.y -= dt * 19; d.position.addScaledVector(v, dt); d.rotation.x += w * dt; d.rotation.z += w * 0.7 * dt; const q = 1 + Math.sin(p * 26) * 0.16 * (1 - p); d.scale.set(size * 0.8 * q, size * 0.66 / q, size * 0.8 * q); m.opacity = p > 0.8 ? (1 - p) / 0.2 : 1; });
   };
+  // 완주: 꿀단지에서 꿀빛이 솟고, 꽃잎이 탑 위로 천천히 내려앉음
+  F.party = pot => {
+    for (const [w, h, life] of [[3.4, 13, 3.2], [1.5, 10, 2.8]]) { const s = sprite(0xffc45a, 1); s.position.set(pot.x, pot.y + 3.4, pot.z); add(s, life, p => { const a = Math.min(1, p * 7) * (1 - p) ** 0.7; s.material.opacity = a * 0.85; s.scale.set(w * (0.6 + p * 0.5), h * (0.35 + 0.65 * Math.min(1, p * 5)), 1); }); }
+    const PM = [0xf6b8c6, 0xffe2a0, 0xfff2e2, 0xe99aa9].map(c => lit(new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide }))), N = LOW ? 60 : 130;
+    for (let i = 0; i < N; i++) {
+      const o = new THREE.Mesh(geo.leaf, PM[i % 4]), s = 0.17 + Math.random() * 0.13, a = Math.random() * 6.283, r = 1 + Math.sqrt(Math.random()) * 9.5, x = pot.x + Math.cos(a) * r, z = pot.z + Math.sin(a) * r, y0 = pot.y + 2.4, top = 3 + Math.random() * 4, w = 2 + Math.random() * 3, ph = Math.random() * 6, lag = Math.random() * 0.22;
+      o.scale.setScalar(0.001);
+      add(o, 4 + Math.random() * 1.2, (p, dt) => { const q = Math.max(0, (p - lag) / (1 - lag)), u = 1 - (1 - Math.min(1, q * 2.6)) ** 3; o.position.set(pot.x + (x - pot.x) * u + Math.sin(q * w * 3 + ph) * 0.4, y0 + top * u - q * q * (top + r * 0.62 + 2.6), pot.z + (z - pot.z) * u); o.rotation.x += dt * w; o.rotation.z += dt * w * 0.7; const k = q <= 0 ? 0.001 : s * Math.min(1, q * 12) * (p > 0.9 ? (1 - p) * 10 : 1) + 0.001; o.scale.set(k * 1.3, k * 0.35, k); });
+    }
+  };
   // 되찾은 꿀: 잡힌 자리에서 꿀단지로 방울이 날아 들어감
   F.save = (from, potPos, n) => {
     const m = lit(new THREE.MeshStandardMaterial({ color: 0xf2a614, roughness: 0.35, emissive: 0xc85f00, emissiveIntensity: 0.4 })), a = new THREE.Vector3(from.x, from.y + 0.8, from.z), b = potPos.clone().setY(potPos.y + 1.6);

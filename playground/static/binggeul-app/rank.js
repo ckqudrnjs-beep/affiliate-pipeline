@@ -31,15 +31,17 @@ export function saveLocal(res) {
 // 내 한 주(이 기기): 오늘의 탑을 끝까지 둔 날에 도장이 찍히고, 한 주에 사흘이면 꿀단지 리본이 하나 늘어난다(월요일마다 새로 셈, 받은 리본은 안 사라짐, 뽑기 없음)
 export const RIBBON_DAYS = 3;
 // 사이트에서는 프로필 저장(nr_bonus.bg = {n 리본 수, wk 마지막으로 받은 주, d 날짜마다 닿은 단계})에 남아 다른 기기로도 따라간다. 게임만 따로 열었으면 이 기기에(bg_bag)
-const joinBag = (a, b) => { const d = Object.assign({}, a.d); for (const k in b.d) d[k] = Math.max(d[k] || 0, +b.d[k] || 0); return { n: Math.max(a.n, b.n), wk: Math.max(a.wk, b.wk), d }; };
-const okBag = x => { x = obj(x) || {}; return { n: x.n > 0 ? +x.n : 0, wk: x.wk > 0 ? +x.wk : 0, d: Object.assign({}, obj(x.d)) }; };
+// w = 리본을 받은 주(월요일) 목록: 두 기기가 다른 주에 받은 것을 합칠 때 하나도 안 잃게. n 가운데 w 에 없는 몫은 예전 리본
+const weeks = w => (Array.isArray(w) ? [...new Set(w.filter(x => x > 2e7 && x < 1e8))].sort((a, b) => a - b).slice(-104) : []);
+const joinBag = (a, b) => { const d = Object.assign({}, a.d); for (const k in b.d) d[k] = Math.max(d[k] || 0, +b.d[k] || 0); const w = [...new Set([...a.w, ...b.w])].sort((x, y) => x - y); return { n: Math.max(a.n - a.w.length, b.n - b.w.length) + w.length, wk: Math.max(a.wk, b.wk), w, d }; };
+const okBag = x => { x = obj(x) || {}; const w = weeks(x.w); return { n: Math.max(x.n > 0 ? +x.n : 0, w.length), w, wk: x.wk > 0 ? +x.wk : 0, d: Object.assign({}, obj(x.d)) }; };
 const seat = () => { const S = site(); return S && S.bag ? S : null; };
 const putBag = b => { const S = seat(); if (S) return !!S.bag(b); return LS.set('bag', b); };
 function bag() {
-  const S = seat(); let b = okBag(S ? S.bag() : LS.get('bag'));
+  const raw = () => { const S = seat(); return S ? (S.kept || S.bag)() : LS.get('bag'); }; let b = okBag(raw());   // kept = 저장 공간에 정말로 적힌 것
   // 예전에 이 기기에만 두던 리본(bg_rib)·도장(bg_days)은 한 번만 옮기고 지운다: 나중에 이 기기를 쓰는 다른 사람 프로필에 또 붙지 않게
   const rib = obj(LS.get('rib')), days = obj(LS.get('days'));
-  if (rib || days) { b = joinBag(b, okBag({ n: rib && rib.n, wk: rib && rib.wk, d: days })); if (putBag(b) && okBag(S ? S.bag() : LS.get('bag')).n >= b.n) { LS.del('rib'); LS.del('days'); } }
+  if (rib || days) { b = joinBag(b, okBag({ n: rib && rib.n, wk: rib && rib.wk, d: days })); putBag(b); const c = okBag(raw()); if (c.n >= b.n && Object.keys(b.d).every(k => c.d[k] >= b.d[k])) { LS.del('rib'); LS.del('days'); } }
   return b;
 }
 export const ribbons = () => bag().n;
@@ -49,7 +51,7 @@ export function dayLog(key, stage) {
   if (stage) { log[today] = Math.max(stage, log[today] || 0); const cut = plus(today, -20); for (const k in log) if (+k < cut) delete log[k]; putBag(B); }
   const back = (new Date(Date.UTC(Math.floor(today / 1e4), Math.floor(today / 100) % 100 - 1, today % 100)).getUTCDay() + 6) % 7, mon = plus(today, -back);
   const week = [0, 1, 2, 3, 4, 5, 6].map(i => !!log[plus(mon, i)]), n = week.filter(Boolean).length;
-  const got = n >= RIBBON_DAYS && B.wk < mon; if (got) { B.n++; B.wk = mon; putBag(B); }
+  const got = n >= RIBBON_DAYS && B.wk !== mon && !B.w.includes(mon); if (got) { B.n++; B.wk = mon; B.w.push(mon); putBag(B); }
   return { week, at: back, n, left: Math.max(0, RIBBON_DAYS - n), got, ribbons: B.n, yesterday: Math.floor(log[plus(today, -1)] || 0) };
 }
 // 서버가 더는 받지 않는 지난 판 기록을 지운다(자리 아끼기). only = 이 판 말고는 이 기기 최고 기록도 지움(올릴 것은 남김). 전체 기간 최고(ever_*)는 지우지 않는다
@@ -134,5 +136,6 @@ export async function send(L) {
 export async function lastWeek() {
   const S = site(), w = who(), W = boardOf('week'), D = boardOf('day'); if (!S || !S.last || !w || !W || !D || localBest('week')) return null;
   const old = obj(LS.get('lw')); if (old && old.wk === W.board && old.w === w) return old.day === D.board ? old.r : null;
-  const P = boardOf('week', new Date(Date.now() - 7 * 86400e3)), r = P && await S.last(P.board); LS.set('lw', { wk: W.board, w, day: D.board, r: r || null }); return r || null;
+  const P = boardOf('week', new Date(Date.now() - 7 * 86400e3)), r = P && await S.last(P.board); if (!r) return null;   // 못 물어봤으면 다음에 다시
+  const v = r.none ? null : r; LS.set('lw', { wk: W.board, w, day: D.board, r: v }); return v;
 }

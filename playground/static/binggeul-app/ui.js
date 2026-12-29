@@ -49,7 +49,7 @@ export function makeUI() {
     <div class="dhead"><h2>내 탑 옷</h2><p id="d-coin"></p></div>
     <div class="dlist" id="d-list" role="radiogroup" aria-label="탑 옷"></div>
     <p class="dsay" id="d-say"></p>
-    <button class="btn big" data-act="wear" id="d-go"><span></span></button>
+    <button class="btn big" data-act="wear" id="d-go"><span></span><small>출석과 도전 과제로 모여요</small></button>
     <div class="row2"><button class="btn sub" data-act="undress"><span>닫기</span></button><button class="btn sub" data-act="night" id="d-night" hidden><span></span></button></div>
   </div>
 </section>
@@ -91,7 +91,7 @@ export function makeUI() {
   <div class="card pcard"><h2>잠깐 멈춤</h2>
     <button class="btn big" data-act="resume"><span>계속하기</span></button>
     <div class="row2"><button class="btn sub" data-act="retry" data-twice="1"><span>처음부터 다시</span></button><button class="btn sub" data-act="home" data-twice="1"><span>나가기</span></button></div>
-    <div class="row2 tg"><button class="btn sub" data-act="mus" id="p-mus"><span>음악 켜짐</span></button><button class="btn sub" data-act="mute" id="p-mute"><span>소리 켜짐</span></button></div>
+    <div class="row2 tg"><button class="btn sub" data-act="mus" id="p-mus"><span>음악</span></button><button class="btn sub" data-act="mute" id="p-mute"><span>소리</span></button></div>
     <p class="onote">게이지는 세 칸까지 모여요. 많이 모을수록 합동이 넓고 세져요. 꿀 도둑은 달아나기 전에 잡으면 꿀이 돌아와요.<span class="pconly"><br>1·2·3으로 층 고르기, ← → 로 돌리기, Q·E로 겨눌 줄 옮기기, 스페이스를 누르고 있으면 잡고 있기. 마우스 휠도 돼요.</span></p>
   </div>
 </section>
@@ -139,21 +139,20 @@ export function makeUI() {
     for (const b of root.querySelectorAll('.ib[data-act=mute]')) { b.innerHTML = m ? IC.soff : IC.son; b.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기'); b.classList.toggle('off', !!m); }
     tgl('p-mute', !m, '소리'); $('p-mus').disabled = !!m;
   };
-  const tgl = (id, on, name) => { const b = $(id); b.firstElementChild.textContent = `${name} ${on ? '켜짐' : '꺼짐'}`; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', !!on); };
+  const tgl = (id, on, name) => { const b = $(id); b.firstElementChild.textContent = name; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', !!on); };
   UI.musicOn = on => tgl('p-mus', on, '음악');
   // 첫 화면의 낮·밤 바꾸기(완주한 사람만 보임). on = 지금 밤
   UI.night = on => { const b = $('t-night'); b.innerHTML = on ? IC.sun : IC.moon; b.setAttribute('aria-label', on ? '낮 탑으로 바꾸기' : '밤 탑으로 바꾸기'); $('d-night').firstElementChild.textContent = on ? '낮 탑으로 보기' : '밤 탑으로 보기'; };
   // 탑 옷 고르기: 고르면 뒤의 살아 있는 탑이 바로 갈아입는다(미리 보기). 값은 정해져 있고, 사기 단추는 하나뿐
-  const SAY = { base: '처음 모습 그대로, 손으로 쌓은 돌 탑이에요.', jang: '할머니 댁 장독대에서 꿀단지만 데려왔어요.', book: '책상 위 헌책을 둥글게 쌓았어요.', knit: '책상에 굴러다니던 털실로 떴어요.', jagae: '층을 돌릴 때마다 자개 빛깔이 달라져요.' };
+  const SAY = { base: '처음 모습 그대로, 손으로 쌓은 돌 탑이에요.', jang: '할머니 댁 장독대에서 꿀단지만 데려왔어요.', book: '헌책방에서 데려온 천 표지 책들이에요.', knit: '책상에 굴러다니던 털실로 떴어요.', jagae: '층을 돌릴 때마다 자개 빛깔이 달라져요.' };
   UI.dressable = on => { $('t-dress').hidden = !on; };
   UI.dress = (s, id, done) => {
     const it = s.items.find(x => x.id === id) || s.items[0], on = it.id === s.cur, go = $('d-go');
     $('d-coin').innerHTML = `코인 <b>${s.coins}</b>`;
     const L = $('d-list'); if (L.children.length !== s.items.length) L.innerHTML = s.items.map(x => `<button data-act="try" data-id="${x.id}" role="radio"><img src="${x.pic}" alt="" width="288" height="216"><b>${esc(x.name)}</b><small></small></button>`).join('');
     s.items.forEach((x, i) => { const b = L.children[i]; b.classList.toggle('sel', x.id === it.id); b.setAttribute('aria-checked', x.id === it.id); b.lastElementChild.textContent = x.id === s.cur ? '입는 중' : x.own ? '내 것' : `${x.p}코인`; });
-    const sel = L.querySelector('.sel'); if (sel && L.scrollWidth > L.clientWidth) L.scrollTo({ left: sel.offsetLeft - (L.clientWidth - sel.offsetWidth) / 2, behavior: 'smooth' });
-    $('d-say').textContent = done ? '새 옷을 입었어요!' : (SAY[it.id] || '') + (!it.own && it.p > s.coins ? ' 코인은 출석과 도전 과제로 모여요.' : ''); $('d-say').classList.toggle('done', !!done);
-    const lack = it.own ? 0 : it.p - s.coins; go.disabled = lack > 0; go.dataset.act = on ? 'start' : 'wear'; go.dataset.kind = 'day'; go.firstElementChild.textContent = on ? '이 탑으로 시작' : it.own ? '이 옷으로 갈아입기' : lack > 0 ? `${lack}코인 더 모으면 돼요` : `${it.p}코인으로 입히기`;
+    $('d-say').textContent = done ? '새 옷을 입었어요!' : (SAY[it.id] || ''); $('d-say').classList.toggle('done', !!done);
+    const lack = it.own ? 0 : it.p - s.coins; go.disabled = lack > 0; go.lastElementChild.hidden = !(lack > 0); go.dataset.act = on ? 'start' : 'wear'; go.dataset.kind = 'day'; go.firstElementChild.textContent = on ? '이 탑으로 시작' : it.own ? '이 옷으로 갈아입기' : lack > 0 ? `${lack}코인 더 모으면 돼요` : `${it.p}코인으로 입히기`;
   };
   UI.speed = n => { $('w-speed').textContent = `${n}배`; };
 
@@ -285,10 +284,12 @@ export function makeUI() {
   };
   // 끝 화면
   const goalOf = (res, rival, rank = 1) => {   // rank = 견주는 상대(옆 작은 탑의 주인)의 등수
-    const st = res.stage, up = rival ? Math.floor(rival / 100000) - st : 0;
+    const st = res.stage; let up = rival ? Math.floor(rival / 100000) - st : 0;
     if (res.win) return '다음엔 꿀을 더 남겨 볼까요? 남은 꿀이 점수예요';
+    if (res.last && st === res.last) return '무지개 왕만 막으면 <b>완주</b>예요';   // 31단계는 없음
+    if (res.last && rival && Math.floor(rival / 100000) > res.last) rank = up = 0;
     if (up >= 1 && up <= 3) return `${rank}위까지 <b>${up}단계</b> 남았어요`;
-    if (rival && up === 0 && rival > res.score) return `${rank}위와 같은 단계! <b>${rival - res.score}점</b>만 더`;
+    if (rival && rank && up === 0 && rival > res.score) return `${rank}위와 같은 단계! <b>${rival - res.score}점</b>만 더`;
     if (st <= 10) return st === 10 ? '왕을 막으면 <b>보라 부엉이</b>가 와요' : `<b>${10 - st}단계</b> 더 가면 큰 왕, 막으면 보라 부엉이가 와요`;
     if (st <= 20) return st === 20 ? '쌍둥이 왕을 막으면 <b>분홍 토끼</b>가 와요' : `<b>${20 - st}단계</b> 더 가면 쌍둥이 왕, 막으면 분홍 토끼가 와요`;
     if (st <= 30) return st === 30 ? '무지개 왕만 막으면 <b>완주</b>예요' : `<b>${30 - st}단계</b> 더 가면 마지막 무지개 왕이에요`;
@@ -296,7 +297,7 @@ export function makeUI() {
   };
   const friendGoal = (res, F) => {
     const d = stOf(res) - F.stage, p = res.score - F.score;
-    return d > 0 ? `친구보다 <b>${d}단계</b> 더 갔어요` : d < 0 ? `친구까지 <b>${-d}단계</b> 남았어요` : p > 0 ? `친구보다 <b>${p}점</b> 앞섰어요` : p < 0 ? `친구와 같은 단계! <b>${-p}점</b>만 더` : '친구와 점수까지 똑같아요';
+    return d > 0 ? `친구보다 <b>${d}단계</b> 더 갔어요` : d < 0 && res.last && res.stage === res.last ? '친구는 다 막았어요. <b>무지개 왕</b>만 막으면 나란해요' : d < 0 ? `친구까지 <b>${-d}단계</b> 남았어요` : p > 0 ? `친구보다 <b>${p}점</b> 앞섰어요` : p < 0 ? `친구와 같은 단계! <b>${-p}점</b>만 더` : '친구와 점수까지 똑같아요';
   };
   UI.sent = r => { if (r) UI.toast(r === 'copied' ? '링크를 복사했어요' : '친구에게 보냈어요', 'gold'); };
   UI.result = (res, mine, x = {}) => {
@@ -304,7 +305,7 @@ export function makeUI() {
     only('s-over'); clearTimeout(banT); for (const id of ['banner', 'combo', 'hint']) $(id).hidden = true; UI.pause(false); $('toasts').innerHTML = '';
     const all = res.win; kind = res.kind; const en = res.kind === 'endless', p = mine && mine.prev;
     $('s-over').classList.toggle('win', !!all); $('s-over').classList.toggle('solo', res.kind === 'free'); $('o-title').textContent = all ? '무지개 왕까지 막았어요!' : `${res.stage}단계까지 갔어요`;
-    $('o-sub').innerHTML = !mine || !mine.best ? (all ? '30단계 완주' : '한 줄을 맞추는 순간이 가장 세요') : mine.isNew && p ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(p), en)}` : mine.isNew ? (all ? '<em>첫 완주!</em> 30단계를 다 막았어요' : '<em>첫 기록!</em> 다음엔 한 단계 더') : `${en ? '내 최고' : '이 탑 내 최고'} ${stg(stOf(mine.best), en)}`;
+    $('o-sub').innerHTML = !mine || !mine.best ? (all ? '30단계 완주' : '한 줄을 맞추는 순간이 가장 세요') : mine.isNew && p ? `<em>새 기록!</em> 지난 최고 ${stg(stOf(p), en)}` : mine.isNew ? (all ? '<em>첫 완주!</em> 30단계를 다 막았어요' : `<em>첫 기록!</em> ${res.last && res.stage === res.last ? '마지막 왕까지 만났어요' : '다음엔 한 단계 더'}`) : `${en ? '내 최고' : '이 탑 내 최고'} ${stg(stOf(mine.best), en)}`;
     $('o-stats').innerHTML = `<span>한 방에 <b>${res.best}마리</b></span><span>연속 합동 <b>${res.streak || 0}번</b></span>${res.saved ? `<span>되찾은 꿀 <b>${res.saved}개</b></span>` : ''}<span><b>${mmss(res.secs)}</b> 버팀</span>`;
     const y = res.why, ye = $('o-why'); ye.hidden = !y && !all; if (all) ye.innerHTML = `<i><img src="${jelly('boss3', 0)}" alt=""></i><span>끝까지 지킨 꿀 <b>${res.honey}개</b></span>`; else if (y) ye.innerHTML = `<i><img src="${jelly(y.type, y.color)}" alt=""></i><span>${y.color && CW[y.color] ? `<b>${CW[y.color]}</b> ` : ''}${esc(y.name)}에게 꿀 <b>${y.n}개</b>를 뺏겼어요</span>`;
     $('o-rank').innerHTML = res.kind === 'free' ? '' : '<p class="wait">순위 확인 중…</p>'; $('o-goal').innerHTML = x.friend ? friendGoal(res, x.friend) : goalOf(res, x.rival, x.rrank);
@@ -315,15 +316,16 @@ export function makeUI() {
       le.innerHTML = goal + (cmp ? `, ${cmp}` : '');
     }
     const o = $('o-other'); o.hidden = !x.other; if (x.other) { o.href = x.other.href; o.innerHTML = `오늘의 다른 도전 <b>${esc(x.other.name)}</b>`; }
-    $('o-dress').hidden = !x.coins; if (x.coins) { o.hidden = true; $('o-dress').innerHTML = `코인 ${x.coins}개가 모였어요. <b>내 탑에 옷 입히기</b>`; }
+    $('o-dress').hidden = !x.coins; if (x.coins) { o.hidden = true; $('o-dress').innerHTML = `<span>코인 ${x.coins}개가 모였어요. </span><b>내 탑에 옷 입히기</b>`; }
   };
+  UI.seen = id => { const e = $(id), b = e.getBoundingClientRect(); return !e.hidden && b.height > 8 && b.top < innerHeight - 8; };
   UI.rank = (r, res, mine) => {
     const kept = mine && mine.kept === false ? '이 기기의 저장 공간이 차서 기록을 남기지 못했어요.' : '', el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (res.kind === 'free') { el.innerHTML = ''; return; }
     if (!r) { el.innerHTML = w('지금은 순위에 못 올렸어요. ' + (kept || '기록은 이 기기에 남겨 뒀다가 다음에 열 때 다시 보내요.')); return; }
     if (!r.list) { el.innerHTML = w(r.reject ? '이 판은 순위에 올릴 수 없었어요. ' + (kept || '기록은 이 기기에 남아 있어요.') : r.limit ? '오늘 순위 확인 횟수를 다 썼어요. ' + (kept || '기록은 이 기기에 남아 있어요.') : kept || '이 기기에 기록을 남겼어요.'); return; }
     // 받은 순위로 목표 글을 다시 씀: 내 바로 위 사람(순위표에 있으면 그 줄, 멀면 서버가 준 상대)
     const at = r.rank || (r.need === 'profile' && r.would) || 0, up = at > 1 && r.list[at - 2] ? { score: r.list[at - 2].score, rank: at - 1 } : at > 1 && res.kind !== 'endless' && r.rival ? r.rival : null; if (!last.friend) $('o-goal').innerHTML = goalOf(res, up ? up.score : 0, up ? up.rank : 1);
-    if (r.link && r.rank && mine && mine.isNew) { $('o-send').hidden = false; $('o-other').hidden = $('o-dress').hidden = true; $('o-send').innerHTML = `<b>${last.friend && res.score > last.friend.score ? '이긴 탑 친구에게 보내기' : '이 탑 친구에게 보내기'}</b>`; }
+    if (r.link && r.rank && mine && mine.isNew) { $('o-send').hidden = false; $('o-other').hidden = true; $('o-send').innerHTML = `<b>${last.friend && res.score > last.friend.score ? '이긴 탑 친구에게 보내기' : '이 탑 친구에게 보내기'}</b>`; }
     const en = res.kind === 'endless', n = r.total || r.list.length; let head = r.rank ? `<h3>${n}명 중 <b>${r.rank}위</b></h3>` : r.need === 'profile' && r.would ? `<h3>${n ? `이 기록이면 ${n + 1}명 중 <b>${r.would}위</b>` : `아직 아무도 없어요. <b>첫 기록</b> 자리예요`}</h3>` : n ? `<h3>${n}명 도전</h3>` : '', low = '';
     if (r.rank && res.kind === 'week' && n >= 10) { const b = BADGE.find(x => r.rank / n <= x[0]); head = `<h3>${n}명 중 <b>${r.rank}위</b><i class="bdg" style="--b:${b[2]}">${b[1]}</i></h3>`; }
     if (r.rank && mine && mine.best && !r.list.some(x => x.me)) low = `<li class="me"><i>${r.rank}위</i><span>나</span><b>${stg(stOf(mine.best), en)}</b></li>`;
