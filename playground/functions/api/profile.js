@@ -145,6 +145,21 @@ export function mergeBg(a, b) {
   const cut = Math.max(a.w.length > 103 ? a.w[0] : 0, b.w.length > 103 ? b.w[0] : 0), A = a.w.filter((v) => v >= cut), B = b.w.filter((v) => v >= cut), w = [...new Set([...A, ...B])]; // 목록이 꽉 차 잘려 나간 주는 옛 몫으로 셈(합칠 때마다 늘지 않게)
   return cleanBg({ n: Math.max(a.n - A.length, b.n - B.length) + w.length, wk: Math.max(a.wk, b.wk), w, d });
 }
+// 이번 주 도장판(nr_bonus.wk, 2026-12-29): {w 월요일 yyyymmdd, d 요일마다 도장 비트(1·2·4 미션 칸, 8 출석), r 받은 코인 단계 0~3, f 완성한 주(월요일) 목록}. 완성한 주는 절대 줄지 않음. build.py MW 와 같은 규칙(tests/test_raksil_week.py 가 견줌)
+const MON0 = 20261228;
+const monday = () => { const t = Date.parse(kst() + "T00:00:00Z"); return +new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10).replace(/-/g, ""); };
+const isMon = (v, max) => { if (!Number.isInteger(v) || v < MON0 || v > max) return false; const s = String(v), t = Date.parse(`${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}T00:00:00Z`); return isFinite(t) && new Date(t).getUTCDay() === 1; };
+export function cleanWk(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return undefined;
+  const max = monday(), ok = isMon(x.w, max), D = ok && Array.isArray(x.d) ? x.d : [];   // 시계가 앞선 기기의 '다음 주' 판은 버린다(진짜 이번 주를 덮지 않게)
+  const f = [...new Set((Array.isArray(x.f) ? x.f : []).filter((v) => isMon(v, max)))].sort((p, q) => p - q).slice(-104);
+  return ok || f.length ? { w: ok ? x.w : 0, d: [0, 1, 2, 3, 4, 5, 6].map((i) => int(D[i], 0, 15)), r: ok ? int(x.r, 0, 3) : 0, f } : undefined;
+}
+export function mergeWk(a, b) {
+  a = cleanWk(a); b = cleanWk(b); if (!a) return b; if (!b) return a;
+  const f = [...new Set([...a.f, ...b.f])], h = b.w > a.w ? b : a;
+  return cleanWk(a.w === b.w ? { w: a.w, d: a.d.map((v, i) => v | b.d[i]), r: Math.max(a.r, b.r), f } : { w: h.w, d: h.d, r: h.r, f });
+}
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
   d = d && typeof d === "object" ? d : {};
@@ -167,15 +182,17 @@ export function clean(d) {
     gi: Object.fromEntries(Object.entries(d.gi && typeof d.gi === "object" ? d.gi : {}).filter(([k, v]) => /^[a-z0-9]{1,12}:[a-z_]{1,6}$/.test(k) && /^[a-z]{1,12}$/.test(String(v))).slice(0, 40)),
     shield: Math.max(0, Math.min(2, Math.floor(+d.shield || 0))) || undefined,
     mis: d.mis && typeof d.mis === "object" && /^\d{4}-\d{2}-\d{2}$/.test(d.mis.d || "") ? {
-      d: d.mis.d, p: flags(d.mis.p, /^[a-z0-9]{1,12}$/), v: d.mis.v ? 1 : 0, r: d.mis.r ? 1 : 0,
+      d: d.mis.d, p: flags(d.mis.p, /^[a-z0-9]{1,12}$/), v: d.mis.v ? 1 : 0, r: d.mis.r ? 1 : 0, u: d.mis.u ? 1 : undefined,
       // 12/24 매일 바뀌는 미션: 판 수(c), 에잇섬 3등 안(t), 받은 미션 id(i1~i3·p·q·v·r·g<게임>). 이 규칙에서 빠지면 서버에서 불러올 때 같은 미션 코인을 또 받는다
       c: Object.fromEntries(Object.entries(d.mis.c && typeof d.mis.c === "object" ? d.mis.c : {}).filter(([k]) => /^[a-z0-9]{1,12}$/.test(k)).slice(0, 40).map(([k, v]) => [k, Math.max(0, Math.min(99, Math.floor(+v || 0)))])),
-      t: flags(d.mis.t, /^[a-z0-9]{1,12}$/, 10), got: flags(d.mis.got, /^(p|q|v|r|all|i[1-3]|g[a-z0-9]{1,11})$/),
+      t: flags(d.mis.t, /^[a-z0-9]{1,12}$/, 10), got: flags(d.mis.got, /^(p|q|v|r|u|all|i[1-3]|g[a-z0-9]{1,11})$/),
     } : undefined,
     isle: cleanIsle(d.isle),
     tb: cleanTb(d.tb),
     jb: cleanJb(d.jb),
     bg: cleanBg(d.bg),
+    wk: cleanWk(d.wk),
+    fr: Number.isInteger(d.fr) && d.fr >= 0 && d.fr <= 4 ? d.fr : undefined,   // 고른 아바타 테두리(0 = 끔). 받은 단계보다 높으면 순위 화면이 낮춰 그린다
     q: Array.isArray(d.q) ? d.q.filter((x) => SID.test(x)).slice(-30) : undefined,   // 받아 적은 저장들의 이름(put 의 sid). 기기가 보낸 값은 put 에서 버리고 서버 것만 쓴다
   };
   // 칭호는 산 것(t:) 또는 출석 조건 무료 칭호(개근상 30일)만
@@ -349,7 +366,7 @@ export async function onRequestPost({ request, env }) {
   if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
   const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
   const old = JSON.parse(row.data || "{}"); delete data.q; if (old.q) data.q = old.q;
-  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.jb || data.jb) data.jb = mergeJb(old.jb, data.jb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
+  { if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); if (old.bg || data.bg) data.bg = mergeBg(old.bg, data.bg); if (old.wk || data.wk) data.wk = mergeWk(old.wk, data.wk); if (old.jb || data.jb) data.jb = mergeJb(old.jb, data.jb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
   if (!(await hit(env, h, "putp"))) return json({ error: "limit", msg: "오늘 저장을 너무 많이 했어요. 기록은 이 기기에 그대로 있어요." }, 429);
   // 쿠키는 보내온 것과 다를 때만 새로 준다: 늦게 도착한 저장의 답이 그새 지운 쿠키(bye)를 되살려 다음 사람에게 앞사람 기록이 뜨던 것(12/25)
   const CKS = { ...(normCode(ckOf(request, "nrk")) === code ? {} : { nrk: code }), ...(ckOf(request, "nrg") ? { nrg: null } : {}) };
