@@ -1555,7 +1555,9 @@ const leave=async force=>{if(!P.code())return null;const r=await flush().catch((
 // 이 기기 기록의 주인(nr_pown): 프로필을 지우거나 코드가 새로 나온 뒤에도 이 기기에 남은 기록이 누구 것인지. 다른 사람 코드를 불러오면 섞지 않고 비운다(비우기 전에 묻는다). 'to:…' = 새로 나온 코드의 프로필(id)과 같은 사람
 const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length)};
 const orphan=(c,id)=>{const o=LS('nr_pown');return !P.code()&&!!o&&o!==c&&o!=='to:'+id&&has()};
-const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me){LS('nr_bonus','{}');if(LS('ds_stars')&&!LS('ds_moved')&&!LS('ds_own'))LS('ds_own',o)}}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(me)LS('tb_own',TBC(c));TBO(LS('nr_pcode')||(me?null:o),c);if(o!==c){drop(me);if(o&&!me){LS('nr_bonus','{}');dsMark(o)}}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+// 인형가게의 옛 별(ds_stars·ds_dstar)을 아직 프로필로 안 옮긴 기기에서 코드가 바뀌면 그 별이 누구 것인지 적어 둔다
+const dsMark=c=>{if(c&&(LS('ds_stars')||LS('ds_dstar'))&&!LS('ds_moved')&&!LS('ds_own'))LS('ds_own',c)};
 const swap=(a,code,force)=>job(async()=>{clearTimeout(t);t=0;const c=fmt(code);if(P.code()!==c){const e=await leave(force);if(e){P.sync();return e}}const j=await api({a,code:c});if(!j.data){P.sync();return j}if(!force&&orphan(c,j.id)){await bye();return Object.assign({},GONE)}/* get 이 심은 그 사람 쿠키를 지운다. 안 그러면 취소 뒤 새로 만들 때 그 프로필에 붙는다 */own(c,j.id);P.adopt(j);return j});
 // 프로필이 없는 사람: 에잇섬 기록을 서버가 주는 쿠키에도 한 벌(사파리는 7일 안 오면 localStorage 를 지움)
 let gsent='';const guest=async()=>{if(P.code())return;const i=data().isle;if(!i||!(+i.xp>0))return;const g=JSON.stringify(i);if(g===gsent)return;gsent=g;try{await api({a:'guest',isle:i})}catch(e){gsent=''}};
@@ -1570,7 +1572,7 @@ const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileN
  undel(code,force){return swap('undel',code,force)},
  del(){return job(async()=>{const c=P.code();if(!c)return {};clearTimeout(t);t=0;const j=await api({a:'del',code:c});if(j.ok||/^(nocode|deleted|moved)$/.test(j.error)){TBM(c);drop();LS('nr_pown',c)}P.render();return j})},
  // 이 기기에서 코드 지우기: 서버에 다 올린 것을 확인한 뒤, 다음 사람과 섞이지 않게 이 기기의 기록까지 비운다
- forget(force){return job(async()=>{clearTimeout(t);t=0;const e=await leave(force);if(e){P.sync();return e}clearTimeout(t);t=0;TBM(P.code());drop();['nr_pown','nr_nick','isleProg','isleProgBak','isleDuelHist','isleTag'].forEach(k=>LS(k,null));LS('nr_bonus','{}');await bye();if(window.Bonus)Bonus.render();P.render();return {ok:true}})},
+ forget(force){return job(async()=>{clearTimeout(t);t=0;const e=await leave(force);if(e){P.sync();return e}clearTimeout(t);t=0;TBM(P.code());dsMark(P.code());drop();['nr_pown','nr_nick','isleProg','isleProgBak','isleDuelHist','isleTag'].forEach(k=>LS(k,null));LS('nr_bonus','{}');await bye();if(window.Bonus)Bonus.render();P.render();return {ok:true}})},
  gone(){return P.code()?J('nr_pgone'):null},
  saved(){return !!P.code()&&!!P.nick()&&P.nick()+'|'+(LS('nr_bonus')||'')===LS('nr_psent')},
  sync(ms){clearTimeout(t);t=setTimeout(()=>{t=0;line(async()=>{if(!P.code())return guest();const r=await send();if(r==='ok')tries=0;else if(r==='fail')again();else if(r==='again'){if(++agn>5){agn=0;again()}else P.sync(500)}if(r!=='again')agn=0}).catch(again).then(()=>dispatchEvent(new Event('profile-saved')))},ms===undefined?1500:ms)},

@@ -28,11 +28,11 @@ const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage
 const site = () => { try { const PP = window.parent, B = PP !== window && PP.Bonus; return B && typeof B.ds === 'function' ? B : null; } catch (e) { return null; } };
 // 언제나 새로 읽고, 고치고, 바로 적는다: 게임이 떠 있는 동안 프로필이 바뀌거나 다른 탭이 저장해도 옛 모습으로 덮지 않게
 // 저장소가 막혔거나 가득 차서 못 적으면 창을 닫기 전까지 MEM 이 들고 있다(사람이 바뀌면 버림)
-let MEM = null;
+let MEM = null, memAt = 0;
 const owner = () => { try { return localStorage.getItem('nr_pcode') || ''; } catch (e) { return ''; } };
 const stored = () => { const B = site(); let o = null; try { o = B ? B.ds() : ls('save'); } catch (e) { /* 저장소를 못 읽음 */ } return clean(o); };
 const join = (o, m) => { const s = starsOf(m); for (const k in s) setStar(o, +k, s[k]); o.x = Math.max(o.x, m.x); o.h = Array.from({ length: Math.max(o.h.length, m.h.length) }, (_, i) => +(o.h[i] || 0) | +(m.h[i] || 0)).join(''); for (const k in m.d) setDay(o, +k, m.d[k]); for (const k in m.b) setRec(o, +k, dec(m.b[k])); return o; };
-export function load() { const o = stored(); if (MEM && MEM.w !== owner()) MEM = null; return MEM ? join(o, MEM.o) : o; }
+export function load() { const o = stored(); if (MEM && MEM.w !== owner()) MEM = null; if (MEM && Date.now() - memAt > 3000) { memAt = Date.now(); edit(() => 0); return load(); } /* 자리가 났을 수 있으니 가끔 다시 적어 봄 */ return MEM ? join(o, MEM.o) : o; }
 export function edit(fn) { const o = load(), r = fn(o); try { const B = site(); if (B) B.ds(o); else ls('save', o); } catch (e) { /* 저장 못 함 */ } const want = JSON.stringify(clean(o)); MEM = JSON.stringify(join(stored(), clean(o))) === JSON.stringify(stored()) ? null : { w: owner(), o: JSON.parse(want) }; return r; }
 // 12/29 전에는 이 기기에만 따로 적었다(ds_stars·ds_dstar·ds_dch·ds_daily_*): 처음 열 때 한 번만 옮긴다
 export function migrate() {

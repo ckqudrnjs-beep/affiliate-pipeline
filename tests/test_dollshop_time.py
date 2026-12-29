@@ -82,6 +82,18 @@ st = { ds_stars: '{"2":2}' }; cap = JSON.stringify(st).length + 30; S = await op
 cap = 1e9; S = await open(); S.migrate(); out.later = st.ds_moved === "1" && stars(S)[2] === 2;
 st = { ds_stars: '{"5":3}', ds_own: "OLD", nr_pcode: "NEW" }; S = await open(); S.migrate(); out.brother = !stars(S)[5] && !st.ds_moved;
 st.nr_pcode = "OLD"; S = await open(); S.migrate(); out.owner = stars(S)[5] === 3;
+st = {}; cap = 10; S = await open(); S.edit(o => S.setStar(o, 3, 3)); const kept = stars(S)[3] === 3 && !Object.keys(st).length; cap = 1e9; const now = Date.now; Date.now = () => now() + 9000; S.load(); Date.now = now; S = await open(); out.refill = kept && stars(S)[3] === 3;
+console.log(JSON.stringify(out));
+"""
+
+RANK_JS = r"""
+import { pathToFileURL } from "node:url";
+const st = {}, out = {}; let me = "A", go;
+globalThis.location = { hash: "" }; globalThis.localStorage = { getItem: k => st[k] ?? null, setItem(k, v) { st[k] = String(v); } };
+globalThis.window = { parent: { dsRank: { who: () => me, call: () => new Promise(f => { go = () => f({ s: 200, j: { others: 1, rank: 2, up: { nick: "B", k: 696 } } }); }) } } };
+const R = await import(pathToFileURL(process.argv[1]).href);
+let p = R.send(1, 700, [1, 2]); me = "B"; go(); await p; out.late = !R.rv(1);
+me = "A"; p = R.near(1, 700); go(); await p; out.mine = R.rv(1).up.k === 696;
 console.log(JSON.stringify(out));
 """
 
@@ -112,7 +124,19 @@ class DollshopTimeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         got = json.loads(r.stdout)
         self.assertEqual([k for k, v in got.items() if not v], [])
-        self.assertEqual(len(got), 6)
+        self.assertEqual(len(got), 7)
+
+    def test_late_answer_is_not_given_to_next_profile(self):
+        """기록을 보낸 뒤 프로필을 바꾸면, 늦게 온 답(바로 위 사람)이 다음 사람 것이 되지 않음(자기 자신이 상대로 나오던 버그)."""
+        r = subprocess.run(["node", "--input-type=module", "-e", RANK_JS, str(PG / "static/dollshop-app/rank.js")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        self.assertEqual(json.loads(r.stdout), {"late": True, "mine": True})
+
+    def test_forget_marks_owner_of_old_stars(self):
+        """코드를 지우기 전에 옛 별의 주인을 적어야 다음 사람 프로필로 안 섞임."""
+        t = (PG / "build.py").read_text(encoding="utf-8")
+        f = t[t.index(" forget(force){"):][:600]
+        self.assertLess(f.index("dsMark(P.code())"), f.index("drop()"))
 
     def test_seeds_and_targets_shape(self):
         m = self.m

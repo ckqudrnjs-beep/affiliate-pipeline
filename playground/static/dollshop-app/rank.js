@@ -13,21 +13,21 @@ const call = b => { const S = site(); return S ? Promise.resolve(S.call({ v: RUL
 // 판마다 마지막으로 받은 답(up 바로 위 사람, rank, others 나 말고 몇 명). 바로 다시 할 때 시작 글에 씀
 const RV = {}; let RW = '';
 export const rv = n => { const w = who(); if (w !== RW) { RW = w; for (const k in RV) delete RV[k]; } return RV[n]; }; // 프로필이 바뀌면 앞사람이 받은 답은 버림
-const keep = (n, j) => { rv(n); if (j && 'others' in j) RV[n] = { up: isO(j.up) && typeof j.up.nick === 'string' && j.up.k > 0 ? j.up : null, rank: j.rank, others: j.others }; return RV[n]; };
+const keep = (n, j, w) => { rv(n); if (w !== who()) return null; /* 보낸 뒤 프로필이 바뀌었으면 앞사람의 답이라 버림 */ if (j && 'others' in j) RV[n] = { up: isO(j.up) && typeof j.up.nick === 'string' && j.up.k > 0 ? j.up : null, rank: j.rank, others: j.others }; return RV[n]; };
 export const on = () => !!site();
 async function post(id, x) {
-  const r = await call({ a: 'run', n: x.n, rec: x.rec, k: x.k }); if (!r || !r.s) return { fail: 1 };
-  if (r.j) { keep(x.n, r.j); if (r.j.need) return { need: 1, ...RV[x.n] }; }
+  const w = who(), r = await call({ a: 'run', n: x.n, rec: x.rec, k: x.k }); if (!r || !r.s) return { fail: 1 };
+  if (r.j) { keep(x.n, r.j, w); if (r.j.need) return { need: 1, ...RV[x.n] }; }
   if (r.j || r.s === 400 || r.s === 413) { const o = read(); if (o[id] && o[id].k === x.k) { delete o[id]; write(o); } } /* 올라갔거나, 다시 보내도 안 받을 기록 */
-  return r.j ? RV[x.n] : { fail: r.s === 400 ? 2 : 1 };
+  return r.j ? (w === who() ? RV[x.n] : null) : { fail: r.s === 400 ? 2 : 1 };
 }
 // 새 기록: 먼저 이 기기에 적고 보냄. 답 {up, rank, others} · {need} 프로필 없음 · {fail} 못 닿음
 export function send(n, k, rec) { if (!site()) return Promise.resolve(null); const id = who() + '|' + n, x = { n, k, rec, v: RULES }, o = read(); if (!o[id] || o[id].v !== RULES || o[id].k > k) { delete o[id]; o[id] = x; write(o); } return post(id, x); }
-export async function near(n, k) { if (!site()) return null; const r = await call({ a: 'near', n, k }); return r && r.j ? keep(n, r.j) : { fail: 1 }; }
+export async function near(n, k) { if (!site()) return null; const w = who(), r = await call({ a: 'near', n, k }); return r && r.j ? keep(n, r.j, w) : { fail: 1 }; }
 let busy = false;
 export async function resend() { // 지금 프로필의 것과, 프로필이 없을 때 남긴 것만(형 기록이 동생 이름으로 올라가지 않게)
   if (busy || !site()) return; busy = true;
-  try { const w = who(), o = read(); if (w) for (const id of Object.keys(o)) { const x = o[id], i = id.lastIndexOf('|'), was = id.slice(0, i); if (!isO(x) || x.v !== RULES || !Array.isArray(x.rec)) { const p = read(); delete p[id]; write(p); continue; } if (was && was !== w) continue; if ((await post(id, x)).fail === 1) break; } } finally { busy = false; }
+  try { const w = who(), o = read(); if (w) for (const id of Object.keys(o)) { const x = o[id], i = id.lastIndexOf('|'), was = id.slice(0, i); if (!isO(x) || x.v !== RULES || !Array.isArray(x.rec)) { const p = read(); delete p[id]; write(p); continue; } if (was && was !== w) continue; const r = await post(id, x); if (!r || r.fail === 1) break; } } finally { busy = false; }
 }
 let BT = { t: -1e9, w: null, r: null };
 export async function beat(force) { if (!site()) return null; const w = who(); if (!w) return null; if (!force && BT.w === w && performance.now() - BT.t < 60000) return BT.r; const r = await call({ a: 'beat' }), b = r && r.j && r.j.beat; BT = { t: performance.now(), w, r: isO(b) && b.n >= 1 && b.d > 0 ? b : null }; return BT.r; }

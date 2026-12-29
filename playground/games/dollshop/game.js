@@ -23,8 +23,8 @@ function open(){if($('ds-ov'))return;
  ov.append(f,x);document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});ov._chk=watch(f)}
 // 판이 끝난 순간 한 번만 Bonus.played. 오늘의 가게(n 0)는 submitScore 가 부르므로 여기서는 빼서 두 번 세지 않는다.
-function watch(f){let was=false;const chk=()=>{try{const B=f.contentWindow.__ds,s=B&&B.S&&B.S();const over=!!(s&&s.over);if(over&&!was&&s.n!==0&&window.Bonus)Bonus.played('dollshop');if(was&&!over)document.querySelectorAll('.btoast').forEach(e=>e.remove());/* 다시 시작했으면 알림이 멈춤 단추를 덮지 않게 */was=over}catch(e){}};
- const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}chk()},250);return chk}
+function watch(f){let was=false;const hold=v=>{if(v!==!!window.__toastHold)window.__toastHold=v};const chk=()=>{try{const B=f.contentWindow.__ds,s=B&&B.S&&B.S();hold(!!(s&&s.play&&!s.over));/* 판 중에는 사이트 알림을 쌓아 뒀다가 끝난 뒤에 */const over=!!(s&&s.over);if(over&&!was&&s.n!==0&&window.Bonus)Bonus.played('dollshop');if(was&&!over)document.querySelectorAll('.btoast').forEach(e=>e.remove());/* 다시 시작했으면 알림이 멈춤 단추를 덮지 않게 */was=over}catch(e){}};
+ const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);hold(false);return}chk()},250);return chk}
 // 판마다 가장 빠른 시간 순위 창구: 본체(rank.js)가 parent.dsRank 로 부른다. 서버(functions/api/dsrun.js)가 조작을 다시 돌려 확인한 시간만 저장한다.
 window.dsRank={
  // 지금 프로필의 표(복구 코드를 그대로 넘기지 않음): 못 올린 기록을 사람마다 따로 두는 데 씀
