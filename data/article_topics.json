@@ -266,11 +266,12 @@
  },
  {
   "q": "신학기 준비물, 언제·얼마·어떻게 하면 되나요?",
-  "done": false,
+  "done": true,
   "format": "정보",
   "from": "radar",
   "search": "신학기 준비물",
-  "rank": 5
+  "rank": 5,
+  "slug": "back-to-school-supplies-when-to-buy"
  },
  {
   "q": "대기전력 한 달 전기요금",
