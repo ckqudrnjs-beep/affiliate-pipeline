@@ -25,47 +25,46 @@ CERT = ROOT / "config/bughunt_cert.pem"
 CHUNK = 200_000        # 한 조각 바이트
 OVERLAP = 60           # 큰 파일을 자를 때 겹치는 줄 수
 FIND_MAX, CHECK_MAX = 64000, 32000  # 잘리면 통째로 버리니 찾기는 넉넉하게(쓴 만큼만 낸다)
-CHECK_KEEP = 10.0      # 따지기 몫으로 먼저 떼어 두는 돈(달러)
+CHECK_KEEP = 12.0      # 따지기 몫으로 먼저 떼어 두는 돈(달러)
 OUT_GUESS = 14000      # 미리 보기에 쓰는 요청당 출력 토큰(생각 포함) 어림
 PG = "playground/"
 DUEL, APP = PG + "static/duel-app/", PG + "static/"
 
 # 이름: (한 줄 설명, 파일들, 눈들)
 GROUPS: dict[str, tuple[str, list[str], str]] = {
-    "island": ("에잇섬: 8인 섬 총싸움(공개, 주력). 화면·조작·규칙 본체", [DUEL + "island.js"], "play data"),
+    "island": ("에잇섬: 8인 섬 총싸움(공개, 주력). 화면·조작·규칙 본체", [DUEL + "island.js"], "phone rules"),
     "islandsim": ("에잇섬: 규칙 계산·봇·온라인·성장·일일·탈것·문·투구·사격장",
-                  [DUEL + f"island-{x}.js" for x in ("sim", "net", "prog", "daily", "id", "veh", "door", "helm", "range")] + [DUEL + "island.html", DUEL + "audio.js"]
-                  + [PG + "games/eightsome/game.js", PG + "games/eightsome/body.html", PG + "isleboard/board.js"], "play data"),
-    "islandmap": ("에잇섬: 맵 지형·충돌·밀물", [DUEL + f"island-{x}.js" for x in ("world", "town", "arena", "tide", "tide2")] + [DUEL + "assets.js"], "play"),
+                  [DUEL + f"island-{x}.js" for x in ("sim", "net", "prog", "daily", "id", "veh", "door", "helm", "range")] + [DUEL + "island.html", DUEL + "audio.js", DUEL + "island-en.js"]
+                  + [PG + "games/eightsome/game.js", PG + "games/eightsome/body.html", PG + "isleboard/board.js"], "phone rules"),
+    "islandmap": ("에잇섬: 맵 지형·충돌·밀물", [DUEL + f"island-{x}.js" for x in ("world", "town", "arena", "tide", "tide2")] + [DUEL + "assets.js"], "rules"),
     "common": ("5락실 모든 게임이 같이 쓰는 저장·코인·기록 코드(window.Profile, window.Bonus, submitScore). 사이트를 굽는 파이썬 파일이라 JS 가 "
-               "문자열 안에 있고 역슬래시가 두 번 보인다(고장 아님)", [PG + "build.py", APP + "js/tester.js"], "data"),
+               "문자열 안에 있고 역슬래시가 두 번 보인다(고장 아님)", [PG + "build.py", APP + "js/tester.js"], "phone flow"),
     "server": ("5락실 서버(Cloudflare Pages Functions + D1): 기록·프로필·코인·게시판·온라인 방",
-               ["coop/src/index.js", PG + "lib/*.js", PG + "functions/api/*.js", PG + "functions/api/coop/isle/*.js"], "play data"),
+               ["coop/src/index.js", PG + "lib/*.js", PG + "functions/api/*.js", PG + "functions/api/coop/isle/*.js"], "flow rules"),
     "jaengban": ("쟁반 드리프트: 카트 레이싱(테스터 전용)",
                  [APP + f"jaengban-app/{x}.js" for x in ("main", "sim", "phys", "net", "room", "events", "maps", "props", "world", "stuff", "fx")]
-                 + [APP + "jaengban-app/index.html", PG + "games/jaengban/game.js"], "play data"),
+                 + [APP + "jaengban-app/index.html", PG + "games/jaengban/game.js"], "phone rules"),
     "dollshop": ("얼음! 인형가게: 정리 퍼즐(테스터 전용)",
-                 [APP + f"dollshop-app/{x}.js" for x in ("main", "sim", "levels", "room", "audio")] + [APP + "dollshop-app/index.html", PG + "games/dollshop/game.js"], "play data"),
+                 [APP + f"dollshop-app/{x}.js" for x in ("main", "sim", "levels", "room", "audio")] + [APP + "dollshop-app/index.html", PG + "games/dollshop/game.js"], "phone rules"),
     "binggeul": ("빙글 탑: 돌리는 타워 디펜스(테스터 전용)",
                  [APP + f"binggeul-app/{x}.js" for x in ("main", "sim", "rank", "ui", "world", "stage", "fx", "audio")]
-                 + [APP + "binggeul-app/index.html", PG + "games/binggeul/game.js"], "play data"),
-    "baram": ("바람한수: 턴제 대결(테스터 전용)", [APP + "baram-app/index.html", PG + "games/baramhansu/game.js"], "play data"),
+                 + [APP + "binggeul-app/index.html", PG + "games/binggeul/game.js"], "phone rules"),
+    "baram": ("바람한수: 턴제 대결(테스터 전용)", [APP + "baram-app/index.html", PG + "games/baramhansu/game.js"], "phone rules"),
     "bottom60": ("바닥부터 60일: 인생 시뮬레이션(테스터 전용)",
-                 [APP + f"equity-app/{x}.js" for x in ("game", "life", "town", "neighbors", "cards", "scene")] + [PG + "games/bottom60/game.js"], "play"),
-    "raid": ("네온 레이드(공개)", [APP + "js/raid.js", PG + "games/raid/*.js", PG + "games/raid/body.html"], "play data"),
-    "survivor": ("네온 생존자(공개)", [APP + "js/survivor.js", PG + "games/survivor/*.js", PG + "games/survivor/body.html"], "play data"),
-    "starlight": ("별빛 요격대(공개)", [APP + "js/starlight.js", PG + "games/starlight/*.js", PG + "games/starlight/body.html"], "play data"),
-    "mongle": ("몽글숲 아지트(공개)", [APP + "js/mongle.js", PG + "games/mongle/*.js", PG + "games/mongle/body.html"], "play data"),
-    "lasso": ("네온 올가미(공개)", [PG + "games/lasso/game.js", PG + "games/lasso/body.html"], "play data"),
+                 [APP + f"equity-app/{x}.js" for x in ("game", "life", "town", "neighbors", "cards", "scene")] + [PG + "games/bottom60/game.js"], "rules"),
+    "raid": ("네온 레이드(공개)", [APP + "js/raid.js", PG + "games/raid/*.js", PG + "games/raid/body.html"], "phone rules"),
+    "survivor": ("네온 생존자(공개)", [APP + "js/survivor.js", PG + "games/survivor/*.js", PG + "games/survivor/body.html"], "phone rules"),
+    "starlight": ("별빛 요격대(공개)", [APP + "js/starlight.js", PG + "games/starlight/*.js", PG + "games/starlight/body.html"], "phone rules"),
+    "mongle": ("몽글숲 아지트(공개)", [APP + "js/mongle.js", PG + "games/mongle/*.js", PG + "games/mongle/body.html"], "phone rules"),
+    "lasso": ("네온 올가미(공개)", [PG + "games/lasso/game.js", PG + "games/lasso/body.html"], "phone rules"),
     "small1": ("작은 게임들(공개): 별똥별 피하기, 통통 네온런, 하늘 탑 쌓기",
-               [APP + "js/dodge.js"] + [PG + f"games/{g}/{f}" for g in ("dodge", "tongtong", "tower") for f in ("game.js", "body.html")], "play data"),
-    "small2": ("작은 게임들(공개): 틀린그림찾기, 별사탕 합치기, 딱 멈춰, 초성 퀴즈, 숫자 퍼즐, 반응속도, 다수결",
-               [PG + f"games/{g}/{f}" for g in ("spot", "starcandy", "stop", "chosung", "numpuzzle", "reaction", "majority")
-                for f in ("game.js", "body.html")], "play data"),
+               [APP + "js/dodge.js"] + [PG + f"games/{g}/{f}" for g in ("dodge", "tongtong", "tower") for f in ("game.js", "body.html")], "phone rules"),
+    "small2": ("작은 게임들(공개): 틀린그림찾기, 별사탕 합치기, 딱 멈춰, 초성 퀴즈, 숫자 퍼즐, 반응속도, 다수결, 게이머 면허증(사진을 도트로)",
+               [PG + f"games/{g}/{f}" for g in ("spot", "starcandy", "stop", "chosung", "numpuzzle", "reaction", "majority", "pixelcard")
+                for f in ("game.js", "body.html")], "phone rules"),
 }
 ORDER = ["island", "islandsim", "common", "server", "raid", "survivor", "starlight", "mongle", "lasso", "small1", "small2",
-         "islandmap", "jaengban", "dollshop", "binggeul", "baram", "bottom60"]  # 돈이 모자라면 뒤부터 빠진다
-DATA_RE = re.compile(r"fetch\(|localStorage|Profile\b|Bonus\b|submitScore|WebSocket|\.send\(|\bsave\w*\(")  # 기록·통신 눈은 이런 줄이 있는 조각에만
+         "jaengban", "dollshop", "binggeul", "baram", "bottom60"]  # 돈이 모자라면 뒤부터 빠진다. 맵 지형(islandmap)은 두 번째 실행에서 뺌
 SHARED = ["playground/lib/*.js", "playground/functions/api/*.js", "playground/functions/api/coop/isle/*.js", "coop/src/index.js", "playground/build.py"]
 
 BASE = ("너는 웹게임 코드를 읽고 실제 고장을 찾는 시험관이다. 아이와 어른이 휴대폰·PC 브라우저에서 하는 무료 게임이다. "
@@ -73,11 +72,15 @@ BASE = ("너는 웹게임 코드를 읽고 실제 고장을 찾는 시험관이�
         "코드에서 끝까지 따라가 확인한 고장만 쓴다. 취향, 코드 정리, 이름, 성능 짐작, 오지 않을 상황은 쓰지 않는다. "
         "이 조각 밖의 코드에 달린 일이면 trigger 에 무엇을 가정했는지 쓴다. 확실한 것이 없으면 빈 목록을 낸다. "
         "코드가 조각으로 잘려 정의가 안 보이는 것은 고장이 아니다. ")
+# 첫 실행(12/28)의 눈은 'play'(손님이 겪는 고장)와 'data'(기록·통신)였다. 두 번째(12/29, BK '오늘 해요')는 다른 눈으로 봐서 새 고장을 찾는다.
+AGAIN = "이번에는 넓게 훑지 말고 아래 눈 하나로 깊게 본다. 이 눈으로 찾은 것이면 멈춤·저장 깨짐도 쓰고, 이 눈과 상관없는 것은 쓰지 않는다. "
 EYES = {
-    "play": "너의 눈: 손님이 겪는 고장. 멈춤·오류로 끊김, 판이 안 끝남, 갇힘, 점수·피해·보상 계산 틀림, 다시 하기 뒤 남은 상태, "
-            "모드·탭 숨김·화면 돌리기·멀티 터치에서만 나는 고장, 끝없이 쌓이는 물건·타이머.",
-    "data": "너의 눈: 기록과 통신. 저장이 깨지거나 줄어듦, 여러 기기·여러 탭이 서로 덮어씀, 코인·보상 두 번 받기, 날짜(KST) 경계, "
-            "온라인 끊김·늦은 응답·순서 바뀜. 우리 코드를 지키는 방어 점검으로: 서버가 확인 없이 받아 주는 값, 자기 것이 아닌 기록에 닿는 길, 이름 같은 입력값을 화면에 그대로 넣는 곳.",
+    "phone": AGAIN + "너의 눈: 휴대폰과 환경. 손가락 둘 이상·손 떼기 빠짐(touchcancel), 화면 돌리기·주소창·노치·키보드로 크기 바뀜, 아이폰 소리 잠김, "
+             "전화·앱 전환 뒤 돌아옴, 느린 폰(초당 20장)과 120Hz 화면에서 속도·판정이 달라짐, 저장 칸을 못 쓰는 브라우저, WebGL 끊김, 작은 화면에서 못 누르는 단추.",
+    "rules": AGAIN + "너의 눈: 규칙과 조합. 같은 순간 두 일이 겹침(죽음과 성공, 보상과 나가기), 아이템·기술·모드 조합에서만 틀리는 계산, 설명 글의 숫자와 실제 숫자가 다름, "
+             "봇·적이 막히거나 노는 자리, 끝 값(0, 최대, 마지막 단계)에서 틀림, 쉬운 꼼수로 점수·코인이 끝없이 오름.",
+    "flow": AGAIN + "너의 눈: 순서와 실패. 같은 요청 둘이 동시에 옴(읽고 고쳐 쓰는 사이 끼어듦), 중간에 실패했을 때 반만 남는 기록, 다시 보내기로 두 번 적힘, "
+            "서버가 늦거나 틀린 모양으로 답할 때, 새 판이 올라간 뒤에도 옛 화면·옛 저장 모양으로 오는 값, 며칠 쌓인 자료에서만 틀리는 셈.",
 }
 FIND_SYS = ("findings 는 심한 순서로 최대 12개. level: 높음(게임이 끊기거나 기록·코인을 잃거나 남의 것을 건드림) / 중간(자주 보이는 틀린 동작) / 낮음. "
             "file 과 line 은 받은 코드에 붙은 것 그대로. quote 는 문제 줄을 글자 그대로 한두 줄. "
@@ -136,8 +139,7 @@ def units() -> dict[str, dict]:
         about, pats, eyes = GROUPS[g]
         ps = files(pats)
         for i, t in enumerate(chunks(ps)):
-            e = [x for x in eyes.split() if x != "data" or g in ("common", "server") or len(DATA_RE.findall(t)) >= 5]
-            out[f"{g}-{i}"] = {"group": g, "about": about, "text": t, "eyes": e, "paths": ps}
+            out[f"{g}-{i}"] = {"group": g, "about": about, "text": t, "eyes": eyes.split(), "paths": ps}
     return out
 
 
@@ -148,8 +150,8 @@ def est(size: int, reqs: int, out: int = OUT_GUESS, per_tok: float = 2.8) -> flo
 
 
 def worst(r: B.Req) -> float:
-    """이 요청이 낼 수 있는 가장 큰 돈: 출력 한도를 다 쓰고 입력도 넉넉히(2.3바이트=1토큰)."""
-    return est(len(r.system.encode()) + len(r.user.encode()) + 2000, 1, r.max_tokens, 2.3)
+    """이 요청이 낼 수 있는 가장 큰 돈: 출력 한도를 다 쓰고 입력도 넉넉히(1.5바이트=1토큰, 12/28 실제는 1.6~1.85)."""
+    return est(len(r.system.encode()) + len(r.user.encode()) + 2000, 1, r.max_tokens, 1.5)
 
 
 def find_reqs(us: dict[str, dict]) -> list[B.Req]:
@@ -296,9 +298,10 @@ def report(us: dict[str, dict], found: dict[str, list[dict]], checks: dict[str, 
     out = [f"# 5락실 게임 코드 버그 찾기 {today.isoformat()}", "",
            "공개 저장소·공개 글에 올리지 말 것(고치기 전 구멍이 들어 있을 수 있음).", "",
            "판정: " + ", ".join(f"{v} {c}" for v, c in n.items()) + (f". 답을 못 받은 조각: {', '.join(missing)}" if missing else "")]
+    seen = {u["group"] for u in us.values()}
     for g, (about, _, _) in GROUPS.items():
         mine = [r for r in rows if r["group"] == g and rank[r["verdict"]] < 3]
-        out += ["", f"## {about}", ""] + (["찾은 것 없음"] if not mine else [])
+        out += ["", f"## {about}", ""] + (["찾은 것 없음" if g in seen else "이번에 안 봄"] if not mine else [])
         for r in mine:
             out += [f"### [{r['level']} · {r['verdict']}] {r['title']}", f"- 자리: `{r['file']}:{r['line']}`", f"- 줄: `{' '.join(r['quote'].split())[:300]}`",
                     f"- 언제: {r['trigger']}", f"- 결과: {r['result']}", f"- 확인: {r['why']}", f"- 고침: {r['fix']}", ""]
