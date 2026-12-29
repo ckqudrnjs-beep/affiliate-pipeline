@@ -33,7 +33,7 @@ window.bgOther=[['numpuzzle','오늘의 숫자 퍼즐'],['tower','하늘 탑 쌓
 async function call(b){try{const r=await fetch('/api/bgrun',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({nick:myNick(),code:(window.Profile&&Profile.code())||undefined},b)),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
  const j=await r.json().catch(()=>null);return {s:r.status,j:r.ok&&j&&Array.isArray(j.list)?j:null}}catch(e){return {s:0,j:null}}}
 const FR=(()=>{const q=new URLSearchParams(location.search),t=q.get('t')||'',f=q.get('f')||'';return /^20\d{6}\.\d{1,3}$/.test(t)&&/^[1-9]\d{0,8}$/.test(f)?{key:'d'+t,score:+f}:null})();
-if(FR){const n=Math.floor(FR.score/1e5),k=/\.2$/.test(FR.key)?FR.key:'',age=Date.now()+9*3600e3-Date.UTC(+k.slice(1,5),k.slice(5,7)-1,+k.slice(7,9));if(n>0&&age>=0&&age<8*86400e3)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
+if(FR){const n=Math.floor(FR.score/1e5),k=/\.3$/.test(FR.key)?FR.key:'',age=Date.now()+9*3600e3-Date.UTC(+k.slice(1,5),k.slice(5,7)-1,+k.slice(7,9));if(n>0&&age>=0&&age<8*86400e3)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
 window.bgRank={
  // 지금 프로필의 표(복구 코드를 그대로 넘기지 않음). 본체가 못 올린 기록을 사람마다 따로 두는 데 씀
  who(){try{const c=window.Profile&&Profile.code();if(!c)return '';let h=2166136261;for(const x of String(c))h=Math.imul(h^x.charCodeAt(0),16777619)>>>0;return h.toString(36)}catch(e){return ''}},
@@ -57,6 +57,8 @@ window.bgRank={
  // 보낼 글과 주소. 테스터 전용(noindex)인 동안에는 친구가 못 여니 null = 단추를 숨김
  link(r){if(document.querySelector('meta[name="robots"][content*="noindex"]'))return null;const m=/^d(\d{8}\.\d{1,3})$/.exec(r.key);return m?{text:r.win?'빙글 탑 30단계 완주했어. 같은 탑에서 이겨 봐!':'빙글 탑 '+r.stage+'단계까지 갔어. 같은 탑에서 이겨 봐!',url:location.origin+'/games/binggeul?t='+m[1]+'&f='+r.score+'&s=bgf'}:null},
  shared(){try{shareOk()}catch(e){}},
+ // 판 길이 세기(이름·점수 없음, functions/api/bglen.js). 관리자 기기와 자동화 브라우저는 뺌
+ len(k,e,n,s,t){try{if(location.hostname!=='5raksil.com'||navigator.webdriver||localStorage.getItem('nr_dev'))return;const u='/api/bglen?k='+k+'&e='+e+'&n='+n+'&s='+s+'&t='+t;if(!(navigator.sendBeacon&&navigator.sendBeacon(u)))fetch(u,{method:'POST',keepalive:true}).catch(()=>{})}catch(e){}},
  king(){try{Bonus.ach('bg5')}catch(e){}},
  // 끝 화면의 '오늘의 다른 도전' 한 칸: 날짜마다 하나씩 바뀌는, 모두가 하는 순위 게임(판이 끝난 뒤에만 보임)
  other(){try{const L=window.bgOther||[];if(!L.length)return null;const d=Math.floor((Date.now()+9*3600e3)/864e5);return L[d%L.length]}catch(e){return null}}

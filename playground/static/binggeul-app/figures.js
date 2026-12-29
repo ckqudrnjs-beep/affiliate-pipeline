@@ -1,11 +1,11 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
-// 수비대 = 바늘로 콕콕 뭉친 양모 인형 6종, 몬스터 = 구미 젤리 11종. 모두 코드로 빚음(0원).
+// 수비대 = 바늘로 콕콕 뭉친 양모 인형 6종, 몬스터 = 구미 젤리 11종 + 주간 리그 왕 셋. 모두 코드로 빚음(0원).
 // 카메라가 위에서 내려다보므로 얼굴을 위로 젖히고, 색 덩어리와 윤곽(귀·꼬리·등딱지)으로 멀리서도 구별되게 한다.
 // 한 마리 = 그물 하나(PC 는 보풀 껍질 하나 더). 관절 움직임은 셰이더 값으로 돌린다.
 import * as THREE from 'three';
 import { LOW } from './env.js';
 import { E, C, P, both, field, mesh, Bag, mat4, ball, rod, tube, block, crown, plate, star, leaf, lin, rng, noise } from './sculpt.js';
-import { felt, fuzz, gummy, depthMat } from './mats.js';
+import { felt, fuzz, gummy, depthMat, lit } from './mats.js';
 
 // 색 = 합동 색
 export const KINDS = {
@@ -251,7 +251,11 @@ export const JELLY = {
   boss: { color: COLA, size: 1.25, name: '왕 말랑이' },
   boss2: { color: COLA, size: 1.15, name: '쌍둥이 왕' },
   boss3: { color: 0xffffff, size: 1.35, name: '무지개 왕' },
+  umb: { color: COLA, size: 1.25, name: '우산 왕' },          // 주간 리그 왕 셋: 몸은 왕 말랑이, 든 물건으로 가름
+  horn: { color: COLA, size: 1.25, name: '나팔 왕' },
+  hop: { color: COLA, size: 1.25, name: '용수철 왕' },
 };
+export const isKing = t => t.startsWith('boss') || t === 'umb' || t === 'horn' || t === 'hop';
 const RAIN = [0xd92a3a, 0xf28a1e, 0xf5cf2a, 0x46b04a, 0x2f7fd8, 0x8a45c8];
 const W = 0xffffff;
 // faces: [가로 자리, 얼굴 중심 높이, 눈 크기, 위로 젖힌 각(라디안), 앞뒤 자리]. 카메라가 59°로 내려다보므로 눈을 이마 쪽에 얹어야 보인다.
@@ -268,10 +272,13 @@ const JS = {
   boss2: () => ({ body: [E(0, 0.4, 0, 1.1, 0.42, 0.88, W), ...both(s => E(s * 0.5, 0.9 + s * 0.09, 0, 0.56, 0.56, 0.58, W, 0.1))], faces: [[0.5, 0.98, 0.155, 0.5], [-0.5, 0.8, 0.155, 0.5]], top: [[0.52, 1.5, -0.08, 0.29], [-0.52, 1.32, -0.08, 0.29]] }),
   boss3: () => ({ body: [E(0, 0.72, 0, 0.95, 0.86, 0.9, W), E(0, 0.24, 0, 1.05, 0.32, 1.0, W, 0.4), ...both(s => C([s * 0.78, 0.72, 0.15], [s * 1.05, 0.48, 0.45], 0.24, 0.17, W, 0.14))], faces: [[0, 0.78, 0.19, 0.52]], top: [[0, 1.5, -0.1, 0.4]], rain: 1 }),
 };
+JS.umb = () => { const D = JS.boss(); D.body.push(C([0.8, 0.8, 0.2], [1.12, 1.0, 0.4], 0.2, 0.17, W, 0.12)); return D; };
+JS.horn = () => ({ ...JS.boss(), faces: [[0, 1.0, 0.19, 0.62]] });
+JS.hop = () => ({ ...JS.boss(), body: [E(0, 0.5, 0, 0.98, 0.5, 0.95, W), E(0, 0.88, 0, 0.84, 0.58, 0.82, W, 0.2), E(0, 1.25, -0.02, 0.6, 0.32, 0.6, W, 0.2), ...both(s => C([s * 0.75, 0.85, 0.15], [s * 1.12, 1.05, 0.2], 0.22, 0.17, W, 0.12))] });
 const jg = {};
 function jellyGeo(type) {
   if (jg[type]) return jg[type];
-  const D = JS[type](), f = field(D.body, { floor: 0.0, lump: 0.03, freq: 2.4 }), O = new Bag(), K = new Bag(), cell = (LOW ? 0.115 : 0.09) * (type.startsWith('boss') ? 0.85 : 1);
+  const D = JS[type](), f = field(D.body, { floor: 0.0, lump: 0.03, freq: 2.4 }), O = new Bag(), K = new Bag(), cell = (LOW ? 0.115 : 0.09) * (isKing(type) ? 0.85 : 1);
   // 겉살 + 발밑 그늘(몸보다 조금만 넓고 가장자리는 0 까지 옅어짐. 색 웅덩이로 두면 다리 밖 허공에 얼룩처럼 떠 보였음)
   const shell = mesh(D.body, { f, cell: D.rain ? cell * 0.8 : cell, ao: 0.35 }); if (D.rain) { const p = shell.attributes.position, c = shell.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), q = Math.max(0, Math.min(4.999, (y + 0.05 * Math.sin(Math.atan2(z, x) * 3) + 0.06) / 1.62 * 6)), a = lin(RAIN[q | 0]), b = lin(RAIN[(q | 0) + 1]), t = Math.max(0, Math.min(1, ((q % 1) - 0.72) / 0.28)); c.setXYZ(i, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t); } }
   { const p = shell.attributes.position, c = shell.attributes.color; for (let i = 0; i < p.count; i++) { const q = Math.min(1, 0.74 + 0.26 * Math.max(0, p.getY(i)) / 0.42); c.setXYZ(i, c.getX(i) * q, c.getY(i) * q, c.getZ(i) * q); } }   // 아랫배를 조금 어둡게: 같은 색 동물·말랑이와 붙어도 한 덩어리로 안 보이게
@@ -288,7 +295,7 @@ function jellyGeo(type) {
   for (const [fx, cy, es, el, cz = 0] of D.faces) {
     // 얼굴 판: 몸 가운데에서 el 만큼 위를 보는 방향. (u, v) 자리에서 몸 겉면까지 쏘아 닿는 곳 + o 만큼 바깥
     const S = Math.sin(el), Cc = Math.cos(el), at = (u, v, o = 0) => { let d = 2.4; const x = fx + u, y0 = cy + Cc * v, z0 = cz - S * v; while (d > 0.05) { const q = f(x, y0 + S * d, z0 + Cc * d); if (q < 0.004) break; d -= Math.max(q * 0.7, 0.004); } d += o; return [x, y0 + S * d, z0 + Cc * d]; };
-    const angry = type.startsWith('boss') || type === 'shield', eg = es * 1.12;
+    const angry = isKing(type) || type === 'shield', eg = es * 1.12;
     for (const s of [-1, 1]) {
       const an = s * 0.22 + fx * 0.25, e = at(s * eg, 0, -es * 0.2), pu = at(s * (eg - es * 0.14), -es * 0.02, 0), gl = [pu[0] + es * 0.2, pu[1], pu[2]];
       const put = (q, o, w, h, d, col, n) => O.add(ball(LOW ? Math.max(7, n - 4) : n), { m: mat4(q[0], q[1] + S * o, q[2] + Cc * o, -el, an, 0, w, h, d), col, gloss: 1 });
@@ -296,7 +303,7 @@ function jellyGeo(type) {
       gl[1] += Cc * es * 0.3; gl[2] -= S * es * 0.3; put(gl, es * 0.56, es * 0.22, es * 0.22, es * 0.12, W, 7);
       if (angry) O.add(tube([at(s * es * 0.35, es * 0.92, 0.05), at(s * es * 1.2, es * 1.28, 0.07), at(s * es * 2.1, es * 1.55, 0.03)], es * 0.19, 6, 5), { part: 5, col: [0.1, 0.07, 0.07] });
     }
-    const mw = es * (type.startsWith('boss') ? 0.95 : 0.5), mv = -es * 1.42;
+    const mw = es * (isKing(type) ? 0.95 : 0.5), mv = -es * 1.42;
     O.add(tube([-1, -0.5, 0, 0.5, 1].map(q => at(q * mw, mv - (1 - q * q) * es * 0.36, 0.012)), es * 0.12, 10, 5), { col: 0x2a0d10 });
   }
   // 종류별 든 것
@@ -324,7 +331,7 @@ function jellyGeo(type) {
     O.add(ball(LOW ? 12 : 18), { m: mat4(x, top + cr * 0.26, z, 0, 0, 0, cr * 0.9, cr * 0.5, cr * 0.9), col: D.rain ? 0xf6ead2 : 0x8a5fb0, part: 7 });   // 왕관 속은 봉긋한 벨벳 + 단추(위에서 봐도 '왕관'으로 읽히게)
     O.add(ball(10), { m: mat4(x, top + cr * 0.76, z, 0, 0, 0, cr * 0.2, cr * 0.09, cr * 0.2), col: 0xfff3d2, part: 7 });
   }
-  if (type === 'boss') { O.add(tube([[-0.62, 0.72, 0.5], [-0.3, 0.52, 0.86], [0, 0.46, 0.98], [0.3, 0.52, 0.86], [0.62, 0.72, 0.5]].map(([x, y]) => [x, y, hit(x, y) + 0.02]), 0.045, 14, 6), { col: 0xe9ac22 }); O.add(plate(star(0.17, 0.55), 0.05, 0.03), { m: mat4(0, 0.42, hit(0, 0.42) + 0.03, 0.1), col: 0xe9ac22 }); }
+  if (type === 'boss' || type === 'umb' || type === 'hop') { O.add(tube([[-0.62, 0.72, 0.5], [-0.3, 0.52, 0.86], [0, 0.46, 0.98], [0.3, 0.52, 0.86], [0.62, 0.72, 0.5]].map(([x, y]) => [x, y, hit(x, y) + 0.02]), 0.045, 14, 6), { col: 0xe9ac22 }); O.add(plate(star(0.17, 0.55), 0.05, 0.03), { m: mat4(0, 0.42, hit(0, 0.42) + 0.03, 0.1), col: 0xe9ac22 }); }
   let cap = null;
   if (type === 'armor') { // 딱딱한 설탕 껍질: 깨진 달걀 껍데기처럼 톱니 진 덮개 + 얼음설탕 결정
     const A = new Bag(), n = LOW ? 36 : 60, m = LOW ? 7 : 11, p = [], ix = [], sf = field(D.body, { lump: 0 }), dirs = (a, e, h) => { let d = 2; const x = Math.sin(a) * Math.cos(e), y = Math.sin(e), z = Math.cos(a) * Math.cos(e); while (d > 0.1 && sf(x * d, 0.55 + y * d, z * d) > h) d -= 0.012; return [x * d, 0.55 + y * d, z * d]; };
@@ -348,6 +355,44 @@ export function ghostGeo() {
   add(mesh(D.body, { f, cell: 0.17, ao: 0 }), null, 0);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(X, 1)); g.setIndex(I); return g;
 }
+// 주간 리그 왕이 든 물건: 우산(천 여덟 쪽 + 나무 살대) · 나무 나팔 · 용수철(붕대 감은 굵은 철사). 청록·크림 = '막는다'는 뜻으로 방패와 같은 색
+const TEAL = 0x3a8d99, SAND = 0xf0e2bf, propG = {};
+function propGeo(type) {
+  if (propG[type]) return propG[type]; const A = new Bag(), B = new Bag();
+  if (type === 'umb') {   // A = 천(접었다 폄), B = 자루
+    const n = LOW ? 32 : 64, m = LOW ? 6 : 10, p = [], c = [], ix = [], a0 = lin(TEAL), a1 = lin(SAND);
+    for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const t = j / m, a = i / n * 6.2832, rib = Math.abs(Math.sin(a * 4)), r = 1.4 * Math.sin(t * 1.42) / Math.sin(1.42) * (1 - 0.13 * rib * t * t), y = 0.72 * Math.cos(t * 1.42) + 0.1 * rib * t * t; p.push(Math.cos(a) * r, y, Math.sin(a) * r); const q = Math.floor(i / n * 8 + 1e-6) % 2 ? a0 : a1, v = (1 - 0.3 * Math.pow(1 - rib, 6)) * (0.86 + 0.14 * t); c.push(q[0] * v, q[1] * v, q[2] * v); if (i < n && j < m) { const u = j * (n + 1) + i; ix.push(u, u + 1, u + n + 1, u + 1, u + n + 2, u + n + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); A.add(g);
+    A.add(ball(10), { m: mat4(0, 0.76, 0, 0, 0, 0, 0.1, 0.15, 0.1), col: 0xb98a52 });
+    B.add(rod([0, -1.75, 0], [0, 0.72, 0], 0.075, 0.06, 8), { col: 0x9a6536 }); B.add(tube([[0, -1.7, 0], [0, -1.98, 0], [0.16, -2.1, 0], [0.32, -1.98, 0]], 0.08, 12, 7), { col: 0x9a6536 });
+  } else if (type === 'horn') {   // 입에서 앞으로 뻗은 나무 나팔
+    const prof = [[0.075, 0], [0.085, 0.4], [0.12, 0.75], [0.2, 1.02], [0.36, 1.22], [0.6, 1.36], [0.63, 1.39], [0.58, 1.38], [0.32, 1.2], [0.13, 0.95], [0.0, 0.8]].map(q => new THREE.Vector2(...q)), sg = LOW ? 18 : 30, g = new THREE.LatheGeometry(prof, sg), p = g.attributes.position, c = [], w = lin(0xc98f4e), d = lin(0x4a2a16), e = lin(SAND);
+    for (let i = 0; i < p.count; i++) { const j = i % prof.length, q = j >= 8 ? d : j === 6 || j === 5 ? e : w, v = 0.9 + 0.12 * noise(p.getX(i) * 5, p.getY(i) * 12, p.getZ(i) * 5); c.push(q[0] * v, q[1] * v, q[2] * v); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); A.add(g);
+    for (const y of [0.3, 0.68]) A.add(new THREE.TorusGeometry(y > 0.5 ? 0.13 : 0.1, 0.04, 6, 16).rotateX(Math.PI / 2), { m: mat4(0, y, 0), col: TEAL }); A.add(ball(8), { m: mat4(0, 0, 0, 0, 0, 0, 0.13, 0.08, 0.13), col: SAND });
+    // 입마개(합동에 맞으면 나팔 입에 박힘): 천 뭉치
+    B.add(ball(12), { m: mat4(0, 1.36, 0, 0, 0, 0, 0.52, 0.3, 0.52), col: 0xc7452a }); B.add(new THREE.TorusGeometry(0.3, 0.05, 6, 18).rotateX(Math.PI / 2), { m: mat4(0, 1.55, 0), col: 0xf0e2bf });
+  } else {   // 용수철: 높이 1 을 기준으로 빚고 위아래로 늘였다 줄임
+    const N = 46, L = []; for (let i = 0; i <= N; i++) { const t = i / N, a = t * Math.PI * 6; L.push([Math.cos(a) * (0.66 - 0.1 * t), 0.06 + t * 0.9, Math.sin(a) * (0.66 - 0.1 * t)]); }
+    A.add(tube(L, 0.085, LOW ? 70 : 130, LOW ? 6 : 8), { col: SAND, shade: (x, y, z) => 0.72 + 0.4 * ((Math.atan2(z, x) * 8 / 6.2832 % 1 + 1) % 1 > 0.5 ? 1 : 0.35) });
+    B.add(new THREE.CylinderGeometry(0.8, 0.86, 0.12, LOW ? 18 : 28), { m: mat4(0, 0.06, 0), col: TEAL }); B.add(new THREE.CylinderGeometry(0.7, 0.74, 0.1, LOW ? 18 : 28), { m: mat4(0, 1.0, 0), col: TEAL });
+  }
+  return propG[type] = [A.build(false), B.build(false)];
+}
+const PROP_M = { a: null, b: null };
+function addProp(G, type, size) {
+  if (!PROP_M.a) { PROP_M.a = lit(felt({ scale: 2.2, rim: 0.3, side: THREE.DoubleSide })); PROP_M.b = lit(felt({ scale: 1.6, rim: 0.15 })); }
+  const [ga, gb] = propGeo(type), g = new THREE.Group(), a = new THREE.Mesh(ga, PROP_M.a), b = new THREE.Mesh(gb, PROP_M.b); for (const m of [a, b]) { m.castShadow = m.receiveShadow = true; g.add(m); } g.scale.setScalar(size); G.add(g);
+  if (type === 'umb') g.position.set(0.86 * size, 1.62 * size, 0.3 * size); else if (type === 'horn') { g.position.set(0.02 * size, 0.62 * size, 0.92 * size); g.rotation.set(1.05, 0.5, 0, 'YXZ'); b.visible = false; }
+  Object.assign(G.userData, { prop: g, pa: a, pb: b, pk: 0, lift: 0 });
+}
+// 왕의 몸짓. st: umb {open 0~1} · horn {blow 0~1, mute} · hop {air 0~1(나는 중 어디쯤), low 0~1(웅크린 깊이)}
+export function poseKing(G, st, t, dt) {
+  const u = G.userData, S = u.size, g = u.prop; if (!g) return; const k = u.pk += ((st.open ?? st.blow ?? 0) - u.pk) * Math.min(1, dt * 11);
+  if (u.type === 'umb') { u.pa.scale.set(0.27 + 0.73 * k, 1.75 - 0.75 * k, 0.27 + 0.73 * k); u.pa.position.y = -0.55 * (1 - k); g.position.set(lerp1(1.02, 0.3, k) * S, lerp1(1.5, 2.3, k) * S, lerp1(0.78, 0.28, k) * S); g.rotation.set(lerp1(-0.2, 0.34, k) + (st.warn ? Math.sin(t * 40) * 0.05 : 0), 0, lerp1(-0.28, -0.05, k) + (st.warn ? Math.sin(t * 34) * 0.08 : 0)); }
+  else if (u.type === 'horn') { u.pb.visible = !!st.mute; const q = 1 + 0.34 * k * (0.8 + 0.2 * Math.sin(t * 30)); g.scale.set(S * q, S * (1 + 0.08 * k), S * q); g.rotation.x = st.mute ? 0.62 : 1.05 - 0.6 * k; }
+  else { const h = st.air > 0 ? 1.55 : 0.86 - 0.5 * st.low; u.lift += (h - u.lift) * Math.min(1, dt * (st.air > 0 ? 20 : 12)); g.scale.set(S, S * u.lift, S); for (const m of u.parts) m.position.y = u.lift * S * 0.92 * (1 - (u.dug || 0)); }   // 굴에 들면 용수철을 눌러 바닥에 붙음
+}
+const lerp1 = (a, b, t) => a + (b - a) * t;
 const CAP_PLAIN = 0xd9a86a;   // 약한 색이 없는 사탕껍질의 줄무늬(캐러멜)
 export function makeJelly(type) {
   const J = JELLY[type], G = new THREE.Group(), g = jellyGeo(type), rain = { value: type === 'boss3' ? 1 : 0 };
@@ -357,10 +402,12 @@ export function makeJelly(type) {
   shell.castShadow = true; shell.customDepthMaterial = dm; shell.receiveShadow = true; core.receiveShadow = false; shell.renderOrder = 2;
   G.add(core, shell); for (const m of [core, shell]) { m.scale.setScalar(J.size); m.frustumCulled = true; }
   if (g.core.boundingSphere === null) { g.core.computeBoundingSphere(); g.shell.computeBoundingSphere(); g.shell.boundingSphere.radius *= 1.4; g.core.boundingSphere.radius *= 1.3; }
-  if (['shield', 'color', 'healer', 'boss', 'boss2', 'boss3'].includes(type)) { core.castShadow = true; core.customDepthMaterial = dm; }
+  if (['shield', 'color', 'healer'].includes(type) || isKing(type)) { core.castShadow = true; core.customDepthMaterial = dm; }
   let cap = null; const capTint = new THREE.Color(CAP_PLAIN);
   if (g.cap) { cap = new THREE.Mesh(g.cap, mark(felt({ kind: 'j', U, scale: 2.2, rim: 0.9, tint: capTint }))); cap.scale.setScalar(J.size); cap.receiveShadow = true; cap.renderOrder = 3; G.add(cap); }
-  G.userData = { size: J.size, type, mat, core: cm, cap, capTint, rain, uJ: uJ.value, uK: uK.value };
+  const parts = [core, shell];
+  G.userData = { parts, size: J.size, type, mat, core: cm, cap, capTint, rain, uJ: uJ.value, uK: uK.value };
+  if (type === 'umb' || type === 'horn' || type === 'hop') { addProp(G, type, J.size); poseKing(G, type === 'umb' ? { open: 0 } : type === 'horn' ? { blow: 0 } : { air: 0, low: 0 }, 0, 1); }
   return G;
 }
 // 몸 색 바꾸기(깃발·속살도 같이). 무지개 왕은 띠를 옅게 남기고 그 색으로 물든다.

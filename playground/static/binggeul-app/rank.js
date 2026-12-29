@@ -79,7 +79,7 @@ export function rivalFor(key, seed) {
 }
 export const hasTop = key => key in rivalRec;   // 이 판의 순위를 받은 적이 있나
 const num = v => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(0, v) : 0; };
-// 서버가 준 값은 숫자 자리에 숫자만 남긴다(화면 글에 그대로 들어가므로)
+// 서버가 준 값은 숫자 자리에 숫자만 남긴다
 const clean = r => { if (!r || typeof r !== 'object') return r; for (const k of ['total', 'rank', 'would']) if (r[k] !== undefined) r[k] = num(r[k]); for (const x of [...(Array.isArray(r.list) ? r.list : []), r.ghost, r.rival, r.last]) if (x && typeof x === 'object') for (const k of ['score', 'stage', 'rank', 'total']) if (x[k] !== undefined && x[k] !== null) x[k] = num(x[k]); return r; };
 const keep = (key, r) => { clean(r); if (r) rivalRec[key] = r.rival || null; if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
 // 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(실패) · {off} 사이트 창구 없음. 단계 = score ÷ 100000 의 몫
@@ -119,6 +119,8 @@ export async function resend() {
   for (const key of new Set(keys(/^bg_up_([dwe]\d[^|]*)\|/))) { try { const r = await sendUp(S, key); if (r && r.saved) sent = true; } catch (e) {} }
   return sent;
 }
+// 판 길이(이름 없음): 이 기기의 몇 번째 판인지는 여기서만 세고, 서버에는 1·2·3(3~5)·6(6 이상) 갈래로만 보냄
+export function len(kind, how, stage, secs) { try { const S = site(); if (!S || !S.len) return; const n = Math.min(99, (+LS.get('plays') || 0) + 1); LS.set('plays', n); S.len(kind.charAt(0), how, n < 3 ? n : n < 6 ? 3 : 6, stage, secs); } catch (e) {} }
 // 끝 화면의 '오늘의 다른 도전' 한 칸({href, name}). 사이트 안에서 열었을 때만
 export const other = () => { try { const S = site(); return (S && S.other && S.other()) || null; } catch (e) { return null; } };
 // 탑 옷(코인 꾸미기): 사이트 안에서만. {coins, cur, items:[{id, name, p, own, leg, pic}]}

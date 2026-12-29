@@ -52,9 +52,9 @@ export function run(mode, seed, maxT = 2400, opts = {}) {
     const base = T.comboBase * (c.n >= 3 ? T.big : 1) * (1 + lv * T.lvCombo) * ipow(T.comboGrow, G.wave - 1) * (G.M.combo || 1) * T.lvDmg[GL - 1];
     let v = 0;
     for (const mob of G.mobs) {
-      if (mob.dead) continue; const D = S.MOB[mob.type];
-      const s = mob.s + (mob.stunT > 0 ? 0 : (mob.carry ? -T.thief : 1) * mob.spd * (mob.slowT > 0 ? 1 - mob.slow : 1) * tau); if (s >= S.PATH_LEN || s <= 0) continue;
-      pathAt(s, P); if (P.out || Math.abs(angDiff(P.a, A)) > w) continue;
+      if (mob.dead || S.guarding(mob)) continue; const D = S.MOB[mob.type];
+      const s = mob.s + (mob.stunT > 0 ? 0 : (mob.carry ? -S.thiefSpd(mob) : 1) * mob.spd * (mob.slowT > 0 ? 1 - mob.slow : 1) * tau); if (s >= S.PATH_LEN || s <= 0) continue;
+      if (S.hidden(G, { s })) continue; pathAt(s, P); if (P.out || Math.abs(angDiff(P.a, A)) > w) continue;
       if (!real) { v += D.boss ? 4 : mob.carry ? 2 : 1; continue; }
       const wk = S.weakOf(G, mob), f = wk ? (wk === c.color ? T.same : GL >= 3 ? T.any3 : T.other) : 1;
       v += Math.min(mob.hp, base * f) / (26 * mob.hpMul) * (mob.carry ? 3 : 1 + 1.5 * s / S.PATH_LEN) * (D.boss ? 1.5 : 1);
@@ -167,7 +167,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     console.log(rows.join('\n'));
   } else {
-    const seed = a1 ? +a1 : S.daySeed();
+    const seed = a1 ? +a1 : S0.daySeed();
     for (const m of mode === 'all' ? MODES : [mode]) { const r = run(m, seed, +a2, { mod, endless: !!endless }); delete r.G; console.log(JSON.stringify(r)); }
   }
 }

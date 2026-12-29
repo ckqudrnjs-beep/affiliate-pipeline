@@ -34,14 +34,15 @@ function puffTex() {   // 솜뭉치 같은 부드러운 먼지
 
 // 합동 빛줄기가 닿는 곳: 길(나선 비탈) 위 부채꼴 띠. 규칙의 반폭(라디안)과 똑같은 넓이로 그려 '보이는 곳 = 맞는 곳'.
 const beamGeos = {};
-export function beamGeo(k, half) {
-  const key = k + ':' + half; if (beamGeos[key]) return beamGeos[key];
-  const r = walkR(k), r0 = r - WALK_W / 2 - 0.06, r1 = r + WALK_W / 2 + 0.06, N = 16, slope = (TIERS[k].y - baseY(k)) / (Math.PI * 2);
-  const pos = [], uv = [], idx = [];
-  for (let i = 0; i <= N; i++) {
-    const a = -half + 2 * half * i / N, y = slope * a;
-    pos.push(Math.cos(a) * r0, y, Math.sin(a) * r0, Math.cos(a) * r1, y, Math.sin(a) * r1); uv.push(i / N, 0, i / N, 1);
-    if (i < N) { const b = i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); }
+export function beamGeo(k, half, A = Math.PI) {
+  const r = walkR(k), r0 = r - WALK_W / 2 - 0.06, r1 = r + WALK_W / 2 + 0.06, N = 16, T = Math.PI * 2, H = TIERS[k].y - baseY(k), w = wrapA(A - START_A);
+  const cut = w - half < 0 ? -w : w + half > T ? T - w : null;          // 길이 한 바퀴 돌아 만나는 자리가 띠 안에 있으면 거기서 끊고 높이를 바꿈
+  const key = k + ':' + half + (cut === null ? '' : ':' + cut.toFixed(3)); if (beamGeos[key]) return beamGeos[key];
+  const pos = [], uv = [], idx = [], runs = cut === null ? [[-half, half, 0]] : [[-half, cut, cut < 0 ? H : 0], [cut, half, cut < 0 ? 0 : -H]];
+  for (const [a0, a1, up] of runs) for (let i = 0; i <= N; i++) {
+    const a = a0 + (a1 - a0) * i / N, y = H * a / T + up, u = (a + half) / (2 * half), b = pos.length / 3;
+    pos.push(Math.cos(a) * r0, y, Math.sin(a) * r0, Math.cos(a) * r1, y, Math.sin(a) * r1); uv.push(u, 0, u, 1);
+    if (i < N) idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   return (beamGeos[key] = g);
@@ -113,7 +114,7 @@ export function makeFX(scene, camera) {
       const delay = (TIERS.length - 1 - k) * 0.07, wr = walkR(k), y0 = baseY(k), w = max ? 3.4 : big ? 2.2 : 1.2;
       const band = new THREE.Mesh(geo.band, mk(0)); band.material.map = softTex(); band.rotation.x = -Math.PI / 2; band.scale.set(3.6, w * 1.5, 1); band.position.set(slotR(k) - 0.3, TIERS[k].y + 0.4, 0); g.add(band);
       const yb = beamY(k, A);
-      const path = new THREE.Mesh(beamGeo(k, half), beamMat(light)); path.position.y = yb + 0.03; path.renderOrder = 4; g.add(path);
+      const path = new THREE.Mesh(beamGeo(k, half, A), beamMat(light)); path.position.y = yb + 0.03; path.renderOrder = 4; g.add(path);
       const pil = sprite(light, 1); pil.material.opacity = 0; pil.position.set(wr, yb + 1.5, 0); g.add(pil);
       if (big) for (const sd of max ? [-1, 1, -0.5, 0.5] : [-1, 1]) { const q = sprite(light, 1), a = sd * half * 0.72; q.material.opacity = 0; q.position.set(Math.cos(a) * wr, yb + 1.3, Math.sin(a) * wr); g.add(q); parts.push({ delay: delay + 0.05 + Math.abs(sd) * 0.05, side: q }); }
       const ring = new THREE.Mesh(geo.ring, mk(0)); ring.rotation.x = -Math.PI / 2; ring.position.set(wr, yb + 0.05, 0); g.add(ring);
