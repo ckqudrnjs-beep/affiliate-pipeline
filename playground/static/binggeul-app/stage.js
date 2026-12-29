@@ -41,7 +41,8 @@ export function makeStage(canvas) {
 
   st0.ready = new Promise(done => new RGBELoader().load('tex/lythwood_room.hdr', t => {
     t.mapping = THREE.EquirectangularReflectionMapping;
-    const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; pm.dispose();
+    const env = () => { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(t).texture; pm.dispose(); };
+    env(); canvas.addEventListener('webglcontextrestored', () => setTimeout(env, 0));   // 휴대폰이 화면을 거뒀다 돌려주면 방 빛을 다시 구움
     scene.background = t; scene.backgroundBlurriness = 0.6; st.light(st.p); done();
   }, undefined, done));   // 방 그림을 못 받아도 단색 배경으로 계속
   // 창가 햇살 하나(그림자) + 부드러운 채움 빛. 반짝임 대신 빛과 그늘 차이로 모양을 읽힌다.
@@ -59,7 +60,7 @@ export function makeStage(canvas) {
   };
   // 그림 밀기(원근은 그대로): 아래쪽 글자 화면(새 친구·합동 게이지)에 탑이 가리지 않게 조금 위로, 첫 화면에서는 오른쪽 카드를 피해 왼쪽으로(sx = 화면 너비의 비율). 끝 화면(세로)에서는 아래 글을 피해 위로(sy)
   st.view = () => {
-    const w = innerWidth, h = innerHeight, up = QS.get('cam') === 'close' ? 0 : Math.round((st.portrait ? h * 0.05 : h * 0.062) + h * st.sy), ox = Math.round(w * st.sx);
+    const w = innerWidth, h = innerHeight, up = QS.get('cam') === 'close' ? 0 : Math.round((st.portrait ? h * 0.05 : h * 0.062) + h * st.sy), ox = Math.round(w * (st.mir ? -st.sx : st.sx));
     if (up || ox) camera.setViewOffset(w, h, ox, up, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   };

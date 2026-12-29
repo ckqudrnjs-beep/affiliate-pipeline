@@ -13,6 +13,8 @@ farm_soil              | Amal Kumar                 | https://polyhaven.com/a/fa
 curly_teddy_natural    | colormass, Rico Cilliers   | https://polyhaven.com/a/curly_teddy_natural       | CC0 1.0 | tex/curly_teddy_natural_{d,n}{,_s}.jpg (천 잔디)
 lythwood_room          | Greg Zaal                  | https://polyhaven.com/a/lythwood_room             | CC0 1.0 | tex/lythwood_room.hdr (방 빛·흐린 배경)
 
+글자 칸 그림 ui/*.webp: 위의 oak_veneer_01·wood_table·curly_teddy_natural 과 직접 계산한 천·종이 결로 만듦(tools/binggeul_ui.py). 다른 자료 없음.
+
 소리와 음악 (OpenGameArt.org)
 받은 날: 2026-12-28 · 라이선스 확인: 아래 각 자료 페이지의 "License(s): CC0" 표시(같은 날 하나씩 열어 봄)
 바꾼 점: snd/sfx.wav 는 아래 효과음들을 자르고 겹치고 거르고 크기를 맞춘 묶음 한 파일. 음악은 mp3 로 다시 압축하고 크기를 맞춤.

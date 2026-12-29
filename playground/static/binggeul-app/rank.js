@@ -77,22 +77,33 @@ export function rivalFor(key, seed) {
   const b = LS.get('best_' + key); if (b && b.seed === seed && b.inputs) return Object.assign({ nick: '내 최고', me: true }, b);
   return ghostFor(key, seed);
 }
-const keep = (key, r) => { if (r) rivalRec[key] = r.rival || null; if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
+export const hasTop = key => key in rivalRec;   // 이 판의 순위를 받은 적이 있나
+const num = v => { v = Math.floor(+v); return Number.isFinite(v) ? Math.max(0, v) : 0; };
+// 서버가 준 값은 숫자 자리에 숫자만 남긴다
+const clean = r => { if (!r || typeof r !== 'object') return r; for (const k of ['total', 'rank', 'would']) if (r[k] !== undefined) r[k] = num(r[k]); for (const x of [...(Array.isArray(r.list) ? r.list : []), r.ghost, r.rival, r.last]) if (x && typeof x === 'object') for (const k of ['score', 'stage', 'rank', 'total']) if (x[k] !== undefined && x[k] !== null) x[k] = num(x[k]); return r; };
+const keep = (key, r) => { clean(r); if (r) rivalRec[key] = r.rival || null; if (r && r.ghost && r.ghost.inputs) topRec[key] = r.ghost; return r; };
 // 순위표: {list:[{nick, score, me}], total, rank?} 또는 null(실패) · {off} 사이트 창구 없음. 단계 = score ÷ 100000 의 몫
 export async function top(kind = 'day') { const S = site(), key = nowKey(kind); return S ? keep(key, await S.top(kind, key)) : { off: true }; }
 // 상대를 넘은 뒤의 다음 상대: 지금 점수보다 위인 사람(없으면 null)
-export async function next(kind, key, score) { const S = site(); const r = S && S.next ? await S.next(kind, key, score) : null; return (r && r.rival && r.rival.inputs && r.rival) || null; }
+export async function next(kind, key, score) { const S = site(); const r = clean(S && S.next ? await S.next(kind, key, score) : null); return (r && r.rival && r.rival.inputs && r.rival) || null; }
 // 이 사람이 아직 못 올린 가장 좋은 판을 올린다(프로필이 없을 때 한 판도 같이 봄: 프로필을 만들면 그 사람 것이 됨). 다른 프로필의 못 올린 판은 그 사람이 돌아올 때까지 그대로 둔다.
 // 프로필에 남았거나(saved) 서버가 틀린 기록·남의 판이라고 확정하면(reject) '올릴 것'에서 지움
-async function sendUp(S, key, res) {
-  const w = who(), all = () => [...new Set([w, ''])].map(x => upKey(key, x)).map(k => [k, okRec(LS.get(k))]).filter(x => x[1] && x[1].inputs).sort((a, b) => b[1].score - a[1].score);
+const busy = {};   // 같은 판을 보내는 중이면 끝난 뒤에 보냄(두 번 보내지 않게)
+// 이름은 줄을 선 때의 것: 차례가 왔을 때 프로필이 바뀌었으면 보내지 않고 그 사람 몫으로 남겨 둔다. 앞 보내기가 끝나지 않으면 25초까지만 기다림
+function sendUp(S, key, res) {
+  const w = who(), prev = busy[key], p = (prev ? Promise.race([prev.catch(() => {}), new Promise(r => setTimeout(r, 25000))]) : Promise.resolve()).then(() => sendOne(S, key, res, w));
+  busy[key] = p; return p;
+}
+async function sendOne(S, key, res, w) {
+  const all = () => [...new Set([w, ''])].map(x => upKey(key, x)).map(k => [k, okRec(LS.get(k))]).filter(x => x[1] && x[1].inputs).sort((a, b) => b[1].score - a[1].score);
   let r = null, sentRes = false;
   for (let n = 0; n < 3; n++) {
+    if (who() !== w) break;
     const L = all(); if (res && !sentRes && !L.some(x => x[1].score >= res.score)) L.unshift(['', slim(res)]);   // 저장을 못 했으면 이번 판을 바로 보냄
     const rec = L.length ? L[0][1] : res && !sentRes ? slim(res) : null; if (!rec) break;
     r = await S.submit(rec, key, dev()); if (res && rec.score === res.score) sentRes = true;
     if (!r || !(r.saved || r.reject)) break;
-    for (const [k, x] of L) if (k && (r.saved ? x.score <= rec.score : k === L[0][0])) LS.del(k);
+    for (const [k, x] of L) if (k && (r.saved ? x.score <= rec.score : k === L[0][0]) && (okRec(LS.get(k)) || x).score <= x.score) LS.del(k);   // 보내는 사이 더 좋은 판이 들어왔으면 남김
     if (r.saved) break;
   }
   return keep(key, r);
@@ -108,6 +119,8 @@ export async function resend() {
   for (const key of new Set(keys(/^bg_up_([dwe]\d[^|]*)\|/))) { try { const r = await sendUp(S, key); if (r && r.saved) sent = true; } catch (e) {} }
   return sent;
 }
+// 판 길이(이름 없음): 이 기기의 몇 번째 판인지는 여기서만 세고, 서버에는 1·2·3(3~5)·6(6 이상) 갈래로만 보냄
+export function len(kind, how, stage, secs) { try { const S = site(); if (!S || !S.len) return; const n = Math.min(99, (+LS.get('plays') || 0) + 1); LS.set('plays', n); S.len(kind.charAt(0), how, n < 3 ? n : n < 6 ? 3 : 6, stage, secs); } catch (e) {} }
 // 끝 화면의 '오늘의 다른 도전' 한 칸({href, name}). 사이트 안에서 열었을 때만
 export const other = () => { try { const S = site(); return (S && S.other && S.other()) || null; } catch (e) { return null; } };
 // 탑 옷(코인 꾸미기): 사이트 안에서만. {coins, cur, items:[{id, name, p, own, leg, pic}]}
@@ -136,6 +149,6 @@ export async function send(L) {
 export async function lastWeek() {
   const S = site(), w = who(), W = boardOf('week'), D = boardOf('day'); if (!S || !S.last || !w || !W || !D || localBest('week')) return null;
   const old = obj(LS.get('lw')); if (old && old.wk === W.board && old.w === w) return old.day === D.board ? old.r : null;
-  const P = boardOf('week', new Date(Date.now() - 7 * 86400e3)), r = P && await S.last(P.board); if (!r) return null;   // 못 물어봤으면 다음에 다시
+  const P = boardOf('week', new Date(Date.now() - 7 * 86400e3)), r = P && clean({ last: await S.last(P.board) }).last; if (!r) return null;   // 못 물어봤으면 다음에 다시
   const v = r.none ? null : r; LS.set('lw', { wk: W.board, w, day: D.board, r: v }); return v;
 }

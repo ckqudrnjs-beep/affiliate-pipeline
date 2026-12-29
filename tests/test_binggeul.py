@@ -47,7 +47,7 @@ const holder = (seed, opts) => { const G = S.newGame(seed, opts); let n = 0; whi
   if (n % 3 === 0) S.input(G, { type: "hold", on: 1, h: -1 }); if (n % 3 === 1) S.input(G, { type: "rot", k: n % 7 % 3, d: n % 2 ? 1 : -1, h: n % 6 }); if (n % 3 === 2) S.input(G, { type: "hold", on: 0, h: n % 6 }); } return { G, score: S.finalScore(G), inputs: G.inputs }; };
 const plays = (n, seed, opts, mode = "mid", maxT = 2400) => { const G = bot(mode, seed, maxT, opts).G; return { G, score: S.finalScore(G), inputs: G.inputs }; };
 out.same = [];
-for (const [seed, opts, mode] of [[20261230, { mod: "none" }, "dumb"], [20261230, { mod: "none" }, "mid"], [20261231, { mod: "crowd" }, "casual"], [7, { endless: true }, "casual"], [20261230, { mod: "none" }, "hold"], [8, { endless: true }, "hold"], ...S.WEEK_MODS.map((mod, i) => [100 + i, { mod }, "casual"])]) {
+for (const [seed, opts, mode] of [[20261230, { mod: "none" }, "dumb"], [20261230, { mod: "none" }, "mid"], [20261231, { mod: "crowd" }, "casual"], [7, { endless: true }, "casual"], [20261230, { mod: "none" }, "hold"], [8, { endless: true }, "hold"], ...S.WEEK_MODS.map((mod, i) => [100 + i, { mod: mod + "+" + S.WEEK_KINGS[i % 3] }, "casual"])]) {
   const a = mode === "hold" ? holder(seed, opts) : plays(0, seed, opts, mode), wire = JSON.parse(JSON.stringify(a.inputs)), b = S.replay(seed, opts, wire), c = S.replay(seed, opts, wire);
   out.same.push([a.G.over, a.score === S.finalScore(b), S.finalScore(b) === S.finalScore(c), a.G.tick === b.tick, a.G.kills === b.kills, a.G.combos === c.combos, a.inputs.length, srv.inputsOk(wire)]);
 }
@@ -59,7 +59,7 @@ out.boards = { day: [B("day", mid - 1), B("day", mid)], week: [B("week", Real.UT
   out.boardAt = { now: at("d20261230" + r, d0 + 5 * H), late: at("d20261230" + r, mid + 1.9 * H), closed: at("d20261230" + r, mid + 2.1 * H), early: at("d20261230" + r, d0 - 5 * 60e3), soon: at("d20261230" + r, d0 - 11 * 60e3),
     week: at("w20261228" + r, Real.UTC(2027, 0, 3, 15) + 1.9 * H), weekClosed: at("w20261228" + r, Real.UTC(2027, 0, 3, 15) + 2.1 * H), weekMid: at("w20261230" + r, d0 + H), endless: at("e20261230" + r, mid + 6.9 * 24 * H), endlessClosed: at("e20261230" + r, mid + 7.1 * 24 * H),
     old: at("d20261230." + (S.RULES + 1), d0 + H), noRule: at("d20261230", d0 + H), noDate: at("d20261332" + r, d0 + H), junk: at("x20261230" + r, d0 + H), same: ["day", "week", "endless"].every(k => { const a = S.boardOf(k, new Real(d0 + H)), b = S.boardAt(a.board, new Real(d0 + H)); return JSON.stringify(a) === JSON.stringify(b); }) }; }
-const mods = []; for (let i = 0; i < 5; i++) mods.push(B("week", mid + i * 7 * 864e5).opts.mod); out.mods = [...new Set(mods)].sort().join() === [...S.WEEK_MODS].sort().join();
+const mods = []; for (let i = 0; i < 24; i++) mods.push(B("week", mid + i * 7 * 864e5).opts.mod); out.mods = [...new Set(mods)].sort().join() === S.WEEK_MODS.flatMap(m => S.WEEK_KINGS.map(k => m + "+" + k)).sort().join();   // 24주 동안 같은 짝이 없음
 globalThis.window = globalThis; const kv = {}; globalThis.localStorage = { getItem: k => kv[k] ?? null, setItem: (k, v) => { kv[k] = v; }, removeItem: k => { delete kv[k]; }, key: i => Object.keys(kv)[i] ?? null, get length() { return Object.keys(kv).length; } };
 const R = await at("playground/static/binggeul-app/rank.js");
 
@@ -391,6 +391,88 @@ o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1
         self.assertEqual((o[6][0]["n"], len(o[6][0]["w"])), (105, 104), "주 목록이 꽉 차 잘려도 합칠 때마다 늘지 않는다")
         rules = re.search(r"RULES = (\d+);", (PG / "static/binggeul-app/sim.js").read_text(encoding="utf-8")).group(1)
         self.assertIn(f"/\\.{rules}$/.test(FR.key)", (PG / "games/binggeul/game.js").read_text(encoding="utf-8"), "규칙 번호를 올리면 게임 페이지의 친구 글도 같이")
+
+    def test_rules_two_fixes(self):
+        js = """
+const S = await import(process.argv[1]); const o = {};
+const seen = mod => { const G = S.newGame(5, { mod }), c = new Set(); for (let i = 0; i < 60 * 40; i++) { G.t = i / 60; for (const [type, id] of [["boss3", 1], ["fickle", 2], ["fickle", 3]]) c.add(S.weakOf(G, { type, id })); } return [...c].sort().join(); };
+o.noblue = seen("noblue"); o.all = seen("none");
+// 줄 빛 안에서 쌍둥이 왕을 한 방에 잡으면, 갈라져 나온 둘은 그 한 방에는 다치지 않는다
+const G = S.newGame(5, { mod: "none" }); G.nextWaveAt = Infinity; G.gauge = 1; let s = 0; const m0 = S.lineAngle(0); const { pathAt, angDiff } = await import(process.argv[2]);
+for (let q = 8; q < 60; q += 0.1) if (Math.abs(angDiff(pathAt(q).a, m0)) < 0.03) { s = q; break; }
+G.wave = 1; G.rot[1] = 0; const j = [0, 1, 2].map(() => 0); for (const k of [0, 1, 2]) G.slots[k] = Array(6).fill(null); G.slots[0][0] = { c: "red", lv: 0, xp: 0, cd: 99, shot: 0, cheer: 0, buff: 0 }; G.slots[1][0] = { ...G.slots[0][0] };
+const P = pathAt(s); G.mobs.push({ id: 900, wv: 1, type: "split", s, hp: 1, max: 46, spd: 0, slowT: 0, slow: 0, stunT: 9, burn: 0, color: null, hpMul: 1, hit: 0, bossN: 0, carry: 0, shell: false, x: P.x, y: P.y, z: P.z, a: P.a, out: false });
+let hits = -1; for (let i = 0; i < 90 && hits < 0; i++) { S.step(G); for (const e of G.ev) if (e.e === "combo") hits = e.hits; G.ev.length = 0; }
+const kids = G.mobs.filter(m => m.id !== 900 && m.type === "plain"); o.hits = hits; o.kids = kids.map(m => [m.dead || false, m.hp >= m.max]); console.log(JSON.stringify(o));
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", js, (PG / "static/binggeul-app/sim.js").as_uri(), (PG / "static/binggeul-app/geo.js").as_uri()], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(o["noblue"], "green,red,yellow", "펭귄이 없는 주에는 파란 약점이 안 나옴")
+        self.assertEqual(o["all"], "blue,green,red,yellow")
+        self.assertEqual((o["hits"], o["kids"]), (1, [[False, True], [False, True]]), "갈라져 나온 둘은 같은 한 방에 안 맞음")
+
+    def test_week_kings_and_roads(self):
+        """주간 리그의 왕 셋과 길 셋: 약속한 규칙(막는 동안 덜 아픔, 합동에 나팔이 멎음, 굴 속은 안 맞음, 웅덩이는 느림)"""
+        js = """
+const S = await import(process.argv[1]); const { pathAt } = await import(process.argv[2]); const o = {};
+const at = (mod, type, s, more = {}) => { const G = S.newGame(5, { mod }), D = S.MOB[type], P = pathAt(s); G.nextWaveAt = Infinity; G.wave = 1; for (const k of [0, 1, 2]) G.slots[k] = Array(6).fill(null);
+  G.mobs.push(Object.assign({ id: 900, wv: 1, type, s, ct: 0, mute: 0, hp: 1e6, max: 1e6, spd: D.spd, slowT: 0, slow: 0, stunT: 0, burn: 0, color: null, hpMul: 1, hit: 0, bossN: 0, carry: 0, shell: false, x: P.x, y: P.y, z: P.z, a: P.a, out: false }, more)); return G; };
+const m = G => G.mobs.find(x => x.id === 900), run = (G, t, f) => { for (let i = 0; i < t * 60; i++) { S.step(G); if (f) f(G); G.ev.length = 0; } };
+// 우산 왕: 펴고 있을 때만 막음. 용수철 왕: 뛰는 동안만 막음, 웅크리면 제자리
+{ const G = at("none+umb", "umb", 20), g = []; run(G, 6.2, G => g.push(S.guarding(m(G)))); o.umb = [g[60], g[60 * 4], g[60 * 3], g[60 * 3 + 30]]; }
+{ const G = at("none+hop", "hop", 20); const p = []; run(G, 5.3, G => p.push([m(G).s, S.guarding(m(G))])); o.hop = [p[90][0] === p[10][0], p[60 * 2 + 20][1], p[p.length - 1][0] > 21]; }
+// 나팔 왕: 불 때마다 꼬마 둘, 입이 막힌 동안은 안 부름
+{ const G = at("none+horn", "horn", 20); let n = 0; run(G, 4.6, G => { n += G.ev.filter(e => e.e === "horn").length; }); o.horn = [n, G.mobs.length - 1]; const H = at("none+horn", "horn", 20, { mute: 6 }); let q = 0; run(H, 5.5, H => { q += H.ev.filter(e => e.e === "horn").length; }); o.mute = q; }
+// 굴길: 굴 속에서는 숨고, 나오면 보임. 웅덩이: 같은 시간에 덜 감
+const Z = S.modOf("mole+umb").zones; o.mole = Z.map(z => { const G = at("mole+umb", "plain", (z[0] + z[1]) / 2), H = at("mole+umb", "plain", z[1] + 0.3); return [S.hidden(G, m(G)), S.hidden(H, m(H))]; });
+{ const z = S.modOf("sticky+umb").zones[0], s0 = z[0] + 0.1, d = mod => { const G = at(mod, "plain", s0); run(G, 0.4); return m(G).s - s0; }; o.sticky = d("sticky+umb") / d("none"); }
+// 왕 자리마다 그 주의 왕, 다른 탑은 원래 왕. 모든 짝에 이름과 설명이 있음
+const kings = (mod, n) => S.makeWave(n, S.rng(3), S.modOf(mod)).map(x => x.type); o.kings = [kings("rush+horn", 5).includes("horn"), kings("none", 5).includes("boss"), kings("none", 5).includes("horn")];
+o.names = S.WEEK_MODS.every(a => S.modOf(a).name && S.modOf(a).desc) && S.WEEK_KINGS.every(k => S.KINGS[k].name && S.KINGS[k].desc);
+console.log(JSON.stringify(o));
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", js, (PG / "static/binggeul-app/sim.js").as_uri(), (PG / "static/binggeul-app/geo.js").as_uri()], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(o["umb"], [False, True, False, True], "우산은 3.2초 접고 3초 폄")
+        self.assertEqual(o["hop"], [True, True, True])
+        self.assertEqual((o["horn"], o["mute"]), ([1, 2], 0))
+        self.assertEqual(o["mole"], [[True, False], [True, False]])
+        self.assertTrue(0.4 < o["sticky"] < 0.7, o["sticky"])
+        self.assertEqual(o["kings"], [True, True, False])
+        say = re.search(r"const kingSay = .*", (PG / "static/binggeul-app/main.js").read_text(encoding="utf-8")).group(0)
+        self.assertLess(say.index("SIM.hidden(G, m)"), say.index("지금!"), "굴 속에 있는 왕에게 '지금!'이라고 하지 않음")
+        self.assertTrue(o["names"])
+
+    def test_run_length_counter(self):
+        """판 길이 세기(functions/api/bglen.js): 갈래별 숫자만 쌓이고, 이상한 값·봇·다른 사이트는 버린다"""
+        js = """
+let D; try { ({ DatabaseSync: D } = await import("node:sqlite")); } catch { console.log("null"); process.exit(0); }
+const A = await import(process.argv[1]), db = new D(":memory:"), mk = (q, a) => ({ bind: (...x) => mk(q, x), run: async () => db.prepare(q).run(...a) }), env = { DB: { prepare: q => mk(q, []) } };
+const UA = "Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile", go = async (q, h = {}) => (await A.onRequestPost({ request: new Request("https://5raksil.com/api/bglen?" + q, { method: "POST", headers: { "user-agent": UA, origin: "https://5raksil.com", "cf-connecting-ip": "1.2.3.4", ...h } }), env })).status;
+const st = [await go("k=d&e=over&n=1&s=7&t=100"), await go("k=d&e=over&n=1&s=7&t=140"), await go("k=w&e=quit&n=6&s=2&t=99999")];
+for (const q of ["k=x&e=over&n=1&s=7&t=9", "k=d&e=lost&n=1&s=7&t=9", "k=d&e=over&n=4&s=7&t=9", "k=d&e=over&n=1&s=0&t=9", "k=d&e=over&n=1&s=999&t=9", "k=d&e=over&n=1&s=-3&t=9", "k=d&e=over&n=1&s=7&t=0", "k=d&e=over&n=1&s=7", ""]) await go(q);
+await go("k=d&e=over&n=1&s=7&t=9", { origin: "https://other.site" }); await go("k=d&e=over&n=1&s=7&t=9", { "user-agent": "HeadlessChrome/140 Mozilla/5.0" });
+const rows = db.prepare("SELECT kind, nth, how, stage, n, secs FROM bglen ORDER BY kind").all().map(r => Object.values(r)), cols = db.prepare("PRAGMA table_info(bglen)").all().map(c => c.name);
+db.prepare("UPDATE bglen SET n = ?").run(A.CAP); await go("k=d&e=over&n=1&s=7&t=100"); const cap = db.prepare("SELECT n, secs FROM bglen WHERE kind = 'd'").get();
+console.log(JSON.stringify({ st, rows, cols, cap: [cap.n === A.CAP, cap.secs] }));
+"""
+        r = subprocess.run(["node", "--input-type=module", "-e", js, (PG / "functions/api/bglen.js").as_uri()], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-800:])
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        if o is None:
+            self.skipTest("node:sqlite 없음")
+        self.assertEqual(o["st"], [204, 204, 204])
+        self.assertEqual(o["rows"], [["d", 1, "over", 7, 2, 240], ["w", 6, "quit", 2, 1, 3600]])
+        self.assertEqual(o["cols"], ["day", "kind", "nth", "how", "stage", "n", "secs"], "사람을 알아볼 칸이 없어야 함")
+        self.assertEqual(o["cap"], [True, 240])
+
+    def test_hud_pictures(self):
+        app = PG / "static/binggeul-app"
+        used = set(re.findall(r"url\((ui/[a-z_]+\.webp)\)", (app / "ui.css").read_text(encoding="utf-8")))
+        self.assertEqual(used, {f"ui/{p.name}" for p in (app / "ui").glob("*.webp")}, "쓰는 그림과 있는 그림이 같아야 함")
+        self.assertLess(sum(p.stat().st_size for p in (app / "ui").glob("*.webp")), 90000)
 
     def test_outfits_in_shop(self):
         b = load_build()

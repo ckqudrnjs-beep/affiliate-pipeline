@@ -57,7 +57,7 @@ function play(n, g = 1, r = 1, at = 0, pan = 0) {
   s.start(Math.max(at, C.currentTime), o, d);
 }
 const semi = n => Math.pow(2, n / 12), deg = i => PENTA[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5);   // 5음계의 i 번째 음
-const note = (i, g, at, pan = 0) => { const s = key + deg(i); if (s >= 9) play('marh', g, semi(s - 12), at, pan); else play('mar', g * 1.1, semi(s), at, pan); };   // 0 = 가운데 도
+const note = (i, g, at, pan = 0) => { let s = key + deg(i); while (s > 20) s -= 12; if (s >= 9) play('marh', g, semi(s - 12), at, pan); else play('mar', g * 1.1, semi(s), at, pan); };   // 0 = 가운데 도. 너무 높은 음은 한 옥타브씩 내려 원래 빠르기의 1.6배 안에서만 울림(높고 딱딱한 '딸깍'이 되지 않게)
 const last = {}; const gap = (n, s) => { const t = C.currentTime; if (t - (last[n] || -9) < s) return false; last[n] = t; return true; };
 let popT = 0, popN = 0;
 const on = fn => (...a) => { if (ok()) fn(...a); };
@@ -93,6 +93,8 @@ export const S = {
   honey: on(() => { const t = C.currentTime; play('gloop', 0.8); [0, 2, 4].forEach((d, i) => note(d + 3, 0.34, t + 0.12 + i * 0.09)); }),
   wave: on(() => { const t = C.currentTime; note(-3, 0.3, t); note(0, 0.34, t + 0.16); }),
   boss: on(() => { const t = C.currentTime; dip(0.35, 0.9); play('roar', 1, 0.92); play('marl', 0.7, semi(key > 5 ? key - 12 : key), t); play('marl', 0.7, semi((key > 5 ? key - 12 : key) - 2), t + 0.42); }),
+  // 나팔 왕: 낮고 둥근 나무 나팔 두 번(뿌-뿌)
+  horn: on((pan = 0) => { const t = C.currentTime; for (const [at, f, d] of [[0, 175, 0.16], [0.2, 233, 0.38]]) { const o = C.createOscillator(), o2 = C.createOscillator(), l = C.createBiquadFilter(), g = C.createGain(), p = C.createStereoPanner ? C.createStereoPanner() : null; o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.setValueAtTime(f * 0.94, t + at); o.frequency.linearRampToValueAtTime(f, t + at + 0.05); o2.frequency.value = f; l.type = 'lowpass'; l.Q.value = 1.4; l.frequency.setValueAtTime(320, t + at); l.frequency.linearRampToValueAtTime(1050, t + at + 0.07); l.frequency.linearRampToValueAtTime(420, t + at + d); g.gain.setValueAtTime(0.0001, t + at); g.gain.linearRampToValueAtTime(0.2, t + at + 0.03); g.gain.setTargetAtTime(0.0001, t + at + d * 0.75, 0.05); o.connect(l); o2.connect(l); l.connect(g); if (p) { p.pan.value = Math.max(-0.7, Math.min(0.7, pan)); g.connect(p); p.connect(sfx); } else g.connect(sfx); for (const x of [o, o2]) { x.start(t + at); x.stop(t + at + d + 0.25); } } }),
   gift: on(() => { const t = C.currentTime; play('place', 0.35, 1.25); note(4, 0.26, t + 0.04); note(5, 0.26, t + 0.13); }),
   clear: on(() => { const t = C.currentTime; [0, 2, 4, 5].forEach((d, i) => note(d + 1, 0.32, t + i * 0.085)); }),
   over: win => { if (C && !off) { on(() => { if (!win) { play('dud', 0.8, 0.8); play('gloop', 0.5, 0.8, C.currentTime + 0.1); } })(); setTimeout(() => jingle(win ? 'win' : 'end'), 350); } },

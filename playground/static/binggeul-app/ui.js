@@ -1,6 +1,7 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 빙글 탑 글자 화면: 시작 · 진행(위: 꿀·단계, 아래: 새 친구·합동 게이지) · 멈춤 · 끝 · 따라 보기.
 // 그림은 CSS 와 SVG 만 씀(이모지 없음). 판을 버리는 단추(다시·나가기)는 두 번 눌러야 한다.
+import { KINGS } from './sim.js';
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const IC = {
   pause: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.6"/><rect x="14" y="4" width="5" height="16" rx="1.6"/></svg>',
@@ -21,20 +22,24 @@ const BADGE = [[0.05, '꿀 탑', '#f6b21b'], [0.15, '금 탑', '#e8c35a'], [0.35
 const PROFILE = t => `<a class="plink" href="/profile" target="_top">${t}</a>`;
 const GAUGE_TXT = ['합동 게이지', '한 칸 차면 터져요', ['발사!', '크게 발사!', '가장 크게 발사!'], '잡고 있는 동안은 안 터져요', ['손을 떼면 발사!', '손을 떼면 큰 합동!', '손을 떼면 어느 색이든!'], '층을 쓸면 시작해요', ['합동 준비! 더 모으면 커져요', '큰 합동 준비! 한 칸 더?', '꽉 찼어요! 어느 색이든 통해요'], '아직! 빛에 말랑이가 없어요'];
 
+const weekName = M => M.name + (M.king ? ' · ' + KINGS[M.king].name : '');   // 주간 리그: 길(또는 조건) · 왕
+
 export function makeUI() {
+  const bad = new Set(), plain = n => ({ target }) => { bad[target.naturalWidth ? 'delete' : 'add'](n); document.body.classList.toggle('noimg', bad.size > 0); };   // 그림을 못 받은 곳에서도 글이 읽히게
+  for (const n of ['sign', 'board', 'paint', 'linen', 'tape', 'tape_y', 'tape_r', 'button', 'trough', 'honey', 'felt', 'felt_r', 'felt_g']) { const im = new Image(); im.onload = im.onerror = plain(n); im.src = `ui/${n}.webp`; }   // 판이 시작되자마자 보이게 미리
   const root = document.getElementById('ui'), cbs = {}, $ = id => document.getElementById(id);
   const emit = (n, a) => (cbs[n] || []).forEach(f => f(a));
   const UI = { on: (n, f) => { (cbs[n] = cbs[n] || []).push(f); } };
   let icons = {}, KINDS = {}, ghost = null, kind = 'day';
   UI.setIcons = (i, k) => { icons = i; KINDS = k; };
-  UI.setGhost = g => { ghost = g || null; for (const b of root.querySelectorAll('[data-act=watch]')) { b.hidden = !ghost; if (ghost) b.firstElementChild.textContent = ghost.me ? '내 최고 판 다시 보기' : '1위 따라 보기'; } };
+  UI.setGhost = g => { ghost = g || null; for (const b of root.querySelectorAll('[data-act=watch]')) { b.hidden = !ghost; if (ghost) b.firstElementChild.textContent = ghost.me ? '내 최고 판 보기' : '1위 따라 보기'; } };
 
   root.innerHTML = `
 <section id="s-title" class="scr" hidden>
   <div class="tbtns"><button class="ib" data-act="mute" aria-label="소리 끄기">${IC.son}</button><button class="ib" data-act="dress" id="t-dress" aria-label="내 탑 꾸미기" hidden>${IC.brush}</button><button class="ib" data-act="night" id="t-night" hidden>${IC.moon}</button></div>
   <header class="logo"><h1>빙글 탑</h1><p>꿀단지 수비전</p></header>
   <div class="card tcard">
-    <p class="pitch">층을 <b>쓸어 돌려</b> 같은 색을 <b>한 줄</b>로!</p>
+    <p class="pitch">층을 <b>쓸어 돌려</b> 같은 색을 <span style="white-space:nowrap"><b>한 줄</b>로!</span></p>
     <button class="btn big" data-act="start" data-kind="day"><span>오늘의 탑 시작</span><small id="t-day"></small></button>
     <div class="row2">
       <button class="btn sub" data-act="start" data-kind="week"><span>주간 리그</span><small id="t-week"></small></button>
@@ -128,7 +133,7 @@ export function makeUI() {
       if (name === 'watch') { $('w-who').textContent = `${d.nick || '1위'} 님의 판을 따라 보는 중`; UI.speed(d.speed || 2); $('h-mode').textContent = ''; $('h-last').textContent = '단계'; }
       else {
         $('h-last').textContent = d.last ? `/${d.last}단계` : '단계';
-        $('h-mode').textContent = d.kind === 'week' && d.mod ? d.mod.name : d.kind === 'endless' ? '끝없는 탑' : d.kind === 'free' ? '연습' : '오늘의 탑';
+        $('h-mode').textContent = d.kind === 'week' && d.mod ? weekName(d.mod) : d.kind === 'endless' ? '끝없는 탑' : d.kind === 'free' ? '연습' : '오늘의 탑';
       }
       $('h-boss').hidden = true; UI.ghost(null); $('h-streak').hidden = true; $('h-tray').innerHTML = '';
     }
@@ -139,7 +144,7 @@ export function makeUI() {
     for (const b of root.querySelectorAll('.ib[data-act=mute]')) { b.innerHTML = m ? IC.soff : IC.son; b.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기'); b.classList.toggle('off', !!m); }
     tgl('p-mute', !m, '소리'); $('p-mus').disabled = !!m;
   };
-  const tgl = (id, on, name) => { const b = $(id); b.firstElementChild.textContent = name; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', !!on); };
+  const tgl = (id, on, name) => { const b = $(id); b.firstElementChild.textContent = on ? name : name + ' 꺼짐'; b.classList.toggle('off', !on); b.setAttribute('aria-pressed', !!on); };
   UI.musicOn = on => tgl('p-mus', on, '음악');
   // 첫 화면의 낮·밤 바꾸기(완주한 사람만 보임). on = 지금 밤
   UI.night = on => { const b = $('t-night'); b.innerHTML = on ? IC.sun : IC.moon; b.setAttribute('aria-label', on ? '낮 탑으로 바꾸기' : '밤 탑으로 바꾸기'); $('d-night').firstElementChild.textContent = on ? '낮 탑으로 보기' : '밤 탑으로 보기'; };
@@ -195,11 +200,11 @@ export function makeUI() {
   UI.trayMute = on => { if (last.mute !== on) { last.mute = on; $('h-tray').classList.toggle('mute', on); } };   // 길잡이 첫 걸음: 한 번에 하나만 시키려고 손 칸을 잠깐 숨김
   UI.boss = b => {
     const el = $('h-boss'); if (!b) { if (!el.hidden) el.hidden = true; last.boss = null; return; }
-    el.hidden = false; const key = b.name + '|' + (b.weak || '') + '|' + (b.twin || '');
+    el.hidden = false; const key = b.name + '|' + (b.weak || '') + '|' + (b.twin || '') + '|' + (b.say || '');
     if (last.boss !== key) {
       last.boss = key; el.firstElementChild.textContent = b.name; const em = el.lastElementChild;
-      em.textContent = b.weak && CW[b.weak] ? `${CW[b.weak]} 줄에 약해요` : b.twin ? `갈라지면 ${CW[b.twin[0]]}·${CW[b.twin[1]]}` : '모든 줄이 통해요';
-      em.style.color = b.weak && KINDS[b.weak] ? '#' + KINDS[b.weak].light.toString(16).padStart(6, '0') : '';
+      em.textContent = b.say ? b.say[0] : b.weak && CW[b.weak] ? `${CW[b.weak]} 줄에 약해요` : b.twin ? `갈라지면 ${CW[b.twin[0]]}·${CW[b.twin[1]]}` : '모든 줄이 통해요';
+      em.style.color = b.say ? (b.say[1] ? '#ffd34a' : '#ffb39a') : b.weak && KINDS[b.weak] ? '#' + KINDS[b.weak].light.toString(16).padStart(6, '0') : '';
     }
     const p = Math.round(b.f * 100); if (last.bossP !== p) { last.bossP = p; el.children[1].firstElementChild.style.width = p + '%'; }
   };
@@ -236,9 +241,9 @@ export function makeUI() {
   UI.combo = e => {
     if (performance.now() - kingT < 1200) return; comboT = performance.now(); $('banner').hidden = true;
     const el = $('combo'), hits = e.hits || 0, good = e.good || 0, bad = e.bad || 0, kills = e.kills || 0;
-    const miss = hits <= bad;   // 규칙(sim.js 의 G.whiff)과 같은 기준: 제대로 맞은 말랑이가 하나도 없을 때만 헛방
+    const miss = hits <= bad, gd = e.guard || 0;   // 규칙(sim.js 의 G.whiff)과 같은 기준: 제대로 맞은 말랑이가 하나도 없을 때만 헛방
     el.firstElementChild.textContent = !hits ? '빗나갔다!' : miss ? '튕겼다!' : ['', '합동!', '큰 합동!', '가장 큰 합동!'][e.lv || 1];
-    el.lastElementChild.textContent = miss ? (e.lv >= 3 ? '모은 게이지가 반 칸만 남았어요' : e.lv >= 2 ? '모은 게이지를 다 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : bad ? `${hits - bad}마리 맞고 ${bad}마리 튕김` : `${hits}마리 맞음`;
+    el.lastElementChild.textContent = gd && bad === gd ? (hits > gd ? `${hits - gd}마리 맞고 왕은 막았어요` : e.lv >= 3 ? '왕이 막아 게이지가 반 칸만 남았어요' : e.lv >= 2 ? '왕이 막아 게이지를 다 썼어요' : '왕이 막았어요') : miss ? (e.lv >= 3 ? '모은 게이지가 반 칸만 남았어요' : e.lv >= 2 ? '모은 게이지를 다 썼어요' : !hits ? '말랑이가 빛에 들어왔을 때 터뜨려요' : '색 말랑이는 같은 색 줄로') : kills >= 3 ? `${kills}마리 한 방!` : good >= 2 && !bad ? `딱 맞는 색! ${hits}마리` : bad ? `${hits - bad}마리 맞고 ${bad}마리 튕김` : `${hits}마리 맞음`;
     el.style.setProperty('--c', '#' + ((KINDS[e.color] && KINDS[e.color].light) || 0xffd34a).toString(16).padStart(6, '0')); el.classList.toggle('big', e.lv >= 2 && !miss); el.classList.toggle('miss', miss); flash(el, 1100); if (e.lv >= 2) hush(1100);
   };
   const tcount = {};
@@ -267,7 +272,7 @@ export function makeUI() {
   UI.title = d => {
     const F = d.friend, go = $('t-day').parentElement.querySelector('span'); go.textContent = F && !F.old ? '친구 탑에 도전' : '오늘의 탑 시작';
     $('t-day').textContent = !F ? `${KST()} · 모두 같은 판 · 몇 번이든` : F.old ? '지난 탑이라 오늘의 탑을 열었어요' : F.past ? `친구의 ${F.date} 탑 · 순위에는 안 올라가요` : F.stage > 30 ? '친구 기록 30단계 완주' : `친구 기록 ${F.stage}단계`;
-    $('t-week').textContent = d.weekMod ? '이번 주 ' + d.weekMod.name : '';
+    $('t-week').innerHTML = d.weekMod ? `이번 주 ${d.weekMod.name}${d.weekMod.king ? `, <span>${KINGS[d.weekMod.king].name}</span>` : ''}` : '';
     $('t-night').hidden = !(d.ever > 30) || !$('t-dress').hidden; $('d-night').hidden = !(d.ever > 30); last.tbest = d.best || null; last.tever = d.ever || 0; last.lw = null; last.tr = undefined; UI.titleRank(undefined);
   };
   // 내 바로 위·나·바로 아래 세 줄(순위표에 내가 없으면 맨 위 세 줄)
@@ -321,7 +326,7 @@ export function makeUI() {
   };
   UI.seen = id => { const e = $(id), b = e.getBoundingClientRect(); return !e.hidden && b.height > 8 && b.top < innerHeight - 8; };
   UI.rank = (r, res, mine) => {
-    const kept = mine && mine.kept === false ? '이 기기의 저장 공간이 차서 기록을 남기지 못했어요.' : '', el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (res.kind === 'free') { el.innerHTML = ''; return; }
+    const kept = mine && mine.kept === false ? '이 기기의 저장 공간이 차서 기록을 남기지 못했어요.' : '', el = $('o-rank'), w = t => `<p class="wait">${t}</p>`; if (kept) $('o-week').hidden = true; if (res.kind === 'free') { el.innerHTML = ''; return; }
     if (!r) { el.innerHTML = w('지금은 순위에 못 올렸어요. ' + (kept || '기록은 이 기기에 남겨 뒀다가 다음에 열 때 다시 보내요.')); return; }
     if (!r.list) { el.innerHTML = w(r.reject ? '이 판은 순위에 올릴 수 없었어요. ' + (kept || '기록은 이 기기에 남아 있어요.') : r.limit ? '오늘 순위 확인 횟수를 다 썼어요. ' + (kept || '기록은 이 기기에 남아 있어요.') : kept || '이 기기에 기록을 남겼어요.'); return; }
     // 받은 순위로 목표 글을 다시 씀: 내 바로 위 사람(순위표에 있으면 그 줄, 멀면 서버가 준 상대)
