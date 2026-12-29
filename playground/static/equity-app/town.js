@@ -1155,7 +1155,7 @@
       }
     }
   }
-  function npcWalkable(x, y) { return walkable(x, y) && !DOOR[idx(x, y)]; }
+  function npcWalkable(x, y) { const d = DOOR[idx(x, y)]; return walkable(x, y) && (!d || d === "park"); }
   function updateNpc(n, dt) {
     if (n.moving) { if (advance(n, dt)) n.moving = false; else return; }
     if (n.wait > 0) { n.wait -= dt; return; }

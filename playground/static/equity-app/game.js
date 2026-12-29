@@ -49,7 +49,7 @@ const STAFF = { wage: 70000, payMin: 80000, payMax: 130000 };
 const ORIGINS = [
   { id: "plain", ko: "흙수저", en: "Nobody", descKo: "아무것도 없이 박스집에서 시작.", unlock: null, apply: () => {} },
   { id: "exam", ko: "공시생 출신", en: "Ex-Exam Taker", descKo: "경제 지식 20·판단력 +5, 대신 정신력 40으로 시작.", unlock: "C", apply: (s) => { s.knowledge.economy = 20; s.judgment += 5; s.mental = 40; } },
-  { id: "dev", ko: "망한 개발자", en: "Burnt-out Dev", descKo: "IT 지식 30, 대신 빚 300만 원.", unlock: "B", apply: (s) => { s.knowledge.it = 30; s.debt = 3000000; } },
+  { id: "dev", ko: "망한 개발자", en: "Burnt-out Dev", descKo: "IT 지식 30, 대신 빚 300만 원.", unlock: "B", apply: (s) => { s.knowledge.it = 30; s.debt += 3000000; } },
   { id: "creator", ko: "유튜버 지망생", en: "Wannabe Creator", descKo: "미디어 지식 20·평판 15, 대신 위생 20.", unlock: "A", apply: (s) => { s.knowledge.media = 20; s.reputation = 15; s.hygiene = 20; } },
   { id: "heir", ko: "의절한 재벌 3세", en: "Disowned Heir", descKo: "현금 100만 원·문화 30, 대신 정신력 20·신용 450.", unlock: "S", apply: (s) => { s.cash = 1000000; s.culture = 30; s.mental = 20; s.credit = 450; } }
 ];
@@ -1127,7 +1127,7 @@ const STORY_EVENTS = [
     titleKo: "[박씨] \"너였지?\"",
     descKo: "박씨가 찾아왔다. \"장부도, 안내문도. 너였지?\" 화내지도 않는다. 그게 더 아프다.",
     choices: [
-      { labelKo: "사과하고 받은 돈을 돌려준다 (-₩150,000)", reqCash: 150000, cash: -150000, bond: 2, integ: 1, msgKo: "박씨가 봉투를 받지 않고 네 주머니에 다시 꽂았다. \"됐어. 알면 됐어.\"" },
+      { labelKo: "사과하고 받은 돈을 돌려주려 한다", reqCash: 150000, bond: 2, integ: 1, msgKo: "박씨가 봉투를 받지 않고 네 주머니에 다시 꽂았다. \"됐어. 알면 됐어.\"" },
       { labelKo: "끝까지 잡아뗀다 (정신 -8)", men: -8, bond: -1, integ: -1, msgKo: "\"그래.\" 박씨는 그 말만 하고 돌아섰다." }
     ] },
   { id: "evt_arc_gosi_4b", arc: "gosi", beat: 4, minDay: 34, card: "health", when: () => !storyHas("gosi_snitch") && !storyHas("gosi_evictor"),
@@ -2177,12 +2177,15 @@ function takeCreditLoan(amount) {
 }
 
 function filePersonalRehab() {
-  if (state.ap < 6 || state.debt <= 0) return;
+  if (state.ap < 6 || state.debt <= 0 || state.day < (state.loanBanUntil || 0)) return;
   state.ap -= 6;
   // 회생: 현금·보증금·시장자산(팔아서)을 빚 갚는 데 먼저 쓰고, 남는 돈은 돌려준다. 남은 빚의 80%를 탕감. 30일 동안 대출 금지.
   const mkt = Math.round(getMarketPortfolioValue() * 0.97);
   state.marketHoldings = { tbill_bond: 0, meme_coin: 0, bluechip_etf: 0, kr_tech_stock: 0, reit_unit: 0 };
-  const pool = state.cash + (state.deposit || 0) + mkt;
+  const biz = Math.round(bizValue());
+  state.ownedAssets = [];
+  state.idleDays = 0;
+  const pool = state.cash + (state.deposit || 0) + mkt + biz;
   const seized = Math.min(state.debt, pool);
   state.debt -= seized;
   state.cash = Math.max(0, pool - seized);
@@ -2484,7 +2487,8 @@ function fireEvent(candidate) {
   // 고를 수 있는 선택지가 하나도 없으면(AP·돈 부족) 카드에 갇힌다 → '이번엔 넘긴다'를 붙인다
   // 강제 사건(갈림길·마지막 판)은 AP 가 모자라도 고를 수 있다. 모자란 AP 는 다음 날 아침에서 뺀다
   const forcedEv = isForcedEvent(candidate);
-  const dis = (c) => (c.ap && state.ap < c.ap && !forcedEv) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state));
+  const noDebt = (c) => c.debt > 0 && state.challengeId === "no_debt_purist";
+  const dis = (c) => (c.ap && state.ap < c.ap && !forcedEv) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state)) || noDebt(c);
   // 카드가 pass 를 따로 적어 두면(마지막 판처럼 그냥 넘기면 안 되는 카드) 그 선택지를 대신 붙인다
   const passC = candidate.pass || { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" };
   openModal(
@@ -2634,6 +2638,7 @@ function triggerCrisis() {
   if (c.pre) c.pre(state);
   // 카드를 고르기 전에 새로고침해도 위기가 사라지지 않게 '열린 위기'를 저장한다
   state.pendingCrisis = c.day;
+  window.__lifeHoldUntil = Date.now() + 1700;
   bigMoment(c.bigKo, lang === "ko" ? "피할 수 없는 날이 왔다" : "No way around it", "bust");
   setTimeout(() => openCrisisCard(c), 1500);
   saveState();
@@ -2687,7 +2692,8 @@ function settleStaff() {
 
 // ── 인생 변수: 부자도 한순간에 거지가 될 수 있다. 돈이 많을수록 노리는 것도 많다 ──
 const nwNow = () => Math.max(0, calcNetWorth());
-const insured = () => !!state.insured;
+// 가입하고 7일이 지나야 보장된다(전조를 보고 그때만 드는 꼼수 방지)
+const insured = () => !!state.insured && state.day >= (state.insuredFrom || 0);
 function lifeHit(amt) { payLoss(amt); }
 function shockResult(title, sub, kind, cardKind) {
   addLog(`${title} (${sub})`, kind === "boom" ? "good" : kind === "calm" ? "" : "bad");
@@ -2997,7 +3003,7 @@ function checkRank() {
   addChronicle(`오늘의 랭킹전 — 30일 순자산 ${fmtKRW(nw)} (${score.toLocaleString()}점)`);
   saveState();
   let sent = false;
-  try { const P = window.parent; if (P !== window && score > 0 && typeof P.submitScore === "function" && state.rankDay === kstDay()) { P.submitScore(score); sent = true; } } catch (_) {}
+  try { const P = window.parent; if (P !== window && score > 0 && typeof P.submitScore === "function" && state.rankDay === kstDay() && !state.imported) { P.submitScore(score); sent = true; } } catch (_) {}
   endQuiet();
   bigMoment(`${score.toLocaleString()}점`, `30일 순자산 ${fmtKRW(nw)}`, score > prev ? "boom" : "bust");
   setTimeout(() => openModal("🏆 오늘의 랭킹전 끝", `30일 동안 순자산 ${fmtKRW(nw)} → ${score.toLocaleString()}점 (만 원 = 1점)\n오늘 내 최고: ${Math.max(score, prev).toLocaleString()}점` + (sent ? "\n순위에 올렸어요." : "\n5락실에서 하면 전체 순위에 올라가요.") + "\n모두 같은 판(같은 사건·같은 시장)이라 실력 차이만 남습니다.",
@@ -3059,6 +3065,8 @@ function checkTimeAttack() {
 function reportPlay() { try { const P = window.parent; if (P !== window && P.Bonus && typeof P.Bonus.played === "function") P.Bonus.played("bottom60"); } catch (_) {} }
 const ORIGIN_RANK = ["F", "D", "C", "B", "A", "S"];
 function finishRun() {
+  if (state.runOver) return;
+  window.__lifeHoldUntil = Date.now() + 1600;
   reportPlay();
   const nw = calcNetWorth();
   const g = gradeOf(nw);
@@ -3273,10 +3281,11 @@ function endDay() {
   if (state.mode === "ta" && state.taDone) { openOriginPicker(); return; }
   if (state.mode === "rank" && state.rankDone) { openOriginPicker(); return; }
   if (state.mode === "life" && window.Life && Life.isOver()) { Life.finish(); return; }
-  if (state.mode !== "ta" && state.mode !== "rank" && state.mode !== "life" && state.demoMode && state.day >= RUN_DAYS) {
+  if (state.mode !== "ta" && state.mode !== "rank" && state.mode !== "life" && state.demoMode && !state.runOver && state.day >= RUN_DAYS) {
     finishRun();
     return;
   }
+  if (state.mode === "life" && window.Life && Life.settleBeforeCosts) Life.settleBeforeCosts();
   const nwBefore = calcNetWorth() - (state.dayEarn || 0);
   receipt = [];
   if (state.dayEarn) receipt.push(["오늘 번 돈", state.dayEarn]);
@@ -3351,8 +3360,8 @@ function endDay() {
   if (state.day % 30 === 0 && taxBase > 1000000) {
     const taxRate = taxBase > 50000000 ? 0.15 : 0.06;
     const shield = ((state.trust || {}).npc_tax_jung || 0) >= 30 ? 0.5 : 1.0;
-    const taxDue = Math.min(state.cash, Math.round(taxBase * taxRate * 0.5 * shield));
-    state.cash = Math.max(0, state.cash - taxDue);
+    const taxDue = Math.round(taxBase * taxRate * 0.5 * shield);
+    payLoss(taxDue); // 현금이 모자라면 빚으로 남는다
     receipt.push(["세금", -taxDue]);
     addLog(`${lang === "ko" ? "월간 누진세 정산" : "Monthly Tax"} -${fmtKRW(taxDue)}`, "warn");
   }
@@ -3655,7 +3664,7 @@ function renderPhoneBody() {
         lang === "ko" ? "개인회생 신청 (소프트락 방지)" : "File Personal Rehab",
         lang === "ko" ? "6 AP • 부채 80% 탕감 / 거리 강등 / 신용 420" : "6 AP • 80% debt cut / Street reset",
         lang === "ko" ? "신청" : "File",
-        state.ap < 6,
+        state.ap < 6 || state.day < (state.loanBanUntil || 0),
         filePersonalRehab
       ));
     }
@@ -3697,11 +3706,11 @@ function renderPhoneBody() {
     }
   } else if (currentTab === "life") {
     body.appendChild(makeCard(
-      state.insured ? "🛡 종합 보험 (가입 중)" : "🛡 종합 보험 가입",
+      state.insured ? (insured() ? "🛡 종합 보험 (가입 중)" : `🛡 종합 보험 (D${state.insuredFrom}부터 보장)`) : "🛡 종합 보험 가입 (7일 뒤부터 보장)",
       `1 AP • 매일 순자산 0.06% (지금 ${fmtKRW(Math.max(5000, Math.round(Math.max(0, calcNetWorth()) * 0.0006)))}) • 병원비 80%·화재·전세사기 70% 막아 줌`,
       state.insured ? "해지" : "가입",
       state.ap < 1,
-      () => { state.ap -= 1; state.insured = !state.insured; addLog(state.insured ? "종합 보험 가입" : "보험 해지", "warn"); saveState(); render(); }
+      () => { state.ap -= 1; state.insured = !state.insured; if (state.insured) state.insuredFrom = state.day + 7; addLog(state.insured ? `종합 보험 가입 — D${state.insuredFrom}부터 보장` : "보험 해지", "warn"); saveState(); render(); }
     ));
     if (state.debt > 0) {
       body.appendChild(makeCard(
@@ -3949,7 +3958,7 @@ document.getElementById("file-import").addEventListener("change", (e) => {
     try {
       const parsed = JSON.parse(String(reader.result));
       if (typeof parsed.day !== "number" || typeof parsed.cash !== "number") throw new Error("Invalid save");
-      state = { ...createInitialState(), ...parsed };
+      state = { ...createInitialState(), ...parsed, imported: true };
       saveState();
       render();
       addLog("세이브 불러오기 완료", "good");

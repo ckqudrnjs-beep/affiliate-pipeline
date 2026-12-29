@@ -87,7 +87,7 @@
     }
   }
   // 끝난 퀘스트 처리. 결과 문장 목록을 돌려준다.
-  function settleQuests(final) {
+  function settleQuests(final, doneOnly) {
     const out = [];
     for (const q of data().quests) {
       const st = qs()[q.id];
@@ -98,7 +98,7 @@
         flag(q.doneFlag);
         addChronicle(`퀘스트 완료: ${q.titleKo}`);
         out.push(`✅ ${q.titleKo}\n${q.rewardKo || ""}${r ? `\n${r}` : ""}`);
-      } else if (S().day > q.deadline || (final && S().day >= q.deadline)) {
+      } else if (!doneOnly && (S().day > q.deadline || (final && S().day >= q.deadline))) {
         st.st = "fail";
         const r = applyEffect(q.fail);
         flag(q.failFlag);
@@ -367,7 +367,8 @@
       addChronicle(`${act}막 「${ACTS[act].ko}」 시작`);
       notes.push(`【${act}막 · ${ACTS[act].ko}】\n${ACT_INTRO[act]}`);
     }
-    notes.push(...settleGoals(), ...settleQuests());
+    notes.push(...(s.earlyNotes || []), ...settleGoals(), ...settleQuests());
+    s.earlyNotes = [];
     startQuests(notes);
     const relief = director(s);
     saveState();
@@ -427,7 +428,9 @@
     const n = (meta.ch1End || []).length;
     return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120\u2060일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
   }
-  window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS || !!S().c1EndNow, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
+  // 하루 마감 직전(생활비·월세가 빠지기 전)에 다 채운 퀘스트를 완료로 확정한다
+  function settleBeforeCosts() { const s = S(); const out = settleQuests(false, true); if (out.length) s.earlyNotes = (s.earlyNotes || []).concat(out); }
+  window.Life = { settleBeforeCosts, actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS || !!S().c1EndNow, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
 })();
 if (typeof state !== "undefined" && state.mode === "life") render();
 

@@ -449,7 +449,9 @@
   };
   function payChoices(s, i, kind) {
     var later = C("다음에 받겠다고 한다 (정신 +1)", { men: 1 }, function (s) {
-      if (rr() < 0.35) { rec(s, i)[F] &= ~PAY; return "그 뒤로 그 얘기는 다시 안 나왔다."; } return "\"언제든 말해요.\" 약속은 남았다."; });
+      // 두 번째 '다음에'는 약속을 흐지부지 끝낸다(매일 공짜 정신 +1 방지)
+      s.nbLater = s.nbLater || {};
+      if (s.nbLater[i] || rr() < 0.35) { delete s.nbLater[i]; rec(s, i)[F] &= ~PAY; return "그 뒤로 그 얘기는 다시 안 나왔다."; } s.nbLater[i] = 1; return "\"언제든 말해요.\" 약속은 남았다."; });
     // 반만 갚은 돈이 남아 있으면 PAY 를 남겨 다음 만남에 나머지를 갚게 한다
     var clearPay = function (s) { var rc = rec(s, i); if (!(rc[LO] > 0)) rc[F] &= ~PAY; };
     var no = C("마음만 받는다 (관계 +1, 정신 +2)", { men: 2 }, function (s) { clearPay(s); return "\"그래도 고마운 건 고마운 거예요.\"" + bump(s, i, 1); });
