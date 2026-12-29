@@ -35,11 +35,11 @@ class BughuntTest(unittest.TestCase):
         reqs = H.find_reqs(us)
         for r in reqs:
             self.assertRegex(r.cid, r"^[a-zA-Z0-9_-]{1,64}$")
-        self.assertLess(H.est(sum(len(r.user.encode()) for r in reqs), len(reqs)), cj.JOB_CAP["bughunt"])
+        self.assertLess(H.est(sum(len(r.user.encode()) for r in reqs), len(reqs)), 35.0)
 
-    def _run(self, out_of, n_units=6, lost=()):
+    def _run(self, out_of, n_units=6, lost=(), paid=0.0):
         """실제 장부 계산으로 끝까지 돌린다. out_of(cid) = 출력 토큰."""
-        waves, sealed, led = [], {}, []
+        waves, sealed, led = [], {}, [{"job": "bughunt", "usd": paid}] if paid else []
 
         def ask(job, reqs, need_each):
             if cj.spent(D, job) + need_each * len(reqs) > cj.JOB_CAP[job]:
@@ -48,12 +48,12 @@ class BughuntTest(unittest.TestCase):
             res = {}
             for r in reqs:
                 out = min(out_of(r.cid), r.max_tokens)
-                led.append({"job": job, "usd": cj.cost(r.model, {"input_tokens": len(r.user.encode()) / 2.5, "output_tokens": out}) / 2})
+                led.append({"job": job, "usd": cj.cost(r.model, {"input_tokens": len(r.user.encode()) / 1.6, "output_tokens": out}) / 2})
                 if out >= r.max_tokens or (r.cid in lost and r.effort == "high"):
                     continue
                 k = r.cid.split("--")[0]
-                res[r.cid] = ({"checks": [{"id": f"{k}-play-1", "verdict": "confirmed", "level": "높음", "why": "w", "fix": "g"},
-                                          {"id": f"{k}-data-1", "verdict": "refuted", "level": "낮음", "why": "w", "fix": "g"}]}
+                res[r.cid] = ({"checks": [{"id": f"{k}-phone-1", "verdict": "confirmed", "level": "높음", "why": "w", "fix": "g"},
+                                          {"id": f"{k}-rules-1", "verdict": "refuted", "level": "낮음", "why": "w", "fix": "g"}]}
                               if r.cid.endswith("check") else {"findings": [dict(F)]})
             return res
         us = dict(list(H.units().items())[:n_units])
@@ -61,28 +61,28 @@ class BughuntTest(unittest.TestCase):
                 mock.patch.object(H, "seal", lambda n, t: sealed.__setitem__(n, t)), mock.patch.object(cj, "load_ledger", lambda d: led), \
                 mock.patch.object(cj, "cap_usd", return_value=170.0):
             code = H.run(D)
-        return code, waves, sealed, sum(x["usd"] for x in led)
+        return code, waves, sealed, sum(x["usd"] for x in led) - paid
 
     def test_run_find_retry_check(self):
-        code, waves, sealed, _ = self._run(lambda c: 9000, 2, lost=("island-0--play",))
+        code, waves, sealed, _ = self._run(lambda c: 9000, 2, lost=("island-0--phone",))
         self.assertEqual(code, 0)
-        self.assertIn("refuted 1", sealed["report"])
-        self.assertIn(("island-0--play", "medium"), waves[1])
+        self.assertIn("refuted 2", sealed["report"])
+        self.assertIn(("island-0--phone", "medium"), waves[1])
         self.assertIn("confirmed 2", sealed["report"])
         self.assertNotIn("confirmed 2", sealed["found"])
 
     def test_never_over_cap(self):
-        for out in (5000, 14000, 30000, 64000):
-            code, waves, sealed, usd = self._run(lambda c: out, 99)
-            self.assertLessEqual(usd, cj.JOB_CAP["bughunt"], out)
-            self.assertEqual(waves[0][0][0], "island-0--play")
+        for out in (5000, 14000, 30000, 64000):  # 첫 실행에 쓴 29.9037 뒤에서 시작 → 이번 실행은 35달러를 못 넘는다
+            code, waves, sealed, usd = self._run(lambda c: out, 99, paid=29.9037)
+            self.assertLessEqual(usd, 35.0, out)
+            self.assertEqual(waves[0][0][0], "island-0--phone")
             if out <= 14000:
                 self.assertTrue(any(c.endswith("--check") for w in waves for c, _ in w))
 
     def test_reuse_any_order_skips_paid(self):
-        with mock.patch.object(H, "reused", return_value={"island-0--play": {"findings": [dict(F)]}}):
+        with mock.patch.object(H, "reused", return_value={"island-0--phone": {"findings": [dict(F)]}}):
             _, waves, sealed, _ = self._run(lambda c: 9000, 1)
-        self.assertNotIn("island-0--play", [c for w in waves for c, _ in w])
+        self.assertNotIn("island-0--phone", [c for w in waves for c, _ in w])
 
     def test_error_stops_and_keeps_found(self):
         def boom(cid):
