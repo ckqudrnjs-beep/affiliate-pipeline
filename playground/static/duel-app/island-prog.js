@@ -518,7 +518,7 @@
     if (res.coin) L.push(`<span class="c">${COIN_SVG}레벨 보상 코인 <b>+${res.coin}</b></span>`);
     for (const [w, r] of (res.gkUp || []).slice(0, 2)) L.push(`<span class="g r${r}">${esc(gn(w))} <b>${GK[r - 1][1]}</b> 매듭</span>`);
     const N = nextOf(I.lv);
-    if (N) L.push(`<span class="n">${N[1].slot === "tag" ? "" : `<canvas width="48" height="48" data-k="${N[1].slot}:${N[1].id}"></canvas>`}<span>다음 보상 · Lv ${N[0]} <br><b>${esc(N[1].name)}</b></span></span>`);
+    if (N) L.push(`<span class="n">${N[1].slot === "tag" ? "" : `<canvas width="48" height="48" data-k="${N[1].slot}:${N[1].id}"></canvas>`}<span>다음 보상 · Lv ${N[0]}까지 ${CUM[N[0]] - res.after} XP <br><b>${esc(N[1].name)}</b></span></span>`);
     else { const k = (res.after - CUM[MAX_LV]) % STAR_XP; L.push(`<span class="n"><span>다음 별까지 ${STAR_XP - k} XP <br><b>별 ${starsOf(res.after)}개 · 별마다 코인 ${LV_COIN(MAX_LV + 1)}</b></span></span>`); }
     return `<div class="xpnx">${L.join("")}</div>`;
   }

@@ -42,6 +42,7 @@ export async function onRequestPost({ request, env }) {
     await ensureFunnel(env.DB);
     const put = [["avg", u.get("fa")], ["low", u.get("fl")]].filter((x) => B.test(x[1] || ""));
     if (/^(0|025|1|3)$/.test(u.get("fm") || "")) put.push(["hit", u.get("fm")]);   // 12/24 그 판에서 가장 길게 굳은 한 장(0 = 0.25초 미만 · 025 = 1초 미만 · 1 = 3초 미만 · 3 = 3초 이상)
+    if (/^(ok|cpu|gpu|mix)$/.test(u.get("fy") || "")) put.push(["why", u.get("fy")]);   // 12/29 느린 장이 무엇 때문인지(ok = 20장 미만 · cpu 계산 · gpu 그리기 · mix 섞임)
     for (const [kind, b] of put)
       await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, kind, b).run();
     return none();
