@@ -41,7 +41,7 @@ PATCH = [
     ("island.js", 'code === "KeyC" || code === "ControlLeft"', 'code === "KeyC"', 1),
     # 5락실 통계 전송 끔
     ("island.js", '${kn("KeyF")}&nbsp;FPS', '${kn("KeyF")}: show FPS', 1),
-    ("island.js", 'location.hostname !== "5raksil.com"', "true", 3),
+    ("island.js", 'location.hostname !== "5raksil.com"', "true", 4),
     # 설정의 말 고르기 줄
     ("island.js", 're:<div class="row lang">\\$\\{\\["en", "ko"\\]\\.map\\(.*?\\)\\.join\\(""\\)\\}</div>', "", 1),
     # 잠금 한 번 더: 판 만들기

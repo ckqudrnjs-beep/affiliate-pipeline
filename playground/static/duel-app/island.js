@@ -513,12 +513,12 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261230_look35"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261230_look35"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261230_look35"), ensureScript("island-tide2.js?v=20261230_look35"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261230_look35"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20261230_look35"));   // 쓰러지는 몸 셈
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261230_look35"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261230_look36"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261230_look36"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261230_look36"), ensureScript("island-tide2.js?v=20261230_look36"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261230_look36"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20261230_look36"));   // 쓰러지는 몸 셈
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261230_look36"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1790,7 +1790,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
     newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), setLoad: (k, w) => setLoad(k, w), gunSvg: w => GUN_SVG[w] || "", startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     rangeOpen: () => rangeOpen(),
-    toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
+    toStart: () => { try { pfLeave(); } catch (e) {} inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
   function disposeTree(o) {
     if (!o) return;
@@ -8216,13 +8216,26 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   //   (전엔 적에게 처음 닿을 때 한 발뿐: 두 기기 시험에서 권총으로 6초 동안 0발.) 한 번 당김 AF_TAP ms(같이 하기의 20번/초 보내기에 묻히지 않는 길이), 다음 당김은 발사 간격 + 45ms 뒤
   const AF_TAP = 90;
   const AF_SWAP = 45;   // 총을 바꾼 뒤 첫 당김까지: 꺼내는 시간 + 이만큼(ms)
+  // 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?': 닿는 순간(0초) 나가던 첫 발을 사람이 보고 누르는 만큼 늦춤. 스치기만 해서는 안 나가고, 한 번 나가기 시작하면 그대로 이어 쏨.
+  //   같은 적이 AF_KEEP 안에 다시 닿으면 다시 기다리지 않음(반동·흔들림으로 몸 밖을 잠깐 스친 것). 쏘기 단추를 직접 누르면 늦춤 없음. 활은 시위를 당기는 시간이 있어 뺌. 산탄총은 제 거리(5m)에서 적이 빨리 지나가 0.1초
+  const AF_WAIT = 150, AF_WAIT_SC = 250, AF_WAIT_SG = 100, AF_KEEP = 350, AF_SLIP = 100;
+  const afWait = W => !W || W.arrow ? 0 : W.scope ? AF_WAIT_SC : W.pellets ? AF_WAIT_SG : AF_WAIT;
+  let afId = -1, afDwId = -1, afDw0 = 0, afDw1 = -1e9, afGo = false, afOut = true;
+  function afReady(on, now, wait) {   // 조준점이 몸에 머문 시간이 wait 를 넘었나
+    if (!on) { afOut = true; return false; }
+    const gap = now - afDw1, same = afId === afDwId;   // 벗어난 적이 있을 때만 틈을 잼(초당 10장 아래의 느린 기기는 두 장 사이가 벌써 0.1초를 넘음). 0.6초 넘게 안 본 것은 새로 만난 것
+    if ((afOut && (afGo ? gap > (same ? AF_KEEP : AF_SLIP) : !same || gap > AF_SLIP)) || gap > 600) { afDw0 = now; afGo = false; }
+    afDw1 = now; afDwId = afId; afOut = false;
+    if (now - afDw0 >= wait) afGo = true;
+    return afGo;
+  }
   const AF_NOSCOPE = 10;   // 저격총을 조준경 없이도 저절로 쏘는 거리(m)
   // 12/28 쏘기 단추를 누른 채 적을 겨누면 단발 총의 자동 사격이 멈추던 것(방아쇠가 계속 눌린 채라 한 발뿐) → 처음 한 번 당긴 뒤로는 자동 사격 박자가 맡음. 손을 떼거나 연발 총으로 바꿀 때까지
   let tfAt = 0, tfAuto = false;
   function holdFire() {
     if (!touch.fire) { tfAt = 0; tfAuto = false; return autoFireNow(); }
     const sl = player && player.slots[player.cur], W = sl && S.WEAPONS[sl.w];
-    if (!W || W.auto || W.arrow || W.melee || !SENS.autoFire) { tfAuto = false; return true; }
+    if (!W || W.auto || W.arrow || W.melee || !SENS.autoFire) { tfAuto = false; if (W && W.auto && SENS.autoFire) afReady(shouldAutoFire(), performance.now(), AF_WAIT); return true; }   // 연발 총을 누르고 쏘는 동안도 머문 시간을 셈(손을 떼는 순간 0.15초 끊기지 않게)
     const now = performance.now(), af = autoFireNow();
     if (!tfAt) tfAt = afTap = now;   // 누른 순간은 손으로 쏜 한 발
     if (now - tfAt < AF_TAP) return true;
@@ -8230,7 +8243,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     return tfAuto ? af : true;
   }
   function autoFireNow() {   // 활의 자동 사격: 끝까지 당겨지면 놓고, 덜 당겼는데 적에서 벗어나면 물림(약한 화살이 저절로 안 나가게)
-    const on = shouldAutoFire(), bow = vmId === "bow"; let af = on && !(bow && BOWA.d >= 1);
+    const on = shouldAutoFire(), bow = vmId === "bow"; const go = afReady(on, performance.now(), bow ? 0 : afWait(S.WEAPONS[vmId])); let af = go && !(bow && BOWA.d >= 1);
     if (bow && afWas && !on) bowOff = true;
     if (on) afOnAt = performance.now();
     const gk = player ? player.cur + ":" + vmId : ""; if (gk !== afGun) { afGun = gk; afTap = -1e9; afHold = performance.now() + AF_SWAP + Math.max(350, 1000 * S.drawT(S.WEAPONS[vmId])); }   // 총을 꺼내는 동안 당기면 판이 못 쏘고 한 박자를 통째로 버림(저격총 첫 발이 1.4초 뒤에 나가던 것)
@@ -8257,6 +8270,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     if (!r || !r.hit || r.hit.kind !== "fighter" || !r.hit.target || !r.hit.target.alive || r.hit.target._mate) return false;
     if (W.scope && !player.ads && r.t > AF_NOSCOPE) return false;   // 12/28 저격총은 조준경을 켰을 때만(안 켜면 총알이 크게 퍼져, 멀리 스친 적에게 아까운 탄이 저절로 나가던 것). 코앞은 그대로
     if (st.smokes && st.smokes.length && S.smokeBlocks(st, ox, oy, oz, r.x, r.y, r.z)) return false;
+    afId = r.hit.target.id;
     return true;
   }
   // 12/19 5차 E(13): 휴대폰 조준 보정(터치 전용, 벽 뒤 적 제외, 몸통 중심으로 살짝 강화, 머리 조준 보정 없음)
@@ -10940,6 +10954,19 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const no = o ? o.no : matchNo(), gm = o ? o.gm : pfMap();
     try { fetch("/api/skyfunnel?k=iev" + pfWho(gm) + "&e=" + (no < 2 ? "1" : no < 6 ? "2" : no < 11 ? "6" : "11") + "&x=" + kind + "&b=" + b, { method: "POST", keepalive: true }).catch(() => {}); } catch (e) {}
   }
+  // 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게': 휴대폰과 컴퓨터의 처치 수를 견주려고 판마다 처치 수와 살아서 싸운 분만 셈(사람을 알아볼 값 없음).
+  // lv 상대(p 사람과 같이 · 0~2 봇 단계 · e 첫 판들의 쉬운 봇 · x 모름), af 자동 사격(1 켬 · 0 끔 · n 컴퓨터), n 처치 0~30, t 분 0~30, v 자동 사격 숫자를 바꾼 차례(AF_VER: 바꿀 때마다 1 올려야 앞뒤 판이 안 섞임). 판 도중에 나가도 셈
+  const AF_VER = 1;
+  function pfKills(kills, secs) {
+    if (!st || st._kl || st.range) return; st._kl = 1;
+    if (navigator.webdriver || location.hostname !== "5raksil.com") return;
+    try { fetch(pfKillUrl(kills, secs), { method: "POST", keepalive: true }).catch(() => {}); } catch (e) {}
+  }
+  function pfLeave() { if (st && started && player && !st._kl && st.time > 20) pfKills(player.kills, player.alive || st.duel ? st.time : player.deathT); }   // 판 도중에 나감(20초 넘게 한 판만)
+  function pfKillUrl(kills, secs) {
+    const lv = st._net ? "p" : st.lv == null || !botsOn ? "x" : st.easy && st.lv === 1 ? "e" : String(st.lv);
+    return "/api/skyfunnel?k=ikill" + pfWho(pfMap()) + "&lv=" + lv + "&af=" + (TOUCH ? (SENS.autoFire ? "1" : "0") : "n") + "&n=" + Math.max(0, Math.min(30, kills | 0)) + "&t=" + Math.max(0, Math.min(30, Math.round((secs || 0) / 60))) + "&v=" + AF_VER;
+  }
   // 12/27 BK '접속한 사람이 얼마나 했는지': 한 번 들어온 동안 화면을 본 시간·판 수·마지막에 있던 곳을 구간 숫자로만 셈(이름·IP·기기 번호 없음 → 누구인지는 알 수 없음).
   // 떠날 때 한 번 보냄. 폰은 떠난다는 신호가 없이 닫히기도 해서, 화면을 가릴 때 적어 두고 다음에 켤 때 보냄
   const VIS = { s: 0, t: Date.now(), n0: 0, sent: false };
@@ -10960,6 +10987,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   function visSend(u) { if (navigator.webdriver || location.hostname !== "5raksil.com" || !/^\/api\/skyfunnel\?k=ivis&[\w&=]+$/.test(u || "")) return; try { fetch(u, { method: "POST", keepalive: true }).catch(() => {}); } catch (e) {} }
   setInterval(visTick, 5000);
   addEventListener("pagehide", () => {
+    try { pfLeave(); } catch (e) {}
     visTick(); if (VIS.sent) return;
     try { const j = JSON.parse(sessionStorage.getItem("isleResume") || "null"); if (j && Date.now() - j.t < 5000) { sessionStorage.setItem("isleVisit", JSON.stringify({ s: VIS.s, n: visRounds(), t: Date.now() })); localStorage.removeItem("isleVisitP"); return; } localStorage.removeItem("isleVisitP"); } catch (e) {}
     VIS.sent = true; visSend(visUrl());
@@ -11089,7 +11117,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     const f = player, D = st.duel, TM = st.teamMode, nTeams = TM ? st.fighters.length / st.teamSize : st.fighters.length;
     const win = !!(st.over && (TM ? st.winTeam === f.team : st.winner === ME));
     const place = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
-    st._xpDone = true;
+    st._xpDone = true; pfKills(f.kills, f.alive || D ? st.time : f.deathT);
     lastEnd = { id: Date.now(), mode: st.mode, duel: !!D, win, place: win ? 1 : D ? 2 : Math.max(2, place || nTeams), places: D ? 2 : nTeams };
     if (D) {
       const mySc = D.score[f.team] || 0, opSc = D.score[1 - f.team] || 0;
@@ -11099,7 +11127,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     }
     return st._xpRes;
   }
-  const flushAward = () => { try { if (st && resultShown && !st._xpDone) tryAward(true); } catch (e) { console.error(e); } };   // 결과를 보다 나가거나 다시 할 때: 팀 결과를 기다리느라 못 준 경험치를 판을 버리기 전에 줌
+  const flushAward = () => { try { pfLeave(); if (st && resultShown && !st._xpDone) tryAward(true); } catch (e) { console.error(e); } };   // 결과를 보다 나가거나 다시 할 때: 팀 결과를 기다리느라 못 준 경험치를 판을 버리기 전에 줌
   function xpTick() { if (resultShown && st && !st._xpDone && xpReady() && tryAward(false) && !$("result").classList.contains("hidden")) window.ISLE_PROG.showResult(st._xpRes, $("r-by")); }
   // 1위 장면: 1인칭이라 몸이 없으니, 이길 때만 내 몸(청록 옷)을 세워 사진기가 돈다
   let winRig = null;
@@ -11409,6 +11437,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     setMode(m) { if (S.MODES[m]) soloMode = m; return soloMode; },
     variant() { return vis && vis.variant; },
     tp(x, z, yw, pt) { player.x = x; player.z = z; player.y = S.heightAt(st.world, x, z); player.fallT = 0; if (yw != null) yaw = yw; if (pt != null) pitch = pt; return player.y; },
+    killUrl(k, s) { return pfKillUrl(k, s); },   // 시험용: 처치 기록 주소
     track(k) { if (k != null) TRACK_K = +k; return TRACK_K; },   // 시험용: 따라가기 보정 세기(0 = 끔)
     draw(on) { noDraw = !on; return !noDraw; },   // 시험용: 그리기만 끔(판 계산·주고받기는 그대로). 소프트웨어 그리기로 두 쪽을 띄우면 초당 7장밖에 안 나와 같이 하기 시간을 못 잼
     // 시험용(12/15 변형 공정성): 봇 i 를 사진기 앞 d m(땅 위)에 세움
