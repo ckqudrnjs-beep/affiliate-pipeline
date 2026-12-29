@@ -3,7 +3,7 @@
 const LS = 'ds_mute'; let AC = null, out = null, bgm = null, nb = null, hum = null, mute = false; try { mute = localStorage.getItem(LS) === '1'; } catch (e) { mute = false; }
 const now = () => AC.currentTime;
 function init() {
-  if (AC) { if (AC.state === 'suspended') AC.resume(); return true; }
+  if (AC) { if (AC.state !== 'running') AC.resume().catch(() => {}); return true; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return false; }
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; out = AC.createGain(); out.gain.value = mute ? 0 : .8; out.connect(comp); comp.connect(AC.destination);
   nb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -35,7 +35,7 @@ export const S = {
   star(i) { tone(1047 * Math.pow(1.25, i), .3, { type: 'triangle', v: .14 }); tone(2093 * Math.pow(1.25, i), .2, { type: 'sine', v: .06, at: .04 }); },
   click() { tone(900, .05, { type: 'square', v: .04 }); },
   light(on, k) { if (!AC) return; hum.g.gain.setTargetAtTime(on ? .03 + k * .05 : 0, now(), on ? .05 : .2); hum.f.frequency.setTargetAtTime(400 + k * 900, now(), .1); },
-  music(on) { if (!AC) return; if (!on) { if (bgm) { clearInterval(bgm.t); bgm.g.gain.setTargetAtTime(0, now(), .2); bgm = null; } return; } if (bgm) return; const g = AC.createGain(); g.gain.value = .32; g.connect(out); bgm = { g, i: 0, at: now() + .1, t: 0 }; const q = bgm; const run = () => { while (q.at < now() + .25) { stepM(q); q.at += .2; q.i = (q.i + 1) % 64; } }; q.t = setInterval(run, 70); run(); },
+  music(on) { if (!AC) return; if (!on) { if (bgm) { clearInterval(bgm.t); bgm.g.gain.setTargetAtTime(0, now(), .2); bgm = null; } return; } if (bgm) return; const g = AC.createGain(); g.gain.value = .32; g.connect(out); bgm = { g, i: 0, at: now() + .1, t: 0 }; const q = bgm; const run = () => { if (q.at < now()) q.at = now() + .05; while (q.at < now() + .25) { stepM(q); q.at += .2; q.i = (q.i + 1) % 64; } }; q.t = setInterval(run, 70); run(); },
 };
 // 오르골: 다장조 살금살금 걸음 가락(우리 것). 0 = 쉼
 const MEL = [72, 0, 76, 0, 79, 0, 76, 74, 72, 0, 0, 0, 74, 0, 77, 0, 81, 0, 79, 77, 76, 0, 0, 0, 72, 0, 76, 79, 84, 0, 83, 81, 79, 0, 76, 0, 77, 76, 74, 0, 71, 0, 74, 0, 72, 0, 0, 0, 69, 0, 72, 76, 77, 0, 76, 74, 72, 0, 71, 0, 72, 0, 0, 0];
