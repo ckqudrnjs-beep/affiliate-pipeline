@@ -380,7 +380,7 @@ fit();setTimeout(()=>{fit();if(needSnap&&window.scrollY<4)snap()},80);
 window.addEventListener('resize',()=>{const vw=HT.clientWidth,vh=window.innerHeight;if(vw===lastW&&Math.abs(vh-lastH)<120&&lastL===HT.classList.contains('lsm'))return;const al=Math.abs(card.getBoundingClientRect().top-headH-6)<40||vw!==lastW;fit();if(al&&(needSnap||HT.classList.contains('lsm')))snap()});
 // 게임 칸을 누르면(판정이 끝난 뒤) 칸이 화면 밖으로 걸쳐 있을 때 머리줄 아래로 맞춘다.
 card.addEventListener('click',()=>{if(!inView())snap()});
-const found=new Set();let t0=Date.now(),pen=0,done=false;const tick=setInterval(()=>{if(!done)$('sp-time').textContent=Math.floor((Date.now()-t0)/1000+pen)+'초'},250);
+const found=new Set();let t0=Date.now(),pen=0,done=false,hidAt=0;/* 전화·앱 전환으로 화면을 떠나 있던 시간은 기록에서 뺀다 */document.addEventListener('visibilitychange',()=>{if(done)return;if(document.hidden)hidAt=Date.now();else if(hidAt){t0+=Date.now()-hidAt;hidAt=0}});addEventListener('pageshow',e=>{if(e.persisted&&hidAt&&!done){t0+=Date.now()-hidAt;hidAt=0}});const tick=setInterval(()=>{if(!done)$('sp-time').textContent=Math.floor((Date.now()-t0)/1000+pen)+'초'},250);
 let wrongs=0,hints=0;
 // 소리(WebAudio 합성): 정답 = 올라가는 종소리 + 반짝, 오답 = 낮은 버저 + 툭, 힌트 = 물방울 두 번, 끝 = 아르페지오 + 화음
 let AU=null;const ac=()=>{if(!AU){const C=window.AudioContext||window.webkitAudioContext;if(C)try{AU=new C()}catch(e){}}if(AU&&AU.state==='suspended')AU.resume()};
@@ -406,7 +406,7 @@ function fxNo(q,k){const s=scOf(k),z=Math.max(11,12/s),sw=Math.max(3,3.4/s),d=`M
 function tap(e,k){if(done)return;ac();const s=ovOf(k),m=s.getScreenCTM();if(!m)return;const p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(m.inverse()),min=22/(Math.abs(m.a)||1);
  // 판정 반지름: 기존 값(22, 물건 반지름+10)과 화면 22px(=22/배율) 중 큰 것 → 작은 화면에서도 누르는 범위가 지름 44px 이상
  const hit=diffs.find(i=>!found.has(i)&&[O[i],B[i]].some(o=>{const c=cen(o);return Math.hypot(q.x-c.x,q.y-c.y)<Math.max(22,rad(o)+10,min)}));
- if(hit!==undefined){found.add(hit);fxOk(hit);if(found.size===5)finish();else say(['','좋아요! 4개 남았어요','잘 찾았어요! 3개 남았어요','절반 넘었어요! 2개 남았어요','마지막 1개!'][found.size])}else{pen+=3;wrongs++;fxNo(q,k)}}
+ if(hit!==undefined){found.add(hit);fxOk(hit);if(found.size===5)finish();else say(['','좋아요! 4개 남았어요','잘 찾았어요! 3개 남았어요','절반 넘었어요! 2개 남았어요','마지막 1개!'][found.size])}else if([...found].some(i=>[O[i],B[i]].some(o=>{const c=cen(o);return Math.hypot(q.x-c.x,q.y-c.y)<Math.max(22,rad(o)+10,min)})))say('여긴 이미 찾았어요');/* 찾은 곳을 다시 눌러도 벌점 없음 */else{pen+=3;wrongs++;fxNo(q,k)}}
 PIC.a.addEventListener('click',e=>tap(e,'a'));PIC.b.addEventListener('click',e=>tap(e,'b'));
 $('sp-hint').onclick=()=>{if(done)return;ac();const i=diffs.find(i=>!found.has(i));pen+=30;hints++;
  ['a','b'].forEach(k=>{const o=objAt(i,k),s=scOf(k),r=Math.max(24,rad(o)+12,24/s),sw=Math.max(3.4,3.8/s),c=inPic(cen(o),Math.min(r+sw+1,H/2));const g=addFx(k,`<g class="sp-hr"><circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="#3a2500" stroke-opacity=".55" stroke-width="${sw*1.9}"/><circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="#ffd23f" stroke-width="${sw}"/></g>`,3050);g.setAttribute('data-h',i)});

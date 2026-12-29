@@ -64,7 +64,8 @@ class PlaygroundTest(unittest.TestCase):
         mw = (ROOT / "playground" / "functions" / "api" / "_middleware.js").read_text(encoding="utf-8")
         self.assertIn('caches.default.delete', mw)
         self.assertIn('"&week=1"', mw)
-        self.assertIn("const k=await post(score);if(k)try{localStorage.setItem('nr_best_'", pg.RANK_JS)
+        self.assertIn("const k=await post(score);if(k)kept(score);", pg.RANK_JS)
+        self.assertIn("function kept(v){try{const b='nr_best_'+G+'_'+KST;", pg.RANK_JS)
 
     def test_future_questions_hidden(self):
         with tempfile.TemporaryDirectory() as d:
