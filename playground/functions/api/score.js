@@ -90,7 +90,7 @@ export async function onRequestGet({ request, env }) {
   await ensure(env.DB);
   // 관리자가 지정한 테스터는 순위에 "테스터" 표시(t=1). '순위 제외'를 켠 테스터만 빠진다(BK 2026-11-13)
   let results;
-  try { ({ results } = await env.DB.prepare("SELECT s.nick, s.score, CASE WHEN t.h IS NULL THEN 0 ELSE 1 END AS t FROM scores s LEFT JOIN testers t ON t.nick = s.nick WHERE s.day = ? AND s.game = ? AND COALESCE(t.hide, 0) = 0 ORDER BY s.score DESC, COALESCE(s.at, 0) LIMIT 10").bind(day, game).all()); }
+  try { ({ results } = await env.DB.prepare("SELECT s.nick, s.score, CASE WHEN t.h IS NULL THEN 0 ELSE 1 END AS t FROM scores s LEFT JOIN testers t ON s.h = 'p' || substr(t.h, 1, 31) WHERE s.day = ? AND s.game = ? AND COALESCE(t.hide, 0) = 0 ORDER BY s.score DESC, COALESCE(s.at, 0) LIMIT 10").bind(day, game).all()); }
   catch { ({ results } = await env.DB.prepare("SELECT nick, score FROM scores WHERE day = ? AND game = ? ORDER BY score DESC, COALESCE(at, 0) LIMIT 10").bind(day, game).all()); }
   return json(results);
 }

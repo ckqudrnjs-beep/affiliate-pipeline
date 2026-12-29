@@ -303,8 +303,11 @@ function mkDom() {
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('resize', () => { if (!ov.hidden) layout(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
-  addEventListener('blur', () => { if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
+  const relKeys = () => { for (const k in keys) keys[k] = 0; }; /* 창을 떠나면 keyup 이 안 오니 눌린 키를 뗌 */
+  const flushDying = () => { if (G && G.mode === 'dying') finish(); }; /* 쓰러지는 연출 중에 나가도 점수는 남김 */
+  addEventListener('pagehide', flushDying);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { relKeys(); flushDying(); } if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
+  addEventListener('blur', () => { relKeys(); if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
   input();
 }
 // 경기장 폭은 어느 기기든 400(논리 단위)으로 같다. 높이는 화면 비율에 맞춰 560~820(별똥별 속도는 높이에 비례해서 떨어지는 시간은 같음).
@@ -458,7 +461,7 @@ const WK = ['shower', 'giant', 'wall', 'sweep'];
 const CAUSE = { small: '작은 운석', big: '큰 운석', shower: '유성우', giant: '거대 운석', wall: '운석 벽', sweep: '휩쓸기 줄' };
 const XMIN = 22; // 주인공 이동 범위(모든 스킨 같음, 그림이 경기장 밖으로 안 잘리게)
 function newGame() {
-  twoTapClear();
+  twoTapClear(); for (const k in keys) keys[k] = 0;
   layout(true);
   let best = 0; try { best = +localStorage.getItem('dg_best_' + opts.day) || 0; } catch (e) {}
   G = {
@@ -590,6 +593,7 @@ function explode() {
 let OVT = 0; const overLock = () => performance.now() - OVT < 500;
 function finish() {
   twoTapClear(); G.mode = 'over'; window.__toastHold = false; const s = Math.floor(G.score), mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60);
+  try { G.best = Math.max(G.best, +localStorage.getItem('dg_best_' + opts.day) || 0); } catch (e) {} /* 다른 탭이 저장한 오늘 최고보다 낮으면 덮지 않음 */
   const nb = s > G.best; G.result = { score: s, time: G.t, stars: G.stars, near: G.nearPts };
   const cause = G.hit ? 'Lv.' + G.lv + ' 에서 ' + (CAUSE[G.hit.src] || '별똥별') + '에 맞음' : '';
   if (!G.debug) opts.submit(s);
@@ -607,7 +611,7 @@ function finish() {
 function pause(p, auto) {
   if (!G || G.mode !== 'play') return;
   if (p) {
-    if (paused || G.cnt > 0) return;
+    if (paused || (G.cnt > 0 && !auto)) return; /* 자동 멈춤은 카운트다운 중에도 걸림(다시 시작하면 3초 새로) */
     if (!auto) { if (G.pauseLeft <= 0) { G.texts.push({ ui: 1, s: '멈춤은 한 판에 1번!', t: 0, col: C.rd }); return; } G.pauseLeft--; }
     paused = true; G.autoP = !!auto; if (A.ctx) A.ctx.suspend();
   } else { if (!paused) return; paused = false; G.cnt = 3; if (A.ctx) A.ctx.resume(); }

@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id);$('day').textContent=key.slice(5).replac
 const kstKey=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10),MD=(+key.slice(5,7))+'월 '+(+key.slice(8))+'일';
 let A=null;const ac=()=>{if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state==='suspended')A.resume()};
 const tone=(f,d,a,t,dl)=>{if(!A)return;const s=A.currentTime+(dl||0),o=A.createOscillator(),g=A.createGain();o.type=t||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(a,s+.005);g.gain.exponentialRampToValueAtTime(.0005,s+d);o.connect(g);g.connect(A.destination);o.start(s);o.stop(s+d+.02)};
-let i=0,res=[],busy=false,fresh=false;const SK='bn_cho_'+key;try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s){res=s;i=5}}catch(e){}
+let i=0,res=[],busy=false,fresh=false;const SK='bn_cho_'+key;try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(Array.isArray(s)&&s.length){res=s.slice(0,5);i=res.length}}catch(e){} // 푼 데까지 이어서(새로 고침해도 앞 답 유지)
 const ans=$('ans'),coarse=matchMedia('(pointer: coarse)').matches;let touched=false,lit=[],ovr=0,frozen='',comp=false,carry=false;
 // 공개 중 입력 잠금: PC 는 readOnly. 터치 기기는 readOnly 로 바꾸면 화면 키보드가 내려갈 수 있어(아이폰) 값만 되돌린다(초점·키보드 유지).
 const lock=on=>{frozen=ans.value;ans.classList.toggle('lock',on);ans.setAttribute('aria-readonly',on?'true':'false');if(!coarse)ans.readOnly=on};
@@ -29,14 +29,14 @@ function feel(){if(busy||i>=5)return;const v=[...ans.value.replace(/\s/g,'')],t=
 function reveal(w,ok){const ts=[...$('cho').children];[...w].forEach((c,k)=>{const e=ts[k];if(!e)return;setTimeout(()=>{e.className='qz-t dn'},k*90);setTimeout(()=>{e.textContent=c;e.className='qz-t '+(ok?'ok':'no')},k*90+110);if(ok)tone(523*Math.pow(1.122,k*2),.12,.1,'triangle',(k*90+110)/1000)});return (w.length-1)*90+110}
 function answer(skip){if(busy||i>=5)return;ac();const v=ans.value.replace(/\s/g,'');
  if(!skip&&!v){nudge();say('낱말을 입력해 주세요 · 모르면 모르겠어요','tip');tone(190,.08,.06,'square');return}
- busy=true;lock(true);const w=set[i][1],ok=!skip&&v===w;res.push(ok?1:0);const T=reveal(w,ok);
+ busy=true;lock(true);const w=set[i][1].replace(/\s/g,''),ok=!skip&&v===w;res.push(ok?1:0);const T=reveal(w,ok);
  if(ok){say('정답!','ok');setTimeout(()=>{burst();[784,1047,1319].forEach((f,k)=>tone(f,.2,.1,'triangle',k*.06))},T+60)}
  else{say((skip?'넘겼어요':'아쉬워요')+' · 정답은 <b>'+w+'</b>','no',1);tone(196,.28,.1,'sawtooth');tone(147,.3,.08,'sawtooth',.12);const q=$('qz');q.classList.remove('shake');void q.offsetWidth;q.classList.add('shake')}
- i++;if(i>=5)fresh=true;dots(-1,i-1);try{if(i>=5)localStorage.setItem(SK,JSON.stringify(res))}catch(e){};setTimeout(show,ok?1300:1500)}
+ i++;if(i>=5)fresh=true;dots(-1,i-1);try{localStorage.setItem(SK,JSON.stringify(res))}catch(e){};setTimeout(show,ok?1300:1500)}
 const tier=n=>n===0&&kstKey()!==key?'다음엔 꼭!':TIER[n]; // 날짜가 이미 바뀌었으면 '내일 다시 도전'을 뺀다('새 문제가 나왔어요'와 같이 나오지 않게)
 const TIER=['다음엔 꼭! 내일 다시 도전','몸풀기 완료','감 잡았어요','절반은 넘겼다','초성 고수 · 하나만 더!','오늘의 초성 왕'];
 function nextLine(){const e=$('nx');if(kstKey()!==key){const t=tier(res.reduce((a,b)=>a+b,0));if($('tier').textContent!==t)$('tier').textContent=t;if(!$('nw'))e.innerHTML='<button type="button" class="qz-new" id="nw">새 문제가 나왔어요 · 새로 고침</button>'}else e.textContent='내일 0시(한국 시간)에 새 문제가 나와요.'}
-function finish(){if(window.Bonus)Bonus.played('chosung');const E=$('end');E.hidden=false;$('qz').hidden=true;document.documentElement.classList.add('qzd');const n=res.reduce((a,b)=>a+b,0),an=fresh&&!finish.d;finish.d=1;
+function finish(){if(window.Bonus&&fresh&&!finish.d)Bonus.played('chosung');const E=$('end');E.hidden=false;$('qz').hidden=true;document.documentElement.classList.add('qzd');const n=res.reduce((a,b)=>a+b,0),an=fresh&&!finish.d;finish.d=1;
  $('res').textContent='🔤 5락실 초성 퀴즈 · '+MD+' · 5문제 중 '+n+'개';
  $('wl').innerHTML=set.map((s,k)=>'<li class="'+(res[k]?'ok':'no')+'" style="--k:'+k+'"><span class="n">'+(k+1)+'</span><span class="c">'+s[0]+(res[k]?'':'<small>놓침</small>')+'</span><span class="w" style="--n:'+[...s[1]].length+'">'+[...s[1]].map(c=>'<i>'+c+'</i>').join('')+'</span></li>').join('');
  $('tier').textContent=tier(n);nextLine();E.classList.toggle('an',an);const sc=$('sc'),scb=$('scb');scb.classList.remove('pre');
