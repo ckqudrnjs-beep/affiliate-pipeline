@@ -705,9 +705,11 @@ function drawMovesOver(now) {
   /* 고비부터 다시: 아까 둔 수를 흐린 화살표로(말을 고르면 사라짐) */
   if (WAS && !SEL && !PEND && !BUSY && !REPLAY) { const X0 = CX(WAS.fx, WAS.fy), Y0 = CY(WAS.fx, WAS.fy), X = CX(WAS.tx, WAS.ty), Y = CY(WAS.tx, WAS.ty), aw = Math.max(4, tw * .06), t = `아까 둔 수 · ${KIND[WAS.k].n}`, f2 = Math.max(12, fz); x.globalAlpha = .95; arrow(X0, Y0 - th * .1, X, Y - th * .1, '#2a1c40', aw * 1.9); arrow(X0, Y0 - th * .1, X, Y - th * .1, '#cdb6ff', aw); x.globalAlpha = 1;
     /* 이름표는 말을 가장 덜 가리는 자리에 */
-    x.font = `800 ${f2}px system-ui`; const pw = x.measureText(t).width / 2 + 10, lim = L.port ? L.bandB - 30 : H, spot = [[X, Y + th * .7], [X, Y - th * .75], [X0, Y0 + th * .7], [X + pw + tw * .3, Y], [X - pw - tw * .3, Y], [X0 + pw + tw * .4, (Y0 + Y) / 2 + th * .5], [X0 - pw - tw * .4, (Y0 + Y) / 2 - th * .3]].map(([a, b]) => { const lo = (L.cmp ? L.lc : 0) + pw + 4, cx = Math.max(lo, Math.min(W - pw - 4, a)); let c = b + 12 > lim ? 1e6 : 0; for (const q of [1, .6]) if (Math.abs(X0 + (X - X0) * q - cx) < pw + 8 && Math.abs(Y0 + (Y - Y0) * q - th * .1 - b) < 22) c += 4000; for (const p of S.P) { const px = CX(p.x, p.y), py = CY(p.x, p.y); c += Math.max(0, Math.min(cx + pw, px + tw * .28) - Math.max(cx - pw, px - tw * .28)) * Math.max(0, Math.min(b + 12, py + th * .35) - Math.max(b - 12, py - L.figH)); } return [cx, b, c]; }).reduce((p, q) => q[2] < p[2] - 1 ? q : p);
+    x.font = `800 ${f2}px system-ui`; const pw = x.measureText(t).width / 2 + 10, lim = L.port ? L.bandB - 30 : H, spot = [[X, Y + th * .7], [X, Y - th * .75], [X0, Y0 + th * .7], [X + pw + tw * .3, Y], [X - pw - tw * .3, Y], [X0 + pw + tw * .4, (Y0 + Y) / 2 + th * .5], [X0 - pw - tw * .4, (Y0 + Y) / 2 - th * .3]].map(([a, b]) => { const lo = (L.cmp ? L.lc : 0) + pw + 4, cx = Math.max(lo, Math.min(W - pw - 4, a)); let c = b + 12 > lim ? 1e6 : 0; for (const q of [1, .6]) if (Math.abs(X0 + (X - X0) * q - cx) < pw + 8 && Math.abs(Y0 + (Y - Y0) * q - th * .1 - b) < 22) c += 4000; for (const p of S.P) { const px = CX(p.x, p.y), py = CY(p.x, p.y); c += Math.max(0, Math.min(cx + pw, px + tw * .28) - Math.max(cx - pw, px - tw * .28)) * Math.max(0, Math.min(b + 12, py + th * .35) - Math.max(b - 12, py - L.figH * (p.k === 'L' ? 1.3 : 1))); } return [cx, b, c]; }).reduce((p, q) => q[2] < p[2] - 1 ? q : p);
     pill(t, spot[0], spot[1], '#cdb6ff', '#2a1c40', f2); }
   drawDayMark(now);
+  /* 오늘의 한 수: 처음 1.8초 동안 날려야 할 대장 발밑에 금빛 고리(말이 겹쳐도 과녁이 바로 보이게) */
+  if (MODE === 'day' && DAY && !TUT && !DAY.used && !SEL && !DAY.show && !DAYCARD && now - DAY.t0 < 1800) { const p = leader(S, 'r'); if (p) { const k = (now - DAY.t0) / 600 % 1, X = CX(p.x, p.y), Y = CY(p.x, p.y); x.globalAlpha = 1 - k; x.strokeStyle = '#ffd166'; x.lineWidth = 5; x.beginPath(); x.ellipse(X, Y, tw * (.35 + k * .45), th * (.35 + k * .45), 0, 0, 7); x.stroke(); x.globalAlpha = 1; pill('과녁', X, Y - L.figH * 1.35, '#ffd166', '#2a1c10', Math.max(12, fz)); } }
   const m = focusMove(); if (!m || BUSY) return;
   if (m.a === 'hit') {
     /* 맞으면 어디로 가나: 줄 끝 말(z)에서 멈출 칸까지 화살표, 떨어지면 ✕ */
@@ -840,6 +842,7 @@ function guide() {
   if (BUSY) return { t: LAST ? LAST.sunk || LAST.text : '', c: '#e8dcc8' };
   if (PEND) return PENDK === 2 ? { t: '이 수를 두면 내 대장이 떨어질 수 있어요. 그래도 두려면 한 번 더 눌러요.', c: '#ff9c8f' } : { t: '한 번 더 누르면 둬요. 다른 곳을 누르면 취소돼요.', c: '#ffd166' };
   const q = PEEK && S.by[PEEK]; if (q) return { t: `상대 ${KIND[q.k].n}: ${KIND[q.k].s}`, c: '#ffc29a' };
+  if (HINT && SEL && HINT.m.id === SEL && S.by[SEL]) return { t: `도움: ${josa(KIND[S.by[SEL].k].n, '을', '를')} 표시된 칸으로 움직여 봐요.${WAS && WAS.sunk && S.by[SEL].k !== 'L' ? ' 대장은 그다음에 안쪽으로 옮겨요.' : ''}`, c: '#ffd166' };
   /* 고비로 돌아온 첫 수: 보통 안내가 '아까 둔 수'를 다시 권하지 않게 */
   if (WAS && WAS.sunk && WAS.k !== 'L' && !SEL) return { t: '아까는 대장이 무너짐에 떨어졌어요. 이번에는 대장부터 살펴봐요.', c: '#dccbff' };
   if (WAS && !SEL) return { t: '아까와 다른 수를 찾아봐요. 보라색 화살표가 아까 둔 수예요.', c: '#dccbff' };
@@ -970,7 +973,7 @@ function card(now) {
   if (nx >= 0) pbutton(X + 26, Y + ch - (low ? 180 : 128), cw - 52, 44, nx > LEVEL ? `'${LVN[nx]}' 상대에게 도전하기` : `'${LVN[nx]}' 상대로 낮춰 보기`, 0, () => { setLevel(nx); startQuick(); }, 15);
   if (rw) { x.globalAlpha = k * (TURN ? 1 : .5); pbutton(X + 26, Y + ch - 128, cw - 52, 44, '고비부터 다시 두기', TURN ? 1 : 0, rewind, 17); x.globalAlpha = k; }
   else if (BEST) pbutton(X + 26, Y + ch - 128, cw - 52, 44, '최고의 수 다시 보기', 0, replayBest, 16);
-  if (isl && win) { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', 0, restart, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '이야기 듣기', 1, () => { TALK = { i: CUR, kind: S.over.win === 'b' ? 'win' : 'lose', n: 0, t0: performance.now() }; }, 16); }
+  if (isl && win) { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', 0, restart, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '이야기 듣기', rw ? 0 : 1, () => { TALK = { i: CUR, kind: S.over.win === 'b' ? 'win' : 'lose', n: 0, t0: performance.now() }; }, 16); }
   else { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', rw ? 0 : 1, isl ? restart : startQuick, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '섬 지도', 0, toMap, 16); }
   x.globalAlpha = 1;
 }
@@ -1127,7 +1130,7 @@ function doMove(m) {
   if (!REPLAY) LAST = { who, fx, fy, tx: p.x, ty: p.y, text, t0: performance.now() + 100, path };
   const d = play(ev); react(who, h, d);
   /* 무너짐 소식은 칸이 다 떨어진 뒤에 덧붙임 */
-  if (LAST && !REPLAY && !TUT && ev.some(e => e.e === 'sink')) { const sk = ev.filter(e => e.e === 'fall' && e.by === 'sink'), b = sk.filter(e => e.t === 'b').length, r = sk.length - b, me = LAST; later(Math.max(0, d - 150), () => { me.sunk = sk.length ? `바깥 줄이 무너져 내 말 ${b}개, 상대 말 ${r}개가 떨어졌어요.` : '바깥 줄이 무너졌어요.'; }); }
+  if (LAST && !REPLAY && !TUT && ev.some(e => e.e === 'sink')) { const sk = ev.filter(e => e.e === 'fall' && e.by === 'sink'), b = sk.filter(e => e.t === 'b').length, r = sk.length - b, me = LAST; later(Math.max(0, d - 150), () => { me.sunk = sk.length ? `바깥 줄이 무너져 ${[b && `내 말 ${b}개`, r && `상대 말 ${r}개`].filter(Boolean).join(', ')}가 떨어졌어요.` : '바깥 줄이 무너졌어요.'; }); }
   /* 이 판 최고의 수: 내가 날려 떨어뜨린 말이 값질수록(같으면 멀리 날릴수록) */
   if (snap && h && h.drop && h.z.t === 'r') { const sc = (h.z.k === 'L' ? 1000 : VAL[h.z.k]) + h.n + (h.len > 1 ? 5 : 0); if (!BEST || sc > BEST.sc) BEST = { sc, s: snap, m: { ...m }, text }; }
   if (!S.over && S.ply === RULE.end && !REPLAY && !TUT && MODE !== 'day') later(d, () => { BIG = { text: '한 말 더!', sub: '먼저 떨어뜨리면 이겨요', t0: performance.now(), d: 1900 }; });
@@ -1467,7 +1470,7 @@ function dayOpen() {
   DAY = { D, i: D.p.findIndex(q => !q.end), used: 0, k: 1, q: '' }; MODE = 'day'; CUR = -1; SCR = 'game'; TALK = null; RULEASK = false; QSKY = 1 + dayNo(D.d) % 7; dayPut();
 }
 /* 문제를 처음 자리로 놓음 */
-function dayPut() { GEN++; clearPlay(); POP = null; DAY.q = BANK[dayNo(DAY.D.d)][DAY.i]; const f = fromCode(DAY.q); if (W) layout(); S = f.s; DAY.k = f.k; DAY.used = 0; DAY.bad = 0; DAY.why1 = ''; DAY.wt = 0; DAY.fail = 0; DAY.mark = null; calcDanger(); }
+function dayPut() { GEN++; clearPlay(); POP = null; DAY.q = BANK[dayNo(DAY.D.d)][DAY.i]; const f = fromCode(DAY.q); if (W) layout(); S = f.s; DAY.k = f.k; DAY.used = 0; DAY.t0 = performance.now() + 250; DAY.bad = 0; DAY.why1 = ''; DAY.wt = 0; DAY.fail = 0; DAY.mark = null; calcDanger(); }
 /* 상대의 한 수: 답 길을 벗어났으면(cut 1) 막아 내는 수, 아니면 가장 오래 버티는 수 */
 function dayReply(left) { TL.out = 0; TL.t = NOWT() + 900; const m = holdOut(S, left); TL.t = 0; TL.out = 0; return m ? { m, cut: 1 } : { m: botPick(S, { d: 4, wob: 0, lim: 600 }), cut: 0 }; }
 /* 틀림을 셈(한 번 풀 때 한 번만). 둔 그 순간 세고 저장해서, 나갔다 오거나 새로 열어도 그대로 */
