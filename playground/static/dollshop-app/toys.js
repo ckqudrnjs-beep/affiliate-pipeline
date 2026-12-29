@@ -12,6 +12,8 @@ const sg = (n, min = 5) => LITE ? Math.max(min, Math.round(n * .65)) : n;
 const TOYM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0 });
 const PLUSHM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .97, metalness: 0 });
 export const TOY_MATS = [TOYM, PLUSHM];
+// 인형이 가구 뒤에 있을 때 뚫리는 구멍(models.js PEEP): 장난감 밑 그늘도 같이 비움. 안 그러면 그늘만 허공에 남아 인형을 덮음
+export const TOY_PEEP = { value: null };
 
 // 조각 하나: 꼭짓점을 풀고(삼각형마다 색을 따로) 자리를 옮긴 뒤 색칠. col = 색 또는 (x,y,z)=>색
 function piece(geo, col, m) {
@@ -118,7 +120,9 @@ let UNDER = null;
 function underMat() {
   if (UNDER) return UNDER; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 6, 32, 32, 32);
   g.addColorStop(0, 'rgba(20,10,6,.72)'); g.addColorStop(.5, 'rgba(20,10,6,.5)'); g.addColorStop(1, 'rgba(20,10,6,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; /* 이것이 없으면 어두운 갈색이 주황 빛으로 보임 */
-  return (UNDER = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  UNDER = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  UNDER.onBeforeCompile = sh => { if (!TOY_PEEP.value) return; sh.uniforms.uPeep = TOY_PEEP.value; sh.fragmentShader = 'uniform vec4 uPeep;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uPeep.z > 0. && distance(gl_FragCoord.xy, uPeep.xy) < uPeep.z && 1. / gl_FragCoord.w < uPeep.w - .12) discard;'); };
+  return UNDER;
 }
 const CELL = 6; // 한 덩어리로 묶는 바닥 칸 크기(m)
 export class ToyBatch {
