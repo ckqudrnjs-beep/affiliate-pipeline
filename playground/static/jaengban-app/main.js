@@ -129,7 +129,7 @@ function finish() {
   if (NP.on) { NP.mine(); return; }
   GR.secs.tick(R); state = 'end'; pip = null; $('mir').style.display = 'none'; vib(40); over = true; endT = time; tip(''); evQ = null; $('evb').className = ''; const res = results(R), me = res.find(r => r.me), k = R.karts[0]; lastRes = res; const G = GR.finish(ci, me, k); best = GR.best(ci);
   Snd.music(false); Snd.finish(G.nb || G.up); msg('배달 도착!', 'yel');
-  $('bp').innerHTML = '<div class="pads">' + G.slip + '</div><div class="act"><button class="go" type="button" id="again">다시 배달' + (Q.phone ? '' : '<small>Enter</small>') + '</button><div class="two">' + (GR.openDay() ? '<button type="button" id="totd">오늘의 주문서</button>' : '') + '<button type="button" id="tocs">다른 맵</button></div>' + (GR.saved() || (GR.runsAll() > 1 && !G.stamp) ? '' : '<p class="hint">5락실 프로필을 만들면 기록이 안 사라져요</p>') + '</div>';
+  $('bp').innerHTML = '<div class="pads">' + G.slip + '</div><div class="act"><button class="go" type="button" id="again">다시 배달' + (Q.phone ? '' : '<small>Enter</small>') + '</button><div class="two">' + (GR.openDay() ? '<button type="button" id="totd">오늘의 주문서</button>' : '') + '<button type="button" id="tocs">다른 맵</button></div>' + (GR.saved() || (GR.runsAll() > 1 && !G.stamp) ? '' : '<p class="hint">5락실 프로필을 만들면 휴대폰을 바꿔도 기록이 남아요</p>') + '</div>';
   setTimeout(() => { if (state !== 'end') return; $('hud').classList.add('off'); $('re').classList.add('off'); $('bill').classList.remove('off'); $('again').onclick = () => start(); $('tocs').onclick = toTitle; if ($('totd')) $('totd').onclick = () => { toTitle(); pickCourse(GR.today()); }; if (G.up) setTimeout(() => Snd.finish(true), 500); }, DEBUG ? 1 : 900);
 }
 function bandOff() { evQ = evOn = null; $('evb').className = ''; }
