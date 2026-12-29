@@ -6,8 +6,9 @@ const COARSE=matchMedia('(pointer: coarse)').matches;
 const app=()=>{const f=document.querySelector('#bg-ov iframe');try{return f&&f.contentWindow.__bg||null}catch(e){return null}};
 window.__pgBusy=()=>{try{const B=app();return !!(B&&B.busy())}catch(e){return false}};
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
+const ranks=()=>{const w=document.querySelector('#rankbox [data-w="0"]');if(w)w.click()};
 function close(){const ov=$('bg-ov');if(!ov)return;try{ov._chk()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';window.__toastHold=false;$('bg-go').textContent='▶ 다시 지키러 가기';
- const w=document.querySelector('#rankbox [data-w="0"]');if(w)w.click()}  // 방금 올린 기록이 아래 순위에 보이게
+ ranks()}  // 방금 올린 기록이 아래 순위에 보이게
 // 게임 창이 떠 있는 동안 사이트 알림은 게임 글씨처럼: 앞에 붙는 그림 글자(메달 등)를 떼고 코인 그림만 남김
 function calm(){const B=window.Bonus;if(!B||!B.toast||B._bg)return;B._bg=1;const o=B.toast;B.toast=function(t,x){return o.call(B,$('bg-ov')?String(t).replace(/^(?!🪙)\p{Extended_Pictographic}\uFE0F?\s*/u,''):t,x)}}
 function open(){if($('bg-ov'))return;calm();
@@ -19,7 +20,7 @@ function open(){if($('bg-ov'))return;calm();
  ov.append(f,x);document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});ov._chk=watch(f,x)}
 // 판이 끝난 순간 한 번만 Bonus.played 를 부른다('1위 판 보기'는 mode 가 watch 라 세지 않음)
-function watch(f,x){let was=false;const chk=()=>{try{const B=f.contentWindow.__bg,over=!!(B&&B.mode==='over');
+function watch(f,x){let was=false;const chk=()=>{try{const B=f.contentWindow.__bg,over=!!(B&&B.ended);
   const on=!!B&&(B.mode==='play'||B.mode==='watch');if(on!==!!window.__toastHold)window.__toastHold=on;   // 판 중에는 사이트 알림(보너스 등)을 쌓아 뒀다가 끝난 뒤에
   x.classList.toggle('in',on);   // 판 중에는 본체의 소리·멈춤 단추 아래로 내려서 가리지 않게
   if(over&&!was&&window.Bonus)Bonus.played('binggeul');was=over}catch(e){}};
@@ -32,7 +33,7 @@ window.bgOther=[['numpuzzle','오늘의 숫자 퍼즐'],['tower','하늘 탑 쌓
 async function call(b){try{const r=await fetch('/api/bgrun',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({nick:myNick(),code:(window.Profile&&Profile.code())||undefined},b)),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
  const j=await r.json().catch(()=>null);return {s:r.status,j:r.ok&&j&&Array.isArray(j.list)?j:null}}catch(e){return {s:0,j:null}}}
 const FR=(()=>{const q=new URLSearchParams(location.search),t=q.get('t')||'',f=q.get('f')||'';return /^20\d{6}\.\d{1,3}$/.test(t)&&/^[1-9]\d{0,8}$/.test(f)?{key:'d'+t,score:+f}:null})();
-if(FR){const n=Math.floor(FR.score/1e5),k=FR.key,age=Date.now()+9*3600e3-Date.UTC(+k.slice(1,5),k.slice(5,7)-1,+k.slice(7,9));if(n>0&&age>=0&&age<8*86400e3)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
+if(FR){const n=Math.floor(FR.score/1e5),k=/\.1$/.test(FR.key)?FR.key:'',age=Date.now()+9*3600e3-Date.UTC(+k.slice(1,5),k.slice(5,7)-1,+k.slice(7,9));if(n>0&&age>=0&&age<8*86400e3)$('bg-msg').textContent=(n>30?'친구가 30단계를 다 막았어요.':'친구가 '+n+'단계까지 갔어요.')+' 같은 탑에서 이겨 보세요.'}
 window.bgRank={
  // 지금 프로필의 표(복구 코드를 그대로 넘기지 않음). 본체가 못 올린 기록을 사람마다 따로 두는 데 씀
  who(){try{const c=window.Profile&&Profile.code();if(!c)return '';let h=2166136261;for(const x of String(c))h=Math.imul(h^x.charCodeAt(0),16777619)>>>0;return h.toString(36)}catch(e){return ''}},
@@ -40,7 +41,7 @@ window.bgRank={
  async next(kind,key,score){return (await call({a:'next',kind,key,score})).j},
  // saved 는 '프로필에 남았다'는 뜻으로만 true: 프로필 없이 올린 기록은 순위에는 바로 보이지만 false 로 돌려줘서, 프로필을 만든 뒤 본체가 다시 보내 그 프로필에 붙는다
  async submit(run,key,dev){const slim={v:run.v,kind:run.kind,seed:run.seed,opts:run.opts,score:run.score,inputs:run.inputs};
-  const r=await call({a:'run',kind:run.kind,key,run:slim,dev});if(r.s===400||r.s===409||r.s===413)return {reject:true};if(r.s===429)return {limit:true};
+  const r=await call({a:'run',kind:run.kind,key,run:slim,dev});if(r.j&&!$('bg-ov'))ranks();if(r.s===400||r.s===409||r.s===413)return {reject:true};if(r.s===429)return {limit:true};
   return r.j?Object.assign(r.j,{saved:!!r.j.saved&&!r.j.anon}):null},
  // 리본·출석 도장(nr_bonus.bg): 프로필을 따라 다른 기기로도 간다. v 를 주면 저장
  bag(v){try{return window.Bonus&&Bonus.bg?Bonus.bg(v):null}catch(e){return null}},

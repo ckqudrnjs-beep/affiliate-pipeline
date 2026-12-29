@@ -374,7 +374,8 @@ class BinggeulTest(unittest.TestCase):
         pairs = [[None, None], [{"n": 2, "wk": 20261221, "d": {"20261228": 12}}, None], [None, {"n": 1, "wk": 20261221, "d": {}}],
                  [{"n": 2, "wk": 20261221, "d": {"20261228": 12, "20261229": 3}}, {"n": 1, "wk": 20261228, "d": {"20261228": 9, "20261230": 0.5, "20261231": 7}}],
                  [{"n": 3, "wk": 20261228, "d": {str(20261201 + i): i + 1 for i in range(18)}}, {"n": 3, "wk": 20261214, "d": {str(20261212 + i): 2 for i in range(18)}}],
-                 [{"n": 3, "wk": 20261214, "w": [20261207, 20261214], "d": {}}, {"n": 2, "wk": 20261221, "w": [20261207, 20261221], "d": {}}]]
+                 [{"n": 3, "wk": 20261214, "w": [20261207, 20261214], "d": {}}, {"n": 2, "wk": 20261221, "w": [20261207, 20261221], "d": {}}],
+                 [{"n": 105, "wk": 20270106, "w": [20270002 + i for i in range(104)], "d": {}}, {"n": 104, "wk": 20270105, "w": [20270001 + i for i in range(104)], "d": {}}]]
         js = PRE + b.BONUS_JS + b.PROFILE_JS + """
 import(process.argv[1]).then(S=>{const P=JSON.parse(process.argv[2]),o=[];for(const [a,c] of P){const A=a&&S.cleanBg(a),C=c&&S.cleanBg(c),x=S.mergeBg(A,C),y=S.mergeBg(C,A),d=Profile.mergeAll(Object.assign({coins:1},A&&{bg:A}),Object.assign({coins:1},C&&{bg:C}),{coins:1}).bg;o.push([x||null,y||null,d||null])}
 o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1])||null);console.log(JSON.stringify(o))})"""
@@ -387,6 +388,9 @@ o.push(S.cleanBg({n:-1,wk:5,d:{"20261228":1e9,x:3,"20261229":"7"}}),S.cleanBg([1
         self.assertEqual((o[3][0]["n"], o[3][0]["wk"], o[3][0]["d"]["20261228"], len(o[4][0]["d"])), (2, 20261228, 12, 21))
         self.assertEqual(o[-2:], [{"n": 0, "wk": 0, "d": {"20261228": 999}, "w": []}, None])
         self.assertEqual((o[5][0]["n"], o[5][0]["w"]), (4, [20261207, 20261214, 20261221]), "다른 주에 받은 리본은 합치면 다 남는다")
+        self.assertEqual((o[6][0]["n"], len(o[6][0]["w"])), (105, 104), "주 목록이 꽉 차 잘려도 합칠 때마다 늘지 않는다")
+        rules = re.search(r"RULES = (\d+);", (PG / "static/binggeul-app/sim.js").read_text(encoding="utf-8")).group(1)
+        self.assertIn(f"/\\.{rules}$/.test(FR.key)", (PG / "games/binggeul/game.js").read_text(encoding="utf-8"), "규칙 번호를 올리면 게임 페이지의 친구 글도 같이")
 
     def test_outfits_in_shop(self):
         b = load_build()

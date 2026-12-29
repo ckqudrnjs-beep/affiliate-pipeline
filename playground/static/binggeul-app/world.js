@@ -7,7 +7,7 @@ import { GLTFLoader } from '/duel-app/vendor/jsm/loaders/GLTFLoader.js';
 import { LOW } from './env.js';
 import { TIERS, SLOTS, STEP, WALK_W, START_A, PAD_R, BAND_W, POT_R, walkR, baseY, slotR, slotA, pathAt } from './geo.js';
 import { Bag, mat4, ball, rod, tube, block, slab, plate, star, leaf, lin, rng, noise, mesh as sculptMesh, field, E, C, P } from './sculpt.js';
-import { felt, lit } from './mats.js';
+import { felt, lit, honeyCoat } from './mats.js';
 import { buildSkin } from './skins.js';
 
 const TL = new THREE.TextureLoader(), RES = LOW ? '_s' : '', PI2 = Math.PI * 2;
@@ -167,8 +167,7 @@ export async function buildWorld(scene, renderer) {
     const jar = new THREE.Mesh(B.build(false), lit(M.clay.clone())); jar.castShadow = jar.receiveShadow = true; pot.add(jar); base.push(jar);
     const hm = new THREE.MeshStandardMaterial({ color: 0xee8e0a, roughness: 0.42, emissive: 0xc85f00, emissiveIntensity: 0.38 });
     const hp = [[0, 1.45], [0.35, 1.44], [0.66, 1.4], [0.79, 1.33], [0.86, 1.1], [0.86, 0.5], [0.5, 0.05], [0, 0]].reverse().map(q => new THREE.Vector2(...q)), honey = W.honey = new THREE.Mesh(new THREE.LatheGeometry(hp, LOW ? 26 : 40), hm); honey.position.y = 0.12; pot.add(honey);
-    const D = new Bag(); for (const [a, l, w] of [[1.25, 0.62, 0.115], [1.75, 0.34, 0.09], [0.55, 0.4, 0.1], [2.7, 0.5, 0.11], [4.2, 0.45, 0.1], [5.4, 0.3, 0.1]]) { const ca = Math.cos(a), sa = Math.sin(a), q = (r, y) => [ca * r, y, sa * r], pr2 = [C(q(0.74, 1.54), q(0.98, 1.64), w * 1.5, w * 1.2, 0xffffff, 0.06), C(q(0.98, 1.64), q(1.03, 1.45), w * 1.2, w, 0xffffff, 0.06), C(q(1.03, 1.45), q(1.03 + 0.1 * l, 1.5 - l), w, w * 1.15, 0xffffff, 0.06)]; D.add(sculptMesh(pr2, { cell: LOW ? 0.085 : 0.055, ao: 0 })); }
-    const dg = D.build(false); dg.deleteAttribute('color'); const drip = new THREE.Mesh(dg, hm); drip.castShadow = false; drip.receiveShadow = true; pot.add(drip);
+    const dg = honeyCoat([[0.72, 0.02], [0.84, 0.08], [1.08, 0.42], [1.15, 0.78], [1.05, 1.12]], LOW), drip = new THREE.Mesh(dg, hm); drip.castShadow = false; drip.receiveShadow = true; pot.add(drip);
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,196,90,.85)'); gr.addColorStop(0.35, 'rgba(255,170,60,.32)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
     const glow = W.glow = new THREE.Sprite(lit(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.17, fog: false }))); glow.scale.set(5, 4.2, 1); glow.position.y = 1.5; pot.add(glow);
     if (!LOW) { const l = W.potLight = new THREE.PointLight(0xffa544, 5, 8, 1.7); l.position.set(0, 2.9, 1.1); pot.add(l); }

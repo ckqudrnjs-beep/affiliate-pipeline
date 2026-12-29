@@ -174,9 +174,14 @@ ol li.me,ol li.me i{color:#ffcb4d}
   .ocard{width:min(46vw,500px);display:flex;flex-direction:column;justify-content:safe center;padding:44px calc(3vw + var(--sr)) 18px 92px;background:linear-gradient(90deg,transparent,rgba(24,13,6,.8) 100px,rgba(24,13,6,.94))}
 }
 @media (orientation:landscape) and (max-height:480px){
-  .ocard{width:min(56vw,480px);padding-top:38px;padding-bottom:8px}.ocard h2{font-size:26px}.osub,.owhy{margin-top:2px;font-size:14px}.oside{margin-top:6px;padding-top:6px}.orank h3 b{font-size:21px}.ocard ol li{padding:1px 0;font-size:14px}.goal{margin:6px 0;font-size:15px}.ocard .stats,.ocard .oweek,.ocard #o-other{display:none!important}.ocard .olink{margin-top:2px;padding:9px 0 5px;font-size:13px}#s-over.win .owhy i{width:58px;height:55px}#s-over.win .owhy b{display:inline;font-size:22px}#s-over.win .owhy{margin-top:0}#s-over .orank h3~ol{display:none}.ocard #o-send:not([hidden]){float:left;width:50%}.ocard #o-send:not([hidden])~#o-dress:not([hidden]){float:left;width:50%}.ocard #o-send:not([hidden])~#o-dress span{display:none}.ocard .btn.big{min-height:46px;font-size:20px}.ocard .btn.sub{min-height:44px}.row2{margin-top:2px}
+  .ocard{width:min(56vw,480px);padding-top:38px;padding-bottom:8px}.ocard h2{font-size:26px}.osub,.owhy{margin-top:2px;font-size:14px}.oside{margin-top:6px;padding-top:6px}.orank h3 b{font-size:21px}.ocard ol li{padding:1px 0;font-size:14px}.goal{margin:6px 0;font-size:15px}.ocard .stats,.ocard .oweek,.ocard #o-other{display:none!important}.ocard .olink{margin-top:2px;padding:9px 0 5px;font-size:13px}#s-over.win .owhy i{width:58px;height:55px}#s-over.win .owhy b{display:inline;font-size:22px}#s-over.win .owhy{margin-top:0}#s-over .orank h3~ol{display:none}.ocard .btn.big{min-height:46px;font-size:20px}.ocard .btn.sub{min-height:44px}.row2{margin-top:2px}
   .tcard{width:min(48vw,430px);padding-top:40px;padding-bottom:8px}.tcard .row2{margin-top:8px}.pitch{font-size:16px;margin-bottom:8px}.tcard .btn.big{min-height:50px;font-size:20px}.tcard .trank{margin-top:2px;padding-top:6px}.tcard .btn.line{min-height:44px}.tcard .trank li:nth-child(n+2){display:none}
 }
+
+/* 보내기와 옷은 늘 반씩 나란히. 낮은 화면은 곁가지 숫자를 접어 단추가 다 보이게 */
+.ocard #o-send:not([hidden]),.ocard #o-send:not([hidden])~#o-dress:not([hidden]){float:left;width:50%}.ocard #o-send:not([hidden])~#o-dress span{display:none}.ofoot::after{content:'';display:block;clear:both}
+@media (max-height:800px){#s-over .stats{display:none}#s-over.win .owhy i{width:76px;height:72px}#s-over.win .owhy b{font-size:25px}#s-over.win .orank li:nth-child(n+3):not(.me){display:none}}
+@media (orientation:portrait) and (max-height:700px){.ocard{padding-top:74px}.goal{margin:8px 0}}
 
 /* 잠깐 뜨는 글자 */
 #banner,#combo{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
@@ -224,7 +229,7 @@ ol li.me,ol li.me i{color:#ffcb4d}
 .ghost{transition:opacity .18s,top .22s}#s-hud.hush .ghost{opacity:0}
 #ring{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;border:4px solid #fff3d6;box-shadow:0 0 0 3px #7a1f0c,inset 0 0 0 2px #7a1f0c;pointer-events:none;animation:ring .7s ease-in-out infinite alternate}#ring[hidden]{display:none}@keyframes ring{from{transform:scale(1.22)}to{transform:scale(.95)}}
 @media (orientation:landscape){#s-hud .thf{left:calc(100% + 8px);top:50%;margin-top:-12px}}
-body.paused #banner,body.paused #combo,body.paused #toasts{display:none}
+#s-hud.party .bottom,#s-hud.party .ghost,#s-hud.party .stage,#s-hud.party .mid{visibility:hidden}body.paused #hint,body.paused #banner,body.paused #combo,body.paused #toasts{display:none}
 /* 폰을 눕혔을 때: 합동 글자와 알림은 탑 왼쪽 빈 책상에(꼭대기 층과 앞쪽 길을 안 가리게) */
 @media (orientation:landscape) and (max-height:520px){#combo{left:calc(8px + var(--sl));right:auto;width:26vw;top:36%}#combo b,#combo.big b{font-size:clamp(24px,4.4vw,36px);-webkit-text-stroke:2.5px #3a2416}#combo span{font-size:13px;padding:3px 10px}
   body #toasts{left:calc(8px + var(--sl));right:auto;width:26vw;bottom:calc(76px + var(--sb))}#toasts .toast{font-size:13px;padding:5px 11px;text-align:center;white-space:normal}}
@@ -255,3 +260,4 @@ body.paused #ring{display:none}
 
 /* 큰 PC 화면: 오른쪽 글이 멀리서도 읽히게 */
 @media (min-width:1100px) and (min-height:620px) and (pointer:fine){.tcard,.ocard{zoom:1.2}}
+@media (orientation:landscape){body:has(#s-hud.party) #banner.king{left:0;right:0;width:auto;top:5%}body:has(#s-hud.party) #banner.king b{font-size:clamp(52px,16vh,92px);-webkit-text-stroke-width:4px}}

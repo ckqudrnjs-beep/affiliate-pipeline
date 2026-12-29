@@ -4,8 +4,8 @@
 import * as THREE from 'three';
 import { LOW } from './env.js';
 import { TIERS, baseY, START_A, BAND_W } from './geo.js';
-import { Bag, mat4, ball, rod, block, slab, lin, rng, noise, mesh as sculptMesh, C } from './sculpt.js';
-import { felt, lit } from './mats.js';
+import { Bag, mat4, ball, rod, block, slab, lin, rng, noise } from './sculpt.js';
+import { felt, lit, honeyCoat } from './mats.js';
 
 const PI2 = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const NT = [48, 36, 18];   // 테두리 타일 수(기본 탑과 같게: 도는 것이 눈에 보이는 박자)
@@ -30,11 +30,7 @@ function lathe(belly, paint, wob = 0.02) {
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = noise(x * 2.4, y * 3.2, z * 2.4), q = 1 + n * wob, col = paint(Math.atan2(z, x), y, n), s = lerp(0.6, 1, sm(0, 0.35, y)); p.setXYZ(i, x * q, y, z * q); c.push(col[0] * s, col[1] * s, col[2] * s); }
   g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
 }
-function drips(belly, mat) {
-  const L = [...belly, ...MOUTH.slice(0, 2)], at = y => { for (let i = 1; i < L.length; i++) if (L[i][1] >= y) { const [a, b] = [L[i - 1], L[i]], t = (y - a[1]) / Math.max(1e-3, b[1] - a[1]); return lerp(a[0], b[0], t); } return 0.9; }, B = new Bag();
-  for (const [a, l, w] of [[1.2, 0.74, 0.15], [1.72, 0.3, 0.085], [0.45, 0.38, 0.11], [2.6, 0.54, 0.125]]) { const q = (r, y) => [Math.cos(a) * r, y, Math.sin(a) * r], pts = [q(0.74, 1.54), q(0.98, 1.64), q(1.03, 1.45)]; for (let y = 1.3; y > 1.5 - l; y -= 0.16) pts.push(q(Math.max(0.99, at(y) + 0.03), y)); pts.push(q(at(1.5 - l) + 0.04, 1.5 - l)); B.add(sculptMesh(pts.slice(1).map((b, i) => C(pts[i], b, w * (i ? 1 : 1.5), w * (i === pts.length - 2 ? 1.18 : 1), 0xffffff, 0.06)), { cell: LOW ? 0.085 : 0.055, ao: 0 })); }
-  const g = B.build(false); g.deleteAttribute('color'); return show(g, mat, false);
-}
+const drips = (belly, mat) => show(honeyCoat(belly, LOW), mat, false);
 // 층 바닥: 도는 고리 셋 + 안쪽 고정 바닥 하나. size = 무늬 한 장의 크기
 function floors(W, mat, size, b = 1) {
   const disc = (r0, r1, y, f) => { const g = new THREE.RingGeometry(r0, r1, LOW ? 60 : 108, 4).rotateX(-Math.PI / 2), p = g.attributes.position, u = g.attributes.uv, c = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), s = f(Math.hypot(x, z)) * b; p.setY(i, y); u.setXY(i, x / size, z / size); c.push(s, s, s); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };

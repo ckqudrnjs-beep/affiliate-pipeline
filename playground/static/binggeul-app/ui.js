@@ -119,7 +119,7 @@ export function makeUI() {
   const scr = ['s-title', 's-dress', 's-hud', 's-over', 's-pause'];
   const only = id => { for (const s of scr) $(s).hidden = s !== id; };
   let last = {};
-  UI.show = (name, d = {}) => {
+  UI.show = (name, d = {}) => { UI.party(0);
     last = {}; UI.pause(false);   // 멈춤 화면에서 바로 새 판·첫 화면으로 가도 글자를 숨긴 채 남지 않게
     if (name === 'title') { only('s-title'); }
     else if (name === 'dress') { only('s-dress'); }
@@ -229,6 +229,7 @@ export function makeUI() {
   let comboT = 0, hushT = 0; const hush = ms => { $('s-hud').classList.add('hush'); clearTimeout(hushT); hushT = setTimeout(() => $('s-hud').classList.remove('hush'), ms); };
   UI.ring = p => { const el = $('ring'); el.hidden = !p; if (p) { $('banner').hidden = true; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; } };
   UI.king = (t, s) => { const el = $('banner'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; el.classList.remove('low'); el.classList.add('king'); $('combo').hidden = true; $('toasts').innerHTML = ''; flash(el, 1900); hush(1900); kingT = performance.now(); };
+  UI.party = on => $('s-hud').classList.toggle('party', !!on);   // 완주 잔치 동안 게이지·연속·작은 탑을 치움
   let banT = 0;
   UI.banner = (t, s, late, cls = '') => { clearTimeout(banT); if (performance.now() - kingT < 1500) return; if (!late && !$('combo').hidden && performance.now() - comboT < 800) { banT = setTimeout(() => { if (cls !== 'low' || !last.honey) UI.banner(t, s, 1, cls); }, 700); return; } /* 늦춰 둔 '꿀단지가 비었어요'는 그사이 되찾았으면 안 띄움 */ const el = $('banner'); el.classList.remove('king'); el.classList.toggle('low', cls === 'low'); el.firstElementChild.textContent = t; el.lastElementChild.textContent = s || ''; flash(el, 1900); hush(1700); };
   // 합동 한 방의 결과: 몇 마리 맞았나, 색이 맞았나(딱 맞는 색 / 튕김)

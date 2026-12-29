@@ -33,7 +33,7 @@ export const RIBBON_DAYS = 3;
 // 사이트에서는 프로필 저장(nr_bonus.bg = {n 리본 수, wk 마지막으로 받은 주, d 날짜마다 닿은 단계})에 남아 다른 기기로도 따라간다. 게임만 따로 열었으면 이 기기에(bg_bag)
 // w = 리본을 받은 주(월요일) 목록: 두 기기가 다른 주에 받은 것을 합칠 때 하나도 안 잃게. n 가운데 w 에 없는 몫은 예전 리본
 const weeks = w => (Array.isArray(w) ? [...new Set(w.filter(x => x > 2e7 && x < 1e8))].sort((a, b) => a - b).slice(-104) : []);
-const joinBag = (a, b) => { const d = Object.assign({}, a.d); for (const k in b.d) d[k] = Math.max(d[k] || 0, +b.d[k] || 0); const w = [...new Set([...a.w, ...b.w])].sort((x, y) => x - y); return { n: Math.max(a.n - a.w.length, b.n - b.w.length) + w.length, wk: Math.max(a.wk, b.wk), w, d }; };
+const joinBag = (a, b) => { const d = Object.assign({}, a.d); for (const k in b.d) d[k] = Math.max(d[k] || 0, +b.d[k] || 0); const cut = Math.max(a.w.length > 103 ? a.w[0] : 0, b.w.length > 103 ? b.w[0] : 0), A = a.w.filter(v => v >= cut), C = b.w.filter(v => v >= cut), w = [...new Set([...A, ...C])].sort((x, y) => x - y); return { n: Math.max(a.n - A.length, b.n - C.length) + w.length, wk: Math.max(a.wk, b.wk), w, d }; };
 const okBag = x => { x = obj(x) || {}; const w = weeks(x.w); return { n: Math.max(x.n > 0 ? +x.n : 0, w.length), w, wk: x.wk > 0 ? +x.wk : 0, d: Object.assign({}, obj(x.d)) }; };
 const seat = () => { const S = site(); return S && S.bag ? S : null; };
 const putBag = b => { const S = seat(); if (S) return !!S.bag(b); return LS.set('bag', b); };

@@ -112,8 +112,8 @@ export function cleanBg(x) {
 export function mergeBg(a, b) {
   a = cleanBg(a); b = cleanBg(b); if (!a) return b; if (!b) return a;
   const d = { ...a.d }; for (const k in b.d) d[k] = Math.max(d[k] || 0, b.d[k]);
-  const w = [...new Set([...a.w, ...b.w])];
-  return cleanBg({ n: Math.max(a.n - a.w.length, b.n - b.w.length) + w.length, wk: Math.max(a.wk, b.wk), w, d });
+  const cut = Math.max(a.w.length > 103 ? a.w[0] : 0, b.w.length > 103 ? b.w[0] : 0), A = a.w.filter((v) => v >= cut), B = b.w.filter((v) => v >= cut), w = [...new Set([...A, ...B])]; // 목록이 꽉 차 잘려 나간 주는 옛 몫으로 셈(합칠 때마다 늘지 않게)
+  return cleanBg({ n: Math.max(a.n - A.length, b.n - B.length) + w.length, wk: Math.max(a.wk, b.wk), w, d });
 }
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
