@@ -1,0 +1,207 @@
+{
+ "id": "econ-16-gym",
+ "no": 16,
+ "band": "헬스장 월 회원권",
+ "site_corner": "don3chon.com/free",
+ "object": "🏋️",
+ "title": "헬스장 월 회원권, 정말 이득일까? | 경제 한 컷 #16 #shorts",
+ "scenes": [
+  {
+   "kind": "question",
+   "dur": 3.2,
+   "l1": "헬스장 월 회원권이",
+   "l2": "한 번 갈 때마다 더 비쌌다?",
+   "tag": "미국 헬스장 3곳",
+   "aside": "매일 가려고 끊은 건데?"
+  },
+  {
+   "kind": "bar",
+   "dur": 3.8,
+   "title": "한 달 70달러 넘게 내고",
+   "sub": "실제로 간 날은",
+   "parts": [
+    [
+     0.14,
+     "red",
+     "평균 4.3번"
+    ],
+    [
+     0.86,
+     "gray",
+     "안 간 날"
+    ]
+   ],
+   "big": "한 달 평균 4.3번",
+   "small": "(70달러 넘는 월 회원권을 고른 사람들)",
+   "color": "red",
+   "aside": "새해 다짐은 어디로..."
+  },
+  {
+   "kind": "bar",
+   "dur": 3.8,
+   "title": "한 번 가는 값으로 치면",
+   "sub": "10회권이면 회당 10달러인데",
+   "parts": [
+    [
+     0.37,
+     "blue",
+     "10회권 10달러"
+    ],
+    [
+     0.63,
+     "red",
+     "월 회원권 17달러 넘게"
+    ]
+   ],
+   "big": "회당 17달러 넘게",
+   "small": "(10회권을 샀다면 회당 10달러)",
+   "color": "red",
+   "aside": "차라리 갈 때마다 낼걸"
+  },
+  {
+   "kind": "react",
+   "dur": 2.8,
+   "bubble": "나도 '매일 갈 거야'\n하고 끊었는데!",
+   "sub": "구독, 좋아요 부탁해요!",
+   "faces": [
+    [
+     "react-surprised.mp4",
+     0.5
+    ],
+    [
+     "react-laugh.mp4",
+     2.0
+    ]
+   ]
+  },
+  {
+   "kind": "term",
+   "dur": 3.2,
+   "term": "현재 편향",
+   "meaning": "지금 편한 쪽을 고르고\n할 일은 내일의 나에게 미루기",
+   "example": "'내일부터 운동' 하며 회원권부터 끊을 때"
+  },
+  {
+   "kind": "loop",
+   "dur": 1.0,
+   "line": "그런데 월 회원권이 왜 더 비쌌지?"
+  }
+ ],
+ "sources": [
+  {
+   "name": "DellaVigna & Malmendier, Paying Not to Go to the Gym, American Economic Review 96(3), 2006",
+   "url": "https://doi.org/10.1257/aer.96.3.694",
+   "claims": [
+    "미국 헬스장 3곳 회원 7,752명의 회원권 선택과 실제 출석을 3년 동안 살펴봄",
+    "한 달 70달러 넘는 월 회원권을 고른 사람들은 한 달 평균 4.3번 갔다",
+    "이들은 한 번 가는 값으로 치면 17달러 넘게 냈다",
+    "10회권을 쓰면 회당 10달러면 됐다 (10회권 10달러)",
+    "이 회원들은 회원 기간 동안 평균 600달러를 아낄 수 있었는데 놓쳤다",
+    "월 회원권 회원은 1년 약정 회원보다 1년 넘게 남아 있을 가능성이 17% 더 높았다",
+    "연구는 이를 미래의 자기 절제력과 출석을 너무 높게 보는 과신으로 해석함",
+    "우리 주변 보기: 헬스장 월 회원권, 정기 구독, 연간 이용권"
+   ]
+  }
+ ],
+ "pdf_title": [
+  "헬스장 월 회원권이",
+  "한 번 갈 때마다 더 비쌌다?"
+ ],
+ "summary": [
+  {
+   "h": "헬스장 3곳, 7,752명의 3년",
+   "p": "미국 헬스장 세 곳의 회원 7,752명이 어떤 회원권을 골랐는지, 그리고 실제로 얼마나 자주 갔는지를 3년 동안 기록한 자료를 살펴본 연구입니다."
+  },
+  {
+   "h": "한 번 가는 값이 더 비쌌다",
+   "bar": [
+    [
+     0.37,
+     "blue",
+     "10회권 회당 10달러"
+    ],
+    [
+     0.63,
+     "red",
+     "월 회원권 회당 17달러 넘게"
+    ]
+   ],
+   "p": "한 달 70달러 넘는 월 회원권을 고른 사람들은 한 달 평균 <b>4.3번</b> 갔습니다. 한 번 가는 값으로 치면 <b>17달러 넘게</b> 낸 셈인데, 10회권을 샀다면 회당 10달러면 됐습니다. 회원 기간 동안 평균 <b>600달러</b>를 아낄 수 있었던 셈입니다."
+  },
+  {
+   "h": "왜 그럴까: 미래의 나를 너무 믿는다",
+   "p": "회원권을 끊는 날에는 '앞으로 자주 갈 거야'라고 생각합니다. 하지만 막상 그날이 오면 쉬고 싶은 마음이 이깁니다. 지금 편한 쪽을 고르는 <b>현재 편향</b>과, 미래의 나를 부지런하게 보는 <b>과신</b>이 함께 작동한 결과로 연구는 해석합니다."
+  },
+  {
+   "h": "그만두는 것도 미룬다",
+   "p": "월 회원권 회원은 1년 약정 회원보다 1년 넘게 남아 있을 가능성이 <b>17% 더 높았습니다</b>. 매달 해지할 수 있는데도 '다음 달부터 열심히' 하며 끊는 일도 미루는 것입니다. 정기 구독, 연간 이용권에서도 흔히 보는 모습입니다."
+  }
+ ],
+ "today": "지금 매달 나가는 정기 결제 하나를 골라, 지난달 실제로 몇 번 썼는지 세어 보고 한 번 쓰는 값을 계산해 보세요.",
+ "limits": "미국 헬스장 세 곳의 자료로 한 연구라 다른 나라, 다른 업종에 그대로 들어맞는다고 할 수는 없습니다. 회원들의 속마음을 직접 물은 것이 아니라 출석 기록으로 짐작한 해석입니다.",
+ "terms": [
+  {
+   "term": "현재 편향",
+   "meaning": "지금 당장의 편함이나 즐거움을 미래보다 훨씬 크게 여기는 버릇.",
+   "example": "오늘은 쉬고 운동은 내일부터."
+  },
+  {
+   "term": "과신",
+   "meaning": "자기 능력이나 앞으로의 행동을 실제보다 좋게 예상하는 것.",
+   "example": "'한 달에 스무 번은 가겠지' 하고 월 회원권을 끊기."
+  },
+  {
+   "term": "정액제",
+   "meaning": "쓰는 양과 상관없이 정해진 돈을 내는 방식.",
+   "example": "헬스장 월 회원권, 음악 구독."
+  },
+  {
+   "term": "종량제",
+   "meaning": "쓴 만큼만 돈을 내는 방식.",
+   "example": "헬스장 1회권, 10회권."
+  },
+  {
+   "term": "자동 갱신",
+   "meaning": "따로 해지하지 않으면 계약이 저절로 이어지는 것.",
+   "example": "안 쓰는데도 매달 빠져나가는 구독료."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "한 달 70달러 넘는 월 회원권 회원은 한 달에 평균 몇 번 갔을까요?",
+   "a": "4.3번입니다"
+  },
+  {
+   "q": "한 달에 두세 번 갈 것 같다면 정액제와 종량제 가운데 어느 쪽이 나을까요?",
+   "a": "대개 종량제(1회권, 10회권)입니다"
+  },
+  {
+   "q": "'운동은 내일부터'는 어떤 편향일까요?",
+   "a": "현재 편향입니다"
+  }
+ ],
+ "description": "헬스장 월 회원권을 끊은 사람들, 한 번 가는 값으로 치면 10회권보다 더 비싸게 다니고 있었어요. '현재 편향'과 '과신'으로 풀어 봤어요.\n\n📄 오늘 내용 한 장 정리 + 경제 용어 5개 + 3초 퀴즈 (무료 PDF, 누구나): {pdf_url}\n\n출처: DellaVigna & Malmendier, Paying Not to Go to the Gym, American Economic Review(2006). 미국 헬스장 3곳의 회원 자료 연구입니다.\n이 영상의 삼촌 얼굴은 AI로 만든 이미지입니다.",
+ "_draft": {
+  "made": "2026-12-17",
+  "by": "API 묶음 작업(BK 12/17)",
+  "check_errors": [],
+  "dead_sources": [],
+  "judge": {
+   "fun": 8,
+   "accuracy": 8,
+   "source_fit": 9,
+   "hook": 7,
+   "problems": [
+    "Bar 2 label '10회권 10달러' reads as if the whole 10-visit pass costs 10 dollars. In the paper, the 10-visit pass works out to about 10 dollars per visit, so change it to '10회권 회당 10달러'. Fix the claims wording '(10회권 10달러)' the same way.",
+    "Bar 2 puts 10 dollars and 17 dollars side by side in one bar as 0.37/0.63, so it looks like a split of a whole. Two separate bars comparing the per-visit prices would be more accurate. Or, within the format, at least reword the labels so viewers see a price comparison, not shares.",
+    "The paper describes the group as those whose average monthly fee is over 70 dollars. '70달러 넘는 월 회원권을 고른 사람들' sounds like people who picked a product priced over 70 dollars. '한 달 평균 70달러 넘게 낸 월 회원' is closer to the original.",
+    "The 17 dollars in the paper is the price per expected visit, worked out from average attendance. '17달러 넘게 낸 셈' is fine, but the summary must not drift into wording that suggests each person literally paid 17 dollars every visit.",
+    "The paper's main interpretation is overconfidence about future self-control (naive present bias). The term scene, PDF terms and summary link 현재 편향 and 과신 consistently, which is good. However, the term scene definition '내일의 나에게 미루기' leans toward procrastination. Something like '지금의 편함을 미래보다 크게 여기기' would fit the paper's interpretation better.",
+    "The title format '... | 경제 한 컷 #16 #shorts' deviates from the rule '| 경제 한 컷 #shorts'; remove #16. The title question '정말 이득일까?' is also weak for search and clicks. Making the surprising point the question, e.g. '헬스장 월 회원권, 1회권보다 비쌌다?', would be stronger.",
+    "The loop line '왜 더 비쌌지?' is a new question rather than one that leads back to the first question ('한 번 갈 때마다 더 비쌌다?'). Shortening it to something like '정말 더 비쌌을까?' would connect the loop more naturally."
+   ],
+   "keep": "고쳐 쓴다 — The source (AER 2006, doi correct) and the numbers 7,752명, 4.3번, 17달러, 10달러, 600달러 and 17% all match the paper, but the ambiguous '10회권 10달러' label and the bar layout need fixing before it goes out."
+  },
+  "status": "초안 — 출처 원문 대조 전에는 episodes/ 로 옮기지 않음"
+ }
+}

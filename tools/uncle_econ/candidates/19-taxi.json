@@ -1,0 +1,196 @@
+{
+ "id": "econ-19-taxi",
+ "no": 19,
+ "band": "택시 기사 퇴근 시간",
+ "site_corner": "don3chon.com/free",
+ "object": "🚕",
+ "title": "택시 기사는 왜 손님 많은 날 일찍 퇴근할까? | 경제 한 컷 #19 #shorts",
+ "scenes": [
+  {
+   "kind": "question",
+   "dur": 3.2,
+   "l1": "손님 많은 날",
+   "l2": "택시가 일찍 퇴근한다?",
+   "tag": "뉴욕 택시",
+   "aside": "돈 잘 벌리는 날인데 왜?"
+  },
+  {
+   "kind": "bar",
+   "dur": 3.8,
+   "title": "손님 없는 한산한 날",
+   "sub": "한 시간에 버는 돈이 적으면",
+   "parts": [
+    [
+     1.0,
+     "gray",
+     "목표 채울 때까지 오래 운전"
+    ]
+   ],
+   "big": "근무 시간 길어짐",
+   "small": "(뉴욕 택시 기사 운행 기록)",
+   "color": "blue",
+   "aside": "덜 벌리니까 더 버틴다"
+  },
+  {
+   "kind": "bar",
+   "dur": 3.8,
+   "title": "손님 많은 바쁜 날",
+   "sub": "한 시간에 버는 돈이 많으면",
+   "parts": [
+    [
+     1.0,
+     "red",
+     "목표 채우면 바로 퇴근"
+    ]
+   ],
+   "big": "근무 시간 짧아짐",
+   "small": "(잘 벌리는 날인데도)",
+   "color": "red",
+   "aside": "벌릴 때 더 벌어야 하는 거 아냐?"
+  },
+  {
+   "kind": "react",
+   "dur": 2.8,
+   "bubble": "오늘 목표 채웠으니\n퇴근이구나!",
+   "sub": "구독, 좋아요 부탁해요!",
+   "faces": [
+    [
+     "react-surprised.mp4",
+     0.5
+    ],
+    [
+     "react-laugh.mp4",
+     2.0
+    ]
+   ]
+  },
+  {
+   "kind": "term",
+   "dur": 3.2,
+   "term": "하루 목표 소득",
+   "meaning": "하루 벌 돈을 정해 두고\n채우면 일을 멈추는 것",
+   "example": "'오늘 목표 채우면 끝!' 할 때"
+  },
+  {
+   "kind": "loop",
+   "dur": 1.0,
+   "line": "그런데 잘 벌리는 날 왜 퇴근?"
+  }
+ ],
+ "sources": [
+  {
+   "name": "Camerer, Babcock, Loewenstein & Thaler, Labor Supply of New York City Cabdrivers: One Day at a Time, Quarterly Journal of Economics 112(2), 1997",
+   "url": "https://doi.org/10.1162/003355397555244",
+   "claims": [
+    "뉴욕 택시 기사들의 운행 기록(트립 시트)을 분석함",
+    "보통 경제학은 시간당 벌이가 높은 날 더 오래 일할 것이라고 예상한다",
+    "시간당 벌이가 높은 날 기사들은 오히려 일을 더 짧게 했다 (근무 시간의 임금 탄력성이 음수)",
+    "하루 목표 벌이를 정해 두고 채우면 그만두는 행동(하루 단위 목표)으로 설명했고, 목표에 못 미치는 것을 손실처럼 느끼는 손실 회피도 함께 제시함",
+    "경험이 적은 기사에게서 이 경향이 더 뚜렷했다"
+   ]
+  },
+  {
+   "name": "Farber, Is Tomorrow Another Day? The Labor Supply of New York City Cabdrivers, Journal of Political Economy 113(1), 2005",
+   "url": "https://doi.org/10.1086/426040",
+   "claims": [
+    "Farber(2005)는 뉴욕 택시 운행 기록을 따로 모아 다시 분석했고, 퇴근 결정은 그날 번 돈보다 이미 일한 시간에 더 크게 좌우된다고 보았다"
+   ]
+  }
+ ],
+ "pdf_title": [
+  "손님 많은 날",
+  "택시가 일찍 퇴근한다?"
+ ],
+ "summary": [
+  {
+   "h": "보통의 예상: 잘 벌릴 때 더 일한다",
+   "p": "경제학의 기본 예상은 간단합니다. 한 시간에 버는 돈이 많은 날엔 <b>더 오래</b> 일하고, 적은 날엔 일찍 쉬는 게 이득이라는 것이죠. 택시 기사는 근무 시간을 스스로 정할 수 있어 이것을 확인해 보기 좋습니다."
+  },
+  {
+   "h": "실제 기록은 거꾸로였다",
+   "bar": [
+    [
+     1.0,
+     "red",
+     "바쁜 날 근무 시간이 더 짧음"
+    ]
+   ],
+   "p": "연구진이 뉴욕 택시 기사들의 운행 기록을 분석해 보니, 시간당 벌이가 높은 날 기사들은 <b>오히려 일을 더 짧게</b> 했습니다. 경험이 적은 기사에게서 이 경향이 더 뚜렷했습니다."
+  },
+  {
+   "h": "왜 그럴까: 하루 목표 소득",
+   "p": "'오늘은 이만큼 벌면 끝'처럼 <b>하루 단위로 목표</b>를 정해 두면, 바쁜 날엔 목표를 빨리 채워 퇴근하고 한산한 날엔 채울 때까지 버팁니다. 목표에 못 미치는 것을 손해처럼 느끼는 마음(손실 회피)도 함께 설명으로 나옵니다."
+  },
+  {
+   "h": "생활 속에서 찾기",
+   "p": "'오늘 할 일 다 하면 쉰다', '이번 달 목표 채우면 그만'. 우리도 하루·한 달 단위로 목표를 정하고, 사정이 좋은 날에도 <b>목표에 맞춰 멈추곤</b> 합니다."
+  }
+ ],
+ "today": "오늘 일이나 공부를 '몇 시간'이 아니라 '얼마만큼'으로 정해 두었는지 떠올려 보세요.",
+ "limits": "뉴욕 택시 기사 기록만 본 연구라 다른 직업·나라에 그대로 맞는다고 할 수 없습니다. 이후 Farber(2005)는 다른 운행 기록으로 다시 보니 퇴근은 번 돈보다 이미 일한 시간에 더 좌우된다고 반박해, 지금도 논쟁이 이어지고 있습니다.",
+ "terms": [
+  {
+   "term": "하루 목표 소득 (목표 소득 가설)",
+   "meaning": "하루 벌 돈을 미리 정해 두고, 채우면 일을 멈추는 행동.",
+   "example": "'오늘 목표 채웠으니 퇴근!'"
+  },
+  {
+   "term": "노동 공급",
+   "meaning": "사람들이 일하려고 내놓는 시간이나 양.",
+   "example": "택시 기사가 오늘 몇 시간 운전할지 정하는 것."
+  },
+  {
+   "term": "임금 탄력성 (노동 공급의)",
+   "meaning": "시간당 벌이가 바뀔 때 일하는 시간이 얼마나 바뀌는지.",
+   "example": "벌이가 오를 때 오히려 일을 줄이면 '음수'."
+  },
+  {
+   "term": "손실 회피",
+   "meaning": "같은 크기라도 얻는 기쁨보다 잃는 아픔을 더 크게 느끼는 것.",
+   "example": "목표에 못 미친 날을 '손해 본 날'로 느끼기."
+  },
+  {
+   "term": "기회비용",
+   "meaning": "하나를 고를 때 포기한 다른 것의 가치.",
+   "example": "바쁜 날 일찍 퇴근하면 더 벌 수 있던 돈을 포기한 셈."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "보통 경제학은 시간당 벌이가 높은 날 사람들이 더 오래 일한다고 예상할까요, 덜 일한다고 예상할까요?",
+   "a": "더 오래 일한다고 예상합니다"
+  },
+  {
+   "q": "연구에서 '바쁜 날 일찍 퇴근' 경향이 더 뚜렷했던 쪽은 경험이 많은 기사일까요, 적은 기사일까요?",
+   "a": "경험이 적은 기사"
+  },
+  {
+   "q": "바쁜 날 일찍 퇴근해서 포기한 '더 벌 수 있던 돈'을 경제 용어로 뭐라고 할까요?",
+   "a": "기회비용"
+  }
+ ],
+ "description": "손님 많아 돈 잘 벌리는 날, 뉴욕 택시 기사들은 오히려 일찍 퇴근했어요. '하루 목표 소득'으로 풀어 봤어요.\n\n📄 오늘 내용 한 장 정리 + 경제 용어 5개 + 3초 퀴즈 (무료 PDF, 누구나): {pdf_url}\n\n출처: Camerer, Babcock, Loewenstein & Thaler, Quarterly Journal of Economics(1997) / 반론: Farber, Journal of Political Economy(2005). 뉴욕 택시 운행 기록 연구입니다.\n이 영상의 삼촌 얼굴은 AI로 만든 이미지입니다.",
+ "_draft": {
+  "made": "2026-12-17",
+  "by": "API 묶음 작업(BK 12/17)",
+  "check_errors": [],
+  "dead_sources": [],
+  "judge": {
+   "fun": 7,
+   "accuracy": 7,
+   "source_fit": 9,
+   "hook": 8,
+   "problems": [
+    "The title breaks the rule format. It should be '<question> | 경제 한 컷 #shorts', but '#19' was added. Fix: '택시 기사는 왜 손님 많은 날 일찍 퇴근할까? | 경제 한 컷 #shorts'.",
+    "In both bar scenes, parts is a single full bar of [[1.0, ...]]. The core comparison (slow day = long hours, busy day = short hours) never shows on screen. Without numbers, use relative lengths only, e.g. slow day [[0.9,'gray','목표 채울 때까지 운전']] and busy day [[0.5,'red','목표 채우면 퇴근']]. Add a caption such as 'Length shows direction only' so it does not read as a real ratio. Alternatively, keep the bars the same and change the visual to a clock or hour icon.",
+    "The summary bar [[1.0,'red',...]] in the PDF is also a meaningless single bar. Remove it or turn it into a two-section comparison.",
+    "The video states a contested finding as settled fact. Bar 2's '목표 채우면 바로 퇴근' and react's '목표 채웠으니 퇴근이구나!' imply the mechanism is proven. Farber (2005) argued that hours already worked explain quitting better. Later research is also split: Farber (2008) and Crawford & Meng (2011, AER) partly support reference points. Add a mild hedge somewhere in the video, e.g. aside '한 연구의 결과예요' or term example '…라는 설명이 있어요'.",
+    "Bar 1's '목표 채울 때까지 오래 운전' also presents the mechanism as observed fact. Camerer et al. observed the negative elasticity; target income is an interpretation. Replacing it with the observed fact ('한산한 날 더 오래 운전') is more accurate.",
+    "The loop line '그런데 잘 벌리는 날 왜 퇴근?' repeats the question the video just answered, so it hooks weakly. Make it lead back to the first scene, e.g. '그럼 손님 많은 날엔…?'.",
+    "The limits section is good. In the description, the label '반론: Farber' is fine, but the PDF should say directly that the researchers' interpretations differ. Also note that inexperienced drivers showing the pattern more strongly is consistent with the possibility that it fades as they learn."
+   ],
+   "keep": "고쳐 쓴다 — Both DOIs and the claims match the actual papers, and the hook is strong. But the two bars do not show a comparison, the title format is wrong, and the video presents a contested interpretation as fact."
+  },
+  "status": "초안 — 출처 원문 대조 전에는 episodes/ 로 옮기지 않음"
+ }
+}
