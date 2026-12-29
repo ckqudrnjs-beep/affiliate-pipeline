@@ -450,8 +450,10 @@
   function payChoices(s, i, kind) {
     var later = C("다음에 받겠다고 한다 (정신 +1)", { men: 1 }, function (s) {
       if (rr() < 0.35) { rec(s, i)[F] &= ~PAY; return "그 뒤로 그 얘기는 다시 안 나왔다."; } return "\"언제든 말해요.\" 약속은 남았다."; });
-    var no = C("마음만 받는다 (관계 +1, 정신 +2)", { men: 2 }, function (s) { rec(s, i)[F] &= ~PAY; return "\"그래도 고마운 건 고마운 거예요.\"" + bump(s, i, 1); });
-    var take = function (label, eff, f) { return C(label, eff, function (s) { rec(s, i)[F] &= ~PAY; return f(s); }); };
+    // 반만 갚은 돈이 남아 있으면 PAY 를 남겨 다음 만남에 나머지를 갚게 한다
+    var clearPay = function (s) { var rc = rec(s, i); if (!(rc[LO] > 0)) rc[F] &= ~PAY; };
+    var no = C("마음만 받는다 (관계 +1, 정신 +2)", { men: 2 }, function (s) { clearPay(s); return "\"그래도 고마운 건 고마운 거예요.\"" + bump(s, i, 1); });
+    var take = function (label, eff, f) { return C(label, eff, function (s) { clearPay(s); return f(s); }); };
     var m = {
       lead: take("내일 하루 나간다 (AP 3, 체력 -15)", { ap: 3, stam: -15 }, function (s) { var c = amt(45000, 75000); if (rr() < 0.25) { c = Math.round(c / 2000) * 1000; cash(s, c); return "일이 일찍 끝났다. 반나절 값 " + won(c) + "."; } cash(s, c); if (rr() < 0.3) { rep(1); return "일당 " + won(c) + ". \"다음에도 부를게요.\" 평판 +1"; } return "일당 " + won(c) + "."; }),
       food: take("밥 한 끼 얻어먹는다 (AP 1)", { ap: 1 }, function (s) { stam(s, 15); men(s, 4); if (rr() < 0.35) { stam(s, 5); return "남은 반찬까지 싸 줬다. 체력 +20, 정신 +4"; } return "뜨끈한 밥이었다. 체력 +15, 정신 +4"; }),
@@ -533,7 +535,7 @@
     var lo = r[LO];
     var ch = [
       C("옆에 앉아 있어 준다 (AP 2, 정신 -5)", { ap: 2, men: -5 }, function (s) { setF(s, i, BADDONE); var t = bump(s, i, 1); if (rr() < 0.4) { men(s, 4); return "\"그래도 그쪽 있어서 다행이에요.\" 정신 +4" + t; } return "말없이 해 질 때까지 앉아 있었다." + t; }),
-      C("작은 거라도 쥐여 준다 (₩10,000)", { reqCash: 10000, cash: -10000 }, function (s) { setF(s, i, BADDONE); if (rr() < 0.6) return "받을까 말까 하다가 받았다. 고개를 깊이 숙였다." + bump(s, i, 1); return "\"이러지 마요.\" 끝내 돌려줬다. 둘 다 머쓱했다."; })
+      C("작은 거라도 쥐여 준다 (₩10,000)", { reqCash: 10000, cash: -10000 }, function (s) { setF(s, i, BADDONE); if (rr() < 0.6) return "받을까 말까 하다가 받았다. 고개를 깊이 숙였다." + bump(s, i, 1); cash(s, 10000); return "\"이러지 마요.\" 끝내 돌려줬다. 돈은 다시 주머니에 들어왔다. 둘 다 머쓱했다."; })
     ];
     if (lo > 0) ch.push(C("빌려준 돈 얘기를 꺼낸다 (정신 -4)", { men: -4 }, function (s) { setF(s, i, BADDONE);
       if (rr() < 0.5) { var c = Math.round(lo / 2000) * 1000; cash(s, c); rec(s, i)[LO] = 0; return "지갑을 털어 " + won(c) + "을 줬다. 나머지는 없던 일이 됐다." + bump(s, i, -2); }
