@@ -49,7 +49,9 @@ export function makeAtlas(font) {
 
 // ---------- 시장 전체 ----------
 let LOOK = null; const ENV = {};
-export function buildWorld(T, scene, atlas, q) {
+// 처음 열 때는 worldSteps 를 조금씩 나눠 돌려(main.js boot) 읽어 들이는 막대가 움직이게 하고, 맵을 바꿀 때는 한 번에 짓는다. yield 값 = 얼마나 지었나(0~1)
+export function buildWorld(...a) { const it = worldSteps(...a); let r; do r = it.next(); while (!r.done); return r.value; }
+export function* worldSteps(T, scene, atlas, q) {
   let seed = 20261225; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296, R = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)];
   const HW = T.HW, W = { people: [], steam: [], lamps: [], tick: [] }, PH = !!q.phone, TALL = PH || innerHeight > innerWidth, UP = TALL ? 1.5 : 0 /* 세로 화면 카메라는 5.2~5.8m 높이라(가로·PC 4.15m) 머리 위에 거는 것(문·줄 깃발·빨랫줄·등 줄)을 그만큼 올려 단다 */, look = LOOK || (LOOK = loadLook(q)), I = M(), TH = THEMES[T.co.id], MO = TH.mood, time = { value: 0 }; W.mood = MO; look.tint.value.set(...MO.tint); look.haze.value.set(...MO.haze); look.sunC.value.set(...MO.sunC); look.lamp.value = MO.lamp; look.pave.value = TH.pave; look.frost.value = 0; look.rain.value = 0; if (MO.dir) look.sun.value.set(...MO.dir).normalize(); else look.sun.value.set(-.52, .62, .54).normalize(); W.ready = look.ready; W.look = look; W.sun = look.sun.value; W.theme = TH;
   // 다리 위 구간(아래로 다른 길이 지난다)과 땅에 붙은 구간을 가른다
@@ -92,6 +94,7 @@ export function buildWorld(T, scene, atlas, q) {
     for (const sd of [1, -1]) for (let i = 0; i < T.N; i += 2) { const p = [], n = [], ix = [], a = T.pt(i * T.ds, 0), b = T.pt((i + 2) * T.ds, 0), kk = Math.max(Math.abs(T.k[i]), Math.abs(T.k[(i + 2) % T.N])) > .01, two = [a, b]; two.forEach((e, q2) => { const cx = Math.cos(e.h) * sd, cz = -Math.sin(e.h) * sd; const ww = T.w[(i + q2 * 2) % T.N]; pr.forEach((r, j) => { const o = ww + r[0], g = q2 ? -.0 : 0; p.push(e.x + cx * o + Math.sin(e.h) * g, e.y + r[1], e.z + cz * o + Math.cos(e.h) * g); n.push(cx * nr[j][0], nr[j][1], cz * nr[j][0]); }); });
       for (let j = 0; j < 5; j++) { const A = j, B = j + 6; sd > 0 ? ix.push(A, B, A + 1, A + 1, B, B + 1) : ix.push(A, A + 1, B, A + 1, B + 1, B); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); const B = ZS[zone(i * T.ds)], j = i / 2, l = R(.92, 1.06); B.mt = [LAY.cement, 190, 0, 0]; B.sz = .5; const KC = TH.kerb || ['#c4bdb0', '#b3aa9c'], c = C(kk && !TH.softKerb ? (j % 2 ? '#3a3633' : '#f2b41c') : KC[j % 2]).multiplyScalar(l); const t = B.ao; B.ao = null; B.add(g, c, I, I); B.ao = t; } }
 
+  yield .15;
   // ---- 가게 ----
   const BRICK = ['#a8523a', '#b5654a', '#8f4a3a', '#c08a66', '#d8b592'], PLAS = ['#f0dfc0', '#e9c79f', '#cfe0d8', '#f2cdb4', '#c3d6e2', '#f6e9cd', '#e8b48e', '#d9d2e6'], TILE = ['#f4efe2', '#dfe9ea', '#f3e2c8', '#cfe3dc', '#f0d6cc'], TIN = ['#2f8f6a', '#3a78b8', '#c4583a', '#7d8a90', '#d08a34'], AWN = [['#e8432f', '#fff3dd'], ['#2f7fd0', '#f4f8ff'], ['#2c9a57', '#f6ffe9'], ['#f4a51c', '#fff6dc'], ['#8d4fb5', '#fbeeff'], ['#0f9a97', '#effffb'], ['#d9366d', '#fff0f5']];
   let shopNo = 0;
@@ -211,9 +214,10 @@ export function buildWorld(T, scene, atlas, q) {
     if (k < .02 && s + adv(wd) < T.L + 1.9 && okShop(wd)) { shop(s + adv(wd) / 2, sd, wd); s += adv(wd); }
     else if (k < .02 && s + adv(3.4) < T.L + 1.9 && okShop(3.4)) { shop(s + adv(3.4) / 2, sd, 3.4); s += adv(3.4); }
     else { if (!skip(s, sd)) { const f = frame(s, sd, 1.15); if (clear(f.x, f.z) > .9) lowProps(s, sd); const g = frame(s, sd, 4.2); if (clear(g.x, g.z) > 3.6) lowProps(s, sd, 4.2); const e = frame(s, sd, 7.4); if (clear(e.x, e.z) > 6.2) lowProps(s, sd, 7.4); } s += 3.1; }
+    yield .15 + .55 * ((sd < 0 ? 1 : 0) + s / T.L) / 2;
   } }
   ZS.forEach(b => { b.ao = aoLow; }); ZD.forEach(b => { b.ao = aoLow; });
-  if (TH.side) TH.side(X);
+  yield .7; if (TH.side) TH.side(X); yield .76;
   // 코너 바깥 화살표 판
   for (const c of T.corners) { const sd = -Math.sign(c.k), n = Math.abs(c.ang) > 1.2 ? 3 : 2, len = ((c.s1 - c.s0) + T.L) % T.L; for (let i = 0; i < n; i++) { const s = c.s0 + len * (i + .75) / (n + .5), f = frame(s, sd, .62), o = kit(deco, f.m), os = on(decoT, f.m); if (T.co.id === 'gyul' || T.co.id === 'jar') { const g = c.k > 0 ? 1 : -1; o.m(LAY.wood, 225).rb('#6b4a2e', 0, .8, -.05, .16, 1.9, .16, .03); for (const [y, w, r, cl] of [[1.42, 1.9, .05, '#a9794a'], [.92, 1.5, -.07, '#8f6238']]) { o.rb(cl, g * .12, y, .06, w, .36, .07, .02, 0, 0, r); for (const e of [-1, 1]) o.rb(cl, -g * (w / 2 - .22), y + e * .1 - r * g * w * .42, .06, .52, .2, .07, .02, 0, 0, r + g * e * .62); } o.m(LAY.skin, 230); if (i % 2) o.put(S2.dome, '#6f8a3e', 0, .02, 0, .5, .3, .4); continue; } o.m(LAY.paint, 120, 80); for (const e of [-1.3, 1.3]) o.cyl('#7a7570', e, .5, -.06, .045, 1.0); o.m(LAY.paint, 120).rb('#2b2623', 0, 1.16, -.02, 3.2, .84, .1, .04); os.sign(c.k > 0 ? [atlas.uv.chev[2], atlas.uv.chev[1], atlas.uv.chev[0], atlas.uv.chev[3]] : atlas.uv.chev, 0, 1.16, .04, 3.06, .72); } }
   // 전봇대와 전깃줄
@@ -242,10 +246,10 @@ export function buildWorld(T, scene, atlas, q) {
   const lineB = new WB(256); { const p = T.pt(0, 0), m = compose(p.x, p.y, p.z, p.h), o = kit(lineB, m).m(LAY.cement, 200), n = 16, hw = T.wAt(0), w = hw * 2 / n; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) o.put(S2.plane, (i + j) % 2 ? '#fbf7ec' : '#2a2624', -hw + w * (i + .5), .02, (j - 1) * w, w, w, 1, 0, -Math.PI / 2); }
   for (const bp of T.bumps) { const p = T.pt(bp, 0), m = compose(p.x, p.y, p.z, p.h), o = kit(deco, m).m(LAY.cement, 200), n = 16, hw = T.wAt(bp), w = hw * 2 / n; const a = deco.ao; deco.ao = null; for (let i = 0; i < n; i++) o.put(S2.pot, i % 2 ? '#2f2b28' : '#ffc01a', -hw + w * (i + .5), -.24, 0, .52, w, .8, 0, 0, Math.PI / 2); deco.ao = a; for (const e of [1, -1]) { const f = frame(bp - 15, e, .78), oo = kit(deco, f.m).m(LAY.paint, 120, 80); oo.cyl('#6b6560', 0, .8, 0, .06, 1.6); on(decoT, compose(f.x, f.y, f.z, p.h + Math.PI)).sign(atlas.uv.slow, 0, 1.8, 0, 1.4, .38); } }
   // 맵의 큰 볼거리와 둘째 겹, 그다음 빈 땅에 동네 건물과 나무
-  if (TH.extra) TH.extra(X);
+  if (TH.extra) TH.extra(X); yield .8;
   if (TH.town) { scatter(TH.town[0], 14.5 - 10, 14, (x, z, v) => { if (v.c < 5) return false; block(x, z); }, 1e9, 1100); scatter(TH.town[1], 2.2, 5, (x, z) => { tree(back(x, z, rnd() * 6), R(5.6, 8.2), R(1.1, 1.5), CROWNB); }, 1e9, 900); }
   // 먼 아파트 단지와 산
-  if (TH.city !== 0) cityFar();
+  yield .86; if (TH.city !== 0) cityFar(); yield .9;
   function cityFar() {
     const id = T.co.id, cb = new WB(8192), tb = new Build(), K = kit(cb, compose(0, TH.base ?? 0, 0)), base = TH.base ?? 0; cb.ao = (x, y) => .8 + .2 * sm(0, 14, y);
     // 맵마다 다른 먼 동네. 큰 글씨는 아래 표에 있는 말만 건물에 붙인다(색 네모를 붙여 두면 뜻 없는 장식이 된다)
@@ -274,6 +278,7 @@ export function buildWorld(T, scene, atlas, q) {
   }
   if (TH.hills !== 0) {    const P = [], CO = [], IX = []; let v = 0; (TH.hills || [[395, 40, '#8fb2c4', '#d9d3c2', 1.3, 26], [330, 22, '#7fa58a', '#d3cfae', 4.7, 17]]).forEach(([rd, hh, top, bot, ph, am]) => { const n = 120, ct = C(top), cb2 = C(bot); for (let i = 0; i <= n; i++) { const a = i / n * 6.28319, y = hh + am * (.5 * Math.sin(a * 3 + ph) + .32 * Math.sin(a * 7 + ph * 2.1) + .18 * Math.sin(a * 17 + ph) + .08 * Math.sin(a * 41)); P.push(cx + Math.cos(a) * rd, -6, cz + Math.sin(a) * rd, cx + Math.cos(a) * rd, Math.max(TH.hillMin ?? 6, y), cz + Math.sin(a) * rd); CO.push(cb2.r, cb2.g, cb2.b, ct.r, ct.g, ct.b); if (i < n) IX.push(v, v + 2, v + 1, v + 1, v + 2, v + 3); v += 2; } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(CO, 3)); g.setIndex(IX); const h = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: MO.hill, vertexColors: true, fog: false, side: THREE.DoubleSide })); h.frustumCulled = false; scene.add(h); }
+  yield .93;
   // 메시로 만들기
   const rng = (g, k) => { const r = g.userData.lod[k]; g.drawRange.start = r[0]; g.drawRange.count = r[1]; };
   const shOn = function (a, b, c, d, g) { this.userData.r0 = g.drawRange.start; this.userData.r1 = g.drawRange.count; rng(g, 3); }, shOff = function (a, b, c, d, g) { g.drawRange.start = this.userData.r0; g.drawRange.count = this.userData.r1; }; // 그림자에는 큰 것만, 성긴 모양으로
@@ -288,6 +293,7 @@ export function buildWorld(T, scene, atlas, q) {
   let ax = 1e9, az = 1e9, hx = 0, hz = 1, gx = 0, gz = 0, kx = 0, kz = 0;
   const gather = (x, z) => { ax = x; az = z; gx = hx; gz = hz; act.length = 0; for (const o of W.pm) o.count = 0; for (let j = 0; j < W.people.length; j++) { const p = W.people[j], dx = p.x - x, dz = p.z - z, d = dx * dx + dz * dz; if (d > reach * reach || (d > 900 && dx * hx + dz * hz < -10)) continue; p.up = 0; p.lk = !PH && d > 576 ? 3 : p.kd; const o = W.pm[p.lk]; p.ix = o.count++; pose(p.ix, p, p.y, p.h, 0); ['iA', 'iB', 'iC'].forEach((a, k) => p.cs[k].toArray(o.geometry.attributes[a].array, p.ix * 3)); act.push(p); } for (const o of W.pm) { o.instanceMatrix.needsUpdate = true; for (const a of ['iA', 'iB', 'iC']) o.geometry.attributes[a].needsUpdate = true; } };
   W.jump = (x, z, t, r = 17) => { kx = x; kz = z; let n = 0; const p2 = r * r; for (let i = 0; i < act.length; i++) { const p = act[i], dx = p.x - x, dz = p.z - z; if (dx * dx + dz * dz > p2) { if (p.up) { p.up = 0; pose(p.ix, p, p.y, p.h, 0); n++; } continue; } p.up = 1; pose(p.ix, p, p.y + Math.abs(Math.sin(t * 7 + p.ph)) * .24, p.h + Math.sin(t * 5 + p.ph) * .16, Math.sin(t * 7 + p.ph) * .07); n++; } if (n) for (let k = 0; k < W.pm.length; k++) W.pm[k].instanceMatrix.needsUpdate = true; };
+  yield .98;
   // 빛
   const hemi = new THREE.HemisphereLight(MO.hemi[0], MO.hemi[1], MO.hemi[2] * (PH ? 1.42 : 1)); scene.add(hemi);
   const sun = new THREE.DirectionalLight(...MO.sun); sun.position.copy(W.sun).multiplyScalar(80); sun.castShadow = q.shadow; const sc = sun.shadow.camera, r = PH ? 26 : 38; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 10; sc.far = 170; sun.shadow.mapSize.set(PH ? 1024 : 2048, PH ? 1024 : 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; scene.add(sun, sun.target); W.light = sun;

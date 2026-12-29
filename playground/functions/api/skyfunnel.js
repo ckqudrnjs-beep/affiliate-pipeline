@@ -16,6 +16,8 @@ export async function ensureFunnel(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS sky_perf (day TEXT NOT NULL, dv TEXT NOT NULL, kind TEXT NOT NULL, b TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, dv, kind, b)) WITHOUT ROWID").run();
   // 2026-12-22 에잇섬 기기별 속도(BK '보급형 폰은 어렵겠지'): 기기 종류·기기 급·맵·끝난 화질 단계·끝난 방식별 프레임 구간 숫자만 센다(사람을 알아볼 값 없음)
   await db.prepare("CREATE TABLE IF NOT EXISTS isle_perf (day TEXT NOT NULL, dv TEXT NOT NULL, cl TEXT NOT NULL, gm TEXT NOT NULL, q TEXT NOT NULL, e TEXT NOT NULL, kind TEXT NOT NULL, b TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, dv, cl, gm, q, e, kind, b)) WITHOUT ROWID").run();
+  // 2026-12-29 쟁반 드리프트: 처음 하는 사람이 어디까지 가는지(단계별 숫자만)
+  await db.prepare("CREATE TABLE IF NOT EXISTS jb_step (day TEXT NOT NULL, dv TEXT NOT NULL, f TEXT NOT NULL, step TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, dv, f, step)) WITHOUT ROWID").run();
   ready = true;
 }
 
@@ -63,6 +65,15 @@ export async function onRequestPost({ request, env }) {
     if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itdw]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^(1|2|6|11)$/.test(e) || !/^(rz-(gl|load|raf|err|stall)|gl-1|dead-(now|old)|f[12]-(60|120|late|none))$/.test(x + "-" + b)) return none();
     await ensureFunnel(env.DB);
     await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, x, b).run();
+    return none();
+  }
+  // 2026-12-29 쟁반 드리프트: 한 번 들어온 동안 단계마다 한 번. dv m 휴대폰·d 컴퓨터, f n 한 판도 안 달린 기기·o 달려 본 기기, s load 열기·title 첫 화면·go 출발·drift 첫 드리프트·lap 첫 바퀴·fin 첫 완주·again 또 완주,
+  // ld 첫 화면까지 걸린 초 구간, f 초당 장수 구간, j 50ms 넘게 멈칫한 장의 비율(0 1% 미만·1 5% 미만·5 그 이상)
+  if (k === "jb") {
+    const dv = u.get("dv") || "", f = u.get("f") || "", s = u.get("s") || "";
+    if (!/^[md]$/.test(dv) || !/^[no]$/.test(f) || !/^(load|title|go|drift|lap|fin|again|ld(3|6|10|20|99)|f(0|20|30|45|55)|j[015])$/.test(s)) return none();
+    await ensureFunnel(env.DB);
+    await env.DB.prepare("INSERT INTO jb_step (day, dv, f, step, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, dv, f, step) DO UPDATE SET n = n + 1").bind(kst(), dv, f, s).run();
     return none();
   }
   if (!STEPS.includes(k)) return none();

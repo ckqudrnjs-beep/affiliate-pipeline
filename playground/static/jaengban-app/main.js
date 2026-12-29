@@ -2,7 +2,7 @@
 // 쟁반 드리프트: 화면·조작·카메라·한 판 흐름. 규칙은 sim.js, 그림은 world.js·models.js, 소리는 audio.js.
 import * as THREE from '/duel-app/vendor/three.module.js';
 import { CFG, COURSES, buildTrack, newRace as race0, step as step0, results, clamp, wrap, keySteer } from './sim.js';
-import { buildWorld, makeAtlas } from './world.js';
+import { buildWorld, worldSteps, makeAtlas } from './world.js';
 import { makeEnv, dishes, kart } from './models.js';
 import { pose } from './anim.js';
 import { makeFX } from './fx.js';
@@ -14,13 +14,15 @@ import { S as Snd } from './audio.js';
 import { makePost } from './look.js';
 import { makeRoom } from './room.js';
 import { makeGrade } from './grade.js';
+import { step as count1, frames } from './count.js';
+const mark = s => { if (!NP.on) count1(s); }; // 같이 하기는 완주율에 섞이지 않게 세지 않는다
 
 const $ = id => document.getElementById(id), TAU = Math.PI * 2, HASH = location.hash, DEBUG = /jbdebug/.test(HASH), NOTOWER = /notower/.test(HASH);
 const Q = { phone: matchMedia('(pointer: coarse)').matches, shadow: true, pr: 1 }, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (Q.phone) document.body.classList.add('touch');
 const GR = makeGrade($, i => pickCourse(i)), KS = CFG.KS; let ci = GR.ci, best = GR.best(ci);
 
-const fail = e => { const l = $('load'); if (l) l.innerHTML = '<div>이 기기에서는 3D 화면을 열 수 없어요.<br>다른 브라우저로 열어 보세요.</div>'; throw e; };
+const fail = e => { const l = $('load'); if (l) l.innerHTML = '<div class="no">이 기기에서는 3D 화면을 열 수 없어요.<br>다른 브라우저로 열어 보세요.</div>'; throw e; };
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail(e); }
 $('c').addEventListener('webglcontextlost', () => hold()); $('c').addEventListener('webglcontextrestored', () => { if (reEnv) reEnv(); if (late) { late = 0; if (state === 'title' && NP.on) start(1); } }); let late = 0;
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -60,29 +62,29 @@ function events() {
   for (const e of R.ev) {
     const k = e.k, me = k && k.me, v = k && V[k.id];
     if (e.e === 'spill') { FX.spill(k, e.dir);
-      if (me) { GR.secs.hit('쟁반을 쏟았어요'); Snd.crash(3); vib([35, 25, 60]); shake = Math.max(shake, .34); plus('쨍그랑!', W * (.5 + e.dir * -.1), H * .42); if (time - msgT > .55 || !$('msg').className.includes('red')) msg(e.by === 'bump' ? SAY.bump[0] : pick(SAY.spill), 'red'); } else if (dist(k) < 26) Snd.crash(0); }
+      if (me) { GR.secs.hit('쟁반을 쏟았어요'); Snd.crash(3); vib([35, 25, 60]); shake = Math.max(shake, .34); if (!(GR.runsAll() < 3 && nS < 2)) plus('쨍그랑!', W * (.5 + e.dir * -.1), H * .42); const y = why(e, k); if (y || time - msgT > .55 || !$('msg').className.includes('red')) msg(e.by === 'bump' ? SAY.bump[0] : pick(SAY.spill), 'red', y); } else if (dist(k) < 26) Snd.crash(0); }
     else if (e.e === 'boost') { if (me) boosted(e, k); v.pop = e.weak ? .2 : e.by === 'tap' ? .5 : 1; if (!e.weak) FX.boost(k, e.sup || e.by === 'dash'); }
     else if (e.e === 'draft') { if (me && !(R.t < (R.airT || 0))) { R.airT = R.t + 14; if (!portrait && !GH) sk('바람 탔다!', 'air'); Snd.air(); } }
-    else if (e.e === 'drift') { if (me) { Snd.drift(); vib(8); edge = 0; edge2 = 0; } }
-    else if (e.e === 'land') { if (me) { Snd.land(); if (e.air > .4) shake = Math.max(shake, .16); if (state === 'race' && k.rw && e.air > .55 && msN < 4) msQ = R.t + .32; else if (e.rj && state === 'race' && !ltOk && ltN < 2) ltQ = R.t + .32; } v.sq = Math.min(.34, .16 + e.air * .2); FX.land(k, e.air); }
+    else if (e.e === 'drift') { if (me) { nD++; nowS = -1; mark('drift'); Snd.drift(); vib(8); edge = 0; edge2 = 0; } }
+    else if (e.e === 'land') { if (me) { Snd.land(); if (e.air > .4) shake = Math.max(shake, .16); if (state === 'race' && k.rw && e.air > .55 && msN < 4) msQ = R.t + .32; else if (e.rj && k.n > 0 && k.cool <= 0 && state === 'race' && !ltOk && ltN < 2) ltQ = R.t + .32; } v.sq = Math.min(.34, .16 + e.air * .2); FX.land(k, e.air); }
     else if (e.e === 'thud') { if (me && state === 'race') { Snd.thud(); vib(24); shake = Math.max(shake, .24); ltQ = msQ = 0; GR.secs.hit('공중에서 미리 눌렀어요'); sk(++thN < 4 ? '쿵! 닿는 순간에 톡' : '쿵!'); } }
     else if (e.e === 'soon' || e.e === 'on') banner(e.v, e.e === 'on');
     else if (e.e === 'off') { if (evOn === e.v) { evQ = null; $('evb').className = 'now'; } }
     else if (e.e === 'coin') { if (me) { Snd.clink(.16); vib(8); coinHud(k); const p = T.pt(e.c.s, e.c.d); for (let i = 0; i < 7; i++) FX.add({ k: 4, x: p.x, y: .8, z: p.z, vx: Math.sin(k.mh) * k.v * .7 + rr(-3, 3), vy: rr(1, 4), vz: Math.cos(k.mh) * k.v * .7 + rr(-3, 3), g: 9, l: rr(.3, .5), s: .3, a: .9, c: [1, .85, .35] }, p.y); } }
-    else if (e.e === 'smash') { const p = T.pt(e.o.s, e.o.d); FX.knock(k, p.x, p.z, 'box'); if (me) { Snd.knock('box', 1); vib(30); shake = Math.max(shake, .26); GR.secs.hit('쌓아 둔 물건을 들이받았어요'); if (e.o.k !== 'burr') msg('쿵! 우당탕', 'red'); } else if (dist(k) < 24) Snd.knock('box', .5); }
+    else if (e.e === 'smash') { const p = T.pt(e.o.s, e.o.d); FX.knock(k, p.x, p.z, 'box'); if (me) { hitT = time; hitW = '물건을 들이받고'; Snd.knock('box', 1); vib(30); shake = Math.max(shake, .26); GR.secs.hit('쌓아 둔 물건을 들이받았어요'); if (e.o.k !== 'burr') msg('쿵! 우당탕', 'red'); } else if (dist(k) < 24) Snd.knock('box', .5); }
     else if (e.e === 'dud') { if (me) sk('헛손질! 천천히', 'air'); }
-    else if (e.e === 'crash') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .32); msg('쿵! 핑그르르~', 'red'); GR.secs.hit('지나가던 것에 부딪혔어요'); } FX.wall(k, 0, 5); }
-    else if (e.e === 'gap') { if (me) { Snd.bonk(); vib(40); shake = Math.max(shake, .3); msg('빨랫줄에 튕!', 'red'); GR.secs.hit('지붕 틈에 빠졌어요'); } FX.land(k); }
+    else if (e.e === 'crash') { if (me) { hitT = time; hitW = '지나가던 것에 부딪혀'; Snd.bonk(); vib(45); shake = Math.max(shake, .32); msg('쿵! 핑그르르~', 'red'); GR.secs.hit('지나가던 것에 부딪혔어요'); } FX.wall(k, 0, 5); }
+    else if (e.e === 'gap') { if (me) { hitT = time; hitW = '지붕 틈에 걸려'; Snd.bonk(); vib(40); shake = Math.max(shake, .3); msg('빨랫줄에 튕!', 'red'); GR.secs.hit('지붕 틈에 빠졌어요'); } FX.land(k); }
     else if (e.e === 'bump') { if (me) { Snd.bump(); shake = Math.max(shake, .22); } }
     else if (e.e === 'scrape') { if (me) { if (e.hard) Snd.wall(3); else Snd.scrape(); vib(e.hard ? 16 : 8); shake = Math.max(shake, e.hard ? .16 : .06); } FX.wall(k, e.sd, e.hard ? 3 : -1.5); }
-    else if (e.e === 'wall') { if (me) { if (e.jar) GR.secs.hit('장독에 스쳤어요'); else if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); if (e.jar || e.lost) sk(e.lost ? (e.jar ? '휘청! ' : '') + '덤 ' + e.lost + '개 와르르' : '휘청!'); Snd.wall(e.vn); vib(18); coinHud(k); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
+    else if (e.e === 'wall') { if (me) { k.wlT = R.t; if (e.jar) GR.secs.hit('장독에 스쳤어요'); else if (e.vn > 3.4) GR.secs.hit('벽에 닿았어요'); if (e.jar || e.lost) sk(e.lost ? (e.jar ? '휘청! ' : '') + '덤 ' + e.lost + '개 와르르' : '휘청!'); Snd.wall(e.vn); vib(18); coinHud(k); shake = Math.max(shake, Math.min(.3, e.vn * .03)); } FX.wall(k, e.sd, e.vn); }
     else if (e.e === 'touch') { if (me || e.o.me) { const o = me ? e.o : k; o.seen = R.t; /* 숨긴 뒤차라도 닿는 순간에는 보여 준다 */ Snd.touch(e.j || 1); if (e.j > 1.5) vib(12); shake = Math.max(shake, .08); } }
     else if (e.e === 'slip') { if (me) { GR.secs.hit('그릇을 밟았어요'); Snd.slip(); vib([20, 20, 20]); msg('미끌!', 'red', e.by.me ? '' : e.by.name + ' 그릇을 밟았어요'); shake = Math.max(shake, .25); } else if (e.by.me) mirror(k, k.name + ', 미끌!'); FX.slip(k); }
-    else if (e.e === 'pot') { if (me) { Snd.bonk(); vib(45); shake = Math.max(shake, .3); msg('텅! 휘청~', 'red', e.by.name + '네 냄비가 날아왔어요'); } else if (e.by.me) { mirror(k, k.name + ', 냄비 모자!'); } }
+    else if (e.e === 'pot') { if (me) { hitT = time; hitW = '냄비에 맞고'; Snd.bonk(); vib(45); shake = Math.max(shake, .3); msg('텅! 휘청~', 'red', e.by.name + '네 냄비가 날아왔어요'); } else if (e.by.me) { mirror(k, k.name + ', 냄비 모자!'); } }
     else if (e.e === 'knock') { const d = me ? 0 : dist(k); if (d < 22) Snd.knock(e.t, 1 - d / 24); if (me) { FX.knock(k, e.x, e.z, e.t); vib(16); shake = Math.max(shake, .22); } }
     else if (e.e === 'clink') { const d = Math.hypot(e.x - R.karts[0].x, e.z - R.karts[0].z); if (d < 20) Snd.clink(.07 * (1 - d / 24)); }
-    else if (e.e === 'load') { if (me) { Snd.load(e.add); msg('<b>' + (e.lap === CFG.LAPS ? '막판 주문! ' : '주문 추가! ') + '<i>' + e.n + '층</i></b>', 'ord', split()); if (e.lap === CFG.LAPS) Snd.music(true, true); } }
-    else if (e.e === 'lap') { if (me) msg(e.lap + '바퀴', '', split()); }
+    else if (e.e === 'load') { if (me) { if (e.lap > 1) mark('lap'); Snd.load(e.add); msg('<b>' + (e.lap === CFG.LAPS ? '막판 주문! ' : '주문 추가! ') + '<i>' + e.n + '층</i></b>', 'ord', split()); if (e.lap === CFG.LAPS) Snd.music(true, true); } }
+    else if (e.e === 'lap') { if (me) mark('lap'); if (me) msg(e.lap + '바퀴', '', split()); }
     else if (e.e === 'finish') { if (me) finish(); }
   }
   R.ev.length = 0;
@@ -90,8 +92,10 @@ function events() {
 // 부스터 넷을 귀와 눈으로 가른다: 슝(작게) · 아슬아슬(크게) · 딱!(가장 크게) · 톡/출발 대시(카트 옆 작은 글)
 function boosted(e, k) {
   if (e.by === 'tap') { Snd.tap(); vib(10); sk('톡!', 'tap'); return; } if (e.by === 'dash') { Snd.boost(true); vib(24); sk('출발 대시!', 'best'); shake = Math.max(shake, .14); return; }
+  if (e.sup) nN++;
   if (e.weak) { if ((k.wk = (k.wk || 0) + 1) < 4) sk(e.rh ? '톡은 한 번만!' : '발판 위에서 톡!'); return; } if (e.by === 'pad') { Snd.boost(!!e.hi || e.n > 2); vib(e.hi ? 26 : 14); sk(e.n > 1 ? '이어 밟기 ' + e.n + '!' : e.tp ? '발판 톡!' : '버티며 밟기!', e.n > 1 || e.hi ? 'best' : 'tap'); return; } if (e.by === 'land') { ltQ = msQ = 0; ltOk = 1; Snd.tap(); vib(18); sk('착지 톡!', 'best'); return; } if (e.by === 'coin') { Snd.boost(true); vib(26); sk('꾸러미 부스터!', 'best'); shake = Math.max(shake, .12); return; }
-  Snd.boost(e.sup, e.best); vib(e.best ? 40 : e.sup ? 24 : 12); if (!e.sup) return; const n = k.run, more = n > 2 ? n + '연속 ' + pick(['시장이 술렁술렁', '배달의 달인', '떡집 할매도 기립']) : ''; if (e.best) msg('딱! 슝~', 'best', more || '쓰러지기 직전에 놓았어요'); else msg(n > 1 ? n + '연속 슝~' : pick(time - knT < 1.2 ? SAY.sup.slice(0, 2) : SAY.sup), 'yel', more && ''); shake = Math.max(shake, e.best ? .2 : .1);
+  Snd.boost(e.sup, e.best); vib(e.best ? 40 : e.sup ? 24 : 12); if (!e.sup) { if (!NP.on && GR.runsAll() < 2 && (k.wk2 = (k.wk2 || 0) + 1) < 4) msg('슝!', 'yel', nowS >= 0 ? '' : k.dT > 2 ? '더 세게 꺾으면 슝이 길어져요' : '조금 더 버티면 더 길게'); return; } // 첫 두 판은 작은 부스터도 해냈다고 알려 준다
+  const n = k.run, more = n > 2 ? n + '연속 ' + pick(['시장이 술렁술렁', '배달의 달인', '떡집 할매도 기립']) : ''; if (e.best) msg('딱! 슝~', 'best', more || '쓰러지기 직전에 놓았어요'); else msg(n > 1 ? n + '연속 슝~' : pick(time - knT < 1.2 ? SAY.sup.slice(0, 2) : SAY.sup), 'yel', more && ''); shake = Math.max(shake, e.best ? .2 : .1);
 }
 const LATE = { march: 3.6, train: 3.6 }; let evOn = null, evQ = null, thN = 0, ltQ = 0, ltN = 0, ltOk = 0, airH = 0, msQ = 0, msN = 0; // 행렬과 전철은 눈앞에 올 때 알린다. 게임 시간으로 재서 멈췄다 돌아와도 어긋나지 않는다
 function banner(v, on) { evOn = v; if (on === true && LATE[v.k]) { evQ = { t: R.t + LATE[v.k], f: () => banner(v, 1) }; return; } const e = $('evb'); e.innerHTML = '<b>' + (on ? '' : '곧! ') + v.name + '</b><span>' + v.tip + '</span>'; e.className = on ? 'on now' : 'on'; evQ = on ? { t: R.t + 3.2, f: () => { e.className = 'now'; } } : null; if (on) Snd.load(1); else Snd.edge(); }
@@ -99,17 +103,19 @@ const coinHud = k => { const l = $('cn').children; for (let i = 0; i < 3; i++) l
 const dist = k => Math.hypot(k.x - R.karts[0].x, k.z - R.karts[0].z);
 function split() { if (GP) { const d = gapT(); return d === null ? '' : Math.abs(d) < .05 ? par(GH.l) + ' 나란히' : than(GH.l) + Math.abs(d).toFixed(1) + '초 ' + (d < 0 ? '빠름' : '늦음'); } const l = R.karts[0].laps; if (!best || !best.laps || !l.length || best.laps.length < l.length) return ''; const d = l[l.length - 1] - best.laps[l.length - 1]; return Math.abs(d) < .005 ? '내 최고와 같은 빠르기' : '내 최고보다 ' + (d < 0 ? Math.abs(d).toFixed(2) + '초 빠름' : d.toFixed(2) + '초 늦음'); }
 // 코스마다 처음 두 판만, 그 코스에서 배우는 기술을 때맞춰 한 줄로: 초급 = 꺾으며 드리프트·아슬아슬할 때 놓기, 중급 = 톡 부스터, 고수 = 딱 놓기
-let edge = 0, edge2 = 0, nD = 0, nN = 0, nT = 0, tipT = '';
-let tipAt = -9; function tip(t) { if (t === tipT || (tipT && state === 'race' && !t.startsWith('지금') && time - tipAt < .6)) return; tipT = t; tipAt = time; if (t) $('tip').textContent = t; $('tip').className = t ? (t.startsWith('지금') ? 'on now' : 'on') : ''; $('dr').classList.toggle('blink', !!t && !t.startsWith('지금')); }
+let edge = 0, edge2 = 0, nD = 0, nN = 0, nT = 0, tipT = '', nS = 0, spT = -9, nowS = -1, hitT = -9, hitW = ''; // nD 꺾으며 시작한 드리프트, nN 때맞춰 놓은 번호, nS 쏟은 까닭을 말한 번호: 말한 횟수가 아니라 해낸 횟수를 센다
+let tipAt = -9; const HOT = t => t.startsWith('지금') || t.startsWith('손'); function tip(t) { if (t === tipT || (tipT && state === 'race' && !HOT(t) && !(tipT.startsWith('조금') && !R.karts[0].drift) && time - tipAt < .6)) return; tipT = t; tipAt = time; if (t) $('tip').textContent = t; $('tip').className = t ? (HOT(t) ? 'on now' : 'on') : ''; $('dr').classList.toggle('blink', t.startsWith('손') || t.includes(BTN)); }
 const BTN = Q.phone ? '드리프트' : '스페이스';
 function coach() {
   if (GR.runsAll() > 3 || bot || NOTOWER) return; const k = R.karts[0], q = Math.max(k.peak, Math.abs(k.th)), n = GR.runsAll();
   if (n > 1 && !k.drift && !k.tapped && k.rel < CFG.tapB && nT < 8) { if (!tipT.startsWith('지금')) nT++; tip('지금 톡!'); return; }
-  if (k.drift) { const now = q >= CFG.superQ + .01; if (now && nN < 5) { if (!tipT.startsWith('지금')) nN++; tip('지금 놓기!'); } else if (!now) tip(nN < 5 && k.dT < 2 ? '조금만 더 버티기' : ''); return; }
-  if (nD < 4 && k.v > 14 && k.boost <= 0 && Math.abs(T.angle(k.s + 4, 18)) > .4) { if (!tipT) nD++; tip('꺾으면서 ' + BTN + '!'); return; }
+  if (k.drift) { const now = k.peak >= CFG.superQ; if (now) { if (nowS < 0 && k.dT > .3 && $('msg').className.includes('yel')) $('msg').className = 'gone'; nowS = k.dT; } if (nN >= 4) { tip(''); return; } tip(k.dT > 2.2 ? '손 떼세요!' : now ? '지금 놓기!' : k.dT < 2 && k.lap < 2 && nN < 3 ? '조금만 더 버티기' : ''); return; }
+  if (nN < 3 && (k.lap < 2 || !nN) && nD < 16 && k.v > 14 && k.boost <= 0 && Math.abs(T.angle(k.s + 4, 18)) > .4) { tip('꺾으면서 ' + BTN + '!'); return; }
   if (n > 1 && R.t > .4 && R.t < 3.4) { tip('놓은 뒤 방향 풀고 ' + BTN + ' 톡!'); return; } tip('');
 }
-function mirror(k, t) { pip = { k, t: 1.9 }; $('msg').className = 'gone'; $('mt').textContent = t; $('mir').style.display = 'block'; Snd.bonk(); }
+// 처음 하는 사람은 왜 쏟았는지 모른다: 첫 세 판 동안 두 번까지 까닭과 할 일을 한 줄로
+function why(e, k) { spT = time; if (GR.runsAll() > 2 || NP.on || nS > 1) return ''; const t = time - hitT < .6 ? hitW + ' 쏟았어요' : e.by === 'bump' ? '기운 채로 턱을 넘었어요' : e.by === 'land' ? '기운 채로 내려앉았어요' : k.dT > .9 ? '너무 오래 버텼어요. ‘지금 놓기!’ 때 손을 떼세요' : R.t - (k.wlT || -9) < .3 ? '벽에 부딪혔어요' : k.n > 2 ? '층이 높으면 빨리 기울어요. 더 짧게!' : '너무 세게 꺾었어요. 조금 더 짧게!'; nS++; pip = null; $('mir').style.display = 'none'; return t; }
+function mirror(k, t) { if (time - spT < 2.4 && GR.runsAll() < 3 && nS) return;  pip = { k, t: 1.9 }; $('msg').className = 'gone'; $('mt').textContent = t; $('mir').style.display = 'block'; Snd.bonk(); }
 
 // ---------- 한 판 ----------
 const swZ = () => { const o = R.karts[0], s = ((o.s % T.L) + T.L) % T.L; return o.y > .1 || T.swell.some(w => s > w.s0 - 14 && s < w.s1 + 6); }; // 너울·뜬다리 위와 공중에서는 거울을 띄우지 않는다
@@ -119,16 +125,16 @@ function peek(k) { /* 안 보이는 뒤차가 콩 박았을 때: 옆에서 본 �
   for (let i = 0; i < 9; i++) FX.add({ k: 2, x: o.x - fx * 1.3, y: .5 + Math.random() * .4, z: o.z - fz * 1.3, vx: fx * o.v * .5 + (Math.random() - .5) * 7, vy: 1 + Math.random() * 3, vz: fz * o.v * .5 + (Math.random() - .5) * 7, g: 15, l: .3 + Math.random() * .25, s: .05, st: 7, c: [1, .78, .3] }, o.yg);
 }
 let ltL = 0, swIn = 0; // 너울·뜬다리에 막 올라탔나(소리 한 번)
-let rfC = 0; /* 뜬다리에서 물러선 정도. 새 판은 늘 보통 거리에서 */ function setup(pose) { R = newRace(T); rfC = 0; R.tower = !NOTOWER; GR.secs.reset(); GR.ghost.clear(); gN = 0; GH = !pose && !NP.on ? GR.shade(ci) : null; gS = -9; gQ = 0; gG = null; GP = GH ? path(GH.p) : null; gA = 0; if (pose) GR.warm(ci); nD = nN = nT = 0; tipAt = -9; tip(''); if (pose) (portrait ? [] : [[15, 1.2], [10.2, 4.6], [6.6, 2.4], [3.2, 5]]).forEach(([s, d], i) => { const p = T.pt(s, d); Object.assign(R.karts[i], { x: p.x, z: p.z, yg: p.y, h: p.h + [-.12, .1, -.05, 0][i], mh: p.h + [-.12, .1, -.05, 0][i], s, idx: T.at(s) }); }); V.forEach((v, i) => { v.n = R.karts[i].n; v.tier = []; v.hist = new Float32Array(HN); v.hi = 0; v.c = new Float64Array(NF); v.p = new Float64Array(NF); v.q = new Float64Array(NF); v.snap = true; v.sh = 1; v.sq = v.roll = 0; v.pot.visible = false; }); ringT = 9; knT = -9; knN = kcP = 0; for (const v of V) { v.an = null; v.pop = 0; } FX.clear(); if (PH) PH.reset(R); pip = null; $('mir').style.display = 'none'; over = false; shake = edge = edge2 = 0; camH = R.karts[0].mh; bst = pre = laneX = laneZ = 0; hN = RULE.tiers[0]; camF = 0; camG = R.karts[0].yg; if (world) { world.stuff.reset(); EV.reset(R); } R.karts.forEach((k, i) => pose1(k, V[i], DT)); camSnap = true; camTick(DT); for (const v of V) v.p.set(v.c); acc = 0; }
+let rfC = 0; /* 뜬다리에서 물러선 정도. 새 판은 늘 보통 거리에서 */ function setup(pose) { R = newRace(T); rfC = 0; R.tower = !NOTOWER; GR.secs.reset(); GR.ghost.clear(); gN = 0; GH = !pose && !NP.on ? GR.shade(ci) : null; gS = -9; gQ = 0; gG = null; GP = GH ? path(GH.p) : null; gA = 0; if (pose) GR.warm(ci); nD = nN = nT = nS = 0; spT = -9; tipAt = -9; tip(''); if (pose) (portrait ? [] : [[15, 1.2], [10.2, 4.6], [6.6, 2.4], [3.2, 5]]).forEach(([s, d], i) => { const p = T.pt(s, d); Object.assign(R.karts[i], { x: p.x, z: p.z, yg: p.y, h: p.h + [-.12, .1, -.05, 0][i], mh: p.h + [-.12, .1, -.05, 0][i], s, idx: T.at(s) }); }); V.forEach((v, i) => { v.n = R.karts[i].n; v.tier = []; v.hist = new Float32Array(HN); v.hi = 0; v.c = new Float64Array(NF); v.p = new Float64Array(NF); v.q = new Float64Array(NF); v.snap = true; v.sh = 1; v.sq = v.roll = 0; v.pot.visible = false; }); ringT = 9; knT = -9; knN = kcP = 0; for (const v of V) { v.an = null; v.pop = 0; } FX.clear(); if (PH) PH.reset(R); pip = null; $('mir').style.display = 'none'; over = false; shake = edge = edge2 = 0; camH = R.karts[0].mh; bst = pre = laneX = laneZ = 0; hN = RULE.tiers[0]; camF = 0; camG = R.karts[0].yg; if (world) { world.stuff.reset(); EV.reset(R); } R.karts.forEach((k, i) => pose1(k, V[i], DT)); camSnap = true; camTick(DT); for (const v of V) v.p.set(v.c); acc = 0; }
 function start(n) { sfL = sfD = sfN = sfB = sfT = sfO = 0; thN = ltQ = ltN = ltOk = airH = ltL = msQ = msN = 0;
   if (want >= 0) { if (n !== 1) { book = 1; return; } const w = want; want = -1; if (w === ci) $('sw').classList.add('off'); else applyCourse(w); } if (renderer.getContext().isContextLost()) { if (n === 1) late = 1; return; } if (n !== 1 && NP.busy) { NP.enter(); return; } if (n === 1) { retry = false; $('pause').classList.add('off'); }
-  if (sw) return; GR.shut(); Snd.init(); setup(); state = 'count'; count = retry ? 1.7 : 2.4; swoop = retry ? 0 : 1; lastBeep = 9; $('title').classList.add('off'); $('bill').classList.add('off'); $('hud').classList.remove('off'); $('re').classList.remove('off'); Snd.music(true, false); if (retry) { lastBeep = 3; msg('준비'); Snd.count(false); } const gk = GH && !NP.on ? GH.bot ? 1 : GH.l === '내 최고' ? 2 : 4 : 0; if (gk && !GR.seen(gk)) tip(GH.bot ? '분홍 그림자는 컴퓨터가 달린 기록!' : '파란 그림자는 ' + (gk === 2 ? '내 최고 기록!' : GH.l + '!')); else if (GR.runs(ci) < 3 || !GR.dashed) tip('‘출발!’에 맞춰 ' + BTN + ' 톡!'); else if (GH && !NP.on) tip(GH.bot ? '연습용 그림자 · 컴퓨터가 달린 ' + GH.g + ' 기록' : '함께 달릴 그림자 · ' + GH.l); retry = true; ks.v = 0; camSnap = true; camTick(DT); coinHud(R.karts[0]); evQ = evOn = null; $('evb').className = ''; $('sk').className = '';
+  if (sw) return; mark('go'); GR.shut(); Snd.init(); setup(); state = 'count'; count = retry ? 1.7 : 2.4; swoop = retry ? 0 : 1; lastBeep = 9; $('title').classList.add('off'); $('bill').classList.add('off'); $('hud').classList.remove('off'); $('re').classList.remove('off'); Snd.music(true, false); if (retry) { lastBeep = 3; msg('준비'); Snd.count(false); } const gk = GH && !NP.on ? GH.bot ? 1 : GH.l === '내 최고' ? 2 : 4 : 0; if (gk && !GR.seen(gk)) tip(GH.bot ? '분홍 그림자는 컴퓨터가 달린 기록!' : '파란 그림자는 ' + (gk === 2 ? '내 최고 기록!' : GH.l + '!')); else if (!GR.runsAll()) tip(Q.phone ? '왼손으로 꺾고, 오른손으로 드리프트' : '← → 꺾기, 스페이스 드리프트'); else if (GR.runs(ci) < 3 || !GR.dashed) tip('‘출발!’에 맞춰 ' + BTN + ' 톡!'); else if (GH && !NP.on) tip(GH.bot ? '연습용 그림자 · 컴퓨터가 달린 ' + GH.g + ' 기록' : '함께 달릴 그림자 · ' + GH.l); retry = true; ks.v = 0; camSnap = true; camTick(DT); coinHud(R.karts[0]); evQ = evOn = null; $('evb').className = ''; $('sk').className = '';
 }
 let lastBeep = 9;
 function finish() {
   if (NP.on) { NP.mine(); return; }
-  GR.secs.tick(R); state = 'end'; pip = null; $('mir').style.display = 'none'; vib(40); over = true; endT = time; tip(''); evQ = null; $('evb').className = ''; const res = results(R), me = res.find(r => r.me), k = R.karts[0]; lastRes = res; const G = GR.finish(ci, me, k); best = GR.best(ci);
-  Snd.music(false); Snd.finish(G.nb || G.up); msg('배달 도착!', 'yel');
+  GR.secs.tick(R); state = 'end'; pip = null; $('mir').style.display = 'none'; vib(40); over = true; endT = time; tip(''); evQ = null; $('evb').className = ''; const res = results(R), me = res.find(r => r.me), k = R.karts[0]; lastRes = res; mark(GR.runsAll() ? 'again' : 'fin'); NP.on || mark(frames()); const G = GR.finish(ci, me, k); best = GR.best(ci);
+  Snd.music(false); Snd.finish(G.nb || G.up); tip(''); msg('배달 도착!', 'yel');
   $('bp').innerHTML = '<div class="pads">' + G.slip + '</div><div class="act"><button class="go" type="button" id="again">다시 배달' + (Q.phone ? '' : '<small>Enter</small>') + '</button><div class="two">' + (GR.openDay() ? '<button type="button" id="totd">오늘의 주문서</button>' : '') + '<button type="button" id="tocs">다른 맵</button></div>' + (GR.saved() || (GR.runsAll() > 1 && !G.stamp) ? '' : '<p class="hint">5락실 프로필을 만들면 휴대폰을 바꿔도 기록이 남아요</p>') + '</div>';
   setTimeout(() => { if (state !== 'end') return; $('hud').classList.add('off'); $('re').classList.add('off'); $('bill').classList.remove('off'); $('again').onclick = () => start(); $('tocs').onclick = toTitle; if ($('totd')) $('totd').onclick = () => { toTitle(); pickCourse(GR.today()); }; if (G.up) setTimeout(() => Snd.finish(true), 500); }, DEBUG ? 1 : 900);
 }
@@ -305,7 +311,7 @@ function draw(al) {
 }
 let last = 0, acc = 0, fps = 0; function frame(t) {
   requestAnimationFrame(frame); gamepad(); if (manual) { last = t; return; } const raw = (t - last) / 1000 || 0, dt = clamp(raw, 0, NP.on ? .5 : .1); last = t; if (state === 'pause' || state === 'load') { acc = 0; return; }
-  if (raw > 0) { fps += (1 / raw - fps) * .05; quality(raw); }
+  if (raw > 0) { if (state === 'race' && !NP.on) frames(raw); fps += (1 / raw - fps) * .05; quality(raw); }
   acc += dt; let n = 0; const most = NP.on ? 30 : 6; while (acc >= DT && n < most) { acc -= DT; tick(DT); n++; } if (n === most) acc = Math.min(acc, DT * .5); draw(acc / DT);
 }
 // 느린 기기: 그림 크기를 한 번에 9%씩만 줄이고(눈에 잘 안 띈다), 여유가 길게 이어지면 되돌린다. 되돌렸다가 또 느려지면 다음엔 훨씬 오래 기다린다.
@@ -335,12 +341,15 @@ async function warm() {
   cull.forEach(o => { o.frustumCulled = true; }); hid.forEach(o => { o.visible = false; });
 }
 let manual = false, post = null;
-async function boot() {
+// 읽어 들이는 막대: 큰 일 사이마다 숨을 돌려(rest) 화면이 움직이게 한다. 쟁반이 한 장씩 쌓인다
+const rest = () => new Promise(r => setTimeout(r, 0)), bar = v => { const b = $('lb'); if (!b) return; b.style.transform = 'scaleX(' + v + ')'; };
+async function boot() { mark('load'); bar(.05);
   let font = "'Jua5','Apple SD Gothic Neo','Malgun Gothic',sans-serif"; try { await Promise.race([document.fonts.load('40px Jua5', '쟁반'), new Promise(r => setTimeout(r, 4000))]); } catch (e) { font = "'Malgun Gothic',sans-serif"; }
-  Q.font = font; const atlas = makeAtlas(font), env = makeEnv(renderer); mk = () => { WG = new THREE.Group(); scene.add(WG); world = buildWorld(T, WG, atlas, Q); FX.map(T.co.id); scene.fog = WG.fog; scene.background = world.bg ? new THREE.Color(world.bg) : null; { const n = world.setEnv(renderer) || env, old = envW; envW = n; if (old !== n && D) reEnvMap(old, n); } FX.dim.value.set(...world.mood.dust); if (PR) { PH = makePhys(T, KS); PR = makeProps(WG, PH.props, font, envW, Q.phone, T.co.id); } EV = makeEvents({ T, W: world, FX, scene: WG, phone: Q.phone, calm: CALM }); FX.sun.value.copy(world.light.position).sub(world.light.target.position).normalize(); }; mk.atlas = atlas; let envW = env; const reEnvMap = (old, n) => { const f = m => { if (m && m.envMap && (m.envMap === old || m.envMap === env)) { m.envMap = n; m.needsUpdate = true; } }; scene.traverse(o => [].concat(o.material || []).forEach(f)); D.mats.forEach(f); if (scene.environment) scene.environment = n; }; mk(); await Promise.race([world.ready, new Promise(r => setTimeout(r, 9000))]); envW = world.setEnv(renderer, 1) || env; reEnv = () => { const n = world.setEnv(renderer, 1) || makeEnv(renderer), old = envW; reEnvMap(old, n); envW = n; world.light.shadow.needsUpdate = true; }; post = makePost(renderer, Q, world.look); D = dishes(envW, scene); FX.sun.value.copy(world.light.position).sub(world.light.target.position).normalize();
-  for (let i = 0; i < 4; i++) { const v = kart(i, envW, atlas); const p = new THREE.Mesh(D.geo[4], D.mats[4]); p.scale.setScalar(2.15); p.rotation.set(Math.PI + .28, 0, .16); p.position.set(0, .5, .08); p.visible = false; p.castShadow = true; v.head.add(p); v.pot = p; scene.add(v.root); V.push(v); }
+  Q.font = font; bar(.12); await rest(); const atlas = makeAtlas(font); bar(.2); await rest(); const env = makeEnv(renderer); mk = (g, w) => { WG = g || new THREE.Group(); scene.add(WG); world = w || buildWorld(T, WG, atlas, Q); FX.map(T.co.id); scene.fog = WG.fog; scene.background = world.bg ? new THREE.Color(world.bg) : null; { const n = world.setEnv(renderer) || env, old = envW; envW = n; if (old !== n && D) reEnvMap(old, n); } FX.dim.value.set(...world.mood.dust); if (PR) { PH = makePhys(T, KS); PR = makeProps(WG, PH.props, font, envW, Q.phone, T.co.id); } EV = makeEvents({ T, W: world, FX, scene: WG, phone: Q.phone, calm: CALM }); FX.sun.value.copy(world.light.position).sub(world.light.target.position).normalize(); }; mk.atlas = atlas; let envW = env; const reEnvMap = (old, n) => { const f = m => { if (m && m.envMap && (m.envMap === old || m.envMap === env)) { m.envMap = n; m.needsUpdate = true; } }; scene.traverse(o => [].concat(o.material || []).forEach(f)); D.mats.forEach(f); if (scene.environment) scene.environment = n; }; bar(.25); await rest();
+  { const g = new THREE.Group(), it = worldSteps(T, g, atlas, Q); let r, t = performance.now(); while (!(r = it.next()).done) if (performance.now() - t > 40) { bar(.25 + .4 * r.value); await rest(); t = performance.now(); } bar(.66); await rest(); mk(g, r.value); } bar(.72); await Promise.race([world.ready, new Promise(r => setTimeout(r, 9000))]); bar(.78); await rest(); envW = world.setEnv(renderer, 1) || env; reEnv = () => { const n = world.setEnv(renderer, 1) || makeEnv(renderer), old = envW; reEnvMap(old, n); envW = n; world.light.shadow.needsUpdate = true; }; post = makePost(renderer, Q, world.look); D = dishes(envW, scene); FX.sun.value.copy(world.light.position).sub(world.light.target.position).normalize();
+  for (let i = 0; i < 4; i++) { bar(.8 + .02 * i); await rest(); const v = kart(i, envW, atlas); const p = new THREE.Mesh(D.geo[4], D.mats[4]); p.scale.setScalar(2.15); p.rotation.set(Math.PI + .28, 0, .16); p.position.set(0, .5, .08); p.visible = false; p.castShadow = true; v.head.add(p); v.pot = p; scene.add(v.root); V.push(v); }
   PH = makePhys(T, KS); PR = makeProps(WG, PH.props, font, envW, Q.phone, T.co.id);
-  blobs(); fit(); setup(true); await warm(); state = 'title'; setup(true); $('load').remove(); GR.title(); requestAnimationFrame(t => { last = t; frame(t); }); PH.load();
+  blobs(); fit(); setup(true); bar(.9); await rest(); await warm(); bar(1); state = 'title'; setup(true); $('load').remove(); GR.title(); mark('title'); requestAnimationFrame(t => { last = t; frame(t); }); PH.load();
 }
 window.__jb = { S: () => ({ over, state, t: R && R.t, me: R && { spilled: R.karts[0].spilled, n: R.karts[0].n, lap: R.karts[0].lap, rank: R.karts[0].rank, th: R.karts[0].th, v: R.karts[0].v }, res: lastRes, best, ci, ghost: !!(GV && GV.visible) }) };
 if (DEBUG) Object.defineProperty(window.__jb, 'T', { get: () => T });

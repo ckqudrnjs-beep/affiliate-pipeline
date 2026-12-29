@@ -44,7 +44,7 @@ export function makeGrade($, pick) {
   // 맵이 화면보다 많으면: 화살 단추와 휠로 옆으로 민다
   const ar = () => { const m = box.scrollWidth - box.clientWidth; $('csl').classList.toggle('no', box.scrollLeft < 6); $('csr').classList.toggle('no', box.scrollLeft > m - 6); }, go = d => box.scrollBy({ left: d * box.clientWidth * .7, behavior: 'smooth' });
   $('csl').onclick = () => go(-1); $('csr').onclick = () => go(1); box.addEventListener('scroll', ar, { passive: true }); addEventListener('resize', () => { ar(); title(); }); box.addEventListener('wheel', e => { box.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? 0 : e.deltaY; }, { passive: true });
-  function title() {
+  function title() { document.body.classList.toggle('new', !runsAll()); // 첫 판 전에는 '배달 출발'이 가장 크다
     const s = skill(), r = rc(cur), co = COURSES[cur], m3 = COURSES.filter((c, i) => g(i) >= 0).length; $('gr').innerHTML = s < 0 ? '쟁반 안 쏟고 제일 빨리 배달하기' : s < 1 && m3 < 3 ? '맵 3곳을 달리면 내 실력이 나와요 <span class="nw">(' + m3 + '/3)</span>' : '내 실력 ' + badge(s, 1) + (s < 4 ? ' <span class="nw">' + GRADE[s + 1][1] + '까지 맵 ' + COURSES.filter((c, i) => g(i) > s).length + '/3곳</span>' : '');
     cards.forEach((b, i) => { const r = rc(i); b.classList.toggle('on', i === cur); b.classList.toggle('td', open() && i === today()); b.setAttribute('aria-pressed', i === cur); b.setAttribute('aria-label', COURSES[i].name); b.lastChild.innerHTML = r.rec ? badge(g(i)) + ' ' + f2(r.rec, 1) : !runsAll() && !i ? '<i>처음이면 여기</i>' : '안 달림'; });
     const c = cards[cur]; if (c.offsetWidth) box.scrollTo({ left: c.offsetLeft - (box.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' }); ar();
