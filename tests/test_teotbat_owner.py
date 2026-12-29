@@ -89,7 +89,7 @@ console.log(JSON.stringify(out)); process.exit(0);
 
 
 def _run():
-    r = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", JS, (PG / "functions/api/profile.js").as_uri(), str(PG / "static/js/teotbat.js")],
+    r = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", JS, (PG / "functions/api/profile.js").as_uri(), str(PG / "shelf/teotbat/js/teotbat.js")],
                        input=build.PROFILE_JS, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
     return json.loads(r.stdout.strip().splitlines()[-1])

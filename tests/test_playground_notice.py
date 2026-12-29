@@ -66,6 +66,15 @@ class RetiredTest(unittest.TestCase):
         for rel in ("index.html", "games.html", "sitemap.xml", "guide.html", "bonus.html"):
             self.assertNotIn("/games/duel", self.read(rel), rel)
 
+    def test_teotbat_is_gone_for_testers_too(self):
+        # BK 2026-12-29 '우선 보이지는 않게 해주세요 테스터에게도': 테스터 칸은 켜져도 이름·주소가 없어야 하고, 본체 파일도 사이트에 없어야 한다
+        self.assertEqual(sorted(str(f.relative_to(self.out)) for f in self.out.rglob("*teotbat*")), ["games/teotbat.html", "guide/teotbat.html"])
+        for f in self.out.rglob("*.html"):
+            if f.name != "teotbat.html":
+                html = f.read_text(encoding="utf-8")
+                self.assertNotIn("할머니 텃밭", html, f.name)
+                self.assertNotIn("teotbat", html, f.name)
+
     def test_josa(self):
         self.assertEqual([pg.josa(n) for n in ("봉투 꽉!", "한 상 콤보", "동전탑", "네온 사격장")], ["은", "는", "은", "은"])
 

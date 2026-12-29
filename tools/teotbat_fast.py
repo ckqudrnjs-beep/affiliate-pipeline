@@ -1,7 +1,7 @@
 # 할머니 텃밭 그림 굽기 빠르게: 그려지는 점은 하나도 바꾸지 않고, 셈하는 방법만 바꾼다(tools/teotbat_fast_check.js 가 점 하나하나 견준다).
 # art_sync 가 그림을 옮길 때 저절로 끼운다. 따로 돌리면(python tools/teotbat_fast.py) 저장소 사본에 바로 끼운다. 이미 끼워져 있으면 아무 일 없음.
 import os,re
-J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','playground/static/js/')
+J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','playground/shelf/teotbat/js/')
 MARK='/* 빠른 굽기 */'
 # 모양마다 있을 수 있는 네모(.b)를 달아, 큰 그림에 작은 덩어리를 얹을 때 그 네모만 훑는다
 BOX=MARK+""" const bx = (f, a, b, c, d) => { f.b = [a - 1, b - 1, c + 1, d + 1]; return f; };

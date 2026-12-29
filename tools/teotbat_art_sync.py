@@ -3,7 +3,7 @@
 # 장터 그림 폴더에 - 를 주면 장터 바탕(fa-mk)은 건드리지 않는다. 얼굴·큰 인물(portraits.js)은 새 그림 폴더 쪽에서 가져온다. 새 그림 폴더에 없는 파일은 새그림-4/코드 → 새그림-3 차례로 찾는다.
 import os,sys
 G=os.environ.get('TEOTBAT_ART','.').rstrip('/')+'/';a=(sys.argv[1:]+['',''])[:2];M=(a[1] or G+'새그림-장터').rstrip('/')+'/';DIR=[x for x in (a[0],G+'새그림-4/코드',G+'새그림-3') if x]
-J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','playground/static/js/');OUT={}
+J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','playground/shelf/teotbat/js/');OUT={}
 def src(n):
     for d in DIR:
         if os.path.exists(os.path.join(d,n+'.js')): return open(os.path.join(d,n+'.js')).read()

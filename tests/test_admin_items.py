@@ -38,7 +38,7 @@ class AdminItems(unittest.TestCase):
         got = {}
         for it in build.load_grant_items(ROOT / "playground/games"):
             got.setdefault(it["g"], []).append(it)
-        for g in ("eightsome", "raid", "mongle", "teotbat", "baramhansu"):
+        for g in ("eightsome", "raid", "mongle", "baramhansu"):
             self.assertTrue(got.get(g), g)
 
     @unittest.skipUnless(shutil.which("node"), "node 필요")
