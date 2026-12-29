@@ -315,7 +315,7 @@ export function buildRoom(world, G, th, A, r) {
   // 앞쪽 가장자리(걸어 다니는 칸 밖): 치우다 만 장난감 무더기가 띄엄띄엄. 휴대폰 세로 화면 아래쪽이 빈 마루로만 차지 않게. 낮아서 길을 가리지 않음
   { let sd = Math.round((w * 31 + d * 17 + G.blocks.length * 7) * 97) % 2147483646 + 1; const q = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (let i = 0; i < 4; i++) q();
     const FK = { shop: ['blocks', 'ball', 'bear', 'drum', 'rings'], mall: ['gift', 'gift', 'bear', 'ball'], ware: ['gift', 'blocks', 'bear', 'drum'], attic: ['bear', 'blocks', 'drum', 'rings', 'gift'] }[th] || ['bear', 'ball'];
-    for (let x = xl + 1 + q() * 1.4; x < xr - .8; x += 2.2 + q() * 1.4) { const n = 2 + Math.floor(q() * 2.6); let u = x;
+    if (!(G.n < 0)) /* 첫 화면에서는 진열칸 밑으로 삐져나와 보여서 안 둠 */ for (let x = xl + 1 + q() * 1.4; x < xr - .8; x += 2.2 + q() * 1.4) { const n = 2 + Math.floor(q() * 2.6); let u = x;
       for (let i = 0; i < n && u < xr - .5; i++) { const kind = FK[Math.floor(q() * FK.length)], h = (kind === 'gift' ? .46 : kind === 'bear' ? .5 : .38) * (.85 + q() * .3); toys.one(A, kind, Math.floor(q() * 30), u, .004, z1 + .58 + q() * .5, .62, h, .6, (q() - .5) * 1.3 + (kind === 'bear' ? .1 : 0), 1, kind === 'bear' ? (q() < .3 ? 'lay' : 'sit') : ''); u += .42 + q() * .26; } } }
   bag.build(room, false);
   const tm = toys.build(false); room.add(tm);

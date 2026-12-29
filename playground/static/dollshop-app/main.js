@@ -191,7 +191,7 @@ function camTo(snap, dt = 1 / 60) {
   // 인형보다 조금 앞(가게 안쪽)을 봄: 주인이 더 자주 화면에 들어옴. 들켰을 때는 주인과 곰을 화면 가운데에 크게.
   let tx = p.x, tz = tz0;
   if (V.owG && V.owK > .01 && !held) { const f = fitOw(V.owG, D, tx, tz); tz += (f.tz - tz) * V.owK; tx += (f.tx - tx) * V.owK; }
-  if (p.held > 0 && V.heldPos) { tx = V.heldPos.x - .25; tz = V.heldPos.z - (portrait ? 1.72 : 2); }
+  if (p.held > 0 && V.heldPos) { tx = V.heldPos.x - .25; tz = V.heldPos.z - (portrait ? 1.72 : 2); if (mode === 'res') { if (portrait) tz += H < 760 ? .85 : .35; else tx += H < 520 ? 1.5 : 1.7; } /* 결과 창이 뜨면 두 사람을 창이 없는 쪽으로(세로는 위, 가로는 왼쪽) */ }
   if (title) { tx = 0; tz = 0; } else if (V.intro) [tx, tz] = introTarget();
   // 화면 아래쪽은 가깝고 위쪽은 멀리까지 보임: 아래로 nearZ, 위로 farZ 만큼. 가게 밖이 너무 많이 보이지 않게 가둠.
   const pp = V.pitch, f = cam.fov * Math.PI / 360, nearZ = D * Math.cos(pp) - D * Math.sin(pp) / Math.tan(Math.min(1.5, pp + f)), farZ = D * Math.sin(pp) / Math.tan(Math.max(.15, pp - f)) - D * Math.cos(pp);
@@ -579,7 +579,7 @@ function showResult() {
     [0, 1, 2].forEach(i => i < G.stars && setTimeout(() => Snd.star(i), 200 + i * 180));
   } else {
     Snd.lose();
-    h = `<h2>들켰어요</h2><div class="say">주인이 인형을 진열대에 다시 꽂았어요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.'}</div><button class="go" data-a="again">다시 하기</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
+    h = `<h2>들켰어요</h2><div class="say">주인이 인형을 진열대에 도로 꽂으러 가요.<br>${st.eaten ? '금빛 사탕을 이면 <b style="color:var(--red);font-weight:400">빛이 오기 전에</b> 멈춰야 해요.<br>문이 열리면 먼저 나가도 통과예요.' : '사탕을 집으면 주인이 돌아봐요.<br><b style="color:var(--red);font-weight:400">집자마자 손을 떼</b> 보세요.'}</div><button class="go" data-a="again">다시 하기</button><div class="row2"><button data-a="menu">처음으로</button></div>`;
   }
   $('res').classList.toggle('day', !!G.daily); P.innerHTML = h; { const im = $('resd'); im.classList.add('off'); if (SHOPA?.bear && (G.win || G.daily)) { im.src = G.daily ? $('dayimg').src : towerPhoto(Math.min(G.got, 16), G.need); im.classList.remove('off'); topFit(); } } $('res').classList.toggle('low', !G.daily && !G.win); $('res').classList.remove('off'); hud.classList.add('off'); bubs.forEach(b => b && (b.el.style.display = 'none'));
   P.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { Snd.click(); const a = b.dataset.a; if (a === 'again') start(lvN); else if (a === 'next') start(lvN + 1); else if (a === 'daily') start(0); else menu(); });
@@ -621,13 +621,13 @@ const chHtml = (ch, done, was) => `<div class="chl">${ch.map((c, i) => `<div cla
 const dayBest = () => LSn('daily_' + kstDay());
 function todayPanel() { // 첫 화면 공책 줄에는 지금 1등만, 자세한 것은 '오늘의 가게' 쪽에
   const b = dayBest(); $('dbest').textContent = '90초';
-  $('today').innerHTML = `<h3>오늘 순위</h3><ol class="rkl" id="rkl"><li class="mu">순위 불러오는 중</li></ol>${b ? `<p>오늘 내 최고는 ${b.toLocaleString()}점</p>` : ''}<h3>오늘 숙제</h3><p>하나 할 때마다 별 1개를 받아요.</p>${chHtml(dailyCh(), chState())}`;
+  $('today').innerHTML = `<div><h3>오늘 순위</h3><ol class="rkl" id="rkl"><li class="mu">순위 불러오는 중</li></ol>${b ? `<p>오늘 내 최고는 ${b.toLocaleString()}점</p>` : ''}</div><div><h3>오늘 숙제</h3><p>하나 할 때마다 별 1개를 받아요.</p>${chHtml(dailyCh(), chState())}</div>`;
   rankLoad().then(list => { const el = $('rkl'); if (el) el.innerHTML = rankRows(list, 5); if (list) $('dbest').textContent = list.length ? `1등 ${(+list[0].score).toLocaleString()}점` : '90초'; });
 }
 const iga = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 // 다음 인형까지 남은 별(모으는 재미가 판마다 보이게)
 const nextDoll = sum => { const i = DOLL_LIST.findIndex(x => x.need > sum); if (i < 0 || DEBUG) return ''; const d = DOLL_LIST[i]; return `<div class="nx">별 <b>${d.need - sum}개</b> 더 모으면 새 인형이 와요</div>`; };
-const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.map(x => THUMB[x.id] ? `<img alt="" src="${THUMB[x.id]}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
+const newDolls = (s0, s1) => { const d = DOLL_LIST.filter(x => x.need > s0 && x.need <= s1); if (d.length) dollThumbs(); const nm = d.map(x => x.name).join(', '); return (d.length ? `<div class="say nd">${d.slice(0, 2).map(x => SHOPA?.bear ? `<img alt="" src="${photo(makeBearDoll(x, SHOPA, wearId()), 200, .35, .1)}">` : '').join('')}<span>새 인형 <b>${nm}</b>${iga(nm)} 왔어요<br>첫 화면 '내 인형'에 있어요</span></div>` : '') + nextDoll(s1); };
 // ---------- 모으는 인형 ----------
 const CFG0 = { ...CFG };
 const starSum = () => Object.values(STARS).reduce((a, b) => a + (+b || 0), 0) + LSn('dstar');
@@ -639,7 +639,7 @@ function curDoll() { const id = LS.get('doll', 'som'), d = DOLL_LIST.find(x => x
 function applyDoll(n) { Object.assign(CFG, CFG0); if (!n) return; const m = curDoll().mod; for (const k in m) CFG[k] = CFG0[k] * m[k]; }
 // 인형 사진: 진짜 인형 모델을 작은 그림으로 찍어 둠(처음 열 때 한 번). 아직 못 모은 인형은 그림자 모양
 const THUMB = {};
-const LOCKM = new THREE.MeshBasicMaterial({ color: '#8fa9a0' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
+const LOCKM = new THREE.MeshBasicMaterial({ color: '#789890' }); // 아직 못 모은 인형은 생김새 그림자만 보여 줌
 function dollThumbs() {
   const wr = wearId(); if ((THUMB.som && THUMB._w === wr) || !SHOPA?.bear) return; THUMB._w = wr;
   const S = 352, sc = new THREE.Scene(), c2 = new THREE.PerspectiveCamera(26, 1, .1, 20), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = cv.height = S;
@@ -681,15 +681,19 @@ function photo(g, H, yaw = .5, up = .3) {
 // 첫 화면 진열칸: 사탕 상자(오늘의 가게)·나가는 문(판 고르기)·지금 고른 인형
 const SHELF = { doll: '', once: 0 };
 function shelfPhotos() {
+  if (!SHOPA.denim.c.image) { clearTimeout(SHELF.t); SHELF.t = setTimeout(shelfPhotos, 300); return; } /* 배에 덧댄 천 무늬를 다 받은 뒤에 찍음(까만 네모로 찍혔음) */
   const d = curDoll(), key = d.id + wearId(), put = (id, u) => { $(id).querySelector('img').src = u; };
-  if (!SHELF.once) { SHELF.once = 1; const b = makeBox(SHOPA); b.remove(b.userData.glow); { const u = photo(b, 260, .45, .42); put('daily', u); $('dayimg').src = u; } const o = makeDoor(); o.remove(o.userData.fl); o.userData.glow.material.emissiveIntensity = .35; o.userData.stars.forEach(m => { m.material.emissiveIntensity = 1; m.material.color.set('#ffb700'); }); put('pickbtn', photo(o, 240, .35, .12)); }
+  if (!SHELF.once) { SHELF.once = 1; const b = makeBox(SHOPA); b.remove(b.userData.glow); { const u = photo(b, 260, .45, .42); put('daily', u); $('dayimg').src = u; } const o = makeDoor(); o.remove(o.userData.fl); o.userData.glow.material.emissiveIntensity = .35; o.userData.stars.forEach(m => { m.material.emissiveIntensity = 1; m.material.color.set('#ffb700'); }); put('pickbtn', photo(o, 240, .85, .3)); }
   if (SHELF.doll !== key) { SHELF.doll = key; const m = makeBearDoll(d, SHOPA, wearId()); m.userData.armL.rotation.z += .5; put('dollbtn', photo(m, 240, .4, .12)); }
 }
 // 결과 창 위에 서는 내 인형: 이번 판에 이고 나온 사탕을 그 수만큼 머리에 쌓은 모습
+let GOLD2 = null;
 function towerPhoto(n, need) {
   const m = makeBearDoll(curDoll(), SHOPA, wearId()), u = m.userData; u.armL.rotation.z += 1.5; u.armR.rotation.z -= 1.5; u.head.rotation.z = .05;
   const wide = n > 10 ? 3 : n > 6 ? 2 : 1; /* 많으면 두세 줄로 넓게 쌓음: 한 줄이면 인형이 콩알만 해짐 */
   for (let i = 0; i < n; i++) { const c = makeCandy(i + 3, i >= need), row = Math.floor(i / wide), left = Math.min(wide, n - row * wide), col = i % wide - (left - 1) / 2; c.scale.setScalar(.85); c.position.set(col * .4 + (row % 2 ? .035 : -.035) + Math.sin(i * .9) * .03, .02 + row * .213 + (wide > 1 ? Math.abs(col) * -.05 : 0), wide > 1 ? (i % 2 ? .04 : -.04) : 0); c.rotation.set(0, [.3, -.25, .1, -.4, .2][i % 5], (i % 2 ? .07 : -.06)); u.pile.add(c); }
+  $('resd').style.setProperty('--tot', 1.12 + Math.max(0, Math.ceil(n / wide) - 1) * .213 + .16); /* 인형 몸 크기는 늘 같고 사탕 탑만 높아지게 */
+  if (!GOLD2) { const o = makeCandy(0, true).children[0].material; GOLD2 = o.clone(); GOLD2.onBeforeCompile = o.onBeforeCompile; GOLD2.customProgramCacheKey = o.customProgramCacheKey; GOLD2.color.set('#c9803a'); } u.pile.children.forEach((c, i) => { if (i >= need && (i + (wide === 2 ? Math.floor(i / 2) : 0)) % 2) c.children[0].material = GOLD2; }); /* 금빛끼리 붙어도 하나하나 보이게 번갈아 짙게 */
   return photo(m, Math.min(800, 300 + Math.ceil(n / wide) * 70), .3, .08);
 }
 // 판 고르기의 장소 그림: 그 장소의 진열대를 실제 모델로 찍어 이름 옆에 세워 둠(처음 열 때 한 번)
@@ -710,7 +714,7 @@ function dollUI() {
   if ($('dollpick').classList.contains('off')) return;
   dollThumbs(); let h = '';
   { const wl = $('wearline'), w = wearId(); wl.classList.toggle('off', !inSite() && !WEAR_DBG); wl.innerHTML = `지금 입은 옷은 <b>${WEARS[w] || '기본'}</b>. 게임 화면 아래 <b>이 게임 상점</b>에서 코인으로 바꿔요`; }
-  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><i><b>${o ? d.name : '?'}</b></i><small>${o ? d.what : `별 ${d.need}개 모으면`}</small></button>`; }
+  for (const d of DOLL_LIST) { const o = sum >= d.need || DEBUG; h += `<button class="dc ${o ? '' : 'lock'} ${d.id === cur.id ? 'on' : ''}" data-id="${d.id}" ${o ? '' : 'disabled'}><img alt="" src="${(o ? THUMB[d.id] : THUMB['L' + d.id]) || ''}"><i><b>${o ? d.name : '?'}</b></i><small>${o ? d.what : `별 ${d.need}개 모으면 와요`}</small></button>`; }
   $('dgrid').innerHTML = h; $('dgrid').querySelectorAll('.dc:not(.lock)').forEach(b => b.onclick = () => { Snd.init(); Snd.click(); LS.set('doll', b.dataset.id); build(-1); dollUI(); });
 }
 const LOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
