@@ -6,6 +6,7 @@
 // 차단: 게시판과 같은 bans 표. 익명은 h = "ip:<IP 해시>". 관리자 조치는 admin.js(skyfb·fbhide·fbban).
 import { ensureBoard, badText } from "./board.js";
 import { normCode } from "./profile.js";
+import { pushSoon } from "../../lib/tgpush.js";
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -39,7 +40,7 @@ const clip = (s, n) => String(s || "").replace(/[\u0000-\u0009\u000B-\u001F\u007
 const num = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(+v || 0)));
 const TAGN = { bug: "버그", hard: "너무 어려움", easy: "너무 쉬움", dull: "지루함", good: "좋아요", idea: "제안" };
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   let b;
   try { b = await request.json(); } catch { return json({ error: "bad" }, 400); }
   if (!env.DB) return json({ error: "nodb" }, 500);
@@ -66,8 +67,8 @@ export async function onRequestPost({ request, env }) {
     if (ok) {
       const title = clip(`[끊어진 하늘] ${tags.map((t) => TAGN[t]).join("·") || "의견"} · ${ctx.ch}장`, 40);
       const body = `${"★".repeat(star)}${"☆".repeat(5 - star)}\n${text}\n\n(${ctx.ch}장 ${ctx.isle} · ${ctx.lv}레벨 · ${ctx.dev === "pc" ? "PC" : "폰"})`;
-      const p = await env.DB.prepare("INSERT INTO posts (h, nick, title, body, secret, created) VALUES (?, ?, ?, ?, 0, ?) RETURNING id").bind(me.h, me.nick, title, body, now()).first();
-      board = p && p.id; if (board) await env.DB.prepare("UPDATE sky_fb SET post = ? WHERE id = ?").bind(board, r.id).run();
+      const p = await env.DB.prepare("INSERT INTO posts (h, nick, title, body, secret, created, told) VALUES (?, ?, ?, ?, 0, ?, 0) RETURNING id").bind(me.h, me.nick, title, body, now()).first();   // told 0: 운영자 알림에 잡히게
+      board = p && p.id; if (board) { await env.DB.prepare("UPDATE sky_fb SET post = ? WHERE id = ?").bind(board, r.id).run(); pushSoon(env, waitUntil); }
     } else board = 0;
   }
   return json({ ok: true, board });

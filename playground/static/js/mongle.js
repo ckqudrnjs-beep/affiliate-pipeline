@@ -379,6 +379,8 @@ function mkDom() {
   });
   const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
   addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!ov.hidden) layout(); });
+  const cookFlush = () => { if (cookT >= 0 && cookRes) cookDone(); }; /* 끓는 중에 나가도 요리 결과는 받게(재료만 빠지지 않게) */
+  addEventListener('pagehide', cookFlush); document.addEventListener('visibilitychange', () => { if (document.hidden) cookFlush(); });
   document.addEventListener('visibilitychange', () => { if (!AU.ctx || ov.hidden) return; if (document.hidden) AU.ctx.suspend(); else AU.ctx.resume(); });
   addEventListener('keydown', e => { if (ov.hidden) return; if (e.key === 'Escape') { if (modal) closeModal(); else close(); } });
 }

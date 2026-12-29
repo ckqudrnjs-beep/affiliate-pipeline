@@ -80,7 +80,7 @@ export class Room {
     if (new URL(req.url).pathname.startsWith("/dir/")) return (this.dir || (this.dir = new Dir(this.ctx.storage))).fetch(req);
     if (req.headers.get("Upgrade") !== "websocket") return new Response("websocket only", { status: 426 });
     const u = new URL(req.url), list = this.peers();
-    const name = String(u.searchParams.get("n") || "").slice(0, 16) || "모험가", cls = String(u.searchParams.get("c") || "knight").slice(0, 12);
+    const name = String(u.searchParams.get("n") || "").replace(/[<>&"'`]/g, "").trim().slice(0, 16) || "모험가", cls = String(u.searchParams.get("c") || "knight").slice(0, 12);
     const started = (await this.ctx.storage.get("started")) && list.length > 0;
     const first = list.length ? list.slice().sort((x, y) => x.a.j - y.a.j)[0].a.cls : cls;
     if (list.length >= capOf(first)) return new Response(JSON.stringify({ error: "full" }), { status: 409 });
@@ -91,7 +91,7 @@ export class Room {
       const r = await this.report(rc, list.length + 1, true, true);
       if (r && r.ok === false && r.error === "server_full") return new Response(JSON.stringify({ error: "server_full" }), { status: 409 });
       if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + BEAT);
-      if (this.peers().length >= MAX_ISLE || (await this.ctx.storage.get("started"))) return new Response(JSON.stringify({ error: "full" }), { status: 409 });   // 기다리는 사이 다른 사람이 먼저 들어옴
+      if (this.peers().length >= MAX_ISLE || (await this.ctx.storage.get("started"))) { const n = this.peers().length; await this.report(rc, n, n > 0 && !(await this.ctx.storage.get("started")), false); return new Response(JSON.stringify({ error: "full" }), { status: 409 }); }   // 기다리는 사이 다른 사람이 먼저 들어옴(사람 수는 진짜 수로 다시 알림)
     }
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
     const id = crypto.randomUUID().slice(0, 8), a = { id, name, cls, j: Date.now() }; if (isle) a.rc = rc;

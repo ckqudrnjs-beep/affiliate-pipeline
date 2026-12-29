@@ -512,8 +512,8 @@ function blitB(b){if(!spr[b.t])return;let s=b.born>-9?spring(tm-b.born):1;if(s<=
  c.save();c.translate(wx(b.x),wy(b.y));if(sq){const u=e/.2,q=b.sqA*(1-u)*Math.cos(u*Math.PI*1.5);c.rotate(b.sqN);c.scale(1-q,1+q);c.rotate(-b.sqN)}
  if(s!==1)c.scale(s,s);c.drawImage(o,-h,-h);c.restore()}
 // ── 루프
-function frame(now){if(!run)return;if(fno%15===0)see();const raw=Math.max(0,now-last),dt=Math.min(.05,raw/1000);last=now;if(!LOWQ){ft.push(Math.min(raw,100));if(ft.length>30)ft.shift();if(ft.length===30&&ft.reduce((a,v)=>a+v,0)/30>33)LOWQ=true}if(!over)update(dt);else endStep(dt);draw();requestAnimationFrame(frame)}
-function start(){size();warm();toGame();reset();run=true;over=false;last=performance.now();cab.classList.remove('done');$('sc-go').style.display='none';$('sc-ov').style.display='none';$('sc-msg').textContent='';requestAnimationFrame(frame);try{AC&&AC.resume()}catch(e){}}
+let loopOn=false;function frame(now){if(!run){loopOn=false;return}if(fno%15===0)see();const raw=Math.max(0,now-last),dt=Math.min(.05,raw/1000);last=now;if(!LOWQ){ft.push(Math.min(raw,100));if(ft.length>30)ft.shift();if(ft.length===30&&ft.reduce((a,v)=>a+v,0)/30>33)LOWQ=true}if(!over)update(dt);else endStep(dt);draw();requestAnimationFrame(frame)}
+function start(){size();warm();toGame();reset();run=true;over=false;last=performance.now();cab.classList.remove('done');$('sc-go').style.display='none';$('sc-ov').style.display='none';$('sc-msg').textContent='';if(!loopOn){loopOn=true;requestAnimationFrame(frame)}try{AC&&AC.resume()}catch(e){}}
 // 이 게임 오늘 최고는 sc_best_ 에 둔다(2026-12-25): 예전엔 nr_best_starcandy_ 에 먼저 적어서 submitScore 가 '최고 아님'으로 보고 순위 서버에 한 번도 안 보냈다
 function end(){if(over)return;over=true;endT=0;endBtn=false;tick=0;const s=score;if(s>best){best=s;try{localStorage.setItem('sc_best_'+KST,s)}catch(e){}}
  // 위에서부터 차례로 사라질 시각(그림만, 점수 그대로)
@@ -531,7 +531,7 @@ cv.addEventListener('pointerdown',e=>{if(!run||over)return;drag=true;aim=toX(e);
 cv.addEventListener('pointermove',e=>{if(!run||over)return;if(drag||e.pointerType==='mouse')aim=toX(e)});
 cv.addEventListener('pointerup',e=>{if(!drag)return;drag=false;aim=toX(e);drop()});
 cv.addEventListener('pointercancel',()=>drag=false);
-addEventListener('keydown',e=>{if(!run||over){if(e.key==='Enter'&&document.activeElement===document.body&&cab.getBoundingClientRect().top<innerHeight){start();e.preventDefault()}return}
+addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable))return;if(!run||over){if(e.key==='Enter'&&document.activeElement===document.body&&cab.getBoundingClientRect().top<innerHeight){start();e.preventDefault()}return}
  if(['ArrowLeft','ArrowRight','ArrowDown',' '].includes(e.key))e.preventDefault();keys[e.key]=1;if(e.key===' '||e.key==='ArrowDown'||e.key==='s')drop()});
 addEventListener('keyup',e=>keys[e.key]=0);
 addEventListener('resize',()=>{if(run)refit();else{size();draw()}});
