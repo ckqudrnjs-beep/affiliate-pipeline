@@ -1196,7 +1196,7 @@ function projUpdate(dt) {
       let ok = false; if (isB(e)) ok = bossHit(e, p.x - p.f * 20, p.f, H({ x0: -10, x1: 20, dy: 14 }));
       else ok = Math.abs(e.x - p.x) < e.w + p.p.r && Math.abs(e.y - p.y) < 22 + p.p.r * .4 && p.z > e.z - 10 && p.z < e.z + e.h + 10 || (p.k === 'wave' && Math.abs(e.x - p.x) < e.w + 26 && Math.abs(e.y - p.y) < 30 && e.z < 40);
       if (!ok) continue; p.hit.add(e); hit(e, h, p.f, p.x);
-      if (p.p.ex) { boom(p.x, p.y, p.p.ex, p.f); p.life = 0; break; }
+      if (p.p.ex) { p.boomed = 1; boom(p.x, p.y, p.p.ex, p.f); p.life = 0; break; }
       if (!p.p.pierce) { p.life = 0; break; }
     }
     if (p.life <= 0 && p.p.ex && !p.boomed && !p.vis) { p.boomed = 1; boom(p.x, p.y, p.p.ex, p.f); }
@@ -2536,7 +2536,7 @@ function coopClick(k) {
   if (k === 'join') { const v = (document.getElementById('nr-code') || {}).value || ''; const c = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 4) { NET.msg = '방 코드 4자리를 넣어 주세요.'; lobby(); return; } NET.connect(c); lobby(); return; }
   if (k === 'leave') { NET.leave(); lobby(); return; }
   if (k === 'start') { if (!NET.host) return; NET.on = true; NET.setHost(NET.id); NET.send({ k: 'start', ch: Math.min(SV.pch, chU() - 1) }); start(pick, Math.min(SV.pch, chU() - 1)); return; }
-  if (k === 'share') { const u = location.origin + location.pathname + '#coop=' + NET.room; try { navigator.clipboard.writeText(u); NET.msg = '초대 링크를 복사했어요: ' + u; } catch (e) { NET.msg = u; } lobby(); }
+  if (k === 'share') { const u = location.origin + location.pathname + '#coop=' + NET.room; NET.msg = u; try { navigator.clipboard.writeText(u).then(() => { NET.msg = '초대 링크를 복사했어요: ' + u; if (!panel.hidden && NET.state === 'room' && !(G && G.mode === 'play')) lobby(); }, () => {}); } catch (e) {} lobby(); }
 }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -2581,7 +2581,7 @@ function mkDom() {
   const mb = btnBar.querySelector('[data-k=m]'); mb.textContent = A.muted ? '🔇' : '🔊';
   btnBar.addEventListener('pointerdown', e => e.stopPropagation());
   btnBar.onclick = e => { const k = e.target.dataset.k; if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('raid_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; } if (k === 'p') pause(!paused); if (k === 'x') { if (G && G.mode === 'play' && (G.bossDead || G.ending)) { finish(true); close(); return; } /* 보스 처치 뒤 클리어 장면(대화·엔딩 크레딧 포함, mode 는 아직 'play'): 판은 이미 이김 → 기록(클리어·점수 제출)을 마감하고 닫음 */ if (G && G.mode === 'play') { if (!twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; twoTapClear(); if (NET.on) NET.leave(); G = null; lobby(); } else { if (G && G.mode === 'dying') finish(false); close(); } } };  /* 쓰러짐 연출 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음 */
-  addEventListener('resize', () => { if (!ov.hidden) layout(); });
+  addEventListener('resize', () => { if (!ov.hidden) { layout(); rotPause(); } });
   const relKeys = () => { for (const k in keys) keys[k] = 0; touch.stick = null; for (const id in touch.btn) delete touch.btn[id]; inp.atkH = 0; }; /* 창을 떠나면 keyup 이 안 오니 눌린 키를 모두 뗌(협동·카운트다운 중에도) */
   addEventListener('pagehide', () => { if (G && G.mode === 'play' && (G.bossDead || G.ending)) finish(true); }); /* 보스를 이긴 뒤 엔딩 중에 나가도 보상·클리어는 저장 */
   document.addEventListener('visibilitychange', () => { if (document.hidden) relKeys(); if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
@@ -2674,11 +2674,15 @@ function loop(now) {
   draw();
 }
 function drawIdle() { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#05040c'; x.fillRect(0, 0, cv.width, cv.height); }
+// 휴대폰을 세로로 돌리면 '가로로 돌려 주세요' 판이 화면을 덮는다: 그동안은 판을 멈춘다(혼자 하기)
+const rotOn = () => { try { return matchMedia('(orientation:portrait) and (pointer:coarse)').matches; } catch (e) { return false; } };
+function rotPause() { if (G && G.mode === 'play' && !paused && rotOn()) pause(true, true); }
 function pause(p, auto) {
   if (!G || G.mode !== 'play' || NET.on) return;
-  if (p) { if (paused || G.cnt > 0) return; if (!auto) { if (G.pauseLeft <= 0) { tx(G.P.x, G.P.y - 120, '멈춤은 한 판에 1번!', '#ff5e7e', 13); return; } G.pauseLeft--; } paused = true; G.autoP = !!auto; if (A.ctx) A.ctx.suspend(); }
+  if (!p && paused && rotOn()) return; // 아직 세로면 이어 하지 않음
+  if (p) { if (paused || (G.cnt > 0 && !auto)) return; if (!auto) { if (G.pauseLeft <= 0) { tx(G.P.x, G.P.y - 120, '멈춤은 한 판에 1번!', '#ff5e7e', 13); return; } G.pauseLeft--; } paused = true; G.autoP = !!auto; if (A.ctx) A.ctx.suspend(); }
   else { if (!paused) return; paused = false; G.cnt = 3; if (A.ctx) A.ctx.resume(); }
-  touch.stick = null; for (const k in keys) keys[k] = 0; last = performance.now();
+  touch.stick = null; for (const k in keys) keys[k] = 0; inp.atk = inp.atkH = inp.jump = inp.dash = inp.ult = inp.rev = 0; inp.sk = [0, 0, 0, 0]; /* 멈춘 동안 누른 단추가 이어 할 때 터지지 않게 */ last = performance.now();
 }
 /* =================== 로비: 출발·동료·장비·도감 =================== */
 let tab = 'go', pick = null, dexT = 'm', shopT = 'm', skPrev = null;
@@ -2794,7 +2798,7 @@ function storyTab() {
 }
 let startTk = 0;
 function start(cls, ch) { twoTapClear(); if (!ATL.done) { const b = panel.querySelector('.nr-go'); if (b) { b.disabled = true; b.textContent = '캐릭터 그림 불러오는 중…'; } const tk = ++startTk; atlasAll().then(() => { if (tk === startTk && !ov.hidden) start(cls, ch); }); return; }
-  document.documentElement.classList.remove('nr-res-on'); panel.hidden = true; btnBar.hidden = false; ov.classList.add('play'); paused = false; if (!DEBUG) fs(); layout(); audioInit(); newRun(cls, ch == null ? Math.min(SV.pch, chU() - 1) : ch); last = performance.now(); acc = 0; }
+  document.documentElement.classList.remove('nr-res-on'); panel.hidden = true; btnBar.hidden = false; ov.classList.add('play'); paused = false; if (!DEBUG) fs(); layout(); audioInit(); newRun(cls, ch == null ? Math.min(SV.pch, chU() - 1) : ch); rotPause(); last = performance.now(); acc = 0; }
 function showResult() {
   const r = G.result, mm = Math.floor(r.time / 60), ss = Math.floor(r.time % 60); let best = 0; try { best = +localStorage.getItem('raid_best_' + opts.day) || 0; if (r.score > best) { best = r.score; localStorage.setItem('raid_best_' + opts.day, best); } } catch (e) {}
   const RL = ['1방', '2방', '3방', '4방', '보스'], rs = (r.ranks || '').split(''), rk = RL.map((l, i) => '<span><i class="r' + (rs[i] || 'N') + '">' + (rs[i] || '·') + '</i>' + l + '</span>').join(''); // 방별 평가 도장(못 간 방은 빈 칸)

@@ -1228,7 +1228,7 @@ function kill(e, quiet) {
   if (e.type === 'elite') { G.hs = .09; G.flash = .18; SFX.big(); G.texts.push({ x: W / 2, y: H * .35, t: 0, s: '정예 호위함 격추!', col: C.ye, k: 1, big: 1 }); gemize(); G.caps.push({ x: e.x, y: e.y, k: G.pods < 2 ? 'O' : 'P', t: 0 }, { x: e.x + 18, y: e.y, k: 'S', t: .5 }); }
   if (e.cap) { const k = e.cap, full = (k === 'P' && G.power >= 4) || (k === 'O' && G.pods >= 2) || (k === 'B' && G.bombs >= 3) || (k === 'S' && G.shield); // 이미 꽉 찼으면 캡슐 대신 별 보석(화면 덜 어수선)
     if (full) for (let i = 0; i < 6; i++) G.gems.push({ x: e.x + (i - 2.5) * 6, y: e.y, t: 0 }); else G.caps.push({ x: e.x, y: e.y, k, t: 0 }); }
-  if (e.type === 'split' && e.y > 0) for (const s of e.sp2 ? [-1, 1, -2.4, 2.4] : [-1, 1]) { const m = { type: 'mini', hp: 1, col: 0, row: 0, st: 'dive', x: e.x + s * 8, y: e.y, rot: 0, hitT: 0, ph: 0, oneShot: true }; G.en.push(m); startDive(m, clamp(G.px + s * 40, 20, W - 20)); }
+  if (e.type === 'split' && e.y > 0 && !e.bonus) for (const s of e.sp2 ? [-1, 1, -2.4, 2.4] : [-1, 1]) { const m = { type: 'mini', hp: 1, col: 0, row: 0, st: 'dive', x: e.x + s * 8, y: e.y, rot: 0, hitT: 0, ph: 0, oneShot: true }; G.en.push(m); startDive(m, clamp(G.px + s * 40, 20, W - 20)); }
   e.dead = true;
   if ((G.charge += e.k2 ? 2 : 1) >= 60) { G.charge -= 60; if (G.bombs < 3) { G.bombs++; SFX.charge(); G.texts.push({ x: G.px, y: G.py - 30, t: 0, s: '필살기 +1', col: C.or, k: 1 }); } }
 }
@@ -1350,7 +1350,7 @@ function takeCap(c) {
   if (k === 'P') { if (G.power < 4) { G.power++; txt = 'POWER UP'; } else { addScore(1000); txt = '1000'; } SFX.power(); }
   else if (k === 'L' || k === 'M') { if (G.wpn === k) { if (G.power < 4) G.power++; else addScore(1000); } G.wpn = k; txt = k === 'L' ? 'LASER' : 'MISSILE'; SFX.power(); }
   else if (k === 'S') { G.shield = true; SFX.shield(); txt = 'SHIELD'; }
-  else if (k === 'B') { if (G.bombs < 3) G.bombs++; else addScore(1000); SFX.charge(); txt = 'BOMB +1'; }
+  else if (k === 'B') { if (G.bombs < 3) { G.bombs++; txt = 'BOMB +1'; } else { addScore(1000); txt = '+1000'; } SFX.charge(); }
   else if (k === 'O') { if (G.pods < 2) { G.pods++; G.podPos[G.pods - 1] = [G.px, G.py]; } else addScore(1000); SFX.power(); txt = 'OPTION'; }
   popText({ x: c.x, y: c.y, t: 0, s: txt, col: CAPS[k][0] });
 }
@@ -1956,5 +1956,5 @@ window.StarlightGame = {
   },
 };
 /* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
-window.__pgBusy = () => { try { return !!(G && G.mode === 'play' && G.lives > 0); } catch (e) { return false; } };
+window.__pgBusy = () => { try { return !!(G && G.mode === 'play'); } catch (e) { return false; } };
 })();

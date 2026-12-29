@@ -19,8 +19,10 @@ function start(){look();missD=-1;ring=null;hsUntil=0;R=seeded('stop'+KST);lv=0;s
 // 화면 좌표: 게이지
 function G(){const gx=W*.07,gw=W*.86,gy=H*.5,gh=Math.max(46,H*.11);return{gx,gw,gy,gh}}
 function px(p){const g=G();return g.gx+g.gw*p/100}
+function adv(s){pos+=dir*speed*s;let b=0;for(let i=0;i<8&&(pos>99||pos<0);i++){if(pos>99){pos=198-pos;dir=-1}else{pos=-pos;dir=1}b=1}return b}
 function hit(){ac();if(over){if(performance.now()-overAt<700)return;start();return}
  if(performance.now()-startAt<400)return;/* 시작 단추를 두 번 누른 것: 둘째 누름을 판정하지 않는다. 첫 칸 가운데는 아무리 빨라도 0.47초 뒤라 제대로 누른 것은 막지 않음 */
+ if(run){const n=performance.now();adv(Math.max(0,Math.min(.25,(n-last)/1000)));last=n}/* 느린 화면: 마지막으로 그린 자리가 아니라 누른 순간의 자리로 판정 */
  const cz=zx+zw/2,g=G(),bx=px(pos);
  if(pos>=zx&&pos<=zx+zw){const p=Math.round(100-Math.abs(pos-cz)/(zw/2)*60);sFrom=score;sT=0;score+=p;lv++;
   const pf=p>=90;perf=pf?perf+1:0;/* 판정은 한 줄로 합쳐 게이지 위 고정 자리: 남은 판정 글자는 바로 지움 */texts=[{s:pf?'PERFECT'+(perf>=2?' ×'+perf:'')+'  +'+p:'+'+p,col:pf?'#ffd23f':'#3ddc84',t:0,big:pf}];
@@ -152,8 +154,8 @@ function mkG(g){const r=g.gh/2,hz=H*.62,yf=hz+(H-hz)*.12,X0=g.gx-10,Y0=g.gy-r-10
  C.strokeStyle='rgba(255,255,255,.9)';C.lineWidth=1.5;C.beginPath();C.moveTo(X0+r+8,Y0+2);C.lineTo(X0+FW-r-8,Y0+2);C.stroke();
  C.fillStyle='#07031a';rr(g.gx,g.gy-r,g.gw,g.gh,r*.6,C);C.fill();
  C.strokeStyle='#ffffff22';C.lineWidth=1;for(let i=1;i<20;i++){const tx=g.gx+g.gw*i/20,l=i%5?g.gh*.18:g.gh*.32;C.beginPath();C.moveTo(tx,g.gy+r-l);C.lineTo(tx,g.gy+r);C.stroke()}}
-function draw(now){requestAnimationFrame(draw);const rdt=(now-last)/1000,dt=Math.min(.05,rdt);last=now;if(cab.clientWidth!==W||cab.clientHeight!==H)size();
- if(run){pos+=dir*speed*rdt;let b=0;if(pos>99){pos=99;dir=-1;b=1}if(pos<0){pos=0;dir=1;b=1}if(b)tone(1800,.03,.03,'square')}
+function draw(now){requestAnimationFrame(draw);const rdt=Math.max(0,(now-last)/1000),dt=Math.min(.05,rdt);last=now;if(cab.clientWidth!==W||cab.clientHeight!==H)size();
+ if(run&&adv(Math.min(rdt,.25)))tone(1800,.03,.03,'square');
  x.setTransform(d,0,0,d,0,0);const T=now/1000,g=G();
  tfD+=(lv/5-tfD)*Math.min(1,dt*(lv/5<tfD?9:2.5));/* 다시 도전 때 해 색은 0.5초 안에 되돌림 */if(Math.abs(lv/5-tfD)<.02)tfD=lv/5;const tA=thAt(tfD),th=tA.map(c=>rgb(c)),sunT=rgb(tA[2].map(v=>v+(255-v)*.55));
  x.save();if(shake>0){x.translate((Math.random()-.5)*18*shake,(Math.random()-.5)*18*shake);shake=Math.max(0,shake-dt*1.6)}

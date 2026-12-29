@@ -232,6 +232,34 @@ class DollshopTest(unittest.TestCase):
                 (".bub.side:after{display:none}", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
             self.assertIn(css, t, why)
 
+    def test_round16_fixes_stay(self):
+        """12/29: 멈춤 창 단추·안내 글 시간·별 저장·진열칸"""
+        m = (APP / "main.js").read_text(encoding="utf-8")
+        t = (APP / "index.html").read_text(encoding="utf-8")
+        for name, why in (
+                ("if (btn.id === 'tomenu') { showResult(); return; } bank();", "오늘의 가게 도중 다시 하기·나가기는 점수만 남기고 바로 그 일을 해요"),
+                ("events(dt, dt * (slow ? .25 : 1))", "안내 글과 발소리 간격은 화면 주사율과 상관없어요"),
+                ("tipHold -= dt;", "안내 글은 실제 시간으로 줄어요"),
+                ("syncStars(); if (G.stars >", "다른 탭에서 받은 별을 덮어쓰지 않아요"),
+                ("return n > 2; }", "몸이 거의 다 보이면 흰 원을 안 띄워요"),
+                ("&& !fb && !e.repeat && mode === 'res'", "단추에 초점이 있으면 Enter 는 그 단추를 눌러요"),
+                ("if (!SHOPA?.bear || !OWNA)", "그림 묶음을 못 받으면 '여는 중'에 멈추지 않고 다시 열기를 보여줘요"),
+                ("if (mode === 'res') { if (portrait)", "들킨 장면은 결과 창에 안 가리게 비켜요")):
+            self.assertIn(name, m, why)
+        self.assertNotIn("tipHold -= DT", m)
+        # 12/29 두 번째 점검
+        self.assertIn("다른 브라우저로 열어 주세요", m, "3D 를 못 켜는 기기에는 안내가 나와요")
+        self.assertIn("1 - Math.pow(.78, dt * 60)", m, "가구 구멍은 실제 시간으로 열려요")
+        self.assertNotIn("st.caught * CFG.dailyLose", m, "결과 창은 실제로 깎인 초를 보여줘요")
+        au = (APP / "audio.js").read_text(encoding="utf-8")
+        self.assertIn("AC.state !== 'running'", au, "전화 뒤에도 소리를 다시 켜요")
+        self.assertIn("if (q.at < now()) q.at = now()", au, "밀린 음을 한꺼번에 울리지 않아요")
+        k = (APP / "models.js").read_text(encoding="utf-8")
+        self.assertLess(k.index("denim = T('denim')"), k.index("await Promise.all(PEND)"), "인형 무늬까지 다 받은 뒤에 첫 사진을 찍어요")
+        self.assertEqual(t.count('<img alt="">'), 3, "첫 화면 진열칸 세 개에 물건 사진 자리")
+        self.assertIn('id="resd"', t, "결과 창 위에 서는 내 인형")
+        self.assertIn(".catch(", (ROOT / "playground/games/dollshop/game.js").read_text(encoding="utf-8").split("nrTester()")[1][:260])
+
     def test_meta_is_tester_only_ranked_with_poster(self):
         m = self.meta
         self.assertTrue(m.get("hidden"), "공개로 바꿀 때는 이 검사와 문서(DIRECTION·공략)를 같이 고쳐요")

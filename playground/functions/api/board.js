@@ -67,7 +67,7 @@ const catOf = (c) => (CATS.includes(c) ? c : "free");
 const CODE_MSG = "복구 코드는 적지 마세요. 남이 보면 기록을 가져갈 수 있어요. 코드를 빼고 올려 주세요.";
 // 코드처럼 생긴 12자가 진짜 있는 코드면 막는다
 export const profileHash = (c, env) => sha(`${c}|${env.VOTE_SALT || ""}`);
-async function realCode(env, s) {
+export async function realCode(env, s) {
   for (const c of codeLike(s).slice(0, 6)) if (await env.DB.prepare("SELECT 1 AS x FROM profiles WHERE h = ?").bind(await sha(`${c.w}|${env.VOTE_SALT || ""}`)).first()) return CODE_MSG;
   return null;
 }

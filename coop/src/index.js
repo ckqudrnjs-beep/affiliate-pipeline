@@ -97,7 +97,7 @@ export class Room {
     const id = crypto.randomUUID().slice(0, 8), a = { id, name, cls, j: Date.now() }; if (isle) a.rc = rc;
     this.ctx.acceptWebSocket(server); server.serializeAttachment(a);
     const host = this.hostId();
-    this.send(server, { k: "hello", id, host, peers: list.map((p) => ({ id: p.a.id, name: p.a.name, cls: p.a.cls })) });
+    this.send(server, { k: "hello", id, host, peers: this.peers().filter((p) => p.ws !== server).map((p) => ({ id: p.a.id, name: p.a.name, cls: p.a.cls })) });
     this.cast({ k: "join", id, name, cls, host }, server);
     return new Response(null, { status: 101, webSocket: client });
   }
