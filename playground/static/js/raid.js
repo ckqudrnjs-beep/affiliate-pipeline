@@ -2427,8 +2427,9 @@ const NET = {
       if (G && G.mode === 'play') { if (p) tx(G.P.x, G.P.y - 130, p.name + ' 님이 나갔어요', '#cfc8ff', 12); if (wasGuest && NET.host) NET.becomeHost(); if (!NET.peers.size) { NET.on = false; NET.guest = NET.host = false; } }
       else if (!G) lobby(); return; }
     if (k === 'cls') { if (pr) { pr.cls = o.c; if (!G) lobby(); } return; }
-    if (k === 'start') { if (G && G.mode === 'play') return; G = null; NET.on = true; NET.setHost(o.f); start(pick, o.ch | 0); return; }
+    if (k === 'start') { if (G && G.mode === 'play') return; G = null; NET.on = true; NET.sAt = NET.wAt = 0; NET.setHost(o.f); start(pick, Math.max(0, Math.min(CH.length - 1, o.ch | 0))); return; }
     if (!G || !NET.on) return;
+    if (/^(s|kill|ep|haz|gate|room|over)$/.test(k) && o.f !== NET.hostId) return; // 판을 끌고 가는 신호는 방장이 보낸 것만 받는다
     if (k === 'p') { if (pr) NET.peerState(pr, o); return; }
     if (k === 's' && NET.guest) { NET.snap(o); return; }
     if (k === 'hit' && NET.host) { const e = G.en.find(q => q.id === o.id && !q.dead); if (e) NET.rhit(e, o, pr); return; }
@@ -2436,7 +2437,7 @@ const NET = {
     if (k === 'ep' && NET.guest) { G.ep.push(o.q); return; }
     if (k === 'haz' && NET.guest) { G.haz.push(o.h); if (o.h.k) sfx('warn'); return; }
     if (k === 'gate' && NET.guest) { if (!G.gate) { G.gate = 1; roomClear(); } return; }
-    if (k === 'room' && NET.guest) { while (G.room < o.n) nextRoom(); return; }
+    if (k === 'room' && NET.guest) { const n = Math.min(ROOMS.length - 1, o.n | 0); while (G.room < n) nextRoom(); return; }
     if (k === 'pr') { if (pr) for (const q of o.a) G.pr.push(Object.assign(q, { vis: 1, hit: new Set(), t: 0, col: CL[pr.cls] && CL[pr.cls].col })); return; }
     if (k === 'rev') { if (o.to === NET.id) gotRevived(); return; }
     if (k === 'over') { if (G.mode === 'play') finish(false); return; }
@@ -2453,6 +2454,7 @@ const NET = {
   checkOver() { if (!NET.host) return; const alive = !G.P.ghost || [...NET.peers.values()].some(p => p.s && !p.gh && p.hp > 0 && G.t - (p.seen || 0) < 3); if (!alive) { NET.cast({ k: 'over' }); finish(false); } },
   me() { const P = G.P; return { x: Math.round(P.x), y: Math.round(P.y), z: Math.round(P.z), d: P.f, fr: P.ghost ? 'hurt' : pFrame(), hp: Math.round(P.hp), mh: G.st.hp, gh: P.ghost ? 1 : 0, inv: P.inv > 0 ? 1 : 0, c: G.cls, rv: P.rev ? { to: P.rev.id, p: Math.round(P.rev.t / REV_T * 100) } : 0 }; },
   tick(dt) {
+    if (NET.guest && G.mode === 'play' && !G.ending && G.t - (NET.sAt || 0) > 3 && G.t - (NET.wAt || 0) > 4 && G.t > 4) { NET.wAt = G.t; tx(G.P.x, G.P.y - 150, '방장을 기다리는 중…', '#cfc8ff', 13); } // 방장이 앱을 잠깐 내리면 적이 멈춘다: 고장이 아니라는 안내
     for (const p of NET.peers.values()) if (p.s) { const a = Math.min(1, dt * 14); p.s.x = lerp(p.s.x, p.tx, a); p.s.y = lerp(p.s.y, p.ty, a); p.s.z = lerp(p.s.z, p.tz, a); }
     NET.pT -= dt; if (NET.pT <= 0) { NET.pT = 1 / 12; NET.send({ k: 'p', ...NET.me() }); }
     if (NET.host) { NET.sT -= dt; if (NET.sT <= 0) { NET.sT = .1; NET.send(NET.mkSnap()); NET.checkOver(); } }
@@ -2465,7 +2467,7 @@ const NET = {
     return o;
   },
   snap(o) {
-    if (o.r !== G.room) return; G.wave = o.w; const seen = new Set();
+    NET.sAt = G.t; if (o.r !== G.room) return; G.wave = o.w; const seen = new Set();
     for (const a of o.en) {
       const [id, ti, ex, ey, ez, f, hp, mhp, si, sp, slam, tm, frz, cur] = a, t = ETN[ti]; seen.add(id);
       let e = G.en.find(q => q.id === id);
