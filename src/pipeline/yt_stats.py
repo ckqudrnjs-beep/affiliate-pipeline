@@ -24,6 +24,7 @@ STATS = pathlib.Path("data/youtube/stats.json")
 RAKSIL = pathlib.Path("data/youtube/raksil_uploaded.json")  # 5락실 쇼츠
 WEBNOVEL = pathlib.Path("data/youtube/webnovel.json")  # 한 화만 더 (11/23 BK OK: 4채널 모두 수집)
 MUSIC = pathlib.Path("data/music/uploaded.json")  # BEEKAY SONGS (정식 곡 video_id + 쇼츠 short_id)
+UNCLE_ECON = pathlib.Path("data/youtube/uncle_econ.json")  # 삼촌 경제 한 컷 (12/12~)
 CHANNELS = pathlib.Path("data/youtube/channels.json")  # 날짜별 채널 구독자·총조회 (구독 500 추적)
 CH_API = "https://www.googleapis.com/youtube/v3/channels"
 EP_DIR = pathlib.Path("data/episodes")
@@ -62,6 +63,7 @@ def fetch_stats(ids: list[str]) -> dict[str, dict]:
             st = it.get("statistics", {})
             out[it["id"]] = {"views": int(st.get("viewCount", 0)), "likes": int(st.get("likeCount", 0)),
                              "comments": int(st.get("commentCount", 0)), "published": it["snippet"].get("publishedAt", ""),
+                             "title": it["snippet"].get("title", ""),
                              "channel_id": it["snippet"].get("channelId", ""),
                              "privacy": it.get("status", {}).get("privacyStatus", ""),
                              "publish_at": it.get("status", {}).get("publishAt", "")}
@@ -80,6 +82,9 @@ def video_ids() -> dict[str, str]:
     ids = {v["video_id"]: k for k, v in _load(LOG).items() if isinstance(v, dict) and v.get("video_id")}
     ids.update({v["id"]: "5raksil-" + k for k, v in _load(RAKSIL).items() if isinstance(v, dict) and v.get("id")})
     ids.update({v["id"]: "webnovel-" + k for k, v in _load(WEBNOVEL).items() if isinstance(v, dict) and v.get("id")})
+    ids.update({v["yt"]: k for k, v in _load(UNCLE_ECON).items() if isinstance(v, dict) and v.get("yt")})
+    for vid, slug in extra_raksil().items():
+        ids.setdefault(vid, slug)  # 에잇섬 개발일지·출시 쇼츠, 해설·동전 아재·그 시절 오락실 (12/28)
     for k, v in _load(MUSIC).items():
         if k.startswith("_") or not isinstance(v, dict):
             continue  # _old = BK가 지운 옛 비공개 영상
@@ -89,6 +94,23 @@ def video_ids() -> dict[str, str]:
         if v.get("short_id"):
             ids[v["short_id"]] = "music-short-" + name
     return ids
+
+
+def extra_raksil() -> dict[str, str]:
+    """raksil_uploaded.json 밖의 5락실 영상 id → '5raksil-<형식>|<id>'. 형식은 성과판(scoreboard)과 같은 이름."""
+    from .scoreboard import raksil_ids
+    known = {v.get("id") for v in _load(RAKSIL).values() if isinstance(v, dict)}
+    return {vid: f"5raksil-{g}|{vid}" for vid, g in raksil_ids().items() if vid and vid not in known}
+
+
+def extra_meta(slug: str, v: dict) -> dict | None:
+    """extra_raksil·삼촌 경제 편의 형식·제목. 해당 없으면 None."""
+    if slug.startswith("5raksil-") and "|" in slug:
+        return {"format": slug[len("5raksil-"):].split("|")[0], "title": v.get("title") or slug.split("|")[1],
+                "date": v.get("published", "")[:10]}
+    if slug.startswith("econ-"):
+        return {"format": "경제 한 컷", "title": v.get("title") or slug, "date": v.get("published", "")[:10]}
+    return None
 
 
 def channel_of(slug: str) -> str:
@@ -160,7 +182,7 @@ def weekly() -> int:
     an = latest_by_video()  # 시청 비율·공유 (분석 토큰 있을 때만)
     rows = []
     for slug, v in snap.items():
-        m = meta.get(slug, {"format": {"5raksil": "5락실", "webnovel": "웹소설", "music": "음악"}.get(channel_of(slug), "예전"), "title": slug,
+        m = meta.get(slug) or extra_meta(slug, v) or meta.get(slug, {"format": {"5raksil": "5락실", "webnovel": "웹소설", "music": "음악"}.get(channel_of(slug), "예전"), "title": slug,
                             "date": v.get("published", "")[:10]})
         a = an.get(v.get("id", ""), {})
         rows.append((v["views"], slug, m["format"], m["title"], m["date"], v["likes"], v["comments"],

@@ -46,3 +46,20 @@ class FourChannelTest(unittest.TestCase):
         from unittest import mock
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(yt_stats.fetch_channels({"UCx": "uncle"}), {})
+
+
+class NewFormatsTest(unittest.TestCase):
+    """12/28: 에잇섬 개발일지·출시 쇼츠, 5락실 새 형식, 삼촌 경제 한 컷도 주간 표에 들어간다."""
+
+    def test_video_ids_include_new_formats(self):
+        ids = yt_stats.video_ids()
+        self.assertEqual(yt_stats.channel_of(ids["Q48N0ZQVxSI"]), "5raksil")  # 에잇섬 출시 쇼츠
+        self.assertIn("에잇섬", ids["Q48N0ZQVxSI"])
+        self.assertTrue(ids["iGFOi7Jk1uA"].startswith("econ-"))  # 경제 한 컷 퇴직금
+        self.assertEqual(yt_stats.channel_of(ids["iGFOi7Jk1uA"]), "uncle")
+
+    def test_extra_meta(self):
+        m = yt_stats.extra_meta("5raksil-에잇섬 쇼츠|Q48N0ZQVxSI", {"title": "t", "published": "2026-12-24T14:00:00Z"})
+        self.assertEqual((m["format"], m["title"], m["date"]), ("에잇섬 쇼츠", "t", "2026-12-24"))
+        self.assertEqual(yt_stats.extra_meta("econ-09-severance", {})["format"], "경제 한 컷")
+        self.assertIsNone(yt_stats.extra_meta("5raksil-2026-12-16", {}))
