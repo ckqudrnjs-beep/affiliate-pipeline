@@ -229,7 +229,7 @@ class DollshopTest(unittest.TestCase):
                 ("#susw{top:calc(60px + var(--st));left:auto;right:calc(12px + var(--sr))", "휴대폰 가로: 의심 막대는 오른쪽 둘째 줄(사탕 칸을 덮지 않게)"),
                 ("#tip.dn,.touch #tip.dn{top:auto;bottom:", "휴대폰 가로: 안내 글이 곰을 덮으면 아래로"),
                 ("#res .p,#res.day .p{width:min(640px,94vw);columns:2", "휴대폰 가로: 결과 창은 두 단(단추가 화면 밖으로 안 나가게)"),
-                (".bub.side:after{display:none}", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
+                (".bub.side:after{left:auto;right:-13px", "휴대폰 가로: 주인 말풍선은 얼굴 옆으로")):
             self.assertIn(css, t, why)
 
     def test_round16_fixes_stay(self):
