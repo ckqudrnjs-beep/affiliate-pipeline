@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 바람한수 '오늘의 한 수' 문제 은행. 봇끼리 둔 판에서 "k수 안에 상대 대장을 날릴 수 있고, 첫 수가 딱 하나뿐인" 자리를 골라 담는다.
    node tools/baram_puzzle.js make <초> <씨앗> > 후보.jsonl     후보 모으기(여러 개를 나란히 돌려도 됨)
-   node tools/baram_puzzle.js one <초> <씨앗> 후보*.jsonl > 한수.jsonl   한 수 문제 다듬기: 말 몇 개를 옮겨 '대장을 칠 수는 여럿, 떨어뜨리는 수는 하나'인 자리만
+   node tools/baram_puzzle.js vary <몇 수> <초> <씨앗> 후보*.jsonl > 더.jsonl   있는 자리에서 말 몇 개를 옮겨 조건에 맞는 문제를 더 찾기
    node tools/baram_puzzle.js pick <날 수> 후보*.jsonl > playground/static/baram-app/puzzles.json
    node tools/baram_puzzle.js check                             담긴 문제를 모두 다시 풀어 확인
    문제 한 줄: 섬/무너진 줄 수/말들(종류 x y, 내 말은 대문자·상대 말은 소문자) · 묶음은 하루 세 문제(한 수 · 두 수 · 두 수 이상 어려운 것) */
@@ -18,6 +18,8 @@ function build(map, st, str) {
 const leaderHits = s => E.allLegal(s, 'b').filter(q => { if (q.a !== 'hit') return false; const h = E.shot(s, q.x, q.y, q.dx, q.dy); return h.z.t === 'r' && h.z.k === 'L'; });
 /* 졸 바로 앞 칸(화면에서 아래)에 큰 말이 서면 졸이 가려짐 */
 const hidden = s => s.P.some(p => p.k === 'P' && s.P.some(q => q.k !== 'P' && q.x === p.x + 1 && q.y === p.y + 1));
+/* 문제로 쓸 자리: 가려진 졸 없음 · 상대가 대장 말고도 둘 이상, 내 말 셋 이상 · 한 수 문제는 대장 칠 수가 여럿 */
+const fits = (s, k) => !hidden(s) && E.count(s, 'r') >= 3 && E.count(s, 'b') >= 3 && s.P.length <= 11 && (k > 1 || leaderHits(s).length > 1);
 /* 문제의 맛: 떨어뜨릴 수 있지만 답이 아닌 수(미끼)가 있을수록, 첫 수가 부딪히기가 아니거나 내 말을 내줄수록, 말이 적당할수록 높음 */
 function taste(s, k, m) {
   const hits = E.allLegal(s, 'b').filter(q => q.a === 'hit'), bait = hits.filter(q => { const h = E.shot(s, q.x, q.y, q.dx, q.dy); return h.drop && h.z.t === 'r' && !(q.id === m.id && q.x === m.x && q.y === m.y); }).length;
@@ -44,38 +46,41 @@ if (CMD === 'make') {
       }
       E.act(s, E.botPick(s, s.turn === 'b' ? pb : pr));
     } }
-} else if (CMD === 'one') {
-  let sd = (+A[1] || 1) * 104729; const rnd = n => { sd = (sd * 1664525 + 1013904223) >>> 0; return Math.floor(sd / 4294967296 * n); };
-  const base = A.slice(2).flatMap(f => fs.readFileSync(f, 'utf8').trim().split('\n').map(l => JSON.parse(l))), end = Date.now() + (+A[0] || 30) * 1000, seen = new Set();
+} else if (CMD === 'vary') {
+  const K = +A[0]; let sd = (+A[2] || 1) * 104729; const rnd = n => { sd = (sd * 1664525 + 1013904223) >>> 0; return Math.floor(sd / 4294967296 * n); };
+  const base = A.slice(3).flatMap(f => fs.readFileSync(f, 'utf8').trim().split('\n').map(l => JSON.parse(l))), end = Date.now() + (+A[1] || 30) * 1000, seen = new Set();
   while (Date.now() < end) {
     const b = base[rnd(base.length)], s0 = build(b.map, b.st, b.p), free = []; for (let y = 0; y < E.N; y++) for (let x = 0; x < E.N; x++) if (E.solid(s0, x, y) && !s0.P.some(p => p.x === x && p.y === y)) free.push([x, y]);
     const cs = b.p.match(/.../g); for (let i = 1 + rnd(3); i > 0 && free.length; i--) { const j = rnd(cs.length), k = rnd(free.length), old = [+cs[j][1], +cs[j][2]]; cs[j] = cs[j][0] + free[k][0] + free[k][1]; free[k] = old; }
     const str = cs.sort().join(''), id = b.map + b.st + str; if (seen.has(id) || cs.length < 6 || cs.length > 11) continue; seen.add(id);
-    const s = build(b.map, b.st, str); if (hidden(s) || leaderHits(s).length < 2 || E.count(s, 'b') < 3) continue;
-    const w = E.forceWin(s, 1, 1); if (w.length !== 1) continue; const lh = leaderHits(s), v = taste(s, 1, w[0]) + 2 * Math.min(3, lh.length - 1) + 1.5 * (new Set(lh.map(m => m.id)).size - 1);
-    console.log(JSON.stringify({ k: 1, map: b.map, st: b.st, p: str, m: [w[0].id, w[0].x, w[0].y, w[0].a], v: +v.toFixed(1), n: s.P.length }));
+    const s = build(b.map, b.st, str); if (!fits(s, K)) continue;
+    let short = 0; for (let k = 1; k < K && !short; k++) short = E.forceWin(s, k, 0).length; if (short) continue;
+    E.TL.out = 0; E.TL.t = performance.now() + 1500; const w = E.forceWin(s, K, 1), out = E.TL.out; E.TL.t = 0; E.TL.out = 0; if (out || w.length !== 1) continue;
+    const m = [w[0].id, w[0].x, w[0].y, w[0].a], lh = leaderHits(s), bt = K > 1 ? baits(s, m) : 0; if (K > 1 && !bt) continue;
+    const v = taste(s, K, w[0]) + (K > 1 ? Math.min(4, bt) : 2 * Math.min(3, lh.length - 1) + 1.5 * (new Set(lh.map(m => m.id)).size - 1));
+    console.log(JSON.stringify({ k: K, map: b.map, st: b.st, p: str, m, v: +v.toFixed(1), n: s.P.length }));
   }
 } else if (CMD === 'pick') {
   const days = +A[0], all = A.slice(1).flatMap(f => fs.readFileSync(f, 'utf8').trim().split('\n').map(l => JSON.parse(l)));
   /* 비슷한 문제(같은 섬·같은 대장 자리·같은 답)는 하나만 */
-  const key = q => { const at = c => { for (let i = 0; i < q.p.length; i += 3) if (q.p[i] === c) return q.p.slice(i, i + 3); }; return q.map + q.st + at('l') + q.m.slice(1).join(''); };
+  const kinds = q => q.p.replace(/\d/g, '').split('').sort().join(''), key = q => { const at = c => { for (let i = 0; i < q.p.length; i += 3) if (q.p[i] === c) return q.p.slice(i, i + 3); }; return q.map + q.st + kinds(q) + at('l'); };
   const uniq = ls => { const m = new Map(); for (const q of ls.sort((a, b) => b.v - a.v)) if (!m.has(key(q))) m.set(key(q), q); return [...m.values()]; };
-  const good = all.filter(q => { const s = build(q.map, q.st, q.p); return !hidden(s) && (q.k > 1 ? baits(s, q.m) > 0 : leaderHits(s).length > 1); });
+  const good = all.filter(q => { const s = build(q.map, q.st, q.p); return fits(s, q.k) && (q.k < 2 || baits(s, q.m) > 0); });
   const one = uniq(good.filter(q => q.k === 1)), two = uniq(good.filter(q => q.k === 2)), three = uniq(good.filter(q => q.k === 3));
-  /* 셋째 문제: 세 수짜리, 모자라면 두 수짜리 가운데 가장 까다로운 것. 둘째는 그다음 */
-  const T3 = three.slice(0, days); while (T3.length < days) T3.push(two.shift()); const T2 = two.slice(0, days), T1 = one.slice(0, days);
-  if (T1.length < days || T2.length < days) throw new Error(`모자람: ${one.length} ${two.length} ${three.length}`);
-  /* 하루 안에서 섬이 겹치지 않게, 날마다 다르게 섞기(늘 같은 결과가 나오게 고정 씨앗) */
-  let sd = 20261229; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const L = [mix(T1), mix(T2), mix(T3)], out = [];
-  for (let d = 0; d < days; d++) { const used = [], row = []; for (const l of L) { let i = l.findIndex(q => !used.includes(q.map)); if (i < 0) i = 0; const q = l.splice(i, 1)[0]; used.push(q.map); row.push(`${q.k}/${q.map}/${q.st}/${q.p}`); } out.push(row); }
+  const T3 = three.slice(0, days * 2), T2 = two.slice(0, days * 2), T1 = one.slice(0, days * 2);
+  if (T1.length < days || T2.length < days || T3.length < days) throw new Error(`모자람: ${one.length} ${two.length} ${three.length}`);
+  /* 늘 같은 결과가 나오게 고정 씨앗 */
+  let rep = 0, sd = 20261229; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296, mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; };
+  /* 하루 안에서 섬이 겹치지 않고, 같은 말 구성은 여드레 안에 다시 안 나오게 */
+  const L = [mix(T1), mix(T2), mix(T3)], out = [], recent = [];
+  for (let d = 0; d < days; d++) { const used = [], row = []; for (const l of L) { const old = recent.slice(-21), ok = q => !used.includes(q.map) && !old.includes(kinds(q)); let i = l.findIndex(ok); if (i < 0) i = l.findIndex(q => !old.includes(kinds(q))); if (i < 0) { i = 0; rep++; } const q = l.splice(i, 1)[0]; used.push(q.map); recent.push(kinds(q)); row.push(`${q.k}/${q.map}/${q.st}/${q.p}`); } out.push(row); }
   process.stdout.write('[\n' + out.map(r => JSON.stringify(r)).join(',\n') + '\n]\n');
-  console.error(`한 수 ${one.length} · 두 수 ${two.length} · 세 수 ${three.length} 가운데 ${days}일치`);
+  console.error(`한 수 ${one.length} · 두 수 ${two.length} · 세 수 ${three.length} 가운데 ${days}일치, 여드레 안에 말 구성이 겹친 문제 ${rep}`);
 } else if (CMD === 'check') {
   const D = JSON.parse(fs.readFileSync(OUT, 'utf8')), [i0, n0] = (A[0] || '0/1').split('/').map(Number), seen = new Set(); let bad = 0, n = 0;
   D.forEach((row, d) => { if (row.length !== 3) { bad++; console.error('세 문제가 아님', d); } row.forEach((q, i) => { if (seen.has(q)) { bad++; console.error('겹침', d, i); } seen.add(q); if ((d * 3 + i) % n0 !== i0) return; n++;
     const [k, map, st, p] = q.split('/'), s = build(map, +st, p); const w = E.forceWin(s, +k, 1); let short = 0; for (let j = 1; j < +k; j++) short += E.forceWin(s, j, 1).length;
-    if (hidden(s) || (+k === 1 && leaderHits(s).length < 2)) { bad++; console.error('뻔하거나 가려짐', d, i); }
+    if (!fits(s, +k)) { bad++; console.error('뻔하거나 가려짐', d, i); }
     if (w.length !== 1 || short || E.count(s, 'b') < 2) { bad++; console.error('답이 하나가 아님', d, i, w.length, short); } }); });
   console.log(`${bad ? '실패' : '맞음'}: ${n}문제 확인, 잘못 ${bad}`); process.exitCode = bad ? 1 : 0;
 } else module.exports = { build, enc, taste };

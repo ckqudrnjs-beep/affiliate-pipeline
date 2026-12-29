@@ -6,7 +6,7 @@ const COARSE=matchMedia('(pointer: coarse)').matches;
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
 // 판 진행 중인지(본체에 물음). 사이트 메뉴도 이 값을 보고 나가기 전에 한 번 더 묻는다
 function inMatch(){try{const f=$('bh-frame');return !!(f&&f.contentWindow.__bt.inMatch())}catch(e){return false}}
-window.__pgBusy=inMatch;
+window.__pgBusy=inMatch;window.__toastTop=true; // 사이트 알림은 위쪽에: 아래 단추 줄을 덮지 않게
 function close(){const ov=$('bh-ov');if(!ov)return;try{if(ov._chk)ov._chk()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';$('bh-go').textContent='▶ 다시 들어가기'}
 function open(){if($('bh-ov'))return;
  const ov=document.createElement('div');ov.id='bh-ov';

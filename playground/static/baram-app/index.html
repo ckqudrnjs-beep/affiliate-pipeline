@@ -709,13 +709,16 @@ function drawMovesOver(now) {
   if (m.a === 'hit') {
     /* 맞으면 어디로 가나: 줄 끝 말(z)에서 멈출 칸까지 화살표, 떨어지면 ✕ */
     const h = shot(S, m.x, m.y, m.dx, m.dy), z = h.z, mine = z.t === 'b', col = mine ? '#ff9d2e' : '#ff3b2f', aw = Math.max(4, tw * .06);
+    /* 오늘의 한 수: 어디로 갈지는 직접 셈하게, 부딪히는 방향만 보여 줌(결과를 써 주면 답을 알려 주는 셈) */
+    if (MODE === 'day' && !TUT) arrow(CX(m.x - m.dx * .55, m.y - m.dy * .55), CY(m.x - m.dx * .55, m.y - m.dy * .55) - th * .1, CX(m.x + m.dx * .45, m.y + m.dy * .45), CY(m.x + m.dx * .45, m.y + m.dy * .45) - th * .1, '#ffd166', aw);
+    else {
     if (h.len > 1) for (let i = 0; i < h.len - 1; i++) { dpath(m.x + m.dx * i, m.y + m.dy * i, .1); x.strokeStyle = 'rgba(255,214,90,.95)'; x.lineWidth = 3; x.setLineDash([5, 4]); x.stroke(); x.setLineDash([]); }
     const ex = h.drop ? z.x + (h.tx - z.x) - m.dx * .35 : h.tx, ey = h.drop ? z.y + (h.ty - z.y) - m.dy * .35 : h.ty;
     arrow(CX(z.x, z.y), CY(z.x, z.y) - th * .1, CX(ex, ey), CY(ex, ey) - th * .1, col, aw);
     const ZX = CX(z.x, z.y), ZY = CY(z.x, z.y);
     if (h.drop) { x.font = `900 ${Math.round(tw * .36)}px system-ui`; x.fillStyle = '#fff'; x.strokeStyle = '#a1120a'; x.lineWidth = 5; x.textAlign = 'center'; x.textBaseline = 'middle'; x.strokeText('✕', ZX, ZY - L.figH * .45); x.fillText('✕', ZX, ZY - L.figH * .45); }
     const lab = h.drop ? (mine ? '내 말이 떨어져요!' : z.k === 'L' ? '대장이 떨어져요!' : '섬 밖으로!') : (RULE.heavy.includes(z.k) ? '방패는 한 칸만' : h.len > 1 ? '맨 끝 말이 날아가요' : `${h.n}칸 날아가 멈춰요`);
-    pill(lab, ZX, ZY - L.figH - (z.id === (at(S, m.x, m.y) || {}).id ? 22 : 8), h.drop ? (mine ? '#ffb347' : '#ffd166') : '#fff4dc', '#2a1c10', fz);
+    pill(lab, ZX, ZY - L.figH - (z.id === (at(S, m.x, m.y) || {}).id ? 22 : 8), h.drop ? (mine ? '#ffb347' : '#ffd166') : '#fff4dc', '#2a1c10', fz); }
   }
   if (PEND && !REPLAY) { const X = CX(PEND[0], PEND[1]), Y = CY(PEND[0], PEND[1]), k = .5 + .5 * Math.sin(now * .012), risk = PENDK === 2;
     x.save(); x.strokeStyle = risk ? '#ff5a3c' : '#ffd166'; x.lineWidth = 3 + 2 * k; x.globalAlpha = .6 + .4 * k; x.beginPath(); x.ellipse(X, Y, tw * (.42 + .06 * k), th * (.42 + .06 * k), 0, 0, 7); x.stroke(); x.restore();
@@ -767,7 +770,7 @@ const RULES_MORE = () => ['말이 붙어 서 있으면 맨 끝 말이 날아가�
 /* 번호 붙은 규칙 줄: 그린 높이를 돌려줌(dry 면 높이만 잼) */
 function ruleList(X, Y, w, fz, dry, gap) {
   const lh = Math.round(fz * 1.38), r = Math.round(fz * .72); let yy = Y; x.font = `600 ${fz}px system-ui`; x.textAlign = 'left'; x.textBaseline = 'middle';
-  RULES4.forEach((t, i) => { const ls = wrap(t, w - r * 2 - 8);
+  RULES4.forEach((t0, i) => { const t = i === 3 && MODE === 'day' && !TUT ? '문제를 푸는 동안 섬은 무너지지 않아요.' : t0, ls = wrap(t, w - r * 2 - 8);
     if (!dry) { x.fillStyle = '#ffd166'; x.beginPath(); x.arc(X + r, yy + lh / 2, r, 0, 7); x.fill(); x.fillStyle = '#2a1c10'; x.font = `900 ${Math.round(fz * .95)}px system-ui`; x.textAlign = 'center'; x.fillText('' + (i + 1), X + r, yy + lh / 2 + 1);
       x.font = `600 ${fz}px system-ui`; x.textAlign = 'left'; x.fillStyle = '#fff4dc'; ls.forEach((ln, k) => x.fillText(ln, X + r * 2 + 8, yy + lh / 2 + k * lh)); }
     yy += ls.length * lh + (gap == null ? Math.round(fz * .45) : gap); });
@@ -854,10 +857,11 @@ function exitTap() { const now = performance.now(); if (inMatch() && now > EXITA
 const exitLabel = () => performance.now() < EXITARM ? '한 번 더!' : '섬 지도';
 const askRules = () => { if (!REPLAY) RULEASK = true; }; /* 다시 보기 중에는 열지 않음(끝난 판이 되살아나지 않게) */
 /* 앞의 두 단추: 보통 판은 도움·규칙, 오늘의 한 수는 다시 놓기·답 보기 */
-const toolBtns = () => MODE === 'day' && DAY ? [{ t: '다시 놓기', on: !BUSY && DAY.used > 0, f: dayRetry }, { t: DAY.D.p[DAY.i].m >= 3 ? '답 보기' : `답 ${DAY.D.p[DAY.i].m}/3`, on: !BUSY && DAY.D.p[DAY.i].m >= 3, f: dayAnswer }]
+const toolBtns = () => MODE === 'day' && DAY ? [{ t: '다시 놓기', on: !BUSY && DAY.used > 0, f: dayRetry }, { t: DAY.D.p[DAY.i].m >= 3 ? '답 보기' : `답까지 ${3 - DAY.D.p[DAY.i].m}번`, on: !BUSY && !DAYCARD && DAY.D.p[DAY.i].m >= 3, f: dayAnswer }]
   : [{ t: `도움 ${HINTS}번`, on: !S.over && !BUSY && S.turn === 'b' && HINTS > 0, f: showHint }, { t: '규칙', on: 1, f: askRules }];
 /* 아래 단추 줄: 도움(추천 수) · 규칙 · 섬 지도 (따라 하기 중엔 건너뛰기) */
 function barButtons(X, Y, w, h, fz) {
+  if (DAYCARD) return; /* 카드 뒤에 반쯤 가린 단추를 남기지 않음 */
   if (TUT) { const sw = Math.min(w, 150); if (TUT.done && w - sw - 8 >= 80) pbutton(X, Y, w - sw - 8, h, '다음', 1, tutNext, fz + 1); pbutton(X + w - sw, Y, sw, h, '건너뛰기', 0, tutEnd, fz); return; }
   const g = 6, bw = (w - g * 2) / 3, [a, b] = toolBtns();
   x.globalAlpha = a.on ? 1 : .5; pbutton(X, Y, bw, h, a.t, 0, a.f, fz); x.globalAlpha = b.on ? 1 : .5; pbutton(X + bw + g, Y, bw, h, b.t, 0, b.f, fz); x.globalAlpha = 1;
@@ -908,7 +912,7 @@ function hud(now) {
       ruleList(rp.x + 14, rp.y + 42, rp.w - 28, bigPC() ? 17 : 13, 0, bigPC() ? 7 : 5); }
     RULEIN = rp ? 1 : 0;
   }
-  if (NOTE && now - NOTE.t0 < 2600 && !TUT) { const a = Math.min(1, (2600 - (now - NOTE.t0)) / 400); x.globalAlpha = a; pill(NOTE.text, L.cmp ? (L.lc + W) / 2 : W / 2, port ? L.bandR + 54 : L.cmp ? 26 : 76, '#2a1c10', '#ffd166', port || L.cmp ? 13 : 15); x.globalAlpha = 1; }
+  if (NOTE && now - NOTE.t0 < 2600 && !TUT) { const a = Math.min(1, (2600 - (now - NOTE.t0)) / 400); const nx = L.cmp ? (L.lc + W) / 2 : W / 2, ny = port ? L.bandR + 54 : L.cmp ? 26 : 76; x.globalAlpha = a; pill(NOTE.text, nx, ny, '#2a1c10', '#ffd166', port || L.cmp ? 13 : 15); { const nw = x.measureText(NOTE.text).width + 16; PANELS.push({ x: nx - nw / 2, y: ny - 12, w: nw, h: 24, label: 'note' }); } x.globalAlpha = 1; }
 }
 /* 규칙 창(단추 '규칙'): 네 줄 + 자세히 + 말 넷 */
 function rulesNeed() { const w = Math.min(W - 24, 460) - 52; return 74 + ruleList(0, 0, w, 15, 1) + 14 + 22 + RULES_MORE().length * 20 + 16 + 64 + 74; }
@@ -945,7 +949,7 @@ function card(now) {
   const k = Math.min(1, (now - CARDAT) / 250); x.fillStyle = `rgba(10,20,30,${.45 * k})`; x.fillRect(0, 0, W, H);
   award(); const isl = ISLE(), nx = lvNext(), tip = overTip(), cw = Math.min(W - 24, 420), ch = cardH(), X = (W - cw) / 2, Y = (H - ch) / 2 + (1 - k) * 30; x.globalAlpha = k;
   panelBox(X, Y, cw, ch); PANELS.push({ x: X, y: Y, w: cw, h: ch, label: 'card' });
-  const win = S.over.win, title = win === 'b' ? (REWOUND ? '고비를 넘겨 뒤집었어요!' : '내가 이겼어요!') : win === 'r' ? '상대가 이겼어요' : '비겼어요';
+  const win = S.over.win, title = win === 'b' ? (REWOUND ? '고비를 넘겼어요!' : '내가 이겼어요!') : win === 'r' ? '상대가 이겼어요' : '비겼어요';
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `30px ${JUA}`; x.fillStyle = win === 'b' ? '#ffd98a' : win === 'r' ? '#ffc29a' : '#fff4dc'; x.fillText(title, W / 2, Y + 44);
   x.font = '700 15px system-ui'; x.fillStyle = '#fff4dc'; wrap(overWhy(), cw - 52).slice(0, 2).forEach((ln, i) => x.fillText(ln, W / 2, Y + 76 + i * 20));
   x.font = '600 13px system-ui'; x.fillStyle = '#d8ccb6'; x.fillText(`${S.ply}수 만에 끝났어요`, W / 2, Y + 120);
@@ -1028,7 +1032,7 @@ function frame(now) {
   drawPop(now);
   /* 창(규칙 · 따라 하기 요약 · 대화): 이때 그린 단추만 눌림 */
   OVB = 1; if (RULEASK) fitDraw(rulesNeed(), () => drawRules(now), 1); if (TUT && TUT.step >= TUTN) fitDraw(tutCardNeed(), drawTutCard, 1); if (TALK) drawTalk(now); if (DAYCARD) fitDraw(DAYNEED, () => drawDayCard(now), 1); OVB = 0;
-  if (MODE === 'day' && DAY && !DAYCARD && !RULEASK && !TUT) DAY.D.p[DAY.i].el += dt;
+  if (MODE === 'day' && DAY && !DAYCARD && !RULEASK && !TUT && !DAY.D.p[DAY.i].end) DAY.D.p[DAY.i].el += dt;
   musTick(now);
   if (S.over && !REPLAY && !TUT && CARDAT && now >= CARDAT && !TALK && !RULEASK) { /* 결과 카드 밑의 단추는 눌리지 않게 */ const need = cardH(), sc = fitSc(need, 1), cw = Math.min(W / sc - 24, 420) * sc, ch = need * sc, cx0 = (W - cw) / 2, cy0 = (H - ch) / 2; BTN = BTN.filter(b => b.ov || b.x > cx0 + cw || b.x + b.w < cx0 || b.y > cy0 + ch || b.y + b.h < cy0); fitDraw(need, () => card(now), 1); }
   requestAnimationFrame(frame);
@@ -1151,7 +1155,7 @@ function tutStep(i) {
 function tutNext() { if (TUT) tutStep(TUT.step + 1); }
 function tutEnd() {
   const T = TUT; if (!T) return; TUT = null; TUTSEEN = 1; try { localStorage.setItem('bt_tut2', '1'); } catch (e) {} GEN++; clearPlay();
-  if (T.back) { MODE = T.back.MODE; CUR = T.back.CUR; MOD = T.back.MOD; applyBoard(); if (W) layout(); S = T.back.S; LAST = T.back.LAST; BEST = T.back.BEST; HINTS = T.back.HINTS; GAINED = T.back.GAINED; HIST = T.back.HIST; TURN = T.back.TURN; REWOUND = T.back.REWOUND; PAID = T.back.PAID; if (S.over) CARDAT = performance.now(); calcDanger(); if (!S.over && S.turn === 'r') botTurn(); }
+  if (T.back) { MODE = T.back.MODE; CUR = T.back.CUR; MOD = T.back.MOD; applyBoard(); if (W) layout(); S = T.back.S; LAST = T.back.LAST; BEST = T.back.BEST; HINTS = T.back.HINTS; GAINED = T.back.GAINED; HIST = T.back.HIST; TURN = T.back.TURN; REWOUND = T.back.REWOUND; PAID = T.back.PAID; if (S.over) CARDAT = performance.now(); if (S.over && S.over.win === 'r' && TURN === null) findTurn(300); calcDanger(); if (!S.over && S.turn === 'r') botTurn(); }
   else if (T.then) T.then(); else toMap();
 }
 /* 따라 하기 글(아래 글 칸 안) */
@@ -1249,7 +1253,9 @@ const MAPK = Object.keys(MAPS);
 function startIsle(i) { if (!TUTSEEN) { tutStart(0, () => startIsle(i)); return; } MODE = 'isle'; CUR = i; MOD = ISL[i].mod; SCR = 'game'; restart(); TALK = { i, kind: 'pre', n: 0, t0: performance.now() }; }
 /* 빠른 대전: 쉬움은 늘 넓은 섬, 그 위로는 섬 모양을 아무거나 */
 function startQuick() { if (!TUTSEEN) { tutStart(0, startQuick); return; } QSKY = 1 + Math.floor(Math.random() * 7); MODE = 'quick'; CUR = -1; MOD = { map: LEVEL === 0 ? 'moss' : MAPK[Math.random() * MAPK.length | 0] }; SCR = 'game'; TALK = null; restart(); }
-function toMap() { if (MODE === 'day') { daySave(); MODE = 'quick'; } DAYCARD = null; GEN++; TALK = null; TUT = null; RULEASK = false; EXITARM = 0; REPLAY = 0; SCR = 'map'; SELI = Math.min(PROG.clr, ISL.length - 1); }
+/* WASDAY: 지도로 나온 뒤에도 남아 있는 판이 문제 판인지(바깥 페이지가 본판 끝으로 세지 않게) */
+let WASDAY = 0;
+function toMap() { WASDAY = 0; if (MODE === 'day') { if (!TUT) { dayQuit(); WASDAY = 1; } MODE = 'quick'; } DAYCARD = null; GEN++; TALK = null; TUT = null; RULEASK = false; EXITARM = 0; REPLAY = 0; SCR = 'map'; SELI = Math.min(PROG.clr, ISL.length - 1); }
 /* 판이 끝나면 한 번: 경험치(레벨은 다음 섬·꾸미기만 엶, 힘은 안 바뀜) */
 function award() { if (GAINED || !S.over) return; const win = S.over.win === 'b', i = CUR; let g = win ? 40 : S.over.win === 'r' ? 15 : 25; if (MODE === 'isle') { g += win ? i * 5 : 0; if (win && i === PROG.clr) PROG.clr = Math.min(ISL.length, PROG.clr + 1); }
   if (!REWOUND) GAMES++; try { localStorage.setItem('bt_games2', GAMES); } catch (e) {} /* 규칙 판은 처음 두 판만 펼쳐 둠 */ if (GAMES >= 2 && !RULEHIDE) { RULEHIDE = true; later(0, () => { if (W) layout(); }); }
@@ -1434,15 +1440,15 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
 let BANK = null, BANKERR = 0, DAY = null, DAYCARD = null, DAYSUM = 0, RK = { st: '', list: null }, COPIED = 0;
 const DAY0 = Date.UTC(2026, 11, 29) / 864e5, DAYPT = 1000, KN = ['', '한', '두', '세'];
 const dayStr = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), dayNum = d => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5), dayNo = d => { const n = BANK ? BANK.length : 1; return (((dayNum(d || dayStr()) - DAY0) % n) + n) % n; };
-function bankLoad() { BANKERR = 0; fetch('puzzles.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { BANK = j; }).catch(() => { BANKERR = 1; }); }
+function bankLoad() { BANKERR = 0; fetch('puzzles.json').then(r => r.ok ? r.json() : Promise.reject()).then(j => { if (!Array.isArray(j) || !j.length) throw 0; BANK = j; }).catch(() => { BANKERR = 1; }); }
 bankLoad();
 const DAYBLANK = d => ({ d, p: [0, 1, 2].map(() => ({ m: 0, el: 0, ok: 0, end: 0, pt: 0 })), sent: 0 });
 let DAYREC = { now: DAYBLANK(dayStr()), last: '', run: 0, all: 0 };
 try { const v = JSON.parse(localStorage.getItem('bt_day1') || 'null'), n = (q, b) => typeof q === 'number' && Number.isFinite(q) ? Math.max(0, Math.min(b, q)) : 0;
   if (v && typeof v === 'object' && !Array.isArray(v)) { const okd = q => typeof q === 'string' && /^\d{4}-\d\d-\d\d$/.test(q); DAYREC.last = okd(v.last) ? v.last : ''; DAYREC.run = n(v.run, 1e5) | 0; DAYREC.all = n(v.all, 1e5) | 0;
-    if (v.now && okd(v.now.d) && Array.isArray(v.now.p) && v.now.p.length === 3) DAYREC.now = { d: v.now.d, sent: n(v.now.sent, 3) | 0, p: v.now.p.map(q => ({ m: n(q && q.m, 999) | 0, el: n(q && q.el, 36e5), ok: q && q.ok ? 1 : 0, end: q && q.end ? 1 : 0, pt: n(q && q.pt, 1200) | 0 })) }; } } catch (e) {}
+    if (v.now && okd(v.now.d) && Array.isArray(v.now.p) && v.now.p.length === 3) DAYREC.now = { d: v.now.d, sent: n(v.now.sent, 4) | 0, p: v.now.p.map(q => ({ m: n(q && q.m, 999) | 0, el: n(q && q.el, 36e5), ok: q && q.ok ? 1 : 0, end: q && q.end ? 1 : 0, pt: n(q && q.pt, 1200) | 0 })) }; } } catch (e) {}
 function daySave() { try { localStorage.setItem('bt_day1', JSON.stringify(DAYREC)); } catch (e) {} }
-addEventListener('pagehide', daySave); document.addEventListener('visibilitychange', () => { if (document.hidden) daySave(); });
+addEventListener('pagehide', dayQuit); document.addEventListener('visibilitychange', () => { if (document.hidden) daySave(); });
 /* 오늘 기록(날이 바뀌었으면 새로) */
 function dayNow() { const d = dayStr(); if (DAYREC.now.d !== d && !(MODE === 'day' && DAY)) DAYREC.now = DAYBLANK(d); return DAYREC.now; }
 const dayDone = D => D.p.every(q => q.end), dayTotal = D => D.p.reduce((a, q) => a + q.pt, 0);
@@ -1450,13 +1456,17 @@ const dayDone = D => D.p.every(q => q.end), dayTotal = D => D.p.reduce((a, q) =>
 const dayPts = q => Math.max(400, DAYPT - 150 * q.m) + Math.max(0, 200 - Math.floor(q.el / 1000));
 function dayOpen() {
   if (!TUTSEEN) { tutStart(0, dayOpen); return; } if (!BANK) { if (BANKERR) bankLoad(); if (SCR !== 'map') toMap(); return; }
-  if (MODE !== 'day') DAY = null; const D = dayNow(); if (dayDone(D)) { daySumOpen(); return; }
+  if (MODE !== 'day') DAY = null; const D = dayNow(); if (dayDone(D)) { daySumOpen(D); return; }
   DAY = { D, i: D.p.findIndex(q => !q.end), used: 0, k: 1, q: '' }; MODE = 'day'; CUR = -1; SCR = 'game'; TALK = null; RULEASK = false; QSKY = 1 + dayNo(D.d) % 7; dayPut();
 }
 /* 문제를 처음 자리로 놓음 */
-function dayPut() { GEN++; clearPlay(); POP = null; DAY.q = BANK[dayNo(DAY.D.d)][DAY.i]; const f = fromCode(DAY.q); if (W) layout(); S = f.s; DAY.k = f.k; DAY.used = 0; DAY.fail = 0; DAY.mark = null; calcDanger(); }
-/* 상대의 한 수: 아직 답 길이면 가장 오래 버티는 수, 답 길이 아니면 그것을 보여 주는 수(cut 1) */
+function dayPut() { GEN++; clearPlay(); POP = null; DAY.q = BANK[dayNo(DAY.D.d)][DAY.i]; const f = fromCode(DAY.q); if (W) layout(); S = f.s; DAY.k = f.k; DAY.used = 0; DAY.bad = 0; DAY.fail = 0; DAY.mark = null; calcDanger(); }
+/* 상대의 한 수: 답 길을 벗어났으면(cut 1) 막아 내는 수, 아니면 가장 오래 버티는 수 */
 function dayReply(left) { TL.out = 0; TL.t = NOWT() + 900; const m = holdOut(S, left); TL.t = 0; TL.out = 0; return m ? { m, cut: 1 } : { m: botPick(S, { d: 4, wob: 0, lim: 600 }), cut: 0 }; }
+/* 틀림을 셈(한 번 풀 때 한 번만). 둔 그 순간 세고 저장해서, 나갔다 오거나 새로 열어도 그대로 */
+function dayBad() { const q = DAY.D.p[DAY.i]; if (DAY.bad || q.end) return; DAY.bad = Math.max(1, DAY.used); q.m++; daySave(); }
+/* 풀다가 나감: 이미 둔 수가 있으면 '다시 놓기'와 같음 */
+function dayQuit() { if (MODE === 'day' && !TUT && DAY && DAY.used && !DAY.show && !DAY.D.p[DAY.i].end) dayBad(); daySave(); }
 /* 틀린 까닭 한 줄. pre = 두기 전 판, m = 그 수 */
 function dayWhy(pre, m, mine) {
   const p = pre.by[m.id], h = m.a === 'hit' ? shot(pre, m.x, m.y, m.dx, m.dy) : null;
@@ -1466,35 +1476,37 @@ function dayWhy(pre, m, mine) {
   }
   if (S.over) return '상대가 내 대장을 먼저 날렸어요.'; if (p.k === 'L' && !h) return '상대 대장이 빠져나갔어요.'; if (h) return h.z.t === 'b' ? `상대가 내 ${KIND[h.z.k].n}${{ 검객: '을', 대장: '을', 졸: '을' }[KIND[h.z.k].n] || '를'} 쳐서 막았어요.` : '상대가 제 말을 밀어 막았어요.'; return `상대 ${josa(KIND[p.k].n, '이', '가')} 옮겨서 막았어요.`;
 }
+/* 정한 수를 다 둘 때까지 이어 둠. 틀린 수여도 상대가 막는 것을 보고 끝까지 둬 볼 수 있음 */
 function dayExec(m) {
-  const pre = clone(S), d = doMove(m), g = GEN; BUSY = 1; DAY.used++; DAY.mark = null;
-  setTimeout(() => { if (g !== GEN) return; if (S.over) return S.over.win === 'b' ? dayWin() : dayMiss('내 대장이 떨어졌어요.'); if (DAY.used >= DAY.k) return dayMiss(dayWhy(pre, m, 1)); if (S.turn === 'b') { BUSY = 0; return; }
-    const p2 = clone(S), r = dayReply(DAY.k - DAY.used), d2 = r.m ? doMove(r.m) : 0;
-    setTimeout(() => { if (g !== GEN) return; if (S.over && S.over.win === 'b') return dayWin(); if (S.over || r.cut) return dayMiss(r.m ? dayWhy(p2, r.m, 0) : ''); BUSY = 0; SND.chime(); }, d2); }, d + 200);
+  const pre = clone(S), d = doMove(m), g = GEN; BUSY = 1; DAY.used++; DAY.mark = null; let r = null, p2 = null;
+  const won = S.over && S.over.win === 'b', last = !S.over && DAY.used >= DAY.k; if (won) dayRecord(1); else if (S.over || last) dayBad(); else if (S.turn === 'r') { p2 = clone(S); r = dayReply(DAY.k - DAY.used); if (r.cut) dayBad(); }
+  setTimeout(() => { if (g !== GEN) return; if (won) return dayWin(); if (S.over) return dayMiss('내 대장이 떨어졌어요.'); if (last) return dayMiss(dayWhy(pre, m, 1)); if (!r || !r.m) { BUSY = 0; return; }
+    const d2 = doMove(r.m); if (S.over && S.over.win === 'b') dayRecord(1); else if (S.over) dayBad();
+    setTimeout(() => { if (g !== GEN) return; if (S.over) return S.over.win === 'b' ? dayWin() : dayMiss(dayWhy(p2, r.m, 0)); BUSY = 0; SND.chime(); }, d2); }, d + 200);
 }
 /* 틀림: 까닭을 보여 주고(막은 말에 고리) 잠시 뒤 처음 자리로 */
 function dayMiss(why) {
-  const q = DAY.D.p[DAY.i], g = GEN; q.m++; daySave(); BUSY = 1; DAY.fail = 1; DAY.why = why || '상대 대장이 아직 서 있어요.'; SND.lose(); if (LAST) LAST.t0 = performance.now();
-  setTimeout(() => { if (g !== GEN) return; dayPut(); if (q.m === 3) NOTE = { text: '이제 답을 볼 수 있어요. 더 풀어 봐도 좋아요.', t0: performance.now() }; }, 2400);
+  const q = DAY.D.p[DAY.i], g = GEN; BUSY = 1; DAY.fail = 1; DAY.why = why + (DAY.bad < DAY.used ? ` ${['', '첫', '둘째'][DAY.bad]} 수부터 다시 생각해 봐요.` : ' 처음 자리로 돌려놓을게요.'); SND.lose(); if (LAST) LAST.t0 = performance.now();
+  setTimeout(() => { if (g !== GEN) return; dayPut(); if (q.m === 3) NOTE = { text: '이제 답을 볼 수 있어요. 더 풀어 봐도 좋아요.', t0: performance.now() }; }, 2600);
 }
 /* 막은 말에 붉은 고리(틀린 까닭) */
 function drawDayMark(now) { if (MODE !== 'day' || !DAY || !DAY.fail || !DAY.mark) return; const X = CX(DAY.mark.x, DAY.mark.y), Y = CY(DAY.mark.x, DAY.mark.y), k = .5 + .5 * Math.sin(now * .012); x.strokeStyle = '#ff5a3c'; x.lineWidth = 3 + 3 * k; x.beginPath(); x.ellipse(X, Y, L.tw * (.44 + .06 * k), L.th * (.44 + .06 * k), 0, 0, 7); x.stroke(); pill('여기 막혔어요', X, Y + L.th * .75, '#ff5a3c', '#fff', Math.max(12, Math.round(L.tw * .15))); }
-function dayRetry() { if (BUSY || !DAY.used) return; DAY.D.p[DAY.i].m++; daySave(); dayPut(); }
-function dayEnd(ok) {
-  const D = DAY.D, q = D.p[DAY.i]; q.ok = ok; q.end = 1; q.pt = ok && !DAY.free ? dayPts(q) : 0; if (ok) { SND.win(); if (!DAY.free) { PROG.xp += 20; saveProg(); } }
-  if (DAY.free) { DAYCARD = { ok, t0: performance.now() }; return; }
-  if (dayDone(D)) { if (DAYREC.last !== D.d) { DAYREC.run = DAYREC.last && dayNum(D.d) - dayNum(DAYREC.last) === 1 ? DAYREC.run + 1 : 1; DAYREC.all++; DAYREC.last = D.d; } }
-  daySave(); DAYCARD = { ok, t0: performance.now() }; if (dayDone(D)) daySend();
+function dayRetry() { if (BUSY || !DAY.used) return; dayBad(); dayPut(); }
+/* 결과는 정해진 순간 저장하고, 카드는 장면이 끝난 뒤에 */
+function dayRecord(ok) {
+  const D = DAY.D, q = D.p[DAY.i]; if (q.end) return; q.ok = ok; q.end = 1; q.pt = ok && !DAY.free ? dayPts(q) : 0; if (DAY.free) return; if (ok) { PROG.xp += 20; saveProg(); }
+  if (dayDone(D) && DAYREC.last !== D.d) { DAYREC.run = DAYREC.last && dayNum(D.d) - dayNum(DAYREC.last) === 1 ? DAYREC.run + 1 : 1; DAYREC.all++; DAYREC.last = D.d; }
+  daySave(); if (dayDone(D)) daySend(D);
 }
-const dayWin = () => { const g = GEN; setTimeout(() => { if (g === GEN) dayEnd(1); }, 500); };
+const dayWin = () => { const g = GEN; setTimeout(() => { if (g === GEN) { SND.win(); DAYCARD = { ok: 1, t0: performance.now() }; } }, 500); };
 /* 답 보기(세 번 틀린 뒤): 처음 자리에서 답을 끝까지 보여 주고 이 문제는 0점으로 끝냄. 카드에서 다시 볼 수도 있음 */
 function dayAnswer() {
   const q = DAY.D.p[DAY.i]; if (!q.end) { if (BUSY) return; if (q.m < 3) { NOTE = { text: '세 번 틀린 뒤에 답을 볼 수 있어요.', t0: performance.now() }; return; } }
-  dayPut(); BUSY = 1; DAY.show = 1; const g = GEN, fin = () => setTimeout(() => { if (g !== GEN) return; DAY.show = 0; if (q.end) DAYCARD = { ok: q.ok, t0: performance.now() }; else dayEnd(0); }, 1400), go = () => { if (g !== GEN) return; if (S.over || DAY.used >= DAY.k) return fin();
+  dayRecord(0); dayPut(); BUSY = 1; DAY.show = 1; const g = GEN, fin = () => setTimeout(() => { if (g !== GEN) return; DAY.show = 0; DAYCARD = { ok: q.ok, t0: performance.now() }; }, 1400), go = () => { if (g !== GEN) return; if (S.over || DAY.used >= DAY.k) return fin();
     const m = S.turn === 'b' ? forceWin(S, DAY.k - DAY.used, 0)[0] : dayReply(DAY.k - DAY.used).m; if (!m) return fin(); if (S.turn === 'b') DAY.used++; const d = doMove(m); BUSY = 1; setTimeout(go, d + 700); };
   setTimeout(go, 700);
 }
-function dayNext() { DAYCARD = null; if (DAY.free) { if (dayDone(DAY.D)) dayFree(DAY.free + 1); else { DAY.i++; dayPut(); } return; } if (dayDone(DAY.D)) { toMap(); daySumOpen(); } else { DAY.i = DAY.D.p.findIndex(q => !q.end); dayPut(); } }
+function dayNext() { DAYCARD = null; if (DAY.free) { if (dayDone(DAY.D)) dayFree(DAY.free + 1); else { DAY.i++; dayPut(); } return; } if (dayDone(DAY.D)) { const D = DAY.D; toMap(); daySumOpen(D); } else { DAY.i = DAY.D.p.findIndex(q => !q.end); dayPut(); } }
 /* 지난 문제: 하루 전부터 거꾸로. 점수·순위·경험치 없이 마음껏 */
 const dayKo = d => { const [, m, a] = d.split('-').map(Number); return `${m}월 ${a}일`; };
 function dayFree(n) { DAYSUM = 0; const d = new Date((dayNum(dayStr()) - n) * 864e5).toISOString().slice(0, 10); DAY = { D: DAYBLANK(d), i: 0, used: 0, k: 1, q: '', free: n }; MODE = 'day'; CUR = -1; SCR = 'game'; TALK = null; RULEASK = false; QSKY = 1 + dayNo(d) % 7; dayPut(); }
@@ -1503,10 +1515,10 @@ const dayWorth = () => DAY && !DAY.free && !DAY.show && !DAY.fail && !DAYCARD ? 
 const dayLeft = () => { const s = 86400 - Math.floor((Date.now() / 1000 + 32400) % 86400), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}시간 ${m}분` : `${Math.max(1, m)}분`; };
 const dayTurnText = () => !DAY ? '' : DAY.show ? '답을 보여 주는 중' : `${DAY.i + 1}번 문제 · ${KN[DAY.k]} 수 안에 날리기`;
 function dayGuide() {
-  const Y = '#ffd166'; if (!DAY || DAYCARD) return { t: '', c: Y }; if (DAY.show) return { t: LAST ? LAST.text : '답을 보여 드릴게요.', c: Y }; if (DAY.fail) return { t: `${DAY.why} 처음 자리로 돌려놓을게요.`, c: '#ff9c8f' };
+  const Y = '#ffd166'; if (!DAY) return { t: '', c: Y }; if (DAYCARD) return { t: LAST ? LAST.text : '', c: Y }; if (DAY.show) return { t: LAST ? LAST.text : '답을 보여 드릴게요.', c: Y }; if (DAY.fail) return { t: DAY.why, c: '#ff9c8f' };
   if (PEND) return null; if (S.over || BUSY) return { t: S.turn === 'r' && !S.over ? '상대가 생각하는 중이에요.' : '', c: '#e8dcc8' }; if (PEEK && S.by[PEEK]) return null;
   const n = DAY.k - DAY.used, sp = SEL && S.by[SEL]; if (sp) return { t: MOVES.some(m => m.a === 'hit') ? '빨간 고리가 뜬 상대 말을 누르면 부딪혀요.' : MOVES.length ? '갈 칸을 누르면 움직여요.' : '이 말은 지금 갈 곳이 없어요.', c: '#fff4dc' };
-  return { t: DAY.used ? `좋아요! 이제 ${KN[n]} 수 안에 상대 대장을 날려요.` : n === 1 ? '한 수로 상대 대장을 섬 밖으로 날려요.' : `상대가 어떻게 막아도 ${KN[n]} 수 안에 상대 대장을 날려요.`, c: Y };
+  return { t: DAY.used ? `이제 ${KN[n]} 수 안에 상대 대장을 날려요.` : n === 1 ? '한 수로 상대 대장을 섬 밖으로 날려요.' : `상대가 어떻게 막아도 ${KN[n]} 수 안에 상대 대장을 날려요.`, c: Y };
 }
 /* 지도의 단추: 이름 + 문제 셋의 표시(푼 것 금빛, 답을 본 것 빗금, 남은 것 빈 고리) */
 function dayBtn(X, Y, w, h, fz, tiny) {
@@ -1516,7 +1528,7 @@ function dayBtn(X, Y, w, h, fz, tiny) {
   if (!tiny) D.p.forEach((q, i) => dayMark(q, x0 + tw + fz * .6 + r + gp * i, cy, r, done)); x.restore();
 }
 function dayMark(q, X, Y, r, dark) { x.beginPath(); x.arc(X, Y, r, 0, 7); x.fillStyle = q.end ? (q.ok ? (dark ? '#ffd166' : '#b8420f') : 'rgba(120,96,70,.55)') : 'rgba(0,0,0,0)'; x.fill(); x.strokeStyle = dark ? '#ffe3a3' : '#5a3413'; x.lineWidth = Math.max(1.5, r * .3); x.stroke(); if (q.end && !q.ok) { x.beginPath(); x.moveTo(X - r * .6, Y + r * .6); x.lineTo(X + r * .6, Y - r * .6); x.stroke(); } }
-const dayHow = q => !q.end ? '아직이에요' : q.ok ? `${q.m ? `${q.m + 1}번 만에` : '한 번에'} · ${q.el < 6e4 ? Math.round(q.el / 1000) + '초' : Math.floor(q.el / 6e4) + '분 ' + Math.round(q.el / 1000) % 60 + '초'}` : '답을 봤어요';
+const dayHow = q => !q.end ? '아직이에요' : q.ok ? `${q.m ? `${q.m + 1}번째에` : '한 번에'} · ${q.el < 6e4 ? Math.round(q.el / 1000) + '초' : Math.floor(q.el / 6e4) + '분 ' + Math.round(q.el / 1000) % 60 + '초'}` : '답을 봤어요';
 /* 한 문제를 끝낸 카드(판이 보이게 아래쪽에) */
 const DAYNEED = 262;
 function drawDayCard(now) {
@@ -1532,27 +1544,29 @@ function drawDayCard(now) {
 const outer = () => { try { const p = window.parent; return p !== window && typeof p.submitScore === 'function' ? p : null; } catch (e) { return null; } };
 const myNick = () => { try { const p = window.parent; return p !== window && typeof p.myNick === 'function' ? String(p.myNick() || '') : ''; } catch (e) { return ''; } };
 async function rankLoad(d, force) { RK = { st: 'load', list: null }; try { const r = await fetch('/api/score?game=baramhansu&day=' + d + (force ? '&f=' + Date.now() : '')), j = r.ok ? await r.json() : null; RK = Array.isArray(j) ? { st: 'ok', list: j.filter(q => q && typeof q.nick === 'string' && q.score > 0) } : { st: 'err', list: null }; } catch (e) { RK = { st: 'err', list: null }; } }
-/* 오늘 점수 올리기: 셋을 다 끝냈을 때 한 번. sent 1 올림 · 2 못 올림(다음에 다시) · 3 날이 바뀜 */
-async function daySend() { const D = DAYREC.now, sc = dayTotal(D), p = outer(); if (!sc || D.sent === 1 || D.sent === 3) return; if (D.d !== dayStr()) { D.sent = 3; daySave(); return; } if (!p) return; let k = 0; try { k = await p.submitScore(sc, D.d); } catch (e) {} D.sent = k === 1 || k === undefined ? 1 : 2; daySave(); if (DAYSUM) rankLoad(D.d, 1); }
-function daySumOpen() { DAYSUM = 1; COPIED = 0; const D = dayNow(); if (D.sent === 2 || D.sent === 0) daySend(); rankLoad(D.d, 1); }
+/* 오늘 점수 올리기: 셋을 다 끝낸 순간 한 번. 못 올린 기록은 바깥 페이지가 맡아 두었다가 다음에 열 때 올림. sent 1 올림 · 2 서버가 바쁨 · 3 날이 바뀜 · 4 안 받음 */
+let SENDING = 0;
+async function daySend(D) { const sc = dayTotal(D), p = outer(); if (!sc || D.sent || SENDING) return; if (D.d !== dayStr()) { D.sent = 3; daySave(); return; } if (!p) return; SENDING = 1; let k = 0; try { k = await p.submitScore(sc, D.d); } catch (e) {} SENDING = 0; D.sent = k === 1 || k === undefined ? 1 : k === 2 ? 4 : 2; daySave(); if (DAYSUM === D) rankLoad(D.d, 1); }
+/* DAYSUM = 보여 주는 날의 기록(자정을 넘겨도 그대로) */
+function daySumOpen(D) { DAYSUM = D; COPIED = 0; daySend(D); rankLoad(D.d, 1); }
 const daySumNeed = () => 500;
 function drawDaySum(now) {
-  const D = DAYREC.now, cw = Math.min(W - 24, 420), ch = daySumNeed(), X = (W - cw) / 2, Y = (H - ch) / 2, me = myNick(); x.fillStyle = 'rgba(10,20,30,.55)'; x.fillRect(0, 0, W, H); panelBox(X, Y, cw, ch); PANELS.push({ x: X, y: Y, w: cw, h: ch, label: 'daysum' });
+  const D = DAYSUM, cw = Math.min(W - 24, 420), ch = daySumNeed(), X = (W - cw) / 2, Y = (H - ch) / 2, me = myNick(); x.fillStyle = 'rgba(10,20,30,.55)'; x.fillRect(0, 0, W, H); panelBox(X, Y, cw, ch); PANELS.push({ x: X, y: Y, w: cw, h: ch, label: 'daysum' });
   const Tl = (t, a, yy, f, c) => { x.font = f; x.fillStyle = c; x.textAlign = 'left'; x.fillText(t, X + a, yy); }, Tr = (t, a, yy, f, c) => { x.font = f; x.fillStyle = c; x.textAlign = 'right'; x.fillText(t, X + cw - a, yy); };
   x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `26px ${JUA}`; x.fillStyle = '#ffd98a'; x.fillText(`오늘의 한 수 ${dayTotal(D).toLocaleString()}점`, W / 2, Y + 42);
-  D.p.forEach((q, i) => { const yy = Y + 80 + i * 25; dayMark(q, X + 38, yy, 8, 1); Tl(`${i + 1}번`, 54, yy + 1, '700 14px system-ui', '#fff4dc'); Tl(dayHow(q), 92, yy + 1, '600 14px system-ui', '#d8ccb6'); Tr(q.pt.toLocaleString(), 30, yy + 1, '700 14px system-ui', '#ffd166'); });
+  D.p.forEach((q, i) => { const yy = Y + 80 + i * 25; dayMark(q, X + 38, yy, 8, 1); Tl(`${KN[i + 1]} 수`, 54, yy + 1, '700 14px system-ui', '#fff4dc'); Tl(dayHow(q), 104, yy + 1, '600 14px system-ui', '#d8ccb6'); Tr(q.pt.toLocaleString(), 30, yy + 1, '700 14px system-ui', '#ffd166'); });
   x.strokeStyle = 'rgba(255,209,102,.3)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X + 28, Y + 154); x.lineTo(X + cw - 28, Y + 154); x.stroke();
   Tl('오늘 순위', 30, Y + 172, `16px ${JUA}`, '#ffd98a'); Tr(`${DAYREC.run > 1 ? `${DAYREC.run}일 연속 · ` : ''}모두 ${DAYREC.all}일`, 30, Y + 172, '600 13px system-ui', '#8fd0ff');
   const ls = RK.list, msg = t => wrap(t, cw - 60).slice(0, 3).forEach((ln, i) => Tl(ln, 30, Y + 202 + i * 21, '600 14px system-ui', '#d8ccb6'));
   if (RK.st === 'load') msg('순위를 불러오고 있어요…'); else if (!ls) msg('순위를 불러오지 못했어요. 오늘 점수는 이 기기에 남아 있어요.'); else if (!ls.length) msg(D.sent === 1 ? '기록을 올렸어요. 잠시 뒤 순위에 나와요.' : '아직 올라온 기록이 없어요.');
   else { const mi = me ? ls.findIndex(q => q.nick === me) : -1, rows = ls.slice(0, 5).map((q, i) => [i, q]); if (mi >= 5) rows[4] = [mi, ls[mi]];
     rows.forEach(([i, q], j) => { const yy = Y + 202 + j * 25, mine = i === mi; if (mine) { x.fillStyle = 'rgba(255,209,102,.16)'; rr(X + 24, yy - 12, cw - 48, 24, 7); x.fill(); } Tl('' + (i + 1), 34, yy + 1, `15px ${JUA}`, i ? '#cdbb9c' : '#ffd166'); x.font = '700 14px system-ui'; let nm = q.nick; const mw = cw - 170; while (nm.length > 2 && x.measureText(nm).width > mw) nm = nm.slice(0, -1); Tl(nm + (mine ? ' (나)' : ''), 58, yy + 1, '700 14px system-ui', mine ? '#ffe08a' : '#fff4dc'); Tr((+q.score).toLocaleString(), 32, yy + 1, '700 14px system-ui', '#fff4dc'); }); }
-  const nt = D.sent === 3 ? '밤 12시가 지나 순위에는 못 올렸어요.' : D.sent === 2 ? '순위 서버가 바빠요. 다음에 열 때 다시 올릴게요.' : !dayTotal(D) ? '푼 문제가 없어 순위에는 올리지 않았어요.' : `다음 문제까지 ${dayLeft()} 남았어요.`; x.textAlign = 'center'; x.font = '600 13px system-ui'; x.fillStyle = '#ffd166'; x.fillText(nt, W / 2, Y + 334);
+  const nt = D.sent === 3 ? '밤 12시가 지나 순위에는 못 올렸어요.' : D.sent === 2 ? '순위 서버가 바빠요. 다음에 들어오면 다시 올려요.' : D.sent === 4 ? '이번 기록은 순위에 올리지 못했어요.' : !dayTotal(D) ? '푼 문제가 없어 순위에는 올리지 않았어요.' : D.d !== dayStr() ? '새 문제 셋이 나왔어요!' : `다음 문제까지 ${dayLeft()} 남았어요.`; x.textAlign = 'center'; x.font = '600 13px system-ui'; x.fillStyle = '#ffd166'; x.fillText(nt, W / 2, Y + 334);
   const hw = (cw - 60) / 2, by = Y + ch - 78; pbutton(X + 26, by - 58, cw - 52, 50, '지난 문제 더 풀기', 1, () => dayFree(1), 18); pbutton(X + 26, by, hw, 54, now < COPIED ? '복사했어요' : '결과 자랑하기', 0, dayShare, 16); pbutton(X + 34 + hw, by, hw, 54, '닫기', 0, () => { DAYSUM = 0; }, 17);
   BTN.push({ x: 0, y: 0, w: W, h: H, fn: () => {}, ov: 1, label: '' });
 }
 /* 결과 글(답은 안 새어 나감) */
-function dayText() { const D = DAYREC.now, [, m, d] = D.d.split('-').map(Number); return `바람한수 오늘의 한 수 ${m}월 ${d}일\n${D.p.map((q, i) => `${i + 1}번 ${q.ok ? (q.m ? `${q.m + 1}번 만에` : '한 번에!') : '답을 봤어요'}`).join(' · ')}\n모두 ${dayTotal(D).toLocaleString()}점${DAYREC.run > 1 ? ` (${DAYREC.run}일 연속)` : ''}. 같은 문제, 풀어 볼래요?\nhttps://5raksil.com/games/baramhansu`; }
+function dayText() { const D = DAYSUM || DAYREC.now, [, m, d] = D.d.split('-').map(Number); return `바람한수 오늘의 한 수 ${m}월 ${d}일 ${D.p.map(q => q.ok ? (q.m ? '◐' : '●') : '○').join('')}\n${D.p.map((q, i) => `${KN[i + 1]} 수 문제 ${q.ok ? (q.m ? `${q.m + 1}번째에` : '한 번에') : '답을 봄'}`).join(', ')}\n모두 ${dayTotal(D).toLocaleString()}점${DAYREC.run > 1 ? ` (${DAYREC.run}일 연속)` : ''}. 같은 문제, 풀어 볼래요?\nhttps://5raksil.com/games/baramhansu`; }
 async function dayShare() { const text = dayText(); try { if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text); COPIED = performance.now() + 2500; } catch (e) { try { const a = document.createElement('textarea'); a.value = text; document.body.appendChild(a); a.select(); if (document.execCommand('copy')) COPIED = performance.now() + 2500; a.remove(); } catch (e2) {} } }
 /* 대사 창: 큰 얼굴 + 두세 줄, 눌러서 넘김 */
 function ciIm(id) { const im = IMG['h_' + id]; return im && im.naturalWidth ? im : null; }
@@ -1677,7 +1691,7 @@ cv.addEventListener('pointerdown', e => {
 });
 addEventListener('resize', layout); layout(); calcDanger(); requestAnimationFrame(frame);
 /* 바깥 페이지(games/baramhansu/game.js)와 검사 스크립트가 쓰는 손잡이 */
-window.__bt = { mode: () => MODE, again: () => REWOUND, hist: () => HIST, turn: () => TURN, rewind, day: () => DAY && { i: DAY.i, k: DAY.k, used: DAY.used, D: DAY.D }, dayOpen, dayCard: () => DAYCARD, daySum: () => DAYSUM, dayNo, bank: () => BANK, forceWin, fromCode, rank: () => RK, S: () => S, set: s => { clearPlay(); S = s; if (!S.seen) S.seen = {}; calcDanger(); }, RULE, MAPS, KIND, BOTS, legal, allLegal, act, shot, victims, newGame, clone, rate, botPick, doMove, evalS,
+window.__bt = { humanExec, dayNext, dayAnswer, dayText, sumClose: () => { DAYSUM = 0; }, daySumRec: () => DAYSUM, startQuick, mode: () => MODE === 'day' || (SCR === 'map' && WASDAY) ? 'day' : MODE, again: () => REWOUND, hist: () => HIST, turn: () => TURN, rewind, day: () => DAY && { i: DAY.i, k: DAY.k, used: DAY.used, D: DAY.D }, dayOpen, dayCard: () => DAYCARD, daySum: () => DAYSUM ? 1 : 0, dayNo, bank: () => BANK, forceWin, fromCode, rank: () => RK, S: () => S, set: s => { clearPlay(); S = s; if (!S.seen) S.seen = {}; calcDanger(); }, RULE, MAPS, KIND, BOTS, legal, allLegal, act, shot, victims, newGame, clone, rate, botPick, doMove, evalS,
   N: () => N, screen: (gx, gy) => [CX(gx, gy), CY(gx, gy)], pickCell, gridAt, lay: () => ({ ...L, W, H }), btns: () => BTN.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ov: b.ov, label: b.label || '' })), panels: () => PANELS.map(b => ({ ...b })),
   scr: () => SCR, inMatch, talk: () => TALK && { ...TALK }, prog: () => ({ ...PROG }), mod: () => ({ ...MOD }), isle: i => (i == null ? CUR : startIsle(i)), quick: startQuick, toMap, restart, level: v => { if (v != null) LEVEL = v; return LEVEL; },
   tut: () => TUT && { step: TUT.step, done: TUT.done, n: TUTN }, tutStart, tutNext, tutEnd, rules: v => { if (v != null) RULEASK = !!v; return RULEASK; }, ruleIn: () => RULEIN,
