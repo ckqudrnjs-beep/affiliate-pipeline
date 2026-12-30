@@ -283,7 +283,7 @@ function mongleModel(pal, stage, branch) {
     const a = new THREE.Mesh(ag, limbMat()); a.position.set(sx * (Wd + 1), 22, 6); a.rotation.z = sx * .5; ol2(a, P.line, 1.07); g.add(a);
   }
   // 새싹
-  const sp = new THREE.Group(); sp.position.set(0, H - 2, 0); g.add(sp);
+  const sp = new THREE.Group(); sp.name = 'sprout'; sp.position.set(0, H - 2, 0); g.add(sp);
   const stem = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -2, 0), new THREE.Vector3(2, 8, 0), new THREE.Vector3(0, 14, 0)), 12, 1.5, 8), new THREE.MeshStandardMaterial({ color: P.leafLo, roughness: .6 })); sp.add(stem);
   const addLeaf = (len, wid, ang, y) => { const l = leafMesh(len, wid, P); const h = new THREE.Group(); h.position.set(0, y, 0); h.rotation.z = -ang; h.add(l); l.position.z = -.3; sp.add(h); };
   if (stage === 1) { addLeaf(16, 6, -2.6, 13); addLeaf(16, 6, -.5, 13); }
@@ -378,7 +378,161 @@ function hatModel(stage) { // 밀짚모자: 새싹이 가운데로 쏙 나오는
   const fl = flowerMesh(5, '#ffffff', '#ffe9ef', 7); fl.position.set(0, .4, 2.2); bw.add(fl);
   return g;
 }
-const WEARS = { hanbok: st => hanbokModel(st), scarf: st => scarfModel(st), hat: st => hatModel(st) };
+// ── 계절 옷 넷(2027): 딸기 모자 · 오리 튜브 · 도토리 모자 · 사슴 머리띠
+// 외곽선 껍질: 면이 향한 쪽으로 d 만큼 부풀린 어두운 뒷면(원점에서 먼 옷도 고른 두께로 붙는다)
+function shell(m, col, d) {
+  const g = m.geometry.clone(), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(); let s = 0;
+  for (let i = 0; i < p.count; i++) c.add(a.fromBufferAttribute(p, i)); c.multiplyScalar(1 / p.count);
+  for (let i = 0; i < p.count; i++) s += a.fromBufferAttribute(p, i).sub(c).dot(b.fromBufferAttribute(n, i)); const k = s < 0 ? -1 : 1;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * d * k, p.getY(i) + n.getY(i) * d * k, p.getZ(i) + n.getZ(i) * d * k);
+  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, side: k > 0 ? THREE.BackSide : THREE.FrontSide })); m.add(o); return o;
+}
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// 굵은 뜨개코: 두 가닥이 V 자로 맞물린 줄. 색 그림과 높낮이 그림을 같이 만든다
+function knitMaps(w, h, cols, rows, col) {
+  const cw = w / cols, ch = h / rows;
+  const strand = (c, X, Y, sx, fill) => { c.save(); c.translate(X + cw * (.5 + sx * .215), Y + ch * .5); c.rotate(sx * -.36); c.fillStyle = fill(c); c.beginPath(); c.ellipse(0, 0, cw * .245, ch * .7, 0, 0, 7); c.fill(); c.restore(); };
+  const draw = (base, fill) => cvTex(w, h, c => { base(c); for (let y = -1; y <= rows; y++) for (let x = 0; x < cols; x++) for (const sx of [-1, 1]) strand(c, x * cw, y * ch, sx, k => fill(k, (y + .5) / rows, x, y, sx)); });
+  const map = draw(c => { for (let y = 0; y < rows; y++) { c.fillStyle = '#' + new THREE.Color(col((y + .5) / rows, y)).multiplyScalar(.5).getHexString(); c.fillRect(0, y * ch, w, ch + 1); } },
+    (c, v, x, y) => { const q = new THREE.Color(col(THREE.MathUtils.clamp(v, 0, 1), y)), g = c.createLinearGradient(-cw * .27, 0, cw * .27, 0); g.addColorStop(0, '#' + q.clone().multiplyScalar(.82).getHexString()); g.addColorStop(.42, '#' + q.clone().lerp(new THREE.Color('#ffffff'), .13).getHexString()); g.addColorStop(1, '#' + q.clone().multiplyScalar(.78).getHexString()); return g; });
+  const bump = draw(c => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); }, c => { const g = c.createRadialGradient(0, 0, 0, 0, 0, ch * .7); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#c8c8c8'); g.addColorStop(1, '#3a3a3a'); return g; });
+  bump.colorSpace = THREE.NoColorSpace; return { map, bumpMap: bump };
+}
+// 둘레를 도는 도톰한 단(고무뜨기·말린 테): path(a) → 가운데, 골 수 rib
+function rimRoll(path, w, th, rib, mat, line) {
+  const g = gridGeo(rib ? rib * 8 : 160, 18, (u, f) => {
+    const a = (u - .5) * Math.PI * 2, p = path(a), e = .01, T = path(a + e).sub(path(a - e)).normalize(), out = V3(p.x, 0, p.z / .82).normalize(), up = V3().crossVectors(out, T).normalize(); if (up.y < 0) up.negate();
+    const q = f * Math.PI * 2, k = rib ? 1 + .24 * Math.pow(Math.abs(Math.cos(a * rib / 2)), .6) - .15 : 1;
+    return [p.clone().addScaledVector(up, Math.sin(q) * w / 2 * (rib ? 1 : k)).addScaledVector(out, Math.cos(q) * th * k), u, f];
+  });
+  const m = new THREE.Mesh(g, mat); shell(m, line, .75); return m;
+}
+// 돔(모자 몸통)의 윤곽: 머리보다 늘 바깥. rim(a) = 아랫단 높이, bulge = 배가 부른 정도, tip = 위가 뾰족한 정도(작을수록 둥긂)
+function domeOf(stage, top, puff, rim, bulge, tip) {
+  const { R, H } = mBody(stage);
+  return (a, v) => { const y0 = rim(a), y = y0 + (top - y0) * v, r0 = R(y0) + puff, r = r0 * (1 + bulge * Math.sin(v * Math.PI * .92)) * Math.pow(Math.max(0, 1 - Math.pow(v, tip)), .72), q = v > .999 ? 0 : Math.max(r, y < H ? R(y) + 2.4 : 0); return V3(Math.sin(a) * q, y, Math.cos(a) * q * .84); };
+}
+function ribTex(n, hi, lo) { return cvTex(2048, 32, (c, w, h) => { for (let i = 0; i < n; i++) { const a = i / n * w, b = (i + 1) / n * w, q = c.createLinearGradient(a, 0, b, 0); q.addColorStop(0, hi); q.addColorStop(.28, hi); q.addColorStop(.5, lo); q.addColorStop(.72, hi); q.addColorStop(1, hi); c.fillStyle = q; c.fillRect(a, 0, b - a + 1, h); } }); } // 고무뜨기 골(빛을 받는 쪽에서도 골이 보이게 색으로도)
+function berryModel(stage) { // 딸기 모자: 굵은 뜨개로 뜬 딸기 + 노란 씨 자수 + 초록 꽃받침 + 크림 단 + 귀 옆 끈과 방울
+  const g = new THREE.Group(), { H } = mBody(stage), sm = THREE.MathUtils.smoothstep, line = '#6e1022';
+  const rim = a => H - 14.6 - 5 * sm(Math.abs(a), .35, 1.5), D = domeOf(stage, H + 12.5, 3.6, rim, .1, 2.2);
+  const k = knitMaps(2048, 768, 46, 15, v => new THREE.Color('#ff4a4e').lerp(new THREE.Color('#cf1236'), Math.pow(v, 1.2)));
+  const dome = new THREE.Mesh(gridGeo(180, 46, (u, v) => [D((u - .5) * Math.PI * 2, v), u, v]), wool({ map: k.map, bumpMap: k.bumpMap, bumpScale: 6, roughness: .8, sheenColor: new THREE.Color('#ff8a80'), sheen: .35 })); g.add(dome); shell(dome, line, 1);
+  // 씨: 노란 실로 콕콕(엇갈리게, 줄마다 개수가 다름)
+  const seedM = new THREE.MeshPhysicalMaterial({ color: '#ffe07a', roughness: .5, sheen: .6, sheenColor: new THREE.Color('#fff6cf') }), pit = new THREE.MeshBasicMaterial({ color: '#a3122e' });
+  const put = []; [[.2, 17, .12], [.36, 16, .33], [.51, 13, .02], [.65, 10, .3]].forEach(([v, n, off], row) => { for (let i = 0; i < n; i++) { const vv = v + ((i * 5 + row * 7) % 7 - 3) * .011, A = q => -Math.PI + (i + off + ((i * 7 + row * 3) % 5 - 2) * .07 + q) / n * Math.PI * 2, gap = q => Math.min(99, ...put.map(w => w.distanceTo(D(A(q), vv)))), a = A([0, .2, -.2, .38, -.38].reduce((m, q) => gap(m) > 6.6 || gap(q) <= gap(m) ? m : q, 0)), p = D(a, vv), up = D(a, vv + .02).sub(p).normalize(), sd = D(a + .02, vv).sub(p).normalize(), nn = V3().crossVectors(sd, up).normalize(); put.push(p.clone());
+    const mk = (m, w, l, h, d) => { const q = new THREE.SphereGeometry(1, 14, 10); q.scale(w, l, h); const o = new THREE.Mesh(q, m); o.position.copy(p).addScaledVector(nn, d); o.setRotationFromMatrix(new THREE.Matrix4().makeBasis(sd, V3().crossVectors(nn, sd).normalize(), nn)); g.add(o); };
+    mk(pit, 1.45, 2.3, .5, .25); mk(seedM, 1.02, 1.8, .85, .62); } });
+  // 꽃받침: 별처럼 벌어져 딸기 어깨를 덮는 잎(끝이 살짝 들림). 꼭대기에서 잰 길이로 자리를 잡는다
+  const tab = [[0, 0, H + 12.5]]; for (let i = 1; i <= 120; i++) { const p = D(0, 1 - i / 120), q = tab[i - 1], r = p.z / .84; tab.push([q[0] + Math.hypot(r - q[1], p.y - q[2]), r, p.y]); }
+  const along = l => { for (let i = 1; i < tab.length; i++) if (tab[i][0] >= l) { const a = tab[i - 1], b = tab[i], k = (l - a[0]) / Math.max(1e-4, b[0] - a[0]); return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, (b[2] - a[2]) / Math.max(1e-4, b[0] - a[0])]; } return [tab[120][1], tab[120][2], -1]; };
+  const lk = knitMaps(256, 512, 7, 12, v => new THREE.Color('#2f8f42').lerp(new THREE.Color('#8fdc6a'), v));
+  for (const [th, L] of [[0, 33], [.9, 32], [-.9, 31], [2.6, 14], [-2.6, 14]]) { const W = 7.8; // 정면 한 장 + 비스듬한 두 장이 보이는 각도(딱 옆을 향한 잎은 잘린 것처럼 보였음)
+    const leaf = (ex, dn) => gridGeo(14, 30, (u, v) => { const x = (u - .5) * 2, w = (W * Math.pow(Math.sin(Math.PI * Math.pow(v, .62)), .85) + (v < .12 ? 3 * (1 - v / .12) : 0) + ex) * x, [r, y, sl] = along(v * (L + ex)), out = -sl, up = Math.sqrt(Math.max(0, 1 - sl * sl)), lift = 1.1 + 2.6 * Math.pow(v, 6) + (1 - x * x) * 1.1 - dn, a = th + Math.atan2(w, r + 2), rr = Math.hypot(r + out * lift, w * .55); return [V3(Math.sin(a) * rr, y + up * lift - Math.abs(x) * .5, Math.cos(a) * rr * .86), u, v]; });
+    g.add(new THREE.Mesh(leaf(0, 0), wool({ map: lk.map, bumpMap: lk.bumpMap, bumpScale: 4, sheenColor: new THREE.Color('#d8ffc0'), sheen: .35 }))); g.add(new THREE.Mesh(leaf(1.05, .8), new THREE.MeshBasicMaterial({ color: '#17502a', side: THREE.DoubleSide }))); }
+  // 크림색 고무뜨기 단
+  g.add(rimRoll(a => { const p = D(a, 0); return V3(p.x * 1.01, p.y + .6, p.z * 1.01); }, 8, 3, 34, wool({ map: ribTex(34, '#fff6e8', '#cfa98c'), roughness: .85, sheenColor: new THREE.Color('#ffffff') }), '#8a5a48'));
+  // 끈 + 방울(볼 옆으로, 몸 겉면을 따라 내려온다)
+  const { R } = mBody(stage), side = (sx, a, y, o) => { const r = R(y) + o; return V3(sx * Math.sin(a) * r, y, Math.cos(a) * r * .82); };
+  for (const sx of [-1, 1]) { const p = D(sx * 1.36, 0), y0 = p.y - 2, c = new THREE.CatmullRomCurve3([V3(p.x, y0, p.z + 1), side(sx, 1.3, y0 - 6, 3), side(sx, 1.24, y0 - 12.5, 4)]);
+    const cord = new THREE.Mesh(gridGeo(60, 12, (u, f) => { const q = c.getPoint(u), r = 1.25 + .22 * Math.sin(u * 44 + f * Math.PI * 2); return [V3(q.x + Math.cos(f * 6.2832) * r, q.y + Math.sin(f * 6.2832) * .3, q.z + Math.sin(f * 6.2832) * r), u, f]; }), wool({ color: '#5cb65a' })); g.add(cord); shell(cord, '#17502a', .55);
+    const bg = new THREE.IcosahedronGeometry(4.5, 14), bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) { const v = V3().fromBufferAttribute(bp, i), n = v.clone().normalize(), f = 1 + .07 * Math.sin(n.x * 23 + n.y * 17) * Math.sin(n.y * 25 - n.z * 19) + .05 * Math.sin(n.z * 41 + n.x * 37); v.multiplyScalar(f); bp.setXYZ(i, v.x, v.y, v.z); } bg.computeVertexNormals();
+    const pm = new THREE.Mesh(bg, wool({ color: '#fff4e4', roughness: .95, sheenColor: new THREE.Color('#ffffff') })); pm.position.copy(side(sx, 1.22, y0 - 15.4, 6)); g.add(pm); ol2(pm, '#8a5a48', 1.13); }
+  return g;
+}
+function oakLeaf(len, wid, a, b) { // 참나무 잎: 둥글게 패인 가장자리(끝도 둥근 갈래) + 가운데 잎맥이 도드라짐. 밑동이 원점, +y 로 뻗음
+  const g = new THREE.Group(), edge = v => wid * (.12 + .88 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(v, .9))), .55)) * (.72 + .28 * v) * (.56 + .44 * Math.pow(Math.abs(Math.sin(v * Math.PI * 3.5)), .6)) * (v > .86 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - .86) / .14, 2))) : 1);
+  const rim = (v, ex) => { const a = Math.max(0, v - .006), b = Math.min(1, v + .006), dx = edge(b) - edge(a), dy = (b - a) * len, l = Math.hypot(dx, dy) || 1; return [Math.max(.05, edge(v) + dy / l * ex), v * len - dx / l * ex]; }; // 가장자리에서 바깥으로 ex 만큼(테두리 두께가 고르게)
+  const bend = (x, y) => Math.sin(Math.min(1, Math.max(0, y / len)) * Math.PI) * len * .14 - x * x / wid * .22; // 잎이 휜 면. 테두리도 같은 면을 써야 비스듬히 볼 때 한쪽으로 밀려 두꺼워지지 않는다
+  const mk = (ex, dz) => gridGeo(20, 120, (u, v) => { const x = (u - .5) * 2, [w, y] = ex ? rim(v, ex) : [edge(v), v * len], vein = ex ? 0 : Math.exp(-x * x * 160) * .5 + .28 * Math.pow(Math.max(0, Math.cos((v * 5.2 - Math.abs(x) * .8) * Math.PI * 2)), 10) * (1 - Math.abs(x)); return [V3(w * x, y, bend(w * x, y) + vein + dz), u, v]; });
+  const map = cvTex(256, 512, (c, w, h) => { const q = c.createLinearGradient(0, h, 0, 0); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,240,190,.75)'; c.lineWidth = 7; c.beginPath(); c.moveTo(w / 2, h); c.lineTo(w / 2, 24); c.stroke(); c.lineWidth = 4; for (let i = 0; i < 6; i++) for (const sx of [-1, 1]) { const y = h * (.9 - i * .15); c.beginPath(); c.moveTo(w / 2, y); c.quadraticCurveTo(w / 2 + sx * w * .2, y - 26, w / 2 + sx * w * .42, y - 62); c.stroke(); } });
+  g.add(new THREE.Mesh(mk(0, 0), new THREE.MeshPhysicalMaterial({ map, roughness: .5, sheen: .4, sheenColor: new THREE.Color('#ffe0a0'), side: THREE.DoubleSide }))); g.add(new THREE.Mesh(mk(.62, -.1), new THREE.MeshBasicMaterial({ color: '#5a2412', side: THREE.DoubleSide }))); return g;
+}
+function acornHatModel(stage) { // 도토리 모자: 비늘이 겹겹이 엇갈린 깍정이 + 말린 테 + 참나무 잎 둘과 꼬마 도토리
+  const g = new THREE.Group(), { H } = mBody(stage), sm = THREE.MathUtils.smoothstep, line = '#3f2310', top = H + 9;
+  const rim = a => H - 14 - 3.4 * sm(Math.abs(a), .3, 1.5), D = domeOf(stage, top, 5.6, rim, .05, 2.5);
+  const base = new THREE.Mesh(gridGeo(120, 30, (u, v) => { const p = D((u - .5) * Math.PI * 2, v); return [p, u, v]; }), new THREE.MeshStandardMaterial({ color: '#5a3418', roughness: 1, side: THREE.DoubleSide })); g.add(base); shell(base, line, 1.7);
+  // 비늘: 아래 줄부터 위 줄이 덮는다. 줄마다 반 칸씩 엇갈리고 크기·밝기가 조금씩 다르다
+  const rows = 9, cA = new THREE.Color('#472610'), cB = new THREE.Color('#ab733b'), rnd = (i, j) => { const q = Math.sin(i * 127.1 + j * 311.7) * 43758.5; return q - Math.floor(q); };
+  for (let j = 0; j < rows; j++) { const v0 = .05 + .112 * j - .0016 * j * j, flat = 1 - .82 * THREE.MathUtils.smoothstep(j / rows, .3, .8), rr = Math.hypot(D(0, v0).x, D(0, v0).z / .84), n = Math.max(6, Math.round(rr * Math.PI * 2 / (7 - j * .1)));
+    for (let i = 0; i < n; i++) { const a = ((i + (j % 2) * .5) / n - .5) * Math.PI * 2, p = D(a, v0), up = D(a, v0 + .03).sub(p).normalize(), sd = D(a + .03, v0).sub(p).normalize(), nn = V3().crossVectors(sd, up).normalize(), w = rr * Math.PI * 2 / n * .6, h = (5.9 + 1.5 * j / rows) * (.94 + rnd(i, j) * .12);
+      const geo = gridGeo(12, 12, (u, t) => { const x = (u - .5) * 2, y = -t, W = w * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, t - .22) / .78, 2.4))), th = (1 - x * x) * (.35 + 1.1 * Math.sin(Math.min(1, t * 1.05) * Math.PI * .62)) * (.45 + .55 * flat); return [V3(x * W, y * h + h * .5, .3 + t * 1.3 * flat + th), u, t]; });
+      const k = .3 + .4 * rnd(i + 5, j) + .16 * j / rows, c0 = cA.clone().lerp(cB, k * .55), c1 = cA.clone().lerp(cB, Math.min(1, k + .32)); vcol(geo, (c, x, y) => c.copy(c1).lerp(c0, THREE.MathUtils.clamp((y / h + .5) * 1.15, 0, 1)));
+      const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .72, sheen: .5, sheenColor: new THREE.Color('#ffdca8'), side: THREE.DoubleSide })), sh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: line, side: THREE.DoubleSide })); sh.scale.set(1.13, 1.09, 1); sh.position.set(0, -.12, -.42); m.add(sh);
+      m.position.copy(p); m.setRotationFromMatrix(new THREE.Matrix4().makeBasis(sd, V3().crossVectors(nn, sd).normalize(), nn)); g.add(m); } }
+  { const c0 = new THREE.Mesh(new THREE.TorusGeometry(4.2, 1.7, 14, 40), new THREE.MeshPhysicalMaterial({ color: '#8a5a30', roughness: .8 })); c0.rotation.x = Math.PI / 2; c0.position.y = top + .3; g.add(c0); shell(c0, line, .7); } // 새싹이 나오는 꼭지 테
+  // 말린 테(살짝 울퉁불퉁)
+  g.add(rimRoll(a => { const p = D(a, 0), k = 1.015 + .008 * Math.sin(a * 7 + 1) + .006 * Math.sin(a * 13); return V3(p.x * k, p.y - .4 + .35 * Math.sin(a * 5 + .6), p.z * k); }, 6.4, 3, 0, new THREE.MeshPhysicalMaterial({ map: cvTex(1024, 64, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#c98e52'); q.addColorStop(.5, '#e0ae70'); q.addColorStop(1, '#8a5528'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(90,48,18,.45)'; c.lineWidth = 2; for (let i = 0; i < 90; i++) { const x = i / 90 * w; c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + 6, h / 2, x + (i % 3) * 3, h); c.stroke(); } }), roughness: .75, sheen: .4, sheenColor: new THREE.Color('#ffe0b0') }), line));
+  // 잎 둘 + 꼬마 도토리: 오른쪽 이마
+  const at = D(.66, .16), hold = new THREE.Group(); hold.position.copy(at).add(V3(.8, 0, 2.6)); hold.rotation.y = .42; hold.rotation.x = -.18; g.add(hold);
+  const l1 = oakLeaf(20, 7.6, '#a83214', '#f08a2a'), l2 = oakLeaf(18, 7, '#b87414', '#ffcf4e'); l1.rotation.z = -1.12; l1.position.set(-1.5, .4, .8); hold.add(l1); l2.rotation.z = .36; l2.position.set(-1, .6, -.2); hold.add(l2);
+  const nut = acornMesh(.42); nut.rotation.z = .38; nut.position.set(.2, -1.2, 3.4); hold.add(nut); const nut2 = acornMesh(.34); nut2.rotation.z = -.5; nut2.position.set(5, -2.4, 2.6); hold.add(nut2);
+  return g;
+}
+// 굵기가 변하는 둥근 막대(양 끝이 둥긂)
+function limb(pts, r0, r1, mat, line, d, rf) { // rf(t) 를 주면 굵기를 그 함수로
+  const c = new THREE.CatmullRomCurve3(pts.map(q => V3(...q))), n = 40, m = 20, cap = 6, fr = c.computeFrenetFrames(n, false);
+  const g = gridGeo(m, n + cap * 2, (u, v) => { const i = Math.round(v * (n + cap * 2)), j = THREE.MathUtils.clamp(i - cap, 0, n), t = j / n, p = c.getPointAt(t), T = c.getTangentAt(t), N = fr.normals[j], B = fr.binormals[j]; let r = rf ? rf(t) : r0 + (r1 - r0) * t, o = 0; if (i < cap) { const q = (cap - i) / cap * Math.PI / 2; o = -Math.sin(q) * r; r *= Math.cos(q); } if (i > n + cap) { const q = (i - n - cap) / cap * Math.PI / 2; o = Math.sin(q) * r; r *= Math.cos(q); } const f = u * Math.PI * 2; return [p.clone().addScaledVector(T, o).addScaledVector(N, Math.cos(f) * r).addScaledVector(B, Math.sin(f) * r), u, v]; });
+  const k = new THREE.Mesh(g, mat); if (line) shell(k, line, d || .9); return k;
+}
+function feltTex(a, b) { return cvTex(256, 256, (c, w, h) => { const q = c.createLinearGradient(0, h, 0, 0); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(0, 0, w, h); let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; c.lineWidth = 1.4; for (let i = 0; i < 2600; i++) { const x = R() * w, y = R() * h, t = R() * 6.3, l = 4 + R() * 9; c.strokeStyle = i % 2 ? 'rgba(255,240,215,.16)' : 'rgba(60,25,8,.15)'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(t) * l * .5 + 2, y + Math.sin(t) * l * .5, x + Math.cos(t) * l, y + Math.sin(t) * l); c.stroke(); } }); }
+function deerModel(stage) { // 사슴 머리띠: 펠트 뿔 한 쌍 + 쫑긋 귀 + 빨간 띠 + 호랑가시 잎과 금방울. 빨간 코는 표정을 따라가게 게임이 2D 로 그린다
+  const g = new THREE.Group(), { H, R } = mBody(stage), line = '#4a2210';
+  // 머리띠: 귀에서 귀로 머리 위를 넘는 폭신한 띠(머리 윤곽을 따라감)
+  const y0 = H - 21, prof = []; for (let i = 0; i <= 80; i++) { const y = y0 + (H - y0) * Math.sin(i / 80 * Math.PI / 2); prof.push([R(y) + 1.6, y + 1.5 * i / 80]); } prof[80][0] = 0;
+  const arc = prof.map(q => V3(-q[0], q[1], 2.2)).concat(prof.slice(0, 80).reverse().map(q => V3(q[0], q[1], 2.2))), cv = new THREE.CatmullRomCurve3(arc.filter((q, i) => i % 5 === 0 || i === arc.length - 1));
+  const red = wool({ map: feltTex('#c81f36', '#f0465a'), roughness: .8, sheenColor: new THREE.Color('#ffb0b0'), sheen: .5 });
+  const bandG = (w, th) => gridGeo(22, 150, (u, t) => { const p = cv.getPoint(t), T = cv.getTangent(t), out = V3(-T.y, T.x, 0).normalize(); if (out.y * 1 + out.x * p.x * .05 < 0) out.negate(); const f = u * Math.PI * 2, e = Math.pow(Math.min(1, Math.min(t, 1 - t) / .035), .5); return [p.clone().addScaledVector(out, Math.sin(f) * th * .5 * e + th * .2).addScaledVector(V3(0, 0, 1), Math.cos(f) * w / 2 * e), u * 2, t * 8]; });
+  const bd = new THREE.Mesh(bandG(7.4, 4.4), red); g.add(bd); shell(bd, '#6e1022', .85);
+  // 뿔: 통통한 가지. 끝으로 갈수록 크림색
+  const horn = wool({ map: feltTex('#8f5526', '#d9a562'), roughness: .85, sheenColor: new THREE.Color('#ffe2b8'), sheen: .7 });
+  for (const sx of [-1, 1]) {
+    const bx = stage === 3 ? 17.5 : 18.5, by = (() => { let y = H; for (let q = H; q > H - 24; q -= .2) if (R(q) + 1 >= bx) { y = q; break; } return y; })(), h = new THREE.Group(); h.position.set(sx * bx, by + 1, 2.2); h.rotation.z = sx * -.1; g.add(h);
+    const M = q => q.map(([x, y, z]) => [sx * x, y, z || 0]);
+    h.add(limb(M([[.8, 2.2], [2.8, 7.4], [7, 14], [8.6, 21], [7.4, 29]]), 3.5, 2.2, horn, line)); h.add(limb(M([[1.6, 5.4, .4], [-1.6, 10, 1], [-2.2, 15.4, 1.4]]), 2.7, 1.9, horn, line)); h.add(limb(M([[6.4, 12.6, .4], [12.4, 14, 1], [15.8, 19.8, 1.4]]), 2.8, 1.9, horn, line)); h.add(limb(M([[8.4, 19.6, .4], [4.6, 22, 1], [2.6, 25.6, 1.2]]), 2.2, 1.6, horn, line));
+    // 뿔 밑동 바느질 단
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.3, 1.5, 12, 30), wool({ map: feltTex('#c81f36', '#e63c52'), sheenColor: new THREE.Color('#ffb0b0'), sheen: .5 })); ring.rotation.x = Math.PI / 2; ring.rotation.y = sx * -.25; ring.position.set(sx * .4, 1.7, 0); h.add(ring); shell(ring, '#6e1022', .6);
+    // 귀: 뿔 바깥 아래, 옆으로 쫑긋
+    const eg = (k, d) => gridGeo(26, 26, (u, v) => { const L = 17 * k, w = 5.6 * k * Math.pow(Math.sin(Math.PI * Math.pow(v, .8)), .8) + (v < .08 ? 2 : 0) * k, f = u * Math.PI * 2, z = Math.sin(f); return [V3(Math.cos(f) * w, v * L + (1 - k) * 5, z * w * .42 + (z > 0 ? -1.3 * Math.sin(v * Math.PI) * (1 - Math.pow(Math.cos(f), 2)) : 0) + d), u, v]; });
+    const ex = stage === 3 ? 27.5 : 29, ey = (() => { for (let q = H; q > 20; q -= .2) if (R(q) >= ex - 2) return q; return 40; })(), e = new THREE.Group(); e.position.set(sx * ex, ey + 1, 1); e.rotation.z = sx * -1.18; e.rotation.y = sx * .2; g.add(e);
+    const em = new THREE.Mesh(eg(1, 0), wool({ map: feltTex('#7d4820', '#b87a42'), sheenColor: new THREE.Color('#ffdcb0'), sheen: .6 })); e.add(em); shell(em, line, .85); const inn = new THREE.Mesh(eg(.68, 1.35), wool({ color: '#ffb3a8', sheenColor: new THREE.Color('#ffffff') })); e.add(inn);
+  }
+  // 호랑가시 잎 셋 + 열매 + 금방울: 왼쪽 뿔 앞
+  const hx = stage === 3 ? 7.5 : 8, hy = H + .6, deco = new THREE.Group(); deco.position.set(-hx - 2.6, hy - 1.4, R(H - 1.4) * .82 + 4.6); deco.rotation.z = .22; g.add(deco);
+  const holly = (rot, len, x, y, z) => { const f = ex => gridGeo(12, 48, (u, v) => { const q = (u - .5) * 2, w = (3.4 * Math.pow(Math.sin(Math.PI * Math.pow(v, .85)), .7) * (.66 + .34 * Math.pow(Math.abs(Math.cos(v * Math.PI * 3.5)), 2.2)) + ex) * q; return [V3(w, v * (len + ex), (1 - q * q) * .9 + Math.abs(Math.sin(v * Math.PI * 3.5)) * q * q * .8 - (ex ? .35 : 0)), u, v]; }); const o = new THREE.Group(); o.add(new THREE.Mesh(f(0), new THREE.MeshPhysicalMaterial({ map: cvTex(64, 256, (c, w, h) => { const q = c.createLinearGradient(0, 0, w, 0); q.addColorStop(0, '#1f8a4c'); q.addColorStop(.46, '#2fae62'); q.addColorStop(.5, '#a8e8a0'); q.addColorStop(.54, '#46c272'); q.addColorStop(1, '#2a9a56'); c.fillStyle = q; c.fillRect(0, 0, w, h); }), roughness: .3, clearcoat: .7, side: THREE.DoubleSide }))); o.add(new THREE.Mesh(f(.7), new THREE.MeshBasicMaterial({ color: '#0f4426', side: THREE.DoubleSide }))); o.rotation.z = rot; o.position.set(x, y, z); deco.add(o); };
+  holly(1.35, 11, -.6, .6, 0); holly(-1.2, 10, .6, .4, 0); holly(2.5, 8.4, -.4, -.2, .3);
+  for (const [x, y, z, r] of [[-1.5, 1.4, 2.4, 1.9], [1.5, 1.7, 2.3, 1.8], [.1, -.9, 2.9, 1.95]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 16), new THREE.MeshPhysicalMaterial({ color: '#e0203a', roughness: .16, clearcoat: 1 })); b.position.set(x, y, z); deco.add(b); ol2(b, '#6e1022', 1.2); }
+  const bell = new THREE.Group(); bell.position.set(hx + 3.8, hy - 4, R(H - 4) * .82 + 6.2); bell.scale.setScalar(1.22); g.add(bell); const gold = new THREE.MeshPhysicalMaterial({ color: '#ffc93c', metalness: .55, roughness: .22, clearcoat: 1 });
+  const bs = new THREE.Mesh(new THREE.SphereGeometry(4.5, 32, 24), gold); bell.add(bs); ol2(bs, '#7a4a08', 1.13); const bt = new THREE.Mesh(new THREE.TorusGeometry(4.45, .62, 10, 40), new THREE.MeshPhysicalMaterial({ color: '#ffe48a', metalness: .5, roughness: .25 })); bt.rotation.x = Math.PI / 2 + .12; bell.add(bt);
+  const slit = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: '#4a2606' })); slit.scale.set(.62, 1.5, .5); slit.position.set(0, -2.3, 3.7); slit.rotation.x = .5; bell.add(slit); const sh2 = new THREE.Mesh(new THREE.SphereGeometry(.8, 12, 10), new THREE.MeshBasicMaterial({ color: '#4a2606' })); sh2.position.set(0, -1, 4.1); bell.add(sh2);
+  for (const sx of [-1, 1]) { const lp = new THREE.SphereGeometry(3, 20, 14); lp.scale(1.25, .8, .5); const lm = new THREE.Mesh(lp, silk({ color: '#e8334c' })); lm.position.set(sx * 3.6, 4.6, -.6); lm.rotation.z = sx * .45; bell.add(lm); ol2(lm, '#6e1022', 1.18); }
+  return g;
+}
+function duckModel(stage) { // 오리 튜브: 허리에 낀 노란 비닐 튜브 + 옆으로 고개를 든 오리 + 날개 + 짧은 꼬리
+  const g = new THREE.Group(), { R, Wd } = mBody(stage), line = '#8a4a08', yc = 14.6, rr = 7.6, off = 5.6, C = a => { const r = R(yc) + off; return V3(Math.sin(a) * r, yc, Math.cos(a) * r * .84); };
+  const vinyl = m => new THREE.MeshPhysicalMaterial(Object.assign({ roughness: .16, clearcoat: 1, clearcoatRoughness: .06, sheen: .3, sheenColor: new THREE.Color('#fff3c0'), side: THREE.DoubleSide }, m));
+  const tex = cvTex(2048, 256, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#ffd92e'); q.addColorStop(.25, '#ffe95e'); q.addColorStop(.5, '#ffd622'); q.addColorStop(.75, '#ffb70f'); q.addColorStop(1, '#ffd92e'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(200,110,0,.55)'; c.fillRect(0, h * .02, w, 3); c.fillStyle = 'rgba(255,250,200,.7)'; c.fillRect(0, h * .02 + 4, w, 3); c.fillStyle = 'rgba(200,110,0,.4)'; for (let i = 0; i < 150; i++) { const x = i / 150 * w; c.fillRect(x, h * .02 - 5, 3, 13); } });
+  const tubeG = gridGeo(200, 40, (u, f) => { const a = (u - .5) * Math.PI * 2, p = C(a), out = V3(Math.sin(a), 0, Math.cos(a) * 1.19).normalize(), q = f * Math.PI * 2, crease = 1 - .035 * Math.pow(Math.abs(Math.sin(a * 11)), 12) * Math.max(0, -Math.cos(q)); return [p.clone().addScaledVector(out, Math.cos(q) * rr * 1.06 * crease).addScaledVector(V3(0, 1, 0), Math.sin(q) * rr * crease), u, (f + .5) % 1.0001]; });
+  const tube = new THREE.Mesh(tubeG, vinyl({ map: tex })); g.add(tube); shell(tube, line, 1.1);
+  const HA = 1.02, hp = C(HA), hd = new THREE.Group(); hd.position.copy(hp).add(V3(1.6, rr * .72, 2)); hd.rotation.y = .5; g.add(hd);
+  const yl = vinyl({ color: '#ffdc33' }), nr = t => 6.4 + 1.7 * Math.pow(1 - t, 1.7), neck = limb([[.7, -2, -3.1], [1.4, 3, -1.1], [.9, 7.4, .8]], 0, 0, yl, line, 1, nr); hd.add(neck); // 목 밑동은 튜브에서 부풀어 올라온 것처럼 넓게 퍼뜨려 묻고
+  { const o = neck.children[0].geometry.attributes, b = neck.geometry.attributes.position, q = V3(), w = V3(); for (let i = 0; i < b.count; i++) { q.fromBufferAttribute(b, i); w.fromBufferAttribute(o.position, i); q.lerp(w, THREE.MathUtils.smoothstep(o.uv.getY(i), .14, .3)); o.position.setXYZ(i, q.x, q.y, q.z); } } // 테두리는 튜브와 만나는 데서 끝낸다(잘린 기둥처럼 보였음)
+  const skull = new THREE.SphereGeometry(8.6, 44, 32); skull.scale(1, .96, .98); const sk = new THREE.Mesh(skull, yl); sk.position.set(.6, 13.6, 1); hd.add(sk); ol2(sk, line, 1.12);
+  const beakM = vinyl({ color: '#ff8a1c' }), beak = (sy, w, l, y, t) => { const b = gridGeo(26, 26, (u, v) => { const f = u * Math.PI * 2, k = Math.pow(Math.sin(Math.min(1, v * 1.04) * Math.PI * .5), .6), e = Math.sqrt(Math.max(0, 1 - Math.pow(v, 3.4))), z = v * l; return [V3(Math.cos(f) * w * (.62 + .38 * k) * e, Math.sin(f) * t * e * (1 - v * .45) + sy * Math.pow(v, 2) * 1.5, z), u, v]; }); const m = new THREE.Mesh(b, beakM); m.position.set(.6, y, 7.6); hd.add(m); shell(m, '#8f3a06', .75); return m; };
+  beak(1, 5.4, 8.4, 12.3, 1.9); const lo = beak(-1, 4.3, 6.4, 10.2, 1.25); lo.rotation.x = .16;
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(1.75, 22, 18), new THREE.MeshPhysicalMaterial({ color: '#2a1a12', roughness: .08, clearcoat: 1 })); e.scale.set(.86, 1.18, .6); e.position.set(.6 + sx * 4.3, 16, 8.1); e.rotation.y = sx * .5; hd.add(e); const w = new THREE.Mesh(new THREE.SphereGeometry(.62, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffffff' })); w.position.set(.2 + sx * 4.3, 16.9, 9.2); hd.add(w); const bl = new THREE.Mesh(new THREE.SphereGeometry(1.5, 18, 12), new THREE.MeshStandardMaterial({ color: '#ff9a6a', roughness: .6 })); bl.scale.set(1.1, .7, .3); bl.position.set(.6 + sx * 6.3, 12.2, 6.7); bl.rotation.y = sx * .85; hd.add(bl); }
+  for (const [x, r, l] of [[-1.2, -.5, 4.4], [.8, 0, 5.4], [2.6, .55, 4]]) { const f = limb([[0, 0, 0], [Math.sin(r) * l * .5, l * .55, -.6], [Math.sin(r) * l * 1.2, l, -2]], 1.3, .5, yl, line, .6); f.position.set(.2 + x * .7, 21, 0); hd.add(f); }
+  // 꼬리(왼쪽 뒤로 삐죽) · 바람구멍 마개
+  const tp = C(HA + Math.PI), tl = limb([[0, 0, 0], [-5, 3.4, -1], [-9, 9.4, -2]], 6.2, 1.5, yl, line, 1); tl.position.copy(tp).add(V3(-3.6, 1.8, 6)); g.add(tl);
+  // 날개: 튜브 앞면에 도톰하게 붙은 깃(오리 몸이 튜브라는 게 보이게). 앞은 둥글고 뒤로 갈수록 깃 셋이 갈라짐
+  const wg = (ex, dn) => gridGeo(24, 60, (u, v) => { const L = 21, q = (v * (L + ex * 2) - ex) / L, r0 = Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, (.3 - q) / .3), 2))), hi = 5.4 * r0 * Math.pow(Math.max(0, 1 - q), .36) * .8, lo = 5.6 * r0 * (q < .42 ? 1 : (1 - (q - .42) * 1.12) * (.62 + .38 * Math.pow(Math.abs(Math.sin((q - .42) / .58 * Math.PI * 2.5 + Math.PI / 2)), .6))), e = ex * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(v * 2 - 1), 14))), y = (hi + e) * u - (lo + e * .8) * (1 - u), x = (u - .5) * 2, a = .72 - q * L / 47, k = .1 + (y + q * 4.4) / rr, p = C(a), out = V3(Math.sin(a), 0, Math.cos(a) * 1.19).normalize(), rs = rr * 1.07 + .5 + 1.9 * Math.pow(Math.max(0, 1 - x * x), .6) * Math.min(1, v * 6, (1 - v) * 5) - dn; return [p.addScaledVector(out, Math.cos(k) * rs).add(V3(0, Math.sin(k) * rs, 0)), v, u]; });
+  g.add(new THREE.Mesh(wg(0, 0), vinyl({ map: cvTex(512, 256, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff08a'); q.addColorStop(1, '#ffc41c'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(168,84,0,.75)'; c.lineWidth = 9; c.lineCap = 'round'; for (const [x0, y0, x1, y1] of [[.4, .34, .84, .26], [.36, .56, .74, .56], [.34, .78, .6, .84]]) { c.beginPath(); c.moveTo(w * x0, h * y0); c.quadraticCurveTo(w * (x0 + x1) / 2, h * (Math.max(y0, y1) + .1), w * x1, h * y1); c.stroke(); } }) }))); g.add(new THREE.Mesh(wg(.95, .45), new THREE.MeshBasicMaterial({ color: line, side: THREE.DoubleSide })));
+  // 하늘이 비친 긴 윤
+  const gl = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8 });
+  for (const [a0, a1, w] of [[-1.05, -.72, 1.5], [-.62, .02, 1.9]]) g.add(new THREE.Mesh(gridGeo(6, 40, (u, v) => { const a = a0 + (a1 - a0) * v, p = C(a), out = V3(Math.sin(a), 0, Math.cos(a) * 1.19).normalize(), k = 1.02 + (u - .5) * .22 * w * Math.pow(Math.sin(v * Math.PI), .5); return [p.addScaledVector(out, Math.cos(k) * rr * 1.1).add(V3(0, Math.sin(k) * rr * 1.04, 0)), u, v]; }), gl));
+  return g;
+}
+const WEARS = { hanbok: st => hanbokModel(st), scarf: st => scarfModel(st), hat: st => hatModel(st), berry: st => berryModel(st), duck: st => duckModel(st), acorn: st => acornHatModel(st), deer: st => deerModel(st) };
 function hanbokModel(stage) {
   const g = new THREE.Group(), { Wd, R } = mBody(stage);
   const sm = THREE.MathUtils.smoothstep, Y0 = 2.2, YT = 36;
@@ -468,7 +622,7 @@ window.renderMongleWear = async function (kind) {
   MFORMS.forEach(([st, br], i) => {
     const body = mongleModel('mint', st, br), h = new THREE.Group(); h.rotation.x = .1; sc.add(h); h.add(body);
     rr.render(sc, cam); const bc = mk(); bc.getContext('2d').drawImage(rr.domElement, 0, 0, W, Hc);
-    body.traverse(m => { if (m.isMesh) { m.material = new THREE.MeshBasicMaterial({ colorWrite: false, side: m.material.side }); m.renderOrder = -1; } });
+    body.traverse(m => { if (m.isMesh) { m.material = new THREE.MeshBasicMaterial({ colorWrite: false, side: m.material.side }); m.renderOrder = -1; } }); if (kind === 'deer') body.getObjectByName('sprout').visible = false; // 뿔은 새싹보다 앞: 잎이 안쪽 가지를 파먹으면 테두리가 점선처럼 끊긴다
     h.add(WEARS[kind](st)); rr.render(sc, cam); const wc = mk(); wc.getContext('2d').drawImage(rr.domElement, 0, 0, W, Hc);
     // 옷이 몸에 드리우는 그늘: 옷 모양을 흐리게 번져 몸 안쪽에만
     const sh = mk(), s = sh.getContext('2d'); s.filter = 'blur(7px)'; s.drawImage(wc, 0, -3); s.filter = 'none'; s.globalCompositeOperation = 'source-in'; s.fillStyle = 'rgba(40,20,50,1)'; s.fillRect(0, 0, W, Hc); s.globalCompositeOperation = 'destination-in'; s.drawImage(bc, 0, 0);

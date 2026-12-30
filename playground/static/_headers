@@ -14,9 +14,10 @@
 /img/sky/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 상점 그림(2026-12-27): 주소에 내용 해시(?v=)가 붙어 바뀌면 주소도 바뀜
+# 상점 그림(2026-12-27): 주소에 내용 해시(?v=)가 붙어 바뀌면 주소도 바뀜. 일주일만 저장: 새 판을 올리는 1분 동안 옛 판이 새 주소에 답하면
+# 틀린 그림(또는 첫 화면 글)이 그대로 저장되는데, immutable 이면 그 휴대폰에서 1년 동안 안 고쳐진다(12/28 올릴 때 실제로 이모지로 나온 것을 봄)
 /img/shop/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=604800
 
 # 5락실 기본 글꼴 Pretendard(버전 고정 파일, 2026-12-24): 바뀌면 폴더 이름을 바꾼다
 /fonts/pretendard/*

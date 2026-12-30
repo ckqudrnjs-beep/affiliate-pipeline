@@ -21,7 +21,7 @@ let balls=[],fx=[],R=null,seq=0,cur=0,nxt=0,aim=JW/2,cool=0,score=0,best=0,run=f
 let shk=0,shkA=0,endT=0,endBtn=false,tick=0,PH=false,LOWQ=false,ft=[];// PH: 휴대폰 세로, LOWQ: 느린 기기 자동 품질(최근 30프레임 평균 33ms 넘으면 shadowBlur·접촉 그림자·윤기 덧그림·반짝임·합침 빛 끔)
 try{best=+localStorage.getItem('sc_best_'+KST)||0;muted=localStorage.getItem('sc_mute')==='1'}catch(e){}
 const B=()=>window.Bonus;
-const design=()=>B()?B().design('starcandy'):'base',theme=()=>B()?B().theme('starcandy'):'base';
+const design=()=>B()?part('d',B().design('starcandy')):'base',theme=()=>B()?part('h',B().theme('starcandy')):'base';
 const neon=()=>{const k=B()&&B().skin();return k?k.c:['#f5edff','#b06bff','#6b21a8']};
 // ── 소리(웹오디오 합성)
 let AC=null;function tone(f,d,v,t){if(muted)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;
@@ -157,20 +157,20 @@ function drawPiece(c,t,r,d,k){
  const gc=t===10?'#9d7bff':t===8?'#ff9ad5':COL[t];
  c.save();const gg=c.createRadialGradient(0,0,r*.75,0,0,r*1.42);gg.addColorStop(0,rgba(gc,.18));gg.addColorStop(1,rgba(gc,0));c.fillStyle=gg;c.fillRect(-r*1.45,-r*1.45,r*2.9,r*2.9);
  c.shadowColor=gc;c.shadowBlur=r*.12;
- if(SHAPE[d]){if(d==='marble'||d==='planet'){ball(c,r*.97);c.fillStyle='#1a0a34';c.fill();c.shadowBlur=0;outline(c)}SHAPE[d](c,t,r,k)}
+ if(SHAPE[d]){if(d==='marble'||d==='planet'||OWN[d]&&OWN[d].ball){ball(c,r*.97);c.fillStyle='#1a0a34';c.fill();c.shadowBlur=0;outline(c)}SHAPE[d](c,t,r,k)}
  else{ // 기본 네온 별사탕
   bumps(c,r,5+Math.min(6,t),.07);c.fillStyle=fillFor(c,t,r,k);c.fill();c.shadowBlur=0;outline(c);
   c.save();c.clip();pat(c,t,r);dots(c,t,r);c.restore();
   c.fillStyle='#ffffff22';star5(c,r*.5);c.fill();c.strokeStyle='#ffffff55';c.lineWidth=Math.max(1,r*.04);c.stroke()}
  c.restore()}
 // 고정 빛: 왼쪽 위 하이라이트 + 아래 가장자리 반사광 초승달
-function drawGloss(c,t,r,d){if(SHAPE[d])return glossOf(c,t,r,d);const P=Math.PI;c.save();
+function drawGloss(c,t,r,d){const W=OWN[d];if(W)return W.gloss?W.gloss(c,t,r):glossOf(c,t,r,'marble');if(SHAPE[d])return glossOf(c,t,r,d);const P=Math.PI;c.save();
  c.fillStyle=rgba(t===10?'#c9b8ff':t===8?'#ffffff':'#ffffff',.42);c.beginPath();c.arc(0,0,r*.9,P*.18,P*.82);c.arc(0,-r*.16,r*.86,P*.78,P*.22,true);c.closePath();c.fill();
  c.fillStyle='#ffffffc0';c.beginPath();c.ellipse(-r*.36,-r*.42,r*.22,r*.12,-.6,0,7);c.fill();
  c.fillStyle='#ffffffe0';c.beginPath();c.arc(-r*.12,-r*.58,r*.055,0,7);c.fill();c.restore()}
-const LEGF=6,LEGC=['#ff5d8f','#ffb347','#ffe66d','#5dffa0','#5dc8ff','#b18cff'];let rims=null,ORB=null;
+const LEGF=6,LEGC=['#ff5d8f','#ffb347','#ffe66d','#5dffa0','#5dc8ff','#b18cff'];let rims=null,ORB=null,OWD=null;
 const mk=(p,f)=>{const o=document.createElement('canvas');o.width=o.height=p*2;const c=o.getContext('2d');c.translate(p,p);f(c);return o};
-function sprites(){const d=design(),key=d+'|'+S+'|'+dpr;if(key===sprKey)return;sprKey=key;spr={};gls={};rims=d==='galaxy'?{}:null;
+function sprites(){const d=design(),key=d+'|'+S+'|'+dpr;if(key===sprKey)return;sprKey=key;OWD=OWN[d]||null;spr={};gls={};rims=d==='galaxy'?{}:null;
  for(const p of PC){p.k='';p.b=null;p.o.width=0;if(p.B)p.B.width=0}PC=[];MINI={}; // 비운 그림은 이름표(k)도 지운다: 남겨 두면 같은 모양을 다시 만들 때 별이 빈 그림을 그대로 쓴다
  for(let t=0;t<11;t++){const r=RAD[t]*S*dpr;spr[t]=mk(Math.ceil(r*1.45),c=>drawPiece(c,t,r,d));gls[t]=mk(Math.ceil(r*1.02),c=>drawGloss(c,t,r,d));
   if(rims){rims[t]=[];for(let f=0;f<LEGF;f++)rims[t].push(mk(Math.ceil(r*1.02),c=>{rim(c,t,r,f*Math.PI/LEGF);c.globalCompositeOperation='destination-out';bumps(c,r*.85,5+Math.min(6,t),.07);c.fill()}))}}
@@ -358,19 +358,28 @@ const MOV={berry:[11,3.6,c=>{c.beginPath();c.moveTo(0,.9);c.bezierCurveTo(-1.1,.
  firefly:[20,7,c=>{blob(c,0,0,1,'226,255,110',.85);dot(c,0,0,.15,'#fdffdc')}]};
 let mvS=null,mvK='';
 function mvPic(th,K){const k=th+'|'+Math.round(K*4);if(k===mvK)return mvS;mvK=k;const [,u,f]=MOV[th],p=Math.ceil(u*K/2),o=document.createElement('canvas');o.width=o.height=p*2;const c=o.getContext('2d');c.translate(p,p);c.scale(p,p);f(c);return mvS=o}
-function mvStep(th,dt){for(const p of parts){if(th==='firefly'){p.x=p.hx+Math.sin(tm*.31*p.s+p.p)*9+Math.sin(tm*.73+p.p*3)*2.4;p.y=p.hy+Math.cos(tm*.27*p.s+p.p*2)*8+Math.sin(tm*.9+p.p)*1.6;continue}
+function mvStep(th,dt){th=WAY[th]||th;for(const p of parts){if(th==='firefly'){p.x=p.hx+Math.sin(tm*.31*p.s+p.p)*9+Math.sin(tm*.73+p.p*3)*2.4;p.y=p.hy+Math.cos(tm*.27*p.s+p.p*2)*8+Math.sin(tm*.9+p.p)*1.6;continue}
  const up=th==='sea'?1:th==='sunset'?.35:0;p.y+=(up?-up:.62)*p.v*dt;p.x+=Math.sin(tm*(th==='sea'?1.7:.9)+p.p)*(th==='berry'?4.6:2.6)*dt;if(p.y>JH-1)p.y=-2;if(p.y<-3)p.y=JH-2;p.x=Math.max(1,Math.min(JW-1,p.x))}}
-function mvDraw(th,c,K){const o=mvPic(th,K);for(const p of parts){const a=th==='firefly'?Math.max(.08,.55+.45*Math.sin(tm*2.1+p.p*5)):th==='sunset'?.35+.3*Math.sin(tm*1.3+p.p):th==='snow'?.55+p.s*.3:.8,w=o.width*p.s*(th==='firefly'?.7+.3*a:1),X=wx(p.x),Y=wy(p.y);c.globalAlpha=Math.min(1,a)*Math.min(1,(p.y+3)/8);if(th==='berry'||th==='snow'){c.save();c.translate(X,Y);c.rotate(p.p+tm*(p.v-8)*.12);if(th==='berry')c.scale(1,.45+.55*Math.abs(Math.sin(tm*1.4+p.p)));c.drawImage(o,-w/2,-w/2,w,w);c.restore()}else c.drawImage(o,X-w/2,Y-w/2,w,w)}c.globalAlpha=1}
+function mvDraw(th,c,K){const o=mvPic(th,K);th=WAY[th]||th;for(const p of parts){const a=th==='firefly'?Math.max(.08,.55+.45*Math.sin(tm*2.1+p.p*5)):th==='sunset'?.35+.3*Math.sin(tm*1.3+p.p):th==='snow'?.55+p.s*.3:.8,w=o.width*p.s*(th==='firefly'?.7+.3*a:1),X=wx(p.x),Y=wy(p.y);c.globalAlpha=Math.min(1,a)*Math.min(1,(p.y+3)/8);if(th==='berry'||th==='snow'){c.save();c.translate(X,Y);c.rotate(p.p+tm*(p.v-8)*.12);if(th==='berry')c.scale(1,.45+.55*Math.abs(Math.sin(tm*1.4+p.p)));c.drawImage(o,-w/2,-w/2,w,w);c.restore()}else c.drawImage(o,X-w/2,Y-w/2,w,w)}c.globalAlpha=1}
+// 꾸미기 하나에 파일 하나(static/js/skin/starcandy-*.js, 고른 사람만 받음: build.py 의 Bonus.part): 파일이 window.NRS 에 적어 둔 함수에 그리기 도구(SCA)를 건네고, 돌려받은 사탕은 SHAPE·OWN, 병 속 풍경은 JARS·LIPS·MOV·THM·GLO·DIM 에 끼운다. 겉모습만이고 크기·무게·점수는 건드릴 수 없다. 쓰는 법은 docs/SHOP_CALENDAR.md
+const OWN={},WAY={},LIVE={},SCA={JW,JH,RAD,COL,NAME,TXC,hx,mx3,ss,nz,fbm,rbw,orb,ring,ball,twk,rim,bumps,star5,outline,rgba,shade,seeded,mk,glossOf,sg,blob,poly,dot,oval,at,puffs,lay,fish,coral,kelp,turtle,flower,hexFlake,mush,fernJ,jarPath,get tm(){return tm},get dpr(){return dpr},get S(){return S},get B4(){return [X0,Y0,X1,Y1,LAND]},
+ // 흐린 그림 한 겹: u(병 좌표 길이)만큼 흐리게. 작게 그려 두 배씩 키운다(사파리에는 붓 흐림이 없다). f 는 병 좌표로 그리고, 칸 [왼,위,오른,아래] 을 주면 거기만 굽는다. 받는 붓 c 는 병 좌표라야 한다
+ soft(c,u,f,[x,y,X,Y]=[X0,Y0,X1,Y1]){const k=S*dpr,w=(X-x)*k,h=(Y-y)*k,mk=q=>{const o=document.createElement('canvas');o.width=Math.ceil(w/q);o.height=Math.ceil(h/q);return [o,o.getContext('2d')]};let q=Math.max(1,u*k),[o,g]=mk(q);g.scale(k/q,k/q);g.translate(-x,-y);g.lineJoin=g.lineCap='round';f(g);
+  for(;q>2;q/=2){const [p,r]=mk(q/2);r.drawImage(o,0,0,p.width,p.height);o=p}c.drawImage(o,x,y,X-x,Y-y)}};
+// ── 계절 옷(파는 것 아님: 병 배경이 '기본'인 사람의 병 뒤 창밖만 철마다 저절로 바뀜, static/js/skin/starcandy-s-<계절>.js). 옷을 껐거나 파일이 아직이면 원래 배경. 판 도중에는 안 바꿈
+let SN='',SB=null,SQ=null;const SEAS={},CALM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)');
+function season(){let n='';try{if(theme()==='base')n=B().season('starcandy')}catch(e){}const F=n&&window.NRS&&NRS['starcandy-s-'+n];SB=F?SEAS[n]||(SEAS[n]=F(SCA)):null;SN=SB?n:''}
+function part(k,id){if(id==='base'||(k==='d'?SHAPE[id]:JARS[id]))return id;const F=window.NRS&&window.NRS['starcandy-'+k+'-'+id];if(!F)return id;const q=F(SCA);if(k==='d'){SHAPE[id]=q.draw;OWN[id]=q}else{THM[id]=q.thm;GLO[id]=q.glo;DIM[id]=q.dim;LIPS[id]=q.lip;MOV[id]=q.mov;WAY[id]=q.way;LIVE[id]=q.live;JARS[id]=q.jar}return id}
 // ── 병 배경 테마(겉모습만) + 유리병 뒤 비네트·바닥 안쪽 빛(캐시)
 const THM={base:['#0b1030','#1c0f3f','#ffffff'],berry:['#26081e','#561a3e','#ffc2dc'],sea:['#02142a','#083c5e','#9fe8ff'],snow:['#0c1130','#2a3168','#ffffff'],firefly:['#03120f','#0c3226','#d8ff7a'],sunset:['#1c0c34','#5a2350','#fff1c8']};
 const GLO={berry:'255,140,190',sea:'70,200,235',snow:'170,180,255',sunset:'255,150,110',firefly:'150,230,130'},DIM={berry:['64,6,48',.28],sea:['2,22,62',.24],snow:['40,38,120',.2],sunset:['58,12,64',.24],firefly:['2,30,30',.26]};let parts=[];
-function background(){const th=theme(),N=neon(),key=th+'|'+CW+'|'+CH+'|'+LAND+'|'+dpr+'|'+N[1];if(key===bgKey)return;bgKey=key;const T=THM[th]||THM.base;
+function background(){const th=theme(),N=neon(),Q=th==='base'&&SB,key=th+SN+'|'+CW+'|'+CH+'|'+LAND+'|'+dpr+'|'+N[1];if(key===bgKey)return;bgKey=key;const T=Q?Q.thm:THM[th]||THM.base;
  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');const g=c.createLinearGradient(0,0,0,bg.height);g.addColorStop(0,T[0]);g.addColorStop(1,T[1]);c.fillStyle=g;c.fillRect(0,0,bg.width,bg.height);
- const r=seeded('scbg'+th);c.fillStyle=T[2];for(let i=0;i<70;i++){c.globalAlpha=.15+r()*.5;c.beginPath();c.arc(r()*bg.width,r()*bg.height,(.4+r()*1.2)*dpr,0,7);c.fill()}c.globalAlpha=1;
+ const r=seeded('scbg'+th);c.fillStyle=T[2];if(!Q)for(let i=0;i<70;i++){c.globalAlpha=.15+r()*.5;c.beginPath();c.arc(r()*bg.width,r()*bg.height,(.4+r()*1.2)*dpr,0,7);c.fill()}c.globalAlpha=1;
  const SC=JARS[th]?jarPic(th,S*dpr):null;
  const K=S*dpr;
- // 병 뒤 흐린 큰 달(기본 배경)
- if(!SC){const mx=wx(JW*.78),my=wy(24),mr=21*K,h=c.createRadialGradient(mx,my,mr*.6,mx,my,mr*2.1);h.addColorStop(0,'rgba(255,226,160,.16)');h.addColorStop(1,'rgba(255,236,190,0)');c.fillStyle=h;c.fillRect(mx-mr*2.2,my-mr*2.2,mr*4.4,mr*4.4);
+ // 병 뒤 흐린 큰 달(기본 배경) 또는 그 계절 창밖. 창밖은 한 장 떠 두고(SQ), 판 도중 창 크기가 바뀌면(가로 폰은 첫 터치에 전체 화면이 열림) 다시 굽는 대신 그 장을 늘려 쓴다. 제 크기로는 다음 판을 시작할 때 굽는다
+ if(Q){if(run&&!over&&SQ&&SQ.k===SN+LAND&&SQ.width*1.5>bg.width)c.drawImage(SQ,0,0,bg.width,bg.height);else{c.save();c.setTransform(K,0,0,K,wx(0),wy(0));c.lineJoin=c.lineCap='round';Q.bg(c);c.restore();SQ=document.createElement('canvas');SQ.width=bg.width;SQ.height=bg.height;SQ.k=SN+LAND;SQ.getContext('2d').drawImage(bg,0,0)}}else if(!SC){const mx=wx(JW*.78),my=wy(24),mr=21*K,h=c.createRadialGradient(mx,my,mr*.6,mx,my,mr*2.1);h.addColorStop(0,'rgba(255,226,160,.16)');h.addColorStop(1,'rgba(255,236,190,0)');c.fillStyle=h;c.fillRect(mx-mr*2.2,my-mr*2.2,mr*4.4,mr*4.4);
   const d=c.createRadialGradient(mx-mr*.3,my-mr*.3,mr*.1,mx,my,mr);d.addColorStop(0,'rgba(255,240,190,.24)');d.addColorStop(.8,'rgba(255,214,140,.12)');d.addColorStop(1,'rgba(255,214,140,.03)');c.fillStyle=d;c.beginPath();c.arc(mx,my,mr,0,7);c.fill();
   c.fillStyle='rgba(120,90,160,.08)';for(const [a,b,q] of [[-.3,-.2,.18],[.25,.15,.13],[-.05,.4,.1]]){c.beginPath();c.arc(mx+a*mr,my+b*mr,q*mr,0,7);c.fill()}
   }
@@ -400,7 +409,7 @@ function nb(t,x,y){return {id:uid++,t,x,y,px:x,py:y,a:0,age:0,born:-9,sqA:0,sqT:
 function hit(b,nx,ny,A){const e=tm-b.sqT,cur=e<.2?b.sqA*(1-e/.2):0;if(A>cur){b.sqA=A;b.sqT=tm;b.sqN=Math.atan2(ny,nx)}}
 function drop(){if(!run||over||cool>0)return;const r=RAD[cur],x=Math.max(r,Math.min(JW-r,aim));const b=nb(cur,x,-r-4);balls.push(b);hit(b,0,1,.1);dropped++;
  cur=nxt;nxt=pick();cool=.42;tone(240,.08,.06,'triangle')}
-function addFx(x,y,t,txt){const n=(8+t*2)>>(LOWQ?1:0);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,s=20+RAD[t]*3;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+.07,L:.57,c:rims?LEGC[i%6]:TXC(t),k:0})}
+function addFx(x,y,t,txt){const n=(8+t*2)>>(LOWQ?1:0);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,s=20+RAD[t]*3;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+.07,L:.57,c:rims?LEGC[i%6]:OWD&&OWD.fx?OWD.fx(t,i):TXC(t),k:0,i})}
  fx.push({x,y,t,l:.19,L:.19,k:3});if(!over||fx.filter(f=>f.k===5).length<4)fx.push({x,y,t,l:.37,L:.37,k:5});/* 게임 끝 폭죽 고리는 동시에 4개까지 */if(txt)fx.push({x,y,vx:0,vy:-14,l:.9,L:.9,c:TXC(t),k:1,t,txt})}
 // ── 물리: 베를레 적분 + 위치 보정(작은 간격으로 여러 번)
 function step(){
@@ -449,10 +458,10 @@ function spring(e){if(e<.07)return 0;const u=(e-.07)/.25;if(u>=1)return 1;if(u<.
 function txt(s,x,y,font,fill,lw){const c=cx;c.font=font;c.lineJoin='round';c.lineWidth=lw;c.strokeStyle='#160a2e';c.strokeText(s,x,y);c.fillStyle=fill;c.fillText(s,x,y)}
 function draw(){sprites();background();fno++;bud=1100;const c=cx,K=S*dpr;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);
  if(shk>0)c.setTransform(1,0,0,1,Math.round((Math.random()*2-1)*shkA*K*(shk/.12)),Math.round((Math.random()*2-1)*shkA*K*(shk/.12)));
- const th=theme();if(parts.length)mvDraw(th,c,K);
+ const th=theme();if(th==='base'&&SB&&SB.live){c.save();SB.live(c,CALM&&CALM.matches?0:tm,wx,wy,K);c.restore()}if(LIVE[th]){c.save();c.beginPath();c.rect(wx(-1.5),wy(-4),(JW+3)*K,(JH+5.5)*K);c.clip();LIVE[th](c,tm,wx,wy,K);c.restore()}if(parts.length)mvDraw(th,c,K);
  const N=neon();
  // 넘침선
- const warn=overT>0||(over&&endT<.6);c.save();if(over&&endT<.6){c.strokeStyle='#ff3d5a';c.lineWidth=4*dpr;c.shadowColor='#ff3d5a';c.shadowBlur=LOWQ?0:10*dpr}else{c.setLineDash([6*dpr,6*dpr]);c.strokeStyle=warn?(Math.floor(tm*8)%2?'#ff3d5a':'#ffd23f'):JARS[th]?'#ffffffb8':'#ffffff40';c.lineWidth=(warn?2.2:JARS[th]?1.6:1.2)*dpr}c.beginPath();c.moveTo(wx(0),wy(LINE));c.lineTo(wx(JW),wy(LINE));c.stroke();c.restore();
+ const warn=overT>0||(over&&endT<.6);c.save();if(over&&endT<.6){c.strokeStyle='#ff3d5a';c.lineWidth=4*dpr;c.shadowColor='#ff3d5a';c.shadowBlur=LOWQ?0:10*dpr}else{if(JARS[th]){/* 병 풍경이 밝거나 잘아도 선이 한 줄로 이어져 보이게 밑에 어두운 띠 */c.strokeStyle='rgba(8,12,28,.45)';c.lineWidth=4*dpr;c.beginPath();c.moveTo(wx(0),wy(LINE));c.lineTo(wx(JW),wy(LINE));c.stroke()}c.setLineDash([6*dpr,6*dpr]);c.strokeStyle=warn?(Math.floor(tm*8)%2?'#ff3d5a':'#ffd23f'):JARS[th]?'#ffffffb8':'#ffffff40';c.lineWidth=(warn?2.2:JARS[th]?1.6:1.2)*dpr}c.beginPath();c.moveTo(wx(0),wy(LINE));c.lineTo(wx(JW),wy(LINE));c.stroke();c.restore();
  // 조준선 + 들고 있는 별사탕(병 입구 바로 위)
  if(run&&!over){const r=RAD[cur],x=Math.max(r,Math.min(JW-r,aim)),y=-r-4;c.strokeStyle=JARS[th]?'#ffffff8c':'#ffffff30';c.lineWidth=(JARS[th]?1.4:1)*dpr;c.setLineDash([3*dpr,5*dpr]);c.beginPath();c.moveTo(wx(x),wy(y+r));c.lineTo(wx(x),wy(JH));c.stroke();c.setLineDash([]);
   c.globalAlpha=cool>0?.45:1;blit(cur,x,y,Math.sin(tm*2)*.15,cool>0?.92:1);c.globalAlpha=1}
@@ -474,7 +483,7 @@ function draw(){sprites();background();fno++;bud=1100;const c=cx,K=S*dpr;c.setTr
   else{c.globalAlpha=Math.max(0,1-u);c.strokeStyle=TXC(f.t);c.lineWidth=Math.max(1,1.8*K*(1-u));c.beginPath();c.arc(wx(f.x),wy(f.y),RAD[f.t]*K*(1+1.2*u),0,7);c.stroke()}c.restore()}
   else if(f.k===1){const sc=e<.15?1.6-.6*(e/.15):1;c.save();c.globalAlpha=Math.min(1,f.l*2.5);c.translate(wx(f.x),wy(f.y));c.scale(sc,sc);c.textAlign='center';txt(f.txt,0,0,'900 '+fsz(4.2+f.t*.5)+'px sans-serif',f.c,(3+f.t*.25)*dpr);c.restore()}
   else if(f.k===4){const sc=e<.18?1.8-.8*(e/.18):1;c.save();c.globalAlpha=Math.min(1,f.l*2.5);c.translate(wx(f.x),wy(f.y));c.scale(sc,sc);c.textAlign='center';txt(f.txt,0,0,'900 '+fsz(9)+'px sans-serif','#ffd23f',5*dpr);c.restore()}
-  else{c.globalAlpha=Math.max(0,Math.min(1,f.l*2));if(rims){c.save();c.translate(wx(f.x),wy(f.y));c.rotate(e*2.4);twk(c,(2.5+.6*Math.sin(e*24+f.y))*K,f.c);c.restore()}else{c.fillStyle=f.c;c.beginPath();c.arc(wx(f.x),wy(f.y),1*K,0,7);c.fill()}}}c.globalAlpha=1;
+  else{c.globalAlpha=Math.max(0,Math.min(1,f.l*2));if(rims){c.save();c.translate(wx(f.x),wy(f.y));c.rotate(e*2.4);twk(c,(2.5+.6*Math.sin(e*24+f.y))*K,f.c);c.restore()}else if(OWD&&OWD.bit){c.save();c.translate(wx(f.x),wy(f.y));c.rotate(e*(f.i%2?4:-4)+f.i);OWD.bit(c,1.9*K,f);c.restore()}else{c.fillStyle=f.c;c.beginPath();c.arc(wx(f.x),wy(f.y),1*K,0,7);c.fill()}}}c.globalAlpha=1;
  c.setTransform(1,0,0,1,0,0);
  if(LAND)hudSide();else hudTop();
  if(over&&endT>=2)card()}
@@ -513,7 +522,7 @@ function blitB(b){if(!spr[b.t])return;let s=b.born>-9?spring(tm-b.born):1;if(s<=
  if(s!==1)c.scale(s,s);c.drawImage(o,-h,-h);c.restore()}
 // ── 루프
 let loopOn=false;function frame(now){if(!run){loopOn=false;return}if(fno%15===0)see();const raw=Math.max(0,now-last),dt=Math.min(.05,raw/1000);last=now;if(!LOWQ){ft.push(Math.min(raw,100));if(ft.length>30)ft.shift();if(ft.length===30&&ft.reduce((a,v)=>a+v,0)/30>33)LOWQ=true}if(!over)update(dt);else endStep(dt);draw();requestAnimationFrame(frame)}
-function start(){size();warm();toGame();reset();run=true;over=false;last=performance.now();cab.classList.remove('done');$('sc-go').style.display='none';$('sc-ov').style.display='none';$('sc-msg').textContent='';if(!loopOn){loopOn=true;requestAnimationFrame(frame)}try{AC&&AC.resume()}catch(e){}}
+function start(){season();size();if(SQ&&SQ.width!==cv.width)SQ=bgKey='';warm();toGame();reset();run=true;over=false;last=performance.now();cab.classList.remove('done');$('sc-go').style.display='none';$('sc-ov').style.display='none';$('sc-msg').textContent='';if(!loopOn){loopOn=true;requestAnimationFrame(frame)}try{AC&&AC.resume()}catch(e){}}
 // 이 게임 오늘 최고는 sc_best_ 에 둔다(2026-12-25): 예전엔 nr_best_starcandy_ 에 먼저 적어서 submitScore 가 '최고 아님'으로 보고 순위 서버에 한 번도 안 보냈다
 function end(){if(over)return;over=true;endT=0;endBtn=false;tick=0;const s=score;if(s>best){best=s;try{localStorage.setItem('sc_best_'+KST,s)}catch(e){}}
  // 위에서부터 차례로 사라질 시각(그림만, 점수 그대로)
@@ -537,9 +546,9 @@ addEventListener('keyup',e=>keys[e.key]=0);addEventListener('blur',()=>{keys={}}
 addEventListener('resize',()=>{if(run)refit();else{size();draw()}});
 document.addEventListener('visibilitychange',()=>{last=performance.now();acc=0});
 // 꾸미기(모양·병 배경)는 공용 '이 게임 상점'(#gshop)에서. 고르면 바로 다시 그림
-addEventListener('bonus-look',()=>{if(!run){sprKey='';bgKey='';draw()}});
+addEventListener('bonus-look',()=>{if(!run){season();sprKey='';bgKey='';draw()}});
 // 처음 화면: 미리보기
-function idle(){size();reset();const r=seeded('sc-demo');for(let i=0;i<9;i++){const t=Math.floor(r()*6),x=RAD[t]+r()*(JW-2*RAD[t]);const b=nb(t,x,JH-RAD[t]-r()*40);b.a=r()*6;b.py=0;balls.push(b)}
+function idle(){season();size();reset();const r=seeded('sc-demo');for(let i=0;i<9;i++){const t=Math.floor(r()*6),x=RAD[t]+r()*(JW-2*RAD[t]);const b=nb(t,x,JH-RAD[t]-r()*40);b.a=r()*6;b.py=0;balls.push(b)}
  for(const b of balls)b.py=b.y;for(let i=0;i<600;i++)step();for(const b of balls){b.px=b.x;b.py=b.y;b.sqA=0}score=0;fx=[];maxT=0;combo=0;warm();draw()}
 function init(){idle()}
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',init);else setTimeout(init,0);

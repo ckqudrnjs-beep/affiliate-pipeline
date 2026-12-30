@@ -82,12 +82,12 @@ function mkNeb(bg, cols, deco, k) {
 }
 // 배경 그림은 처음 것만 바로 그리고 나머지는 틈틈이(열 때 멈칫하지 않게). S.tnebs 가 비면 그 사이 첫 그림을 씀
 function setTheme(S, th) {
-  S.theme = th; const t = THEME_NEB[th], sc = SCENE[th], pond = th === 'pond'; S.starC = t ? t[2] : null; S.dustC = sc ? sc.dust : null; S.pond = pond ? pondSet() : null; S.scn = null; S.tjunk = null; S.tnebS = null;
+  S.theme = th; const t = THEME_NEB[th], sc = SCENE[th], pond = th === 'pond'; S.starC = t ? t[2] : null; S.dustC = sc ? sc.dust : null; S.pond = pond ? pondSet(t) : null; S.scn = null; S.tjunk = null; S.tnebS = null;
   if (sc) {
     const c = SCENEC[th] || (SCENEC[th] = { neb: [], ob: [] }), mk = v => c.neb[v] || (c.neb[v] = mkNeb(t[0], t[1][v], n => sc.sky(n, W, H, v, NK), NK)); c.th = th; S.scn = c; S.tnebs = c.neb; mk(G ? (Math.max(1, G.stage) - 1) % 3 : 0);
     if (!c.on) { c.on = 1; const jobs = [() => c.deb = sc.deb.map((f, k) => Array.from({ length: JR }, (_, q) => sprite(22, 22, x => { x.rotate(q / JR * TAU); f(x, rnd(7 + k)); }))), ...sc.ob.map(([f, m, a], i) => () => { c.ob[i] = { b: f(), m, a }; if (i === 1 && G && SP.scn === c && !G.bgo.length) bgSpawn(true); }), () => mk(0), () => mk(1), () => mk(2)], go = () => { const j = jobs.shift(); if (j) { j(); setTimeout(go, 30); } }; setTimeout(go, 20); }
-  } else S.tnebs = t ? t[1].map(c => mkNeb(t[0], c, pond ? milky : null)) : null;
-  if (pond) S.tnebS = t[1].map(c => mkNeb(t[0], c, null));
+  } else if (pond) { S.tnebs = S.pond.neb; S.pond.sky(G ? (Math.max(1, G.stage) - 1) % 3 : 0); S.tnebS = S.pond.side; }
+  else S.tnebs = t ? t[1].map(c => mkNeb(t[0], c, null)) : null;
   if (G && G.bgo) { G.bgo = []; bgSpawn(true); }
 }
 const nebOf = () => { const l = SP.tnebs || SP.nebs, i = (Math.max(1, G.stage) - 1) % 3; return l[i % l.length] || l.find(Boolean) || SP.nebs[0]; };
@@ -100,10 +100,10 @@ function milky(n) {
   n.globalCompositeOperation = 'source-over'; for (let i = 0; i < 26; i++) { const y = r() * H, X = cx(y) + (r() - .5) * 60, q = 10 + r() * 20, g = n.createRadialGradient(X, y, 0, X, y, q); g.addColorStop(0, 'rgba(3,12,30,.26)'); g.addColorStop(1, 'rgba(3,12,30,0)'); n.globalAlpha = 1; n.fillStyle = g; n.fillRect(X - q, y - q, q * 2, q * 2); }
   n.restore();
 }
-// 위에서 본 빛나는 잉어: 등뼈를 물결치게 한 헤엄 그림 KF장(미리 그려 돌려 보기). 머리는 오른쪽
+// 위에서 본 빛나는 잉어: 등뼈를 물결치게 한 헤엄 그림 KF장 가운데 f 번째(미리 그려 돌려 보기). 머리는 오른쪽
 const KF = 12;
-function koiSet(c1, c2, c3, seed) {
-  return Array.from({ length: KF }, (_, f) => bgCanvas(196, 104, x => {
+function koiPic(c1, c2, c3, seed, f) {
+  return bgCanvas(196, 104, x => {
     const ph = f / KF * TAU, L = 94, P = s => [50 - s * L, (1.2 + 10.5 * s * s) * Math.sin(ph - s * 4)], wd = s => 14.5 * Math.pow(Math.sin(Math.PI * Math.min(1, s * .9 + .075)), .7) * (1 - .26 * s);
     const nv = s => { const a = P(s - .01), b = P(s + .01), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [dy / l, -dx / l]; }, at = (s, o) => { const p = P(s), v = nv(s); return [p[0] + v[0] * o, p[1] + v[1] * o]; };
     x.save(); x.scale(1.75, 1); glowDot(x, 2, 0, 50, c1, .2); x.restore();
@@ -120,7 +120,7 @@ function koiSet(c1, c2, c3, seed) {
     x.globalAlpha = .34; outline(.42); x.fillStyle = '#ffffff'; x.fill(); x.globalAlpha = 1; x.restore();
     { x.fillStyle = c2; x.globalAlpha = .75; x.beginPath(); let p = P(.34); x.moveTo(p[0], p[1]); for (let i = 1; i <= 8; i++) { const s = .34 + i / 8 * .34, q = at(s, 3.4 * Math.sin(i / 8 * Math.PI) + Math.sin(ph - s * 5) * 1.6); x.lineTo(q[0], q[1]); } p = P(.7); x.lineTo(p[0], p[1]); for (let i = 7; i >= 1; i--) { const q = P(.34 + i / 8 * .34); x.lineTo(q[0], q[1]); } x.fill(); x.globalAlpha = 1; } // 등지느러미
     for (const sd of [-1, 1]) { const e = at(.105, sd * wd(.105) * .74), b = at(.015, sd * 3); x.fillStyle = '#071226'; x.beginPath(); x.arc(e[0], e[1], 1.9, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(e[0] + .6, e[1] - .6, .7, 0, TAU); x.fill(); x.strokeStyle = c1; x.lineWidth = .8; x.beginPath(); x.moveTo(b[0], b[1]); x.quadraticCurveTo(b[0] + 6, b[1] + sd * 2, b[0] + 7, b[1] + sd * 6); x.stroke(); } // 눈과 수염
-  }));
+  });
 }
 // 연꽃 등: 잎 두 장 위에 꽃잎 세 겹, 가운데 불빛
 function lotusPic(c1, c2, seed) {
@@ -140,7 +140,16 @@ function pondSide(q, c, h, o, dpr) { // PC 양옆: 은하수 강을 화면 화�
     q.globalAlpha = 1;
   }
 }
-let PONDC = null; function pondSet() { return PONDC || (PONDC = { koi: [koiSet('#eaf6ff', '#ff9a6a', '#6ab4ff', 5), koiSet('#ffeec2', '#ffb63d', '#d98a2a', 13), koiSet('#a8e4ff', '#5a8cff', '#2a5ac8', 23)], lot: [lotusPic('#ffc2de', '#ff6fae', 3), lotusPic('#e2d0ff', '#a07aff', 17)] }); }
+// 연못의 하늘 둘째·셋째 장, 연꽃 둘, 잉어 셋은 판이 열린 뒤 틈틈이 굽고 다 되면 띄운다(한 번에 구우면 느린 폰에서 시작할 때 0.5초 넘게 멈칫했다)
+let PONDC = null;
+function pondSet(t) {
+  if (PONDC) return PONDC;
+  const sd = [], D = PONDC = { koi: [], lot: [], neb: [], ok: 0, sky: v => D.neb[v] || (D.neb[v] = mkNeb(t[0], t[1][v], milky)), side: v => sd[v] || (sd[v] = mkNeb(t[0], t[1][v], null)) };
+  const jobs = [['#ffc2de', '#ff6fae', 3], ['#e2d0ff', '#a07aff', 17]].map(a => () => D.lot.push(lotusPic(...a)));
+  [['#eaf6ff', '#ff9a6a', '#6ab4ff', 5], ['#ffeec2', '#ffb63d', '#d98a2a', 13], ['#a8e4ff', '#5a8cff', '#2a5ac8', 23]].forEach((a, i) => { for (let f = 0; f < KF; f += 2) jobs.push(() => (D.koi[i] = D.koi[i] || []).push(koiPic(...a, f), koiPic(...a, f + 1))); });
+  jobs.push(() => { D.ok = 1; if (G && G.bgo && !G.bgo.length && SP && SP.pond === D) bgSpawn(true); }, () => D.sky(0), () => D.sky(1), () => D.sky(2));
+  const go = () => { const j = jobs.shift(); if (j) { j(); setTimeout(go, 16); } }; setTimeout(go, 20); return D;
+}
 function pondSpawn(i) { // i: 판 시작 때 미리 놓을 자리(0~3). 없으면 화면 밖에서 들어옴
   const D = SP.pond, st = i !== undefined, koiN = G.bgo.filter(o => o.fr).length, lot = st ? i % 2 : koiN >= 3 || Math.random() < .36;
   if (lot) { const sc = .46 + Math.random() * .3; G.bgo.push({ b: D.lot[Math.random() * 2 | 0], x: 30 + Math.random() * (W - 60), y: st ? 150 + i * 110 : -50, v: 13 + Math.random() * 6, sc, a: .42, rot: Math.random() * TAU, vr: (Math.random() - .5) * .16, k: -1 }); return; }
@@ -323,9 +332,9 @@ function sceneSide(q, c, h, o) { // PC 양옆: 가운데와 다른 두 장. 바�
   for (const sd of [0, 1]) { const n = l[(i + 1 + sd) % 3] || l.find(Boolean); if (!n) continue; const k = Math.max(o / n.width, h / n.height), sw = o / k, shh = h / k; q.globalAlpha = .58; q.drawImage(n, sd ? n.width - sw : 0, (n.height - shh) / 2, sw, shh, sd ? c - o : 0, 0, o, h); } q.globalAlpha = 1;
 }
 function sceneSpawn(first) {
-  const L = SP.scn.ob.filter(Boolean); if (!L.length) return; const on = m => G.bgo.some(o => o.m === m), put = (o, x, y) => { const m = o.m, big = m === 0;
-    if (m === 1) { const d = Math.random() < .5 ? 1 : -1, v = 74 + Math.random() * 40, a = .35 + Math.random() * .35; G.bgo.push({ b: o.b, m, x: d > 0 ? Math.random() * W * .4 - 40 : W + 40 - Math.random() * W * .4, y: -80, vx: Math.sin(a) * v * d, v: Math.cos(a) * v, sc: .4 + Math.random() * .16, a: .36, rot: -a * d, k: -1 }); return; }
-    const sc = big ? .72 + Math.random() * .3 : .4 + Math.random() * .22; G.bgo.push({ b: o.b, m, x, y: y === undefined ? -o.b.h * sc / 2 - 8 : y, v: big ? 8 + Math.random() * 5 : 15 + Math.random() * 10, sc, a: o.a || (big ? .5 : .52), rot: big ? (Math.random() - .5) * .4 : (Math.random() - .5) * 1.2, vr: big ? 0 : (Math.random() - .5) * .34, k: -1 }); };
+  const L = SP.scn.ob.filter(Boolean); if (!L.length) return; const on = m => G.bgo.some(o => o.m === m), put = (o, x, y) => { const m = o.m, big = m === 0, pic = Array.isArray(o.b) ? { fr: o.b, fs: o.b.fps || 8, fo: Math.random() * 9, wb: Math.random() * TAU } : { b: o.b };
+    if (m === 1) { const d = Math.random() < .5 ? 1 : -1, v = 74 + Math.random() * 40, a = .35 + Math.random() * .35; G.bgo.push({ ...pic, m, x: d > 0 ? Math.random() * W * .4 - 40 : W + 40 - Math.random() * W * .4, y: -80, vx: Math.sin(a) * v * d, v: Math.cos(a) * v, sc: .4 + Math.random() * .16, a: .36, rot: -a * d, k: -1 }); return; }
+    const sc = big ? .72 + Math.random() * .3 : .4 + Math.random() * .22; G.bgo.push({ ...pic, m, x, y: y === undefined ? -(o.b[0] || o.b).h * sc / 2 - 8 : y, v: big ? 8 + Math.random() * 5 : 15 + Math.random() * 10, sc, a: o.a || (big ? .5 : .52), rot: big ? (Math.random() - .5) * .4 : (Math.random() - .5) * 1.2, vr: big ? 0 : (Math.random() - .5) * .34, k: -1 }); };
   const side = Math.random() < .5, X = s => (s ? 46 : W - 46 - 64) + Math.random() * 64, one = m => { const l = L.filter(o => o.m === m); return l[Math.random() * l.length | 0]; };
   if (first) { const a = one(0), b = one(2); if (a) put(a, X(side), 236 + Math.random() * 70); if (b) put(b, X(!side), 400 + Math.random() * 70); return; }
   const q = Math.random(), o = !on(0) && q < .4 ? one(0) : !on(1) && q < .62 ? one(1) : one(2) || (on(0) ? 0 : one(0)); if (o) put(o, X(side));
@@ -819,7 +828,7 @@ function buildBg() {
   return B;
 }
 function bgSpawn(first) {
-  if (SP && SP.pond) { if (first) for (let i = 0; i < 4; i++) pondSpawn(i); else pondSpawn(); return; }
+  if (SP && SP.pond) { if (!SP.pond.ok) return; if (first) for (let i = 0; i < 4; i++) pondSpawn(i); else pondSpawn(); return; }
   if (SP && SP.scn) return sceneSpawn(first);
   if (!BG) return; const k = Math.floor(Math.random() * BG.length), b = BG[k], sc = .42 + Math.random() * .25;
   G.bgo.push({ b, x: 40 + Math.random() * (W - 80), y: first ? 120 + Math.random() * 200 : -b.h * sc / 2 - 10, v: 7 + Math.random() * 9, sc, a: .3 + Math.random() * .15, rot: (Math.random() - .5) * .6, k });
@@ -830,8 +839,8 @@ function bgStep(dt) {
 }
 function bgDraw() {
   if (SP.pond) { x.strokeStyle = '#bfe6ff'; x.lineWidth = 1; for (let i = 0; i < 4; i++) { const q = (G.t * .16 + i * .27) % 1, c = Math.floor(G.t * .16 + i * .27); x.globalAlpha = .16 * (1 - q); x.beginPath(); x.ellipse((i * 137 + c * 89) % W, (i * 211 + c * 157) % H + q * 10, 8 + q * 46, 5 + q * 30, 0, 0, TAU); x.stroke(); } } // 물결 동그라미
-  for (const up of SP.pond ? [0, 1] : [2]) for (const o of G.bgo) { if (up < 2 && !o.fr !== !!up) continue; const b = o.fr ? o.fr[Math.floor(G.t * o.fs + o.fo) % KF] : o.b, w = b.w * o.sc, h = b.h * o.sc; x.globalAlpha = o.a; x.save(); x.translate(o.x, o.y); x.rotate(o.rot + (o.fr ? Math.sin(G.t * .7 + o.wb) * .14 : 0)); x.drawImage(b.c, -w / 2, -h / 2, w, h); x.restore(); }
-  x.globalAlpha = 1;
+  for (const up of SP.pond ? [0, 1] : [2]) for (const o of G.bgo) { if (up < 2 && !o.fr !== !!up) continue; const b = o.fr ? o.fr[Math.floor(G.t * o.fs + o.fo) % o.fr.length] : o.b, w = b.w * o.sc, h = b.h * o.sc; x.globalAlpha = o.a; x.save(); x.translate(o.x, o.y); x.rotate(o.rot + (o.fr ? Math.sin(G.t * .7 + o.wb) * .14 : 0)); x.drawImage(b.c, -w / 2, -h / 2, w, h); x.restore(); }
+  x.globalAlpha = 1; if (SP.scn && SCENE[SP.scn.th].over) { x.save(); SCENE[SP.scn.th].over(x, G.t); x.restore(); }
 }
 
 /* ---------- 소리(Web Audio로 합성) ---------- */
@@ -948,7 +957,13 @@ function fitBox(cw, ch) {
   else s = Math.min(cw / W, ch / H);
   return { rot, s, hb };
 }
-function applySkins() { if (!SP) return; const c = skinCol(), d = skinDes(); if (c !== SP.shipCol || d !== SP.shipDes) setShip(SP, c, d); const th = skinTheme(); if (th !== SP.theme) setTheme(SP, th); SP.trail = skinTrail(); }
+/* 꾸미기 하나에 파일 하나(static/js/skin/starlight-*.js, 고른 사람만 받음: build.py 의 Bonus.part): 파일이 window.NRS 에 적어 둔 함수에 그리기 도구(SKA)를 건네고, 돌려받은 기체는 SHIPX, 배경은 THEME_NEB·SCENE 에 끼운다. 겉모습만이고 판정·위력은 건드릴 수 없다. 쓰는 법은 docs/SHOP_CALENDAR.md */
+const SKA = { TAU, PS, C, INK, BGS, NK, JR, clamp, poly, mixc, lgr, rgr, sprite, craft, oval, dropSh, bgCanvas, glowDot, glowStroke, edge, body, glass, rnd, per, layer, spark, silk, spr, lagX, tailX, tailXs, lean, get G() { return G; }, get SP() { return SP; }, get W() { return W; }, get H() { return H; } };
+function skinPart(k, id, on) {
+  if (id === 'base' || on) return; const n = 'starlight-' + k + '-' + id, F = window.NRS && window.NRS[n]; if (!F) { if (DEBUG && window.Bonus && Bonus.part) Bonus.part(n); return; }
+  const q = F(SKA); if (k === 'd') SHIPX[id] = q; else { THEME_NEB[id] = q.neb; SCENE[id] = q; } return true;
+}
+function applySkins() { if (!SP) return; const c = skinCol(), d = skinDes(), th = skinTheme(); const nd = skinPart('d', d, SHIPX[d] || d === 'kite'), nh = skinPart('h', th, THEME_NEB[th]); if (nd || c !== SP.shipCol || d !== SP.shipDes) setShip(SP, c, d); if (nh || th !== SP.theme) setTheme(SP, th); SP.trail = skinTrail(); }
 function layout() {
   const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight, dpr = dprFor(cw, ch);
   const { rot, s, hb } = fitBox(cw, ch), ox = (cw - (rot ? H : W) * s) / 2, oy = (ch - (rot ? W + hb : H) * s) / 2;
@@ -1294,7 +1309,8 @@ function drawNova(x, nv, f, des) {
     const fr = SP.fr && SP.fr.ok ? SP.fr : null; if (fr) for (let k = 0; k < 3; k++) { const q = f * 1.5 - k * .16; if (q > 0 && q < 1) spr(x, fr[(k * 4 + (f * 14 | 0)) % fr.length], G.px, G.py - q * 34, 0, PS * (1 + (1 - Math.pow(1 - q, 2)) * (4.6 - k)), Math.pow(1 - q, 1.4) * .7); }
     for (let k = 0; k < 3; k++) { const q = Math.min(1, f * 1.25 - k * .1); if (q > 0) { const r = 30 + (1 - Math.pow(1 - q, 2)) * 640, al = (1 - q) * .9; for (const [w, c] of [[20, AURP[(k * 14 + f * 40 | 0) % 60]], [6, AURP[(k * 14 + 8 + f * 40 | 0) % 60]], [2, '#ffffff']]) { x.globalAlpha = al * (w > 10 ? .35 : .9); x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke(); } } }
     for (let i = 0; i < 44; i++) { const an = hv(i) * TAU, d = 30 + e * (120 + hv(i + 20) * 460), z = (2.4 + hv(i + 5) * 5) * a * (.6 + .4 * Math.sin(f * 40 + i)), X = cx + Math.cos(an) * d, Y = cy + Math.sin(an) * d; x.globalAlpha = a; x.fillStyle = i % 3 ? AURP[(i * 7) % 60] : '#ffffff'; poly(x, [X, Y - z, X + z * .24, Y - z * .24, X + z, Y, X + z * .24, Y + z * .24, X, Y + z, X - z * .24, Y + z * .24, X - z, Y, X - z * .24, Y - z * .24]); x.fill(); }
-  } else { // 기본 노바 버스트: 색 충격파 고리 2겹(빛 번짐) + 중심 불빛
+  } else if (SP.sx && SP.sx.nova) SP.sx.nova(x, { cx, cy, f, a, NV, hv }); // 꾸미기 파일이 그리는 필살기
+  else { // 기본 노바 버스트: 색 충격파 고리 2겹(빛 번짐) + 중심 불빛
     x.globalCompositeOperation = 'lighter'; const e = 1 - Math.pow(1 - f, 2.2);
     for (const [r, col, lw] of [[20 + e * 720, C.or, 16], [10 + e * 520, C.cy, 9]]) { x.strokeStyle = col; x.lineWidth = lw * a + 2; x.shadowColor = col; x.shadowBlur = 18; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = 2.5 * a; x.shadowBlur = 0; x.stroke(); }
     spr(x, SP.dot.ye, cx, cy, 0, 4 + f * 10, a * .8);
@@ -1582,7 +1598,7 @@ function draw() {
   const { s, dpr, ox, oy, cw, ch } = lay;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#02010a'; x.fillRect(0, 0, cw, ch);
   if (ox > 40) { // PC 양옆: 같은 성운을 넓혀 빈 검정을 채움(단계가 바뀔 때만 다시 그려 둠, 매 프레임은 양옆 띠 복사만)
-    const nl = SP.tnebS, nb = nl ? nl[(Math.max(1, G.stage) - 1) % nl.length] : nebOf(), c = cw * dpr | 0, h = ch * dpr | 0, sn = SP.scn ? SP.scn.neb.filter(Boolean).length : 0;
+    const nl = SP.tnebS, nb = nl ? nl((Math.max(1, G.stage) - 1) % 3) : nebOf(), c = cw * dpr | 0, h = ch * dpr | 0, sn = SP.scn ? SP.scn.neb.filter(Boolean).length : 0;
     if (!lay.side || lay.side.nb !== nb || lay.side.sn !== sn) {
       const sc = lay.side && lay.side.c.width === c && lay.side.c.height === h ? lay.side.c : document.createElement('canvas'); sc.width = c; sc.height = h; const q = sc.getContext('2d');
       if (SP.scn) sceneSide(q, c, h, ox * dpr); else { const sh2 = Math.min(H, W * ch / cw); q.drawImage(nb, 0, (H - sh2) / 2, W, sh2, 0, 0, c, h); q.globalCompositeOperation = 'lighter'; q.globalAlpha = .45; q.drawImage(nb, 0, (H - sh2) / 2, W, sh2, 0, 0, c, h); q.globalAlpha = 1; if (SP.pond) pondSide(q, c, h, ox * dpr, dpr); q.globalCompositeOperation = 'source-over'; }
@@ -1654,8 +1670,8 @@ function draw() {
     const sx = SP.sx, fp = sx ? sx.fl : [7, 25]; if (fp) { const fl = .9 + Math.random() * .5; spr(x, SP.flame, G.px - fp[0], G.py + fp[1], 0, fl * 1.2); spr(x, SP.flame, G.px + fp[0], G.py + fp[1], 0, fl * 1.2); }
     if (SP.trail) { const tr = G.trl || (G.trl = []); if (tr.length && G.t - tr[0][2] > .2) tr.length = 0; if (!tr.length || G.t - tr[0][2] > .045) { tr.unshift([G.px, G.py + 18, G.t]); tr.c = (tr.c || 0) + 1; } if (tr.length > 12) tr.length = 12; if (window.NRTrail) NRTrail(x, SP.trail, tr.map(p => [p[0], p[1] + (G.t - p[2]) * 140]).reverse(), 11, G.t, tr.c - tr.length); }
     if (sx) {
-      const d = SP.shipDes; pbs(); if (d === 'cat') catTail(x); else if (d === 'ufo') ufoBeam(x); else if (d === 'aurora') seraphTrail(x); else lean(lagX(), .14);
-      spr(x, SP.fr[SP.fr.ok && sx.n ? (G.t * sx.fps | 0) % sx.n : 0], G.px, G.py, (G.ktl || 0) + (d === 'ufo' ? Math.sin(G.t * 2.6) * .04 : 0), PS); if (d === 'ufo') ufoLamps(x); else if (d === 'dragon') dragonTail(x);
+      const d = SP.shipDes; pbs(); if (d === 'cat') catTail(x); else if (d === 'ufo') ufoBeam(x); else if (d === 'aurora') seraphTrail(x); else if (sx.back) sx.back(x); else lean(lagX(), .14);
+      spr(x, SP.fr[SP.fr.ok && sx.n ? (G.t * sx.fps | 0) % sx.n : 0], G.px, G.py, (G.ktl || 0) + (d === 'ufo' ? Math.sin(G.t * 2.6) * .04 : 0), PS); if (d === 'ufo') ufoLamps(x); else if (d === 'dragon') dragonTail(x); else if (sx.front) sx.front(x);
     } else { if (SP.kmini) kiteTail(x); spr(x, SP.ship, G.px, G.py, SP.kmini ? G.ktl || 0 : 0, PS); }
     for (let i = 0; i < G.pods; i++) spr(x, SP.pod, G.podPos[i][0], G.podPos[i][1], 0, 1.3);
     if (G.mf > 0) { x.globalCompositeOperation = 'lighter'; spr(x, SP.dot.wh, G.px, G.py - (sx ? sx.my : 31), 0, .75 + G.mf * 8, .9); x.globalCompositeOperation = 'source-over'; } // 총구 번쩍
@@ -1909,7 +1925,7 @@ function cont() {
 function fs() {
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) return;
   const r = ov.requestFullscreen || ov.webkitRequestFullscreen; if (!r) return;
-  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { const wide = innerWidth > innerHeight * 1.15; if (!wide || bigOn()) { try { screen.orientation.lock(wide ? 'landscape' : 'portrait').catch(() => {}); } catch (e) {} } layout(); }).catch(() => {}); } catch (e) {} // 지금 방향으로 고정(작은 화면을 고른 가로면 고정 안 함 → 단추로 다시 큰 화면을 고를 수 있게)
+  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { const wide = innerWidth > innerHeight * 1.15; if (!wide || bigOn()) { try { screen.orientation.lock(wide ? 'landscape' : 'portrait').catch(() => {}); } catch (e) {} } if (lay.cw !== (ov.clientWidth || innerWidth) || lay.ch !== (ov.clientHeight || innerHeight)) layout(); /* 크기가 그대로면 다시 짜지 않는다: 판을 지워 한 장 까맣게 나오고 배경을 한 번 더 구웠다 */ }).catch(() => {}); } catch (e) {} // 지금 방향으로 고정(작은 화면을 고른 가로면 고정 안 함 → 단추로 다시 큰 화면을 고를 수 있게)
 }
 function open() {
   ov.hidden = false; document.documentElement.style.overflow = 'hidden';
@@ -1946,6 +1962,7 @@ function close() {
 }
 function warm() { // 시작 전에 글꼴·스프라이트·경로를 미리 준비 → 첫 프레임 끊김 방지
   RES = clamp(Math.ceil(fitBox(innerWidth, innerHeight).s * dprFor(innerWidth, innerHeight)), 2, 4); SP = buildSprites(); // layout() 과 같은 식(큰 화면이면 눕힌 판 배율) → 첫 판에서 그림을 다시 만들지 않음
+  applySkins(); addEventListener('bonus-look', () => { if (!G) applySkins(); }); // 고른 기체·배경도 시작 화면에서 미리 굽는다(파일이 늦게 오거나 상점에서 바꾸면 신호 때 다시)
   try { document.fonts && document.fonts.load('10px "Press Start 2P"'); document.fonts && document.fonts.load('16px "Black Han Sans"', '별빛'); } catch (e) {}
   ENTRY.forEach(f => f(1)); try { BG = buildBg(); } catch (e) { BG = null; }
 }

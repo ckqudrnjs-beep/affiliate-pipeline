@@ -67,7 +67,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add playground/static/img/*-poster.jpg playground/static/og/*.jpg playground/static/img/posters.json
+          git add playground/static/img/*-poster*.jpg playground/static/og/*.jpg playground/static/img/posters.json
           git add media/promo/raksil 2>/dev/null || true
           git diff --cached --quiet && { echo "바뀐 포스터 없음"; exit 0; }
           git commit -m "5락실 게임 포스터 자동 갱신 ($(TZ=Asia/Seoul date '+%F %H:%M'))"
@@ -84,7 +84,7 @@ jobs:
               python playground/posters.py
               PYTHONPATH=src python -m pipeline.promo_cards new || true
               git add media/promo/raksil 2>/dev/null || true
-              git add playground/static/img/*-poster.jpg playground/static/og/*.jpg playground/static/img/posters.json
+              git add playground/static/img/*-poster*.jpg playground/static/og/*.jpg playground/static/img/posters.json
               git diff --cached --quiet && exit 0
               git commit -m "5락실 게임 포스터 자동 갱신 ($(TZ=Asia/Seoul date '+%F %H:%M'))"
             fi

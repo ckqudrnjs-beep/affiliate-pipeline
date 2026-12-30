@@ -250,6 +250,19 @@ def bust_imgs(html: str) -> str:
     return re.sub(r"(/(?:img|og)/[\w./-]+\.(?:jpg|jpeg|png|webp))(?:\?v=\w+)?(?=['\"])", rep, html)
 
 
+def season_poster(html: str, slug: str) -> str:
+    """시작 전 그림도 계절마다(2026-12-30, 계절 옷): static/img/<slug>-poster-<계절>.jpg 넷이 다 있으면 지금 계절(한국 달) 것 하나만 받는다.
+    게임 상점에서 계절 옷을 끈 사람(nr_bonus.ssn 0)과 그림을 못 받은 때는 원래 포스터. 스크립트가 없는 로봇은 noscript 의 원래 포스터를 본다."""
+    names = [s for s, _ in SEASONS]
+    vs = [static_ver(f"img/{slug}-poster-{s}.jpg") for s in names]
+    if not all(vs):
+        return html
+    js = ("<script>(function(i){var b=i.getAttribute('data-src'),S=" + json.dumps([f"-{n}.jpg?v={v}" for n, v in zip(names, vs)]) + ","
+          "f=function(){var u=b;try{if(JSON.parse(localStorage.getItem('nr_bonus')||'{}').ssn!==0)u=b.split('.jpg')[0]+S[Math.floor((new Date(Date.now()+324e5).getUTCMonth()+1)%12/3)]}catch(e){}if(i.getAttribute('src')!==u)i.src=u};"
+          "i.onerror=function(){if(i.getAttribute('src')!==b)i.src=b};f();addEventListener('bonus-look',f)})(document.currentScript.previousElementSibling)</script>")
+    return re.sub(rf'<img src="(/img/{slug}-poster\.jpg[^"]*)"([^>]*)>', lambda m: f'<img data-src="{m[1]}"{m[2]}>{js}<noscript>{m[0]}</noscript>', html, count=1)
+
+
 def load_games() -> list[dict]:
     games = []
     for d in sorted((HERE / "games").iterdir()):
@@ -258,7 +271,7 @@ def load_games() -> list[dict]:
         g = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         g["slug"] = d.name
         g["body"] = (d / "body.html").read_text(encoding="utf-8")
-        g["body"] = bust_imgs(g["body"])
+        g["body"] = season_poster(bust_imgs(g["body"]), d.name)
         g["js"] = (d / "game.js").read_text(encoding="utf-8")
         # 게임 스크립트 주소에 내용 해시를 붙여 폰·앱 브라우저가 예전 파일을 계속 쓰지 않게 (BK 11/14: 배포 후에도 예전 네온 레이드가 보임)
         for k in ("js", "body"):
@@ -619,7 +632,7 @@ for(const e of m.children){if(e.id==='gshop'||e.id==='rankbox'||e.tagName==='H2'
  if(play&&e.tagName!=='SCRIPT')e.classList.add('lsp');else e.classList.add('lsx');if(play===false&&e.classList.contains('preshare'))play=true}
 if(!m.querySelector('.lsp'))return;
 const bar=d.createElement('div');bar.className='lsbar';bar.innerHTML='<button type="button" data-k="f">⛶ 전체 화면</button><button type="button" data-k="x">✕ 원래 화면</button>';const ps=m.querySelectorAll('.lsp');ps[ps.length-1].after(bar);
-let off=false;const fs=()=>d.fullscreenElement||d.webkitFullscreenElement;
+let off=false,up=0;const fs=()=>d.fullscreenElement||d.webkitFullscreenElement;
 function full(){if(fs())return;const r=H.requestFullscreen||H.webkitRequestFullscreen;if(!r)return;try{const p=r.call(H,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 const fb=bar.querySelector('[data-k=f]');function fbtn(){fb.hidden=!(H.requestFullscreen||H.webkitRequestFullscreen)||!!fs()}
 function apply(){const on=T.matches&&L.matches&&!off;if(on===H.classList.contains('lsm'))return;H.classList.toggle('lsm',on);fbtn();
@@ -627,8 +640,9 @@ function apply(){const on=T.matches&&L.matches&&!off;if(on===H.classList.contain
 L.addEventListener?L.addEventListener('change',()=>{off=false;apply()}):L.addListener(()=>{off=false;apply()});apply();
 // 가로 상태의 첫 터치에서 주소창까지 숨기는 진짜 전체 화면으로(안드로이드 크롬·삼성 인터넷).
 d.addEventListener('pointerdown',e=>{if(H.classList.contains('lsm')&&!bar.contains(e.target))full()},true);
-bar.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='f')full();if(k==='x'){off=true;apply()}});
-d.addEventListener('fullscreenchange',()=>{fbtn();setTimeout(()=>dispatchEvent(new Event('resize')),60)})})();"""
+bar.addEventListener('click',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k==='f'){up=1;full()}if(k==='x'){off=true;apply()}});
+// 단추는 게임 아래쪽에 있다: 내려가서 누른 채로 두면 게임 윗부분(점수·단계)이 화면 밖에 남는다(2026-12-30)
+d.addEventListener('fullscreenchange',()=>{const t=up&&fs();up=0;fbtn();if(t)scrollTo(0,0);setTimeout(()=>{if(t&&fs())scrollTo(0,0);dispatchEvent(new Event('resize'))},60)})})();"""
 
 COMMON_JS = (
     "let KST=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);"
@@ -1010,6 +1024,74 @@ GAME_ITEMS = [
     {"g": "sky", "k": "tr", "kn": "걸음 흔적", "id": "star", "name": "별가루 흔적", "icon": "⭐", "p": 10},
 ]
 
+# 계절 꾸미기(BK 2026-12-29 '계절마다 스킨 미리 만들어놔줘요'): 2027-02-08 ~ 12-27, 2주마다. 표는 season.json 하나, 까닭은 docs/SHOP_CALENDAR.md.
+# 그림은 꾸미기 하나에 파일 하나(static/js/skin/<게임>-<종류>-<id>.js)이고, 고른 사람의 그 게임 화면에서만 불러온다("js":1 → 아래 B.part).
+# 끝났을 때 축하(cheer.js)와 숫자 타일(np-tiles.js)은 원래 산 사람에게만 불러오는 파일이라 거기에 그려 둔다.
+SKIN_JS = HERE / "static" / "js" / "skin"
+
+
+def season_items() -> None:
+    kn = {(d["g"], d["k"]): d["kn"] for d in GAME_ITEMS}
+    for d in json.loads((HERE / "season.json").read_text(encoding="utf-8")):
+        k = d["k"]
+        if k != "cheer" and d["g"] != "numpuzzle":
+            d["js"] = 1
+        if k in "dh":
+            (DESIGNS if k == "d" else THEMES).append({x: v for x, v in d.items() if x != "k"})
+        else:
+            GAME_ITEMS.append({"g": d["g"], "k": k, "kn": kn[d["g"], k], **{x: v for x, v in d.items() if x not in ("g", "k")}})
+
+
+season_items()
+
+
+def skin_ver() -> str:
+    """꾸미기 파일 묶음(static/js/skin)의 내용 해시. 하나라도 바뀌면 주소 뒤 ?v= 가 바뀐다"""
+    h = hashlib.sha256()
+    for p in sorted(SKIN_JS.glob("*.js")) if SKIN_JS.is_dir() else []:
+        h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()[:8]
+
+
+# 계절 옷(BK 2026-12-29 '통통네온런 포함 계절에 맞춰 스킨 변경 가능한가 자동으로 설정 적용으로 향후 요청 없이'): 아무것도 고르지 않은 사람의 기본 모습만
+# 3·6·9·12월 1일(한국 0시)에 저절로 바뀐다. 연도를 보지 않으니 해마다 되풀이된다. 산 꾸미기를 쓰는 사람의 것은 그대로다.
+# 그림은 static/js/skin/<게임>-s-<계절>.js 이고, 그 계절 것 하나만 받는다(Bonus.season). 규칙은 docs/SHOP_CALENDAR.md 6장.
+SEASONS = [["winter", "겨울"], ["spring", "봄"], ["summer", "여름"], ["autumn", "가을"]]   # 12·1·2월, 3·4·5월, 6·7·8월, 9·10·11월
+
+
+# 계절 옷이 바꾸는 칸(상점 '기본' 카드에 계절 그림이 나오는 것): static/img/shop/<게임>-<종류>-base-<계절>.webp
+# 계절 옷이 아직 없는 아홉 게임(통통·하늘 탑·생존자·별빛·틀린그림·면허증·퀴즈 판 셋)은 파일을 넣을 때 여기에 더한다: tongtong·tower·survivor·starlight ["d","h"], pixelcard ["fr"], numpuzzle ["h"]
+SEASON_KINDS = {"starcandy": ["h"], "reaction": ["pad"]}
+# 퀴즈 판 셋은 한 벌(panel-s-<계절>.js)을 같이 입는다
+SEASON_SHARED = {"numpuzzle": "panel", "chosung": "panel", "majority": "panel"}
+
+
+def skin_preload(path: str) -> str:
+    """게임 화면 머리에서 이 사람이 볼 꾸미기 파일(고른 것, 안 골랐으면 계절 옷)을 미리 받는다(2026-12-30 비평: 느린 통신에서 옛 기본 모습이 2초쯤 보이다 한꺼번에 갈아입었다).
+    글꼴·상점 그림보다 먼저 오게 앞줄에 세우는 것뿐이고, 무엇을 입힐지는 그대로 Bonus 가 정한다. 여기서 틀리거나 막혀도 Bonus.part 가 다시 받는다."""
+    g = path.removeprefix("games/")
+    if g == path or not SKIN_JS.is_dir():
+        return ""
+    own = sorted(p.stem[len(g) + 1:] for p in SKIN_JS.glob(f"{g}-*.js") if not p.stem.startswith((f"{g}-s-", "mongle-")))
+    look = SEASON_SHARED.get(g, g)
+    look = look if (SKIN_JS / f"{look}-s-{SEASONS[0][0]}.js").exists() else ""
+    if not own and not look:
+        return ""
+    return ("<script>(function(g,F,P,v){try{var s=JSON.parse(localStorage.getItem('nr_bonus')||'{}'),D=(s.des||{})[g],H=(s.th||{})[g],L=['d-'+D,'h-'+H],k;"
+            "for(k in s.gi||{})if(k.split(':')[0]===g)L.push(k.split(':')[1]+'-'+s.gi[k]);"
+            "L=L.filter(function(x){return F.indexOf(x)>-1}).map(function(x){return g+'-'+x});"
+            "if(P&&s.ssn!==0&&!(D&&H&&D!=='base'&&H!=='base'))L.push(P+'-s-'+" + json.dumps([n for n, _ in SEASONS]) + "[Math.floor((new Date(Date.now()+324e5).getUTCMonth()+1)%12/3)]);"
+            "L.forEach(function(n){var l=document.createElement('link');l.rel='preload';l.as='script';l.href='/js/skin/'+n+'.js?v='+v;document.head.appendChild(l)})}catch(e){}})"
+            f"({json.dumps(g)},{json.dumps(own)},{json.dumps(look)},{json.dumps(skin_ver())})</script>")
+
+
+def season_looks(skip=frozenset()) -> list[str]:
+    """계절 옷 파일이 있는 것: ["tongtong-winter", …]"""
+    if not SKIN_JS.is_dir():
+        return []
+    return sorted(p.stem.replace("-s-", "-") for p in SKIN_JS.glob("*-s-*.js") if p.stem.split("-")[0] not in skip)
+
+
 # 네온 듀얼 코인 돌려주기(BK 2026-12-26 카드): 내리기 전 가격표. 브라우저의 Bonus 가 산 것(own 열쇠)마다 한 번씩 돌려준다.
 # 돌려준 표시는 ach 의 nd<번호> 라서 순서를 바꾸거나 지우면 안 된다. 코인 상한에 걸리면 남은 것은 코인을 쓴 뒤 다음에 열 때 돌려준다.
 DUEL_BACK = [
@@ -1091,13 +1173,15 @@ def bonus_data(skip=frozenset()) -> str:
     def pics(rows, kind=""):  # 상점 그림이 있는 것만 "pic":1
         return [dict(d, pic=1) if shop_pic(d["g"], kind or d["k"], d["id"]).exists() else d for d in keep(rows)]
     base = sorted(p.stem[:-5] for p in SHOP_PICS.glob("*-base.webp") if p.stem.split("-")[0] not in skip) if SHOP_PICS.is_dir() else []
+    # 기본 카드의 계절 그림: static/img/shop/<게임>-<종류>-base-<계절>.webp
+    base4 = sorted(p.stem for p in SHOP_PICS.glob("*-base-*.webp") if p.stem.split("-")[0] not in skip) if SHOP_PICS.is_dir() else []
     dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
         f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(pics(DESIGNS, 'd'), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
         f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(skip), ensure_ascii=False)},WKT={json.dumps(WEEK_TIERS)},FRAMES={json.dumps(FRAMES, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(pics(THEMES, 'h'), ensure_ascii=False)},TRAILS={json.dumps([dict(d, pic=1) if shop_pic('all', 'r', d['id']).exists() else d for d in TRAILS], ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
-        f"GITEMS={json.dumps(pics(GAME_ITEMS), ensure_ascii=False)},SPB={json.dumps(base)},SPV={json.dumps(shop_ver())},CHEER_JS={json.dumps('/js/cheer.js?v=' + static_ver('js/cheer.js'))},TRAIL_JS={json.dumps('/js/trail.js?v=' + static_ver('js/trail.js'))},SAYS_JS={json.dumps('/js/shop-say.json?v=' + static_ver('js/shop-say.json'))},GSHARED={json.dumps({g: v for g, v in GSHOP_SHARED.items() if g not in skip})},DBACK={json.dumps(DUEL_BACK)};")
+        f"GITEMS={json.dumps(pics(GAME_ITEMS), ensure_ascii=False)},SPB={json.dumps(base)},SPS={json.dumps(base4)},SSNM={json.dumps(SEASONS, ensure_ascii=False)},SSN={json.dumps(season_looks(skip))},SSG={json.dumps(SEASON_SHARED)},SPV={json.dumps(shop_ver())},SKJ={json.dumps(skin_ver())},CHEER_JS={json.dumps('/js/cheer.js?v=' + static_ver('js/cheer.js'))},TRAIL_JS={json.dumps('/js/trail.js?v=' + static_ver('js/trail.js'))},SAYS_JS={json.dumps('/js/shop-say.json?v=' + static_ver('js/shop-say.json'))},GSHARED={json.dumps({g: v for g, v in GSHOP_SHARED.items() if g not in skip})},DBACK={json.dumps(DUEL_BACK)};")
 
 
 BONUS_CODE = (
@@ -1131,7 +1215,16 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  setSkin(id){ld();const k=SKINS.find(x=>x.id===id);if(!k||!B.buy('c:'+k.id,k.p,k.name))return false;s.skin=id;sv();lk();B.mission('u');B.render();return true},
  ds(v){ld();if(v){s.ds=v;sv()}return s.ds||null},/* 얼음! 인형가게 별·시간(게임이 읽고 쓴다) */
  bg(v){ld();if(v){s.bg=v;sv()}return s.bg||null},bgKept(){try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}').bg||null}catch(e){return null}},/* 빙글 탑 리본·출석 도장(게임이 읽고 쓴다) */
- design(g){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)?d.id:'base'},
+ // 꾸미기 하나에 파일 하나(계절 꾸미기, build.py season.json): 고른 사람의 그 게임 화면에서만 /js/skin/<이름>.js 를 받는다. 다 받기 전에는 기본 모습이라고 답하고(받는 동안에도 놀 수 있게), 받으면 bonus-look 으로 알린다.
+ // 못 받거나 엉뚱한 글이 오면(이 사이트는 없는 주소에도 첫 화면을 200 으로 준다) 다음에 물을 때(다음 판) 다시 받는다, 아홉 번까지. 받은 파일은 window.NRS['<게임>-<종류>-<id>'] 에 자기를 적는다
+ part(n){const R=window.NRS=window.NRS||{},P=B._pt=B._pt||{},k=P[n]||0;if(R[n])return true;if(k<1&&k>-9){P[n]=1;const t=document.createElement('script'),no=()=>{P[n]=k-1;t.remove()};t.src='/js/skin/'+n+'.js?v='+SKJ;t.onload=()=>{R[n]?lk():no()};t.onerror=no;document.head.appendChild(t)}return false},
+ // 계절 옷(BK 2026-12-29 '계절에 맞춰 … 자동으로 설정 적용으로 향후 요청 없이'): 아무것도 고르지 않은 사람의 기본 모습이 입는 옷. 'winter'·'spring'·'summer'·'autumn', 아직 못 받았거나 없거나 껐으면 ''.
+ // 한국 달만 보니 해마다 저절로 되풀이된다. 산 꾸미기를 쓰는 자리에는 게임이 부르지 않는다. raw=1 은 파일을 받지 않고 이름만
+ ssn:()=>SSNM[Math.floor(+day().slice(5,7)%12/3)],
+ season(g,raw){ld();g=SSG[g]||g;const n=B.ssn()[0];return s.ssn!==0&&SSN.includes(g+'-'+n)&&(raw||B.part(g+'-s-'+n))?n:''},
+ setSeason(v){ld();s.ssn=v?1:0;sv();lk();B.render()},
+ // raw=1: 상점처럼 '무엇을 골랐나'만 볼 때(파일을 받지 않는다)
+ design(g,raw){ld();const d=DESIGNS.find(x=>x.g===g&&x.id===s.des[g]);return d&&own('d:'+g+':'+d.id,d.p)&&(raw||!d.js||B.part(g+'-d-'+d.id))?d.id:'base'},
  setDesign(g,id){ld();if(id!=='base'){const d=DESIGNS.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kd(d))||!B.buy('d:'+g+':'+id,d.p,d.name))return false}s.des[g]=id;sv();lk();B.mission('u');B.render();return true},
  mis(){if(!s.mis||s.mis.d!==day())s.mis={d:day(),p:{},c:{},t:{},v:0,r:0,got:{}};const m=s.mis;m.p=m.p||{};m.c=m.c||{};m.t=m.t||{};m.got=m.got||{};return m},
  // 오늘의 미션 3개(12/24): 날짜로 자동 선택(1칸 에잇섬·2칸 사이트·3칸 게임). 같은 날이면 어느 기기든 같은 3개
@@ -1178,7 +1271,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   if(t.av&&!B.allAv()){B.toast('🔒 상점 아바타 30종을 모두 모으면 받아요');return false}if(t.by&&!s.own['t:'+t.id]){B.toast('🔒 제안한 밸런스 질문이 채택되면 받아요');return false}
   if(!t.days&&!t.av&&!B.buy('t:'+id,t.p,'칭호 「'+t.name+'」'))return false}s.title=id||undefined;sv();B.mission('u');B.render();return true},
  // 2단계: 테마·꼬리·사운드·별명 색·한정 아바타
- theme(g){ld();const t=(s.th||{})[g],d=THEMES.find(x=>x.g===g&&x.id===t);return d&&own('h:'+g+':'+d.id,d.p)?d.id:'base'},
+ theme(g,raw){ld();const t=(s.th||{})[g],d=THEMES.find(x=>x.g===g&&x.id===t);return d&&own('h:'+g+':'+d.id,d.p)&&(raw||!d.js||B.part(g+'-h-'+d.id))?d.id:'base'},
  setTheme(g,id){ld();if(id!=='base'){const d=THEMES.find(x=>x.g===g&&x.id===id);if(!d||shut(d,kh(d))||!B.buy('h:'+g+':'+id,d.p,'테마 '+d.name))return false}s.th=s.th||{};s.th[g]=id;sv();lk();B.mission('u');B.render();return true},
  pick(L,pre,key,id){ld();if(id){const d=L.find(x=>x.id===id);if(!d||!B.buy(pre+id,d.p,d.name))return false}s[key]=id||undefined;sv();lk();B.mission('u');B.render();return true},
  // 꼬리 효과: 고른 사람에게만 그림 모듈(static/js/trail.js → window.NRTrail)을 불러 준다. 불러오기 전에는 게임이 기본 꼬리를 그린다
@@ -1187,7 +1280,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  ncolor(){ld();const d=NCOLORS.find(x=>x.id===s.nc);return d&&own('n:'+d.id,d.p)?d:null},
  month:()=>day().slice(0,7),
  // 게임별 아이템: gitem('dodge','ch') → 고른 id(산 것만) 또는 ''
- gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
+ gitem(g,k,raw){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)&&(raw||!d.js||B.part(g+'-'+k+'-'+id))?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||shut(d,kg(d))||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();lk();B.mission('u');B.render();return true},
  // 게임 안에 자기 고르기 칸이 있는 곳(면허증 테두리)이 쓴다: 여는 날 전이면 false(미리 받은 것은 true)
  seeG(g,k,id){ld();const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return !d||see(d,kg(d))},
@@ -1199,16 +1292,21 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  card:(at,sel,ok,pn,ic,nu,nm,sub,leg,p)=>`<button type="button" ${at} class="${[sel&&'sel',!ok&&'lock',pn&&'pc',leg&&'leg',!ok&&s.coins<p&&'poor'].filter(Boolean).join(' ')}">${B.pic(pn,ic)}${nu&&!ok?'<i class="nw">NEW</i>':''}<b>${leg?'<i>전설</i> ':''}${nm}</b>${sub}</button>`,
  // 카드 아래 한 줄: 사용 중 / 고르기(가진 것) / 값(모자라면 몇 개 더. 코인이 0이면 값과 같은 수라 뺀다)
  tag:(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins&&s.coins<p?` <span class="mo">· ${p-s.coins}개 더</span>`:''}`,
- pnm:(d,k)=>d.pic?(d.g||'all')+'-'+k+'-'+d.id:'',bpn:(g,k)=>SPB.includes(g+'-'+k)?g+'-'+k+'-base':'',
+ pnm:(d,k)=>d.pic?(d.g||'all')+'-'+k+'-'+d.id:'',bpn:(g,k)=>{const q=g+'-'+k+'-base',n=B.season(g,1);return n&&SPS.includes(q+'-'+n)?q+'-'+n:SPB.includes(g+'-'+k)?q:''},
+ // 기본 카드 이름 뒤에 붙는 말: 이 칸의 기본 모습이 지금 계절 옷을 입고 있으면 ' · 겨울'
+ bsn:(g,k)=>/-base-/.test(B.bpn(g,k))?' · '+B.ssn()[1]:'',
+ // 계절 옷 켜고 끄는 한 줄(모든 게임 같이): 게임마다의 미니 상점과 출석 화면의 '게임별 꾸미기'에 나온다
+ sln:all=>s.ssn===0?'<p class="ssn">계절마다 바뀌는 기본 모습을 <span>꺼 두었어요. <button type="button" data-ssn="1">켜기</button></span></p>':`<p class="ssn">${all?'기본 모습이 계절마다 바뀌는 게임이 있어요.':'기본 모습은 계절마다 바뀌어요.'} <span>지금은 ${B.ssn()[1]}이에요. <button type="button" data-ssn="0">끄기</button></span></p>`,
+ sbn(el){el.querySelectorAll('[data-ssn]').forEach(b=>b.onclick=()=>{const v=+b.dataset.ssn,M=['계절 옷을 벗겼어요. 늘 같은 기본 모습으로 나와요','기본 모습이 계절마다 바뀌어요!'];B.setSeason(v);B._tq=(B._tq||[]).filter(t=>!M.includes(t));/* 전체 화면에서 빠르게 눌러도 마지막 것만 알린다 */B.toast(M[v],1)})},
  // 게임 화면 안 미니 상점(<details class="gshop" data-g>): 그 게임 아이템만 보여 주고 판다
  gshop(el){const g=el.dataset.g,all=!!el.closest&&!!el.closest('#bonuspage');let h='';
   const grp=(t,items,cur,key)=>{h+=`<h4>${t}</h4><div class="gsi">`+items.map(([id,ic,nm,p,ok,nu,pn,lg,say])=>B.card(`data-gs="${key}|${id}"`,cur===id,ok,pn,ic,nu,nm,(lg&&say?`<small class="say">${say}</small>`:'')+`<small>${B.tag(ok,cur===id,p)}</small>`,lg,p)).join('')+'</div>'};
   // 한 묶음 = 기본 + ord(새로 들어온 것, 싼 것, 전설 순서). 아직 안 열린 것은 숨김(미리 받은 것만 보임)
   const rows=(L,key,k)=>ord(L.filter(d=>see(d,key(d)))).map(d=>[d.id,d.icon,d.name,d.p,own(key(d),d.p),isNew(d),B.pnm(d,k),d.leg,d.say]),bpic=k=>B.bpn(g,k);
   const DL=DESIGNS.filter(d=>d.g===g),TL=THEMES.filter(d=>d.g===g),GL=GITEMS.filter(d=>d.g===g);
-  if(DGAMES[g])grp(DGAMES[g][3],[['base',DGAMES[g][2],DGAMES[g][1],0,1,0,bpic('d')]].concat(rows(DL,kd,'d')),B.design(g),'d');
-  if(TL.some(d=>see(d,kh(d))))grp(hk(g),[['base','🌃','기본 '+hk(g).slice(-2),0,1,0,bpic('h')]].concat(rows(TL,kh,'h')),B.theme(g),'h');
-  for(const k of [...new Set(GL.map(d=>d.k))]){const L=GL.filter(d=>d.k===k);if(L.some(d=>see(d,kg(d))))grp(L[0].kn,[['','⚪',k==='cheer'?'없음':'기본',0,1,0,bpic(k)]].concat(rows(L,kg,k)),B.gitem(g,k),'g:'+k)}
+  if(DGAMES[g])grp(DGAMES[g][3],[['base',DGAMES[g][2],DGAMES[g][1]+B.bsn(g,'d'),0,1,0,bpic('d')]].concat(rows(DL,kd,'d')),B.design(g,1),'d');
+  if(TL.some(d=>see(d,kh(d))))grp(hk(g),[['base','🌃','기본 '+hk(g).slice(-2)+B.bsn(g,'h'),0,1,0,bpic('h')]].concat(rows(TL,kh,'h')),B.theme(g,1),'h');
+  for(const k of [...new Set(GL.map(d=>d.k))]){const L=GL.filter(d=>d.k===k);if(L.some(d=>see(d,kg(d))))grp(L[0].kn,[['','⚪',k==='cheer'?'없음':'기본'+B.bsn(g,k),0,1,0,bpic(k)]].concat(rows(L,kg,k)),B.gitem(g,k,1),'g:'+k)}
   // 여러 게임이 같이 쓰는 것은 게임 화면에서만(출석 화면에는 따로 칸이 있다)
   const sh=!all&&GSHARED[g]||'';if(sh.includes('r'))grp('꼬리 효과 (여러 게임 같이)',[['','💨','끄기',0,1,0,B.bpn('all','r')]].concat(TRAILS.map(d=>[d.id,d.icon,d.name,d.p,own('r:'+d.id,d.p),0,B.pnm(d,'r')])),B.trail(),'r');
   if(sh.includes('s'))grp('사운드 팩 (여러 게임 같이)',[['','🔊','기본 소리',0,1]].concat(SOUNDS.map(d=>[d.id,d.icon,d.name,d.p,own('s:'+d.id,d.p)])),B.sound(),'s');
@@ -1217,12 +1315,15 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const AL=DL.map(d=>[d,kd(d),'d']).concat(TL.map(d=>[d,kh(d),'h']),GL.map(d=>[d,kg(d),d.k])),nn=AL.filter(([d,k])=>isNew(d)&&!s.own[k]).length,nxd=AL.map(([d])=>d.from).filter(f=>f&&f>day()).sort()[0],sm=el.querySelector('summary');
   let nb=sm.querySelector('.nw');if(nn&&!nb){nb=document.createElement('i');nb.className='nw';sm.insertBefore(nb,sm.querySelector('small'))}if(nb){nb.hidden=!nn;nb.textContent='새 꾸미기 '+nn}
   if(nxd)h+=`<p class="nxd">${mdk(nxd)}에 새 꾸미기 ${AL.filter(([d])=>d.from===nxd).length}개가 열려요.</p>`;
+  // 계절 옷 켜고 끄기(모든 게임 같이)
+  if(!all&&SSN.includes((SSG[g]||g)+'-'+B.ssn()[0]))h+=B.sln();
   if(!h)return;const body=el.querySelector('.gsb'),[t1,t2]=B.today(),tn=t1+t2;
   // 코인이 하나도 없어도 막다른 길이 아니게: 오늘 더 모을 수 있는 만큼을 먼저 알려 준다
   body.innerHTML=(all?'':`<p class="ern">${tn?`오늘 <b>🪙 ${tn}개</b>를 더 모을 수 있어요 (${[t1&&'출석 '+t1,t2&&'미션 '+t2].filter(Boolean).join(' · ')}).`:'오늘 모을 코인은 다 모았어요. 내일 또 와요.'} <a href="/bonus">${tn?'모으러 가기':'전체 상점'} →</a></p>`)+h+(all?'':'<p class="muted">모두 겉모습·소리만 바뀌는 꾸미기예요. 점수·판정은 그대로예요. '+(NOWG[g]?'고르면 바로 바뀌어요.':'다음 판부터 적용돼요.')+'</p><p class="all"><a href="/bonus">전체 상점 보기 (아바타·칭호) →</a></p>');
   const cb=sm.querySelector('b'),gn=sm.querySelector('.gn'),T=AL.filter(([d,k])=>see(d,k));if(cb)cb.textContent=s.coins;if(gn)gn.textContent=`${T.length}종 중 ${T.filter(([d,k])=>s.own[k]).length}종 가짐`;
   // 접힌 줄의 작은 그림: 안 산 새것, 안 산 것 가운데 비싼 것부터
   const pv=sm.querySelector('.pv');if(pv){const n=pv.dataset.n||5,L=T.filter(([d])=>d.pic).sort((x,y)=>!!s.own[x[1]]-!!s.own[y[1]]||isNew(y[0])-isNew(x[0])||y[0].p-x[0].p).slice(0,n);pv.innerHTML=L.map(([d,,k])=>`<img src="/img/shop/${B.pnm(d,k)}.webp?v=${SPV}" alt="" width="288" height="216" loading="lazy" decoding="async">`).join('')}
+  B.sbn(body);
   body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');B.tap(key,g,id,`.gshop[data-g="${g}"] [data-gs="${key}|${id}"]`)})},
  // 아이템마다 한 줄 소개(static/js/shop-say.json, 열쇠 = 그림 이름, 축하는 게임이 달라도 cheer-<id> 하나). 상점을 펼칠 때 한 번만 불러온다. 전설은 카드에도 보이므로 DESIGNS 의 say
  says(){return B._says=B._says||(window.fetch?fetch(SAYS_JS):Promise.reject()).then(r=>r.ok?r.json():{}).catch(()=>{B._says=null;return {}})},
@@ -1294,7 +1395,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  buyLim(id){ld();const a=AVLIM.find(x=>x[1]===id);if(!a)return false;if(!s.own['a:'+id]&&a[3]!==B.month()){B.toast('이 한정 아바타는 '+a[3].slice(5).replace(/^0/,'')+'월에만 살 수 있어요');return false}const ok=B.buy('a:'+id,a[2],'한정 아바타 '+a[0]);if(ok)B.render();return ok},
  render(){ld();B.wkPay();B._sc=s.coins;const done=s.last===day(),sk=B.skin();
   document.querySelectorAll('.att').forEach(a=>{a.classList.toggle('new',!done);a.querySelector('b').textContent=s.coins});
-  document.querySelectorAll('.bonus-mini').forEach(el=>{const g=el.dataset.g,dd=g&&DESIGNS.find(x=>x.g===g&&x.id===B.design(g)),sw=el.dataset.skin?` · 스킨 ${dd?dd.icon+' '+dd.name:(DGAMES[g]?DGAMES[g][2]+' 기본':'')} <span class="sw" style="--c:${sk.c[1]}"></span> ${sk.name}`:'';
+  document.querySelectorAll('.bonus-mini').forEach(el=>{const g=el.dataset.g,dd=g&&DESIGNS.find(x=>x.g===g&&x.id===B.design(g,1)),sw=el.dataset.skin?` · 스킨 ${dd?dd.icon+' '+dd.name:(DGAMES[g]?DGAMES[g][2]+' 기본':'')} <span class="sw" style="--c:${sk.c[1]}"></span> ${sk.name}`:'';
    const m=B.mis(),L=B.mlist(),nx=L.filter(it=>!m.got[it[0]]),here=location.pathname.split('/').pop(),n1=nx.find(it=>it[3]===here)||nx[0];
    el.innerHTML=done?`${el.dataset.m?'':`✅ 오늘 출석 완료 · 🪙 <b>${s.coins}</b>개${sw}<br>`}오늘의 미션 <b>${L.length-nx.length}/${L.length}</b>${n1?` · 다음은 ${n1[3]===here?`<b>${n1[1]}</b>`:`<a href="${B.mhref(n1)}">${n1[1]}</a>`}`:' · 오늘 미션을 다 했어요'} · <a href="/bonus">이번 주 도장 ${B.wk().n}개</a>`
    :`오늘 출석하면 🪙 코인 +1 <small>(${el.dataset.use||'이어하기·스킨 사기에 써요'})</small> <button type="button" class="ck">출석하기</button>`;
@@ -1345,9 +1446,10 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   // 새로 들어온 꾸미기(12/27): 연 지 14일 안 된 것을 모든 게임에서 모아 맨 위쪽에. 없으면 칸 전체를 숨김
   B.says();const nwx=pg.querySelector('.newin');if(nwx){const FN=g=>(window.FPG&&FPG[g]||[GNM[g]||g])[0],A=DESIGNS.map(d=>['d',d,kd(d),DGAMES[d.g]?DGAMES[d.g][3]:'스킨']).concat(THEMES.map(d=>['h',d,kh(d),hk(d.g)]),GITEMS.map(d=>['g:'+d.k,d,kg(d),d.kn])),NL=A.filter(a=>isNew(a[1])),nx=A.map(a=>a[1].from).filter(f=>f&&f>day()).sort()[0],NG=nx?[...new Set(A.filter(a=>a[1].from===nx).map(a=>FN(a[1].g)))]:[];
    nwx.hidden=!NL.length&&!nx;
-   nwx.innerHTML='<h2>새로 들어온 꾸미기</h2>'+(NL.length?'<div class="gsi">'+NL.map(([key,d,k,kn])=>{const ok=!!s.own[k],on=key==='d'?B.design(d.g)===d.id:key==='h'?B.theme(d.g)===d.id:B.gitem(d.g,d.k)===d.id,pn=B.pnm(d,key.split(':').pop());return B.card(`data-nw="${key}|${d.g}|${d.id}"`,on,ok,pn,d.icon,1,d.name,`<small>${FN(d.g)} · ${kn}</small><small>${tag(ok,on,d.p)}</small>`,0,d.p)}).join('')+'</div>':'')+(nx?`<p class="muted">다음 새 꾸미기는 <b>${mdk(nx)}</b>에 열려요 (${NG.join(', ')}).</p>`:'');
+   nwx.innerHTML='<h2>새로 들어온 꾸미기</h2>'+(NL.length?'<div class="gsi">'+NL.map(([key,d,k,kn])=>{const ok=!!s.own[k],on=key==='d'?B.design(d.g,1)===d.id:key==='h'?B.theme(d.g,1)===d.id:B.gitem(d.g,d.k,1)===d.id,pn=B.pnm(d,key.split(':').pop());return B.card(`data-nw="${key}|${d.g}|${d.id}"`,on,ok,pn,d.icon,1,d.name,`<small>${FN(d.g)} · ${kn}</small><small>${tag(ok,on,d.p)}</small>`,0,d.p)}).join('')+'</div>':'')+(nx?`<p class="muted">다음 새 꾸미기는 <b>${mdk(nx)}</b>에 열려요 (${NG.join(', ')}).</p>`:'');
    nwx.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{const [key,g,id]=b.dataset.nw.split('|');B.tap(key,g,id,`[data-nw="${b.dataset.nw}"]`)})}
   // 게임별 꾸미기: 꾸미기가 있는 모든 게임을 한 줄씩(새로 들어온 게임 먼저, 많은 게임 먼저). 접힌 줄에도 그림이 보인다
+  const sx=pg.querySelector('.ssnl');if(sx){sx.innerHTML=SSN.length?B.sln(1):'';B.sbn(sx)}
   const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const IT=DESIGNS.concat(THEMES,GITEMS),nof=g=>IT.filter(d=>d.g===g&&isNew(d)).length,cnt=g=>IT.filter(d=>d.g===g&&opn(d)).length;gsx.innerHTML=[...new Set(IT.map(d=>d.g))].filter(g=>GNM[g]&&cnt(g)).sort((a,b)=>nof(b)-nof(a)||cnt(b)-cnt(a)).map(g=>`<details class="gshop" data-g="${g}"><summary>${GNM[g]} <small class="gn"></small><span class="pv" data-n="5"></span></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
@@ -1356,8 +1458,11 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    for(let t=0;t<2&&j._ok===undefined;t++){if(t)await new Promise(r=>setTimeout(r,1500));try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}}
    if(j._ok){m.textContent='✅ 제안했어요! 채택되면 칭호 「출제자」와 🪙 '+QPROP+'개를 돌려받아요.';qp.querySelector('[name=qa]').value='';qp.querySelector('[name=qb]').value=''}else{ld();add(QPROP);sv();B.render();m.textContent=(j.msg||'지금은 보낼 수 없어요.')+' (코인은 돌려 드렸어요)'}}}}};
 document.addEventListener('toggle',e=>{const t=e.target;if(t.open&&t.classList&&t.classList.contains('gshop'))B.says()},true);
-// 상점 그림을 못 받으면(연결이 끊김) 깨진 그림 대신 그 아이템의 이모지로. 접힌 줄의 작은 그림은 빼기만 한다
-document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!/\/img\/shop\//.test(t.src))return;const c=t.closest('.pc'),k=t.closest('.gsk'),ic=t.dataset.ic;if(!ic){t.remove();return}const n=document.createElement('span');n.textContent=ic;t.replaceWith(n);if(c)c.classList.remove('pc');if(k)k.classList.add('em')},true);
+// 상점 그림을 못 받으면(연결이 끊김, 새 판을 올리는 순간 옛 판이 답함) 1.5초 뒤 주소를 조금 바꿔 한 번 더 받고, 그래도 안 되면 깨진 그림 대신 그 아이템의 이모지로. 접힌 줄의 작은 그림은 빼기만 한다
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG'||!/\/img\/shop\//.test(t.src))return;
+ if(!t.dataset.re){t.dataset.re=1;const u=t.src;setTimeout(()=>{t.src=u+'&r='+Date.now()},1500);return}const c=t.closest('.pc'),k=t.closest('.gsk'),ic=t.dataset.ic;if(!ic){t.remove();return}const n=document.createElement('span');n.textContent=ic;t.replaceWith(n);if(c)c.classList.remove('pc');if(k)k.classList.add('em')},true);
+// 게임 화면을 열자마자 고른 꾸미기 파일부터 받기 시작한다: 시작을 누를 때쯤이면 이미 와 있게
+{const g=(location.pathname.match(/^\/games\/(\w+)/)||[])[1];if(g)try{B.design(g);B.theme(g);const q=[DGAMES[g]&&B.design(g,1),THEMES.some(d=>d.g===g)&&B.theme(g,1)].filter(Boolean);if(!q.length||q.includes('base'))B.season(g);for(const k of new Set(GITEMS.filter(d=>d.g===g&&d.js).map(d=>d.k)))B.gitem(g,k)}catch(e){}}
 document.addEventListener('DOMContentLoaded',()=>{B.duelBack();B.render();try{const q=JSON.parse(sessionStorage.getItem('nr_tq')||'[]');sessionStorage.removeItem('nr_tq');q.forEach(a=>B.toast(a[0],a[1]))}catch(e){}});if(document.readyState!=='loading'){B.duelBack();B.render()}
 // 사는 창을 연 채 새로고침하거나 다른 곳에 갔다 오면 창 때문에 더한 방문 기록 한 칸이 남는다: 그 칸을 조용히 빼고 보던 자리로 돌려놓는다(뒤로 가기 한 번에 앞 화면으로)
 try{const H=window.history,left=()=>H.state&&H.state.gsk&&!B._ask;if(left()){const go=()=>{if(!left())return;const y=+H.state.y||0,k=B._bk={},fin=()=>{removeEventListener('popstate',fin);if(B._bk!==k)return;B._bk=null;try{H.scrollRestoration='auto'}catch(e){}if(k.f)k.f()};
@@ -1414,7 +1519,7 @@ nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex
 .gshop summary{cursor:pointer;padding:12px 0;font-weight:800;color:var(--y);list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400;white-space:nowrap}
 .gshop summary::after{content:"";width:8px;height:8px;margin:0 5px 0 auto;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}.gshop[open] summary::after{transform:translateY(2px) rotate(225deg)}
 .gshop .pv{order:2;flex:0 0 100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:560px}.gshop .pv>*{display:block;box-sizing:border-box;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid #2a3044;background:#0b0e18}.gshop[open] .pv{display:none}
-.gsb{padding-bottom:12px}.gsb>p{font-size:13px;margin:10px 0 0}.gsb>.ern{margin:0;line-height:1.6}.gsb .ern b{color:var(--y)}.gsb .ern a{white-space:nowrap}.gsb .nxd{color:var(--ink)}.gsb .all{margin:0}.gsb .all a{display:inline-flex;align-items:center;min-height:44px}
+.gsb{padding-bottom:12px}.gsb>p{font-size:13px;margin:10px 0 0}.gsb>.ern{margin:0;line-height:1.6}.gsb .ern b{color:var(--y)}.gsb .ern a{white-space:nowrap}.gsb .nxd{color:var(--ink)}.ssn{color:var(--muted);line-height:1.7}.ssn span{white-space:nowrap}.ssn button{position:relative;font:inherit;font-weight:700;color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;min-height:32px;padding:3px 13px;margin-left:4px;cursor:pointer;white-space:nowrap}.ssn button::after{content:"";position:absolute;inset:-7px -6px}.gsb .all{margin:0}.gsb .all a{display:inline-flex;align-items:center;min-height:44px}
 .gshop h4{margin:16px 0 8px;font-size:15px;color:var(--ink)}.gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .gsi button{position:relative;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center;transition:transform .12s,border-color .12s}
 .gsi button>span{font-size:24px;line-height:1.2}.gsi button .sw{width:22px;height:22px}.gsi button b{font-size:13px;line-height:1.35;word-break:keep-all}.gsi button small{font-size:12px;line-height:1.5;color:var(--muted)}.gsi button>small:last-child{margin-top:auto;white-space:nowrap}.gsi button .pr{color:var(--y);font-weight:800;font-size:14px}.gsi button .mo{color:#ff9db0}
@@ -1456,7 +1561,7 @@ BONUS_BODY = f"""<h1>출석체크 · 코인 상점</h1><p class="lead">출석하
 <h2>아바타 테두리</h2><p class="muted">이번 주 도장을 16개 모으면 한 주 완성이에요. 완성한 주가 쌓이면 테두리를 받아요. 코인으로는 살 수 없어요. 복구 코드를 만든 사람은 '최근 7일' 순위에서도 아바타에 둘러져요.</p><div class="frs"></div><p class="muted frn"></p>
 <div class="newin" hidden></div>
 <h2>첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
-<h2 id="deco">🎮 게임별 꾸미기</h2><p class="muted">캐릭터·배경·효과를 게임마다 바꿔요. 겉모습만 바뀌고 점수·능력·맞는 범위·난이도는 그대로예요. 한 번 사면 계속 내 것이에요.</p><div class="gshops"></div>
+<h2 id="deco">🎮 게임별 꾸미기</h2><p class="muted">캐릭터·배경·효과를 게임마다 바꿔요. 겉모습만 바뀌고 점수·능력·맞는 범위·난이도는 그대로예요. 한 번 사면 계속 내 것이에요.</p><div class="ssnl"></div><div class="gshops"></div>
 <h2>💫 꼬리 효과</h2><p class="muted">@@TRAIL@@</p><div class="gsi trails"></div>
 <h2>🎵 사운드 팩</h2><p class="muted">@@SOUND@@</p><div class="skins sounds"></div>
 <h2>🎨 내 네온 색</h2><p class="muted">모든 게임에서 내 기본 캐릭터에 입힐 색이에요.</p><div class="skins colors"></div>
@@ -2089,7 +2194,7 @@ const B={coins:()=>ld().coins,done:()=>ld().last===day(),
    return '<button type="button" data-k="'+k+'" data-i="'+d.id+'" class="'+(sel?'sel':o?'':am?'lock arm':s.coins<d.p?'lock poor':'lock')+'"><img src="/img/shop/sky-'+k+'-'+(d.id||'base')+'.webp?v='+SPV+'" alt="" width="288" height="216" loading="lazy"><b>'+d.en+'</b><small>'+(sel?'In use':o?'Use':am?'<span class="pr">Buy for 🪙 '+d.p+'?<br>Tap again</span>':'<span class="pr">🪙 '+d.p+'</span>'+(s.coins&&s.coins<d.p?' · '+(d.p-s.coins)+' more':''))+'</small></button>'}).join('')+'</div>'}
   el.querySelector('.gsb').innerHTML=h}};
 // 한 번 누르면 'Buy for 6? Tap again' 으로 바뀌고, 5초 안에 한 번 더 눌러야 산다(두 번 톡톡 친 것은 한 번으로 본다)
-document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/\/img\/shop\//.test(t.src))t.remove()},true);
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/\/img\/shop\//.test(t.src)){if(t.dataset.re)return t.remove();t.dataset.re=1;const u=t.src;setTimeout(()=>{t.src=u+'&r='+Date.now()},1500)}},true);
 document.addEventListener('click',e=>{const t=e.target.closest('#gshop button');if(!t)return;if(t.dataset.ci){B.checkin();return}const g=document.getElementById('gshop').dataset.g,k=t.dataset.k,i=t.dataset.i,d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===i),a=k+'|'+i;ld();
  if(d&&!own('g:'+g+':'+k+':'+i,d.p)&&s.coins>=d.p){if(B._arm!==a){B._arm=a;B._at=Date.now();clearTimeout(B._am);B._am=setTimeout(()=>{B._arm='';B.render()},5000);B.render();return}if(Date.now()-B._at<400)return}
  clearTimeout(B._am);B._arm='';B.setGitem(g,k,i)});
@@ -2176,7 +2281,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{verify}<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{esc(url)}">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0d0f14">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
+{skin_preload(path)}<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="/fonts/pretendard/pretendard.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략<span class="hs">·추천</span></a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
 <main class="wrap{" wide" if wide else ""}">{body}</main>

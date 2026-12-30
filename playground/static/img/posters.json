@@ -12,8 +12,24 @@
   "at": "2026-12-11"
  },
  "dodge": {
-  "src": "2cc8719c9dc9aed2",
-  "at": "2026-12-29"
+  "src": "ea47245118216b80",
+  "at": "2026-12-30"
+ },
+ "dodge@autumn": {
+  "src": "fbdf81ede219a9fa",
+  "at": "2026-12-30"
+ },
+ "dodge@spring": {
+  "src": "7384e18c623c1dcd",
+  "at": "2026-12-30"
+ },
+ "dodge@summer": {
+  "src": "a43bdbff15ea1814",
+  "at": "2026-12-30"
+ },
+ "dodge@winter": {
+  "src": "e27e98b0342fd97a",
+  "at": "2026-12-30"
  },
  "dollshop": {
   "src": "d256ea8038145363",
@@ -32,31 +48,47 @@
   "at": "2026-12-29"
  },
  "mongle": {
-  "src": "ad93398b6a130313",
-  "at": "2026-12-29"
+  "src": "22e36567991609bd",
+  "at": "2026-12-30"
+ },
+ "mongle@autumn": {
+  "src": "2c8a222ce963cf71",
+  "at": "2026-12-30"
+ },
+ "mongle@spring": {
+  "src": "db27a20fa93a5ffc",
+  "at": "2026-12-30"
+ },
+ "mongle@summer": {
+  "src": "7ebe608873e8d34a",
+  "at": "2026-12-30"
+ },
+ "mongle@winter": {
+  "src": "18365c77ff6d8f78",
+  "at": "2026-12-30"
  },
  "raid": {
-  "src": "6529861d73f44fc3",
-  "at": "2026-12-29"
+  "src": "bb75096e5b1c915d",
+  "at": "2026-12-30"
  },
  "sky": {
   "src": "dd31b3a29aa174ec",
   "at": "2026-12-15"
  },
  "starlight": {
-  "src": "823a83c4c6b7cca3",
-  "at": "2026-12-29"
+  "src": "8b6d2afd195b7c89",
+  "at": "2026-12-30"
  },
  "survivor": {
-  "src": "b5ed5100151d5e10",
-  "at": "2026-12-29"
+  "src": "02c556dd075e4ed1",
+  "at": "2026-12-30"
  },
  "tongtong": {
-  "src": "7b7a04122a2b0616",
+  "src": "910cc2036e9c3966",
   "at": "2026-12-30"
  },
  "tower": {
-  "src": "12f38d5945c244a0",
-  "at": "2026-12-29"
+  "src": "a3f1b3ea07d9ab93",
+  "at": "2026-12-30"
  }
 }

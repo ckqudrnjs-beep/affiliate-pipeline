@@ -30,7 +30,7 @@
   };
 
   // ── 몽글이: stage 0 씨앗 · 1 새싹 · 2 꼬마 · 3 어른(갈래 branch: 'power'|'wise'|'heart')
-  // opt: {pal, stage, branch, t(시간), blink, look(-1..1), mood('happy'|'idle'|'sleep'), hat, scarf, bag}
+  // opt: {pal, stage, branch, t(시간), blink, look(-1..1), mood('happy'|'idle'|'sleep'), bag, 옷: hat, scarf, hanbok, berry, duck, acorn, deer(+ nose 코 불빛 0..1)}
   // ── 3D 렌더 몸 아틀라스 (원본 src3d/chars/render.html renderMongle, 칸 400x420, 1단위=3px, 기준점 200,395)
   const M3 = { img: null, ok: false, pals: ['mint', 'peach', 'sky', 'lilac'], cb: [] };
   try { const im = new Image(); im.onload = () => { M3.ok = true; M3.cb.forEach(f => { try { f(); } catch (e) {} }); }; im.src = '/img/mongle/mongle3d.webp?v=1'; M3.img = im; } catch (e) {}
@@ -43,8 +43,8 @@
   }
   A.ready3d = () => M3.ok;
   A.on3d = f => { M3.re = f; if (M3.ok) f(); else M3.cb.push(f); };
-  // ── 3D 옷(설빔 한복·목도리·밀짚모자): 몸 아틀라스와 같은 칸·기준점의 그림을 몸 위에 얹음. 입거나 상점에 보일 때만 받아 옴
-  // 만드는 법: cd src3d && npm ci && node chars/render.mjs mongle-hanbok mongle-scarf mongle-hat
+  // ── 3D 옷(설빔 한복·목도리·밀짚모자·딸기 모자·오리 튜브·도토리 모자·사슴 머리띠): 몸 아틀라스와 같은 칸·기준점의 그림을 몸 위에 얹음. 입거나 상점에 보일 때만 받아 옴
+  // 만드는 법: cd src3d && npm ci && node chars/render.mjs mongle-<옷>  (hanbok scarf hat berry duck acorn deer)
   const MW = {};
   function wear3d(c, S, k, st, br) { // 1 = 그림, 0 = 받는 중(잠깐 안 그림), -1 = 못 받음(예전 2D 그림으로)
     if (!M3.ok) return -1; const w = MW[k] || (MW[k] = { s: 0 });
@@ -74,8 +74,9 @@
     const H = st === 3 ? 74 : 66, Wd = st === 3 ? 44 : 42;
     // 3D 렌더 몸(발·몸·팔·새싹). 못 불러왔으면 예전 2D 그림.
     // 모자를 쓰면 챙과 모자 윗면 사이로 머리 테두리가 비어져 나오지 않게 그 띠만 빼고 그림
-    if (opt.hat) { const [a, b] = st === 3 ? [-80, -62] : [-70, -54]; c.save(); c.beginPath(); c.rect(-90 * S, b * S, 180 * S, 100 * S); c.rect(-90 * S, -170 * S, 180 * S, (170 + a) * S); c.clip(); }
-    const body3d = draw3d(c, S, opt.pal || 'mint', st, opt.branch); if (opt.hat) c.restore();
+    const hatOn = opt.hat && (!M3.ok || MW.hat && MW.hat.s); // 모자 그림이 오기 전에 띠를 빼면 머리 위가 납작하게 잘려 보인다
+    if (hatOn) { const [a, b] = st === 3 ? [-80, -62] : [-70, -54]; c.save(); c.beginPath(); c.rect(-90 * S, b * S, 180 * S, 100 * S); c.rect(-90 * S, -170 * S, 180 * S, (170 + a) * S); c.clip(); }
+    const body3d = draw3d(c, S, opt.pal || 'mint', st, opt.branch); if (hatOn) c.restore();
     if (!body3d) {
       // 발
       for (const sx of [-1, 1]) {
@@ -124,6 +125,7 @@
     const bowD = (opt.bow || 0) * 9 * S; if (bowD) { c.save(); c.translate(0, bowD); }
     const lk = (opt.look || 0) * 3 * S;
     const blink = opt.mood === 'sleep' || (opt.blink && opt.blink > 0);
+    if (opt.deer) redglow(c, lk, S, opt.nose || 0); // 코의 붉은 빛은 눈과 입 밑에
     for (const sx of [-1, 1]) {
       const ex = sx * 14 * S + lk, ey = -34 * S;
       if (opt.mood === 'sad' && !blink) { // 반쯤 감은 눈 + 처진 눈꺼풀
@@ -165,7 +167,7 @@
     else { c.moveTo(-4.5 * S + lk, -25 * S); c.quadraticCurveTo(-2.2 * S + lk, -22 * S, lk, -24.5 * S); c.quadraticCurveTo(2.2 * S + lk, -22 * S, 4.5 * S + lk, -25 * S); }
     c.stroke();
     // 배 앞에 모은 두 손: 다 먹고 배 두드리기(tummy), 한복 세배(bow). 옷을 입었으면 옷을 그린 뒤 그 위에(옷 뒤로 들어가면 초록 고리로 보였음, 비평 12/28)
-    const dressed = opt.hanbok || opt.scarf, bowH = opt.hanbok && opt.bow > 0.15 ? opt.bow : 0;
+    const dressed = opt.hanbok || opt.scarf || opt.duck, bowH = opt.hanbok && opt.bow > 0.15 ? opt.bow : 0;
     const hands = () => {
       for (const sx of [-1, 1]) { const ty = bowH ? (-10 + 4.5 * bowH) * S : -9 * S - opt.tummy * 5 * S;
         // 속이 찬 손(테두리 고리 대신 그림자·윗면 빛·손끝 선) — 배와 같은 색이라 테두리만 있으면 고리처럼 보였음
@@ -176,15 +178,19 @@
         if (!bowH && opt.tummy > 0.85) { c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.6 * s; c.beginPath(); c.moveTo(sx * 31 * S, ty - 4 * S); c.lineTo(sx * 36 * S, ty - 7 * S); c.moveTo(sx * 31 * S, ty + 1 * S); c.lineTo(sx * 37 * S, ty + 1 * S); c.stroke(); } }
     };
     if (opt.tummy > 0 && !dressed) hands();
-    if (st === 3) adultMark(c, S, opt.branch, t, Wd, H, opt.hanbok);
+    if (st === 3) adultMark(c, S, opt.branch, t, Wd, H, opt.hanbok || opt.duck, opt.berry || opt.acorn || opt.deer || opt.hat); // 모자를 쓰면 잎 두건 끝이 챙 밑으로 비어져 나오지 않게 뺌
+    if (opt.deer) rednose(c, lk, S, opt.nose || 0); // 빨간 코는 얼굴을 따라 움직이게 여기서. 안경(똑똑이)보다 뒤에 그려야 코가 안 갈라진다
     if (bowD) c.restore();
     // 꾸미기
     if (opt.hanbok) { if (wear3d(c, S, 'hanbok', st, opt.branch) < 0) drawHanbok(c, S, Wd);
       if (st === 3 && opt.branch === 'power') { c.save(); c.translate(-(Wd + 6) * S, -11 * S); c.rotate(-0.3); acornShape(c, 0, 0, 0.55 * S); c.restore(); } } // 손에 든 도토리는 소매 앞으로
     if (opt.scarf && wear3d(c, S, 'scarf', st, opt.branch) < 0) drawScarf(c, S, opt.scarf, Wd);
+    if (opt.duck) wear3d(c, S, 'duck', st, opt.branch);
     if (bowH || (dressed && opt.tummy > 0)) hands();
     if (opt.bag) drawBag(c, S, Wd);
     if (opt.hat && wear3d(c, S, 'hat', st, opt.branch) < 0) drawHat(c, S, H, opt.hat);
+    for (const k of ['berry', 'acorn', 'deer']) if (opt[k]) wear3d(c, S, k, st, opt.branch);
+    if (opt.duck && opt.berry) { c.save(); c.beginPath(); c.rect(29 * S, -70 * S, 60 * S, 76 * S); c.clip(); wear3d(c, S, 'duck', st, opt.branch); c.restore(); } // 모자 방울이 오리 얼굴을 가리지 않게 오리 머리만 앞으로
     if (opt.mood === 'sleep') {
       c.fillStyle = 'rgba(90,80,140,0.8)'; c.font = 'bold ' + (12 * S) + 'px Jua, sans-serif';
       c.fillText('z', 30 * S, -70 * S + Math.sin(t * 2) * 3 * S); c.font = 'bold ' + (16 * S) + 'px Jua, sans-serif'; c.fillText('Z', 40 * S, -84 * S + Math.sin(t * 2 + 1) * 3 * S);
@@ -195,11 +201,23 @@
   // 어른 갈래 표시(코드 그림): 볼 무늬 + 작은 소품 — 든든(도토리 주근깨·손에 든 도토리·잎 두건), 반짝(별 볼·동그란 안경·도는 별), 포근(하트 볼·떠오르는 하트·꽃 목걸이)
   function star(c, x, y, r, col) { c.beginPath(); for (let j = 0; j < 10; j++) { const rr = j % 2 ? r * 0.45 : r, a = -Math.PI / 2 + j * Math.PI / 5; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fillStyle = col; c.fill(); }
   function heart(c, x, y, r, col) { c.beginPath(); c.moveTo(x, y + r * 0.9); c.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.7, y - r * 1.3, x, y - r * 0.45); c.bezierCurveTo(x + r * 0.7, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); c.fillStyle = col; c.fill(); }
-  function adultMark(c, S, br, t, Wd, H, hanbok) {
+  const NOSE_Y = -31; // 두 눈 사이(입과 붙으면 콧수염처럼 보임)
+  function redglow(c, x, S, g) { // 코 둘레의 붉은 빛과 짧은 빛살. g = 반짝임 0..1. 밝은 몸 위에서 하얗게 날아가지 않게 겹쳐 칠함
+    const y = NOSE_Y * S, R = (6.4 + 5.4 * g) * S, h = c.createRadialGradient(x, y, 2 * S, x, y, R); h.addColorStop(0, 'rgba(255,72,56,' + (0.3 + 0.4 * g).toFixed(3) + ')'); h.addColorStop(0.55, 'rgba(255,96,76,' + (0.1 + 0.16 * g).toFixed(3) + ')'); h.addColorStop(1, 'rgba(255,110,90,0)'); c.fillStyle = h; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+    if (g > 0.3) { c.save(); c.translate(x, y); c.strokeStyle = 'rgba(255,176,96,' + Math.min(0.95, g).toFixed(2) + ')'; c.lineWidth = 1.1 * S; c.lineCap = 'round'; for (let i = 0; i < 8; i++) { const e = i % 2 ? 1 : 0.66, r = 4.6 + 1.4 * g; c.beginPath(); c.moveTo(0, -r * S); c.lineTo(0, -(r + 3 * e * g) * S); c.stroke(); c.rotate(TAU / 8); } c.restore(); }
+  }
+  function rednose(c, x, S, g) { // 사슴 머리띠의 빨간 코
+    const y = NOSE_Y * S, r = 3.6 * S * (1 + g * 0.16);
+    const q = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r * 1.1); q.addColorStop(0, '#ffd9cc'); q.addColorStop(0.35, '#ff5a48'); q.addColorStop(1, '#c0182c');
+    c.fillStyle = q; c.beginPath(); c.ellipse(x, y, r, r * 0.88, 0, 0, TAU); c.fill(); c.strokeStyle = '#7a0f1e'; c.lineWidth = 0.9 * S; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.ellipse(x - r * 0.34, y - r * 0.36, r * 0.24, r * 0.17, -0.5, 0, TAU); c.fill();
+  }
+  function adultMark(c, S, br, t, Wd, H, body, head) { // body·head = 그 자리에 옷을 입었는지(겹치는 표시는 뺌)
     c.save();
     if (br === 'power') {
       c.fillStyle = '#a8673a'; for (const sx of [-1, 1]) for (const [dx, dy] of [[-3, -1], [2, -3], [3, 2]]) { c.beginPath(); c.arc(sx * 25 * S + dx * S, -24 * S + dy * S, 1.5 * S, 0, TAU); c.fill(); }
-      if (!hanbok) { c.save(); c.translate(-(Wd + 4) * S, -14 * S); c.rotate(-0.3); acornShape(c, 0, 0, 0.55 * S); c.restore(); } // 한복이면 소매 위에 따로 그림
+      if (!body) { c.save(); c.translate(-(Wd + 4) * S, -14 * S); c.rotate(-0.3); acornShape(c, 0, 0, 0.55 * S); c.restore(); } // 한복이면 소매 위에 따로 그림
+      if (head) { c.restore(); return; }
       c.strokeStyle = '#e07a3f'; c.lineWidth = 5 * S; c.lineCap = 'round'; c.beginPath(); c.moveTo(-26 * S, -(H - 14) * S); c.quadraticCurveTo(0, -(H - 6) * S, 26 * S, -(H - 14) * S); c.stroke();
       c.fillStyle = '#e07a3f'; c.beginPath(); c.ellipse(30 * S, -(H - 18) * S, 6 * S, 3 * S, -0.7, 0, TAU); c.fill(); c.beginPath(); c.ellipse(32 * S, -(H - 10) * S, 6 * S, 3 * S, 0.5, 0, TAU); c.fill();
     } else if (br === 'wise') {
@@ -209,7 +227,7 @@
     } else {
       for (const sx of [-1, 1]) heart(c, sx * 25 * S, -24 * S, 4.5 * S, '#ff6f96');
       for (let i = 0; i < 2; i++) { const p = (t * 0.5 + i * 0.5) % 1; c.globalAlpha = 1 - p; heart(c, (i ? 30 : -32) * S, -(H - 10 + p * 30) * S, 5 * S, '#ff8fb0'); } c.globalAlpha = 1;
-      if (!hanbok) for (let i = 0; i < 5; i++) { const x = (-20 + i * 10) * S, y = -6 * S + Math.abs(i - 2) * -3 * S; flower(c, x, y, 3.6 * S, '#ffd1e3', '#ff7fae', 5, t); }
+      if (!body) for (let i = 0; i < 5; i++) { const x = (-20 + i * 10) * S, y = -6 * S + Math.abs(i - 2) * -3 * S; flower(c, x, y, 3.6 * S, '#ffd1e3', '#ff7fae', 5, t); }
     }
     c.restore();
   }
@@ -225,6 +243,21 @@
     c.restore();
   }
   A.leaf = leaf;
+  const OAK = [['#ffcf5c', '#c07a18'], ['#f59a3c', '#b04a16'], ['#e0683a', '#8f2c14'], ['#c98a4a', '#7a4a20']];
+  A.oak = function (c, x, y, s, r, i, flip) { // 마른 참나무 잎(둥글게 패인 가장자리). s 1 = 길이 20, flip = 뒤집히며 납작해진 정도 -1..1
+    const p = bake('oak' + i, 20, 28, 10, 14, c => {
+      const L = 22, e = v => 6.6 * (0.1 + 0.9 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.95)), 0.6)) * (0.7 + 0.3 * v) * (0.56 + 0.44 * Math.pow(Math.abs(Math.sin(v * Math.PI * 4)), 0.55)) * (v > 0.94 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.94) / 0.06, 2))) : 1);
+      c.translate(0, 10); c.strokeStyle = '#6b3a18'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(0, -1); c.quadraticCurveTo(0.6, 1.4, -0.4, 3.2); c.stroke();
+      c.beginPath(); c.moveTo(0, 0); for (let k = 0; k <= 44; k++) c.lineTo(e(k / 44), -k / 44 * L); for (let k = 44; k >= 0; k--) c.lineTo(-e(k / 44), -k / 44 * L); c.closePath();
+      c.fillStyle = lg(c, -5, -L, 5, 0, OAK[i]); c.fill(); c.strokeStyle = mix(OAK[i][1], '#2a0f04', 0.45); c.lineWidth = 0.8; c.stroke();
+      c.strokeStyle = 'rgba(255,240,200,0.75)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(0, -0.6); c.lineTo(0, -L + 2.4); c.stroke(); c.lineWidth = 0.45; c.beginPath(); for (let k = 1; k < 5; k++) for (const q of [-1, 1]) { const Y = -L * (k * 0.2 - 0.08); c.moveTo(0, Y); c.lineTo(q * e(k * 0.2 + 0.06) * 0.72, Y - 3); } c.stroke();
+    });
+    c.save(); c.translate(x, y); c.rotate(r); c.scale(1, Math.max(0.28, Math.abs(flip))); if (flip < 0) c.globalAlpha *= 0.92; put(c, p, 0, 0, s); c.restore();
+  };
+  A.drip = function (c, x, y, r, ang) { // 튀는 물방울. ang = 날아가는 쪽
+    c.save(); c.translate(x, y); c.rotate(ang + Math.PI / 2); c.beginPath(); c.moveTo(0, r * 1.9); c.bezierCurveTo(r * 0.5, r * 0.9, r, r * 0.5, r, -r * 0.1); c.arc(0, -r * 0.1, r, 0, Math.PI, true); c.bezierCurveTo(-r, r * 0.5, -r * 0.5, r * 0.9, 0, r * 1.9); c.closePath();
+    const g = c.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, '#bfeaff'); g.addColorStop(1, '#4fb2e6'); c.fillStyle = g; c.fill(); c.strokeStyle = '#2f86bd'; c.lineWidth = 0.9; c.stroke(); c.fillStyle = 'rgba(255,255,255,0.95)'; c.beginPath(); c.ellipse(-r * 0.36, -r * 0.42, r * 0.26, r * 0.18, -0.6, 0, TAU); c.fill(); c.restore();
+  };
 
   function drawSprout(c, x, y, S, P, st, br, t) {
     const sw = Math.sin(t * 2.2) * 0.12;
@@ -694,6 +727,21 @@
     // 술 세 갈래
     [[-9, '#ff6a55', '#c9402f'], [0, '#ffd772', '#d99a2e'], [9, '#7db4ff', '#2f5cc4']].forEach(([q, a, b], i) => { c.save(); c.translate(q, i === 1 ? 61 : 60); c.rotate(-sw * 1.6 + Math.sin(t * 1.9 + i * 1.3) * 0.09); c.strokeStyle = b; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 5); c.stroke(); c.fillStyle = '#f0cf74'; c.beginPath(); c.arc(0, 6, 2, 0, TAU); c.fill(); const L = i === 1 ? 17 : 13, tg = c.createLinearGradient(0, 7, 0, 7 + L); tg.addColorStop(0, a); tg.addColorStop(1, b); c.fillStyle = tg; c.beginPath(); c.moveTo(-1.6, 7); c.lineTo(1.6, 7); c.lineTo(3, 7 + L); c.lineTo(-3, 7 + L); c.closePath(); c.fill(); c.strokeStyle = 'rgba(60,10,20,0.3)'; c.lineWidth = 0.6; for (const l of [-1, 0, 1]) { c.beginPath(); c.moveTo(l * 0.7, 8); c.lineTo(l * 1.6, 6 + L); c.stroke(); } c.restore(); });
     c.restore();
+  };
+  // ── 화분 자리 소품(계절): 그림은 하나에 파일 하나(/js/skin/mongle-pot-<id>.js). 놓았거나 꾸미기 창에서 볼 때만 받아 옴(mongle.js potIn), 그 전에는 초록 화분
+  // 멈춘 부분은 한 번 구워 두고 바람·불빛·날개만 매 장 그림. (x, y) = 바닥 가운데, s 1 = 약 90x135
+  const BAKED = {};
+  function bake(key, w, h, ax, ay, draw) { let p = BAKED[key]; if (p) return p; const k = 4, o = document.createElement('canvas'); o.width = w * k; o.height = h * k; const c = o.getContext('2d'); c.scale(k, k); c.translate(ax, ay); c.lineJoin = c.lineCap = 'round'; draw(c); return (BAKED[key] = { o, w, h, ax, ay }); }
+  function put(c, p, x, y, s, r) { c.save(); c.translate(x, y); if (r) c.rotate(r); if (s && s !== 1) c.scale(s, s); c.imageSmoothingQuality = 'high'; c.drawImage(p.o, -p.ax, -p.ay, p.w, p.h); c.restore(); }
+  const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+  function lg(c, x0, y0, x1, y1, st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; }
+  function rg(c, x, y, r, st, r0) { const g = c.createRadialGradient(x, y, r0 || 0, x, y, r); st.forEach((q, i) => g.addColorStop(i / (st.length - 1), q)); return g; }
+  function floorSh(c, x, y, rx, ry, a) { c.save(); c.translate(x, y); c.scale(1, ry / rx); c.fillStyle = rg(c, 0, 0, rx, ['rgba(50,22,12,' + a + ')', 'rgba(50,22,12,' + a * 0.7 + ')', 'rgba(50,22,12,0)']); c.beginPath(); c.arc(0, 0, rx, 0, TAU); c.fill(); c.restore(); }
+  const KIT = { TAU, rr, glow, mix, rgba, star, heart, leaf, bake, put, rnd, lg, rg, floorSh }, POTS = {};
+  A.pot = function (c, k, x, y, s, t, nt) {
+    const F = W.NRS && W.NRS['mongle-pot-' + k], f = POTS[k] || (F && (POTS[k] = F(KIT)));
+    if (!f) { A.plant(c, x, y, 0.9 * s, t); return; }
+    c.save(); c.translate(x, y); c.scale(s, s); f(c, t || 0, nt); c.restore();
   };
   A.rug = function (c, x, y, rx, ry, col) {
     c.save(); c.translate(x, y);

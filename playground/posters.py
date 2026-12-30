@@ -5,12 +5,15 @@ static/img/posters.json 에 적어 둔다. 해시가 달라진 게임만 실제 
   static/img/<slug>-poster.jpg  (1280x720, 게임 시작 전 미리보기)
   static/og/<slug>.jpg          (1200x630, 공유 미리보기)
 를 바꾼다. 주소 뒤 ?v=<내용 해시> 는 build.py 가 붙인다(캐시 때문에 옛 그림이 보이지 않게).
+시작 전 화면이 포스터이고 계절 옷(static/js/skin/<slug>-s-<계절>.js)이 있는 게임은 계절마다 한 장씩 더:
+  static/img/<slug>-poster-<winter|spring|summer|autumn>.jpg  (build.py season_poster 가 그 계절 것을 고른다)
 
 사용(저장소 루트 또는 playground 에서):
   python playground/posters.py --check        # 다시 찍어야 할 게임만 출력(바꾸지 않음)
   python playground/posters.py                # 바뀐 게임만 다시 찍기
   python playground/posters.py --all          # 전부 다시 찍기
   python playground/posters.py dodge raid     # 지정한 게임만
+  python playground/posters.py survivor@winter # 계절 한 장만
 필요: Pillow, Node + playwright(크로미움). GitHub Actions posters.yml 이 main 에 게임 변경이 들어오면 자동 실행한다.
 """
 from __future__ import annotations
@@ -33,6 +36,7 @@ GAMES = HERE / "games"
 STATIC = HERE / "static"
 MANIFEST = STATIC / "img" / "posters.json"
 KST = dt.timezone(dt.timedelta(hours=9))
+SEASONS = ("winter", "spring", "summer", "autumn")
 
 
 def poster_games() -> dict[str, dict]:
@@ -64,6 +68,18 @@ def src_hash(slug: str, meta: dict) -> str:
     return h.hexdigest()[:16]
 
 
+def season_games(games: dict[str, dict]) -> list[str]:
+    """시작 전 화면이 포스터 그림이고 계절 옷 넷이 다 있는 게임(통통·하늘 탑처럼 시작 전에도 게임을 그리는 것은 저절로 계절을 입는다)"""
+    return [s for s in games if f"/img/{s}-poster.jpg" in (GAMES / s / "body.html").read_text(encoding="utf-8")
+            and all((STATIC / "js" / "skin" / f"{s}-s-{n}.js").exists() for n in SEASONS)]
+
+
+def season_hash(slug: str, meta: dict, season: str) -> str:
+    h = hashlib.sha256((src_hash(slug, meta) + json.dumps(meta.get("poster_ssn"), ensure_ascii=False, sort_keys=True)).encode())
+    h.update((STATIC / "js" / "skin" / f"{slug}-s-{season}.js").read_bytes())
+    return h.hexdigest()[:16]
+
+
 def load_manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
 
@@ -73,6 +89,9 @@ def stale(games: dict[str, dict], man: dict) -> list[str]:
     for slug, m in games.items():
         if man.get(slug, {}).get("src") != src_hash(slug, m) or not (STATIC / "img" / f"{slug}-poster.jpg").exists():
             out.append(slug)
+    for slug in season_games(games):
+        out += [f"{slug}@{n}" for n in SEASONS if man.get(f"{slug}@{n}", {}).get("src") != season_hash(slug, games[slug], n)
+                or not (STATIC / "img" / f"{slug}-poster-{n}.jpg").exists()]
     return out
 
 
@@ -86,6 +105,12 @@ def serve(root: pathlib.Path) -> tuple[http.server.ThreadingHTTPServer, str]:
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def save_season(slug: str, season: str, png: pathlib.Path) -> None:
+    from PIL import Image
+
+    Image.open(png).convert("RGB").resize((1280, 720), Image.LANCZOS).save(STATIC / "img" / f"{slug}-poster-{season}.jpg", quality=84, optimize=True, progressive=True)
 
 
 def save_images(slug: str, png: pathlib.Path) -> None:
@@ -111,11 +136,12 @@ def main(argv: list[str]) -> int:
 
     games = poster_games()
     man = load_manifest()
+    every = [*games, *(f"{s}@{n}" for s in season_games(games) for n in SEASONS)]
     for s in a.slugs:
-        if s not in games:
-            print(f"{s}: meta.json 에 poster 조리법이 없어요", file=sys.stderr)
+        if s not in every:
+            print(f"{s}: meta.json 에 poster 조리법이 없어요(계절이면 계절 옷 넷이 있어야 해요)", file=sys.stderr)
             return 2
-    todo = a.slugs or (list(games) if a.all else stale(games, man))
+    todo = a.slugs or (every if a.all else stale(games, man))
     if a.check:
         print(" ".join(todo) if todo else "모든 포스터가 최신이에요")
         return 0
@@ -134,16 +160,22 @@ def main(argv: list[str]) -> int:
             subprocess.run([sys.executable, str(HERE / "build.py"), str(site)], cwd=HERE, env=env, check=True, stdout=subprocess.DEVNULL)
             srv, base = serve(site)
         shots = tmp / "shots"
-        langs = [f"{s}@en" for s in todo if games[s].get("poster_en")]  # 영어판 포스터·미리보기(레딧 등)
+        langs = [f"{s}@en" for s in todo if games.get(s, {}).get("poster_en")]  # 영어판 포스터·미리보기(레딧 등)
         r = subprocess.run(["node", str(ROOT / "scripts" / "game_posters.js"), base, str(shots), *todo, *langs], cwd=ROOT)
         if srv:
             srv.shutdown()
         today = dt.datetime.now(KST).strftime("%Y-%m-%d")
         done = []
         for slug in todo:
-            png = shots / f"{slug}.png"
+            png = shots / f"{slug.replace('@', '-')}.png"
             if not png.exists():
                 print(f"{slug}: 찍지 못해서 예전 포스터를 그대로 둡니다", file=sys.stderr)
+                continue
+            if "@" in slug:
+                g, n = slug.split("@")
+                save_season(g, n, png)
+                man[slug] = {"src": season_hash(g, games[g], n), "at": today}
+                done.append(slug)
                 continue
             save_images(slug, png)
             en = shots / f"{slug}-en.png"
