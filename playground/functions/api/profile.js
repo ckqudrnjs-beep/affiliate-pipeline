@@ -198,6 +198,7 @@ export function clean(d) {
     // 게임별 미니 상점에서 고른 아이템 {"range:xh":"gold"}
     gi: Object.fromEntries(Object.entries(d.gi && typeof d.gi === "object" ? d.gi : {}).filter(([k, v]) => /^[a-z0-9]{1,12}:[a-z_]{1,6}$/.test(k) && /^[a-z]{1,12}$/.test(String(v))).slice(0, 40)),
     shield: Math.max(0, Math.min(2, Math.floor(+d.shield || 0))) || undefined,
+    ssn: d.ssn === 0 || d.ssn === 1 ? d.ssn : undefined,   // 계절 옷(기본 모습이 계절마다 바뀜): 0 = 끔, 1 = 껐다가 다시 켬, 없으면 켜짐
     mis: d.mis && typeof d.mis === "object" && /^\d{4}-\d{2}-\d{2}$/.test(d.mis.d || "") ? {
       d: d.mis.d, p: flags(d.mis.p, /^[a-z0-9]{1,12}$/), v: d.mis.v ? 1 : 0, r: d.mis.r ? 1 : 0, u: d.mis.u ? 1 : undefined,
       // 12/24 매일 바뀌는 미션: 판 수(c), 에잇섬 3등 안(t), 받은 미션 id(i1~i3·p·q·v·r·g<게임>). 이 규칙에서 빠지면 서버에서 불러올 때 같은 미션 코인을 또 받는다

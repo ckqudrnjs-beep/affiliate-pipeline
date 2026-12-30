@@ -66,7 +66,7 @@ console.log(JSON.stringify({same:JSON.stringify(a)===JSON.stringify(lay()),n0:n,
 
 CANDY = FAKE + r"""
 const w={document:{createElement:mk},Math,Set};vm.createContext(w);const mkS=(r)=>{const c=mk();c.width=c.height=r*2;return c};w.mk=mkS;
-vm.runInContext(`let D='marble',S=4,dpr=1,sprKey='',spr={},gls={},rims=null,ORB=null,NEB={},LOWQ=false,tm=0;const LEGF=6,RAD=[2,3,4,5,6,7,8,9,10,11,12],design=()=>D,drawPiece=()=>{},drawGloss=()=>{},rim=()=>{},bumps=()=>{},twk=()=>{},rimOn=()=>{};`+P[1]+P[0]+`;this.wear=d=>{D=d;sprKey='';sprites()};this.pic=b=>{fno++;bud=99;return pcOf(b)}`,w);
+vm.runInContext(`let D='marble',S=4,dpr=1,sprKey='',spr={},gls={},rims=null,ORB=null,NEB={},LOWQ=false,tm=0,OWD=null;const OWN={},LEGF=6,RAD=[2,3,4,5,6,7,8,9,10,11,12],design=()=>D,drawPiece=()=>{},drawGloss=()=>{},rim=()=>{},bumps=()=>{},twk=()=>{},rimOn=()=>{};`+P[1]+P[0]+`;this.wear=d=>{D=d;sprKey='';sprites()};this.pic=b=>{fno++;bud=99;return pcOf(b)}`,w);
 const B=[0,3,3,10].map((t,i)=>({t,a:i})),out={};const all=()=>B.map(b=>w.pic(b).width);
 // 배경이나 소리만 바꿔도 상점은 '다시 그려'라고 부른다: 모양이 그대로여도 그림은 모두 새로 만들어진다
 w.wear('marble');out.first=all();w.wear('marble');out.same=all();w.wear('galaxy');out.galaxy=all();w.wear('marble');out.back=all();

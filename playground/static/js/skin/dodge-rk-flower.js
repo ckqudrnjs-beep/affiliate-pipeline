@@ -1,0 +1,67 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
+// 별똥별 피하기 별똥별 '꽃송이'(2027-04-19): 통째로 지는 봄꽃 여섯(동백·튤립·장미·데이지·작약·수국). 꽃잎을 휘어진 3차원 면으로 세워 겹치고, 화소마다 빛과 그늘을 계산해 판을 열 때 한 번만 굽는다
+(window.NRS=window.NRS||{})['dodge-rk-flower']=A=>{
+const {hx,rnd,R}=A,RAD=Math.PI/180,TAU=6.2832,INK='#2a0d2c',{sin,cos,abs,max,min,sqrt,floor,ceil,exp}=Math;
+const cl=(v,a,b)=>v<a?a:v>b?b:v,sm=(a,b,v)=>{v=cl((v-a)/(b-a),0,1);return v*v*(3-2*v)},pal=(...a)=>a.map(hx),mkc=(w,h)=>{const c=document.createElement('canvas');c.width=ceil(w);c.height=ceil(h);return c},nrm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)};
+// 다섯 단계 색: 그늘 → 빛
+const RED=pal('#3f0326','#8c0a2f','#d3183a','#f6434b','#ff9c86'),PNK=pal('#4c0640','#a01460','#e93583','#ff78ad','#ffd0de'),FLM=pal('#6a0f2a','#bf2a2c','#f35a33','#ff9348','#ffd487'),YEL=pal('#9a4a1c','#e08c22','#ffc638','#ffe473','#fffad6'),WHT=pal('#5d4f96','#a79fd6','#e4e0f7','#ffffff','#ffffff'),BLS=pal('#94506e','#e6a29e','#ffdcc8','#fff8f0','#ffffff'),DUS=pal('#a23a3e','#ee7e50','#ffae78','#ffd4aa','#fff8ea'),GLD=pal('#7a3208','#cf7a12','#ffb81f','#ffe05a','#fffbd0'),LEF=pal('#0d1f1c','#1c3d2c','#356040','#6b8f5a','#b4c78c'),STM=pal('#17402e','#2f6b3c','#5c9a4a','#93c566','#d6eda4'),BLU=pal('#26206e','#4a4cc0','#7f8cf2','#b3c4ff','#eef4ff'),VIO=pal('#34186e','#6a3ab8','#a873ee','#d3adff','#f8ecff'),ORC=pal('#5a1a68','#a8429e','#ea7cc8','#ffb4de','#fff0f8');
+const [LX,LY,LZ]=nrm([-.52,-.62,.6]),[HX,HY,HZ]=nrm([LX,LY,LZ+1]); // 빛은 왼쪽 위
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i,i/(n-1||1)));
+// 꽃 한 송이 굽기. P 꽃잎 {a 방위, r0·z0 뿌리, L 길이, W 반너비, e 뿌리에서 끝까지 일어선 각들, wr 감싸기, cup 오목, ruf 물결, nt 끝 홈, b 뿌리 너비, um 가장 넓은 곳, k 끝 모양, n 그물 칸, g 뿌리 그늘, c 색, d 섞을 색, m(u,v) 섞는 몫, M·O 따로 세운 틀}, B 알갱이 [x,y,z,r,색]
+const bloom=(c,{P,B=[],tx=0,ty=0,rz=0,fit=1})=>{
+ const k=A.RES*1.3,N=ceil(56*k),n2=N*N,Zb=new Float32Array(n2).fill(-1e4),Id=new Uint16Array(n2),Tb=new Uint32Array(n2),W1=new Float32Array(n2),W2=new Float32Array(n2),it=[0],Vt=new Float32Array(44e3),cx=cos(tx*RAD),sx=sin(tx*RAD),cy=cos(ty*RAD),sy=sin(ty*RAD),cz=cos(rz*RAD),sz=sin(rz*RAD);let X,Y,Z,nv=0,s=1,xa=99,xb=-99,ya=99,yb=-99;
+ const view=(x,y,z)=>{const y1=y*cx-z*sx,z1=y*sx+z*cx,x2=x*cy+z1*sy;X=x2*cz-y1*sz;Y=x2*sz+y1*cz;Z=z1*cy-x*sy};
+ const tri=(a,b,d,id,tb)=>{a*=8;b*=8;d*=8;const x0=Vt[a],y0=Vt[a+1],z0=Vt[a+2],ex=Vt[b]-x0,ey=Vt[b+1]-y0,fx=Vt[d]-x0,fy=Vt[d+1]-y0,D=ex*fy-fx*ey;if(abs(D)<1e-5)return;const dz=Vt[b+2]-z0,gz=Vt[d+2]-z0,xa=max(0,floor(x0+min(0,ex,fx))),xb=min(N-1,x0+max(0,ex,fx)),yb=min(N-1,y0+max(0,ey,fy));
+  for(let y=max(0,floor(y0+min(0,ey,fy)));y<=yb;y++){const q=y+.5-y0;for(let x=xa,i=y*N+xa;x<=xb;x++,i++){const p=x+.5-x0,w1=(p*fy-fx*q)/D;if(w1<-.002)continue;const w2=(ex*q-p*ey)/D;if(w2<-.002||w1+w2>1.002)continue;const z=z0+w1*dz+w2*gz;if(z<=Zb[i])continue;Zb[i]=z;Id[i]=id;Tb[i]=tb;W1[i]=w1;W2[i]=w2}}};
+ for(const p of P){const {a=0,r0=2,z0=0,L=20,W=10,e,wr=0,cup=0,ruf=0,nt=0,b=.4,um=.6,k:tp=2,M,O,n:[nu,nw]=[8,8]}=p,ro=[r0],zz=[z0],id=it.push(p)-1,ne=e.length-1,w=p.s=nw+1,t0=p.t=nv,wd=u=>W*(b+(1-b)*sin(min(1,u/um)*1.5708))*(u>um?Math.pow(max(0,1-Math.pow((u-um)/(1-um),tp)),1/tp):1);p.w=seq(33,i=>wd(i/32));p.n=[nu,nw];
+  for(let i=0;i<24;i++){const f=(i+.5)/24*ne,j=f|0,q=(e[j]+(e[j+1]-e[j])*(f-j))*RAD;ro.push(ro[i]+cos(q)*L/24);zz.push(zz[i]+sin(q)*L/24)}
+  const ca=cos(a*RAD),sa=sin(a*RAD);
+  for(let i=0;i<=nu;i++)for(let j=0,u=sin(i/nu*1.5708),hw=wd(u);j<=nw;j++){const v=sin((j/nw*2-1)*1.2)/.932,ul=u*(1-nt*exp(-v*v*12))*24,i0=min(23,ul|0),f=ul-i0,S=v*hw,q=ruf*u*u,r=ro[i0]+(ro[i0+1]-ro[i0])*f+q*sin(v*4+a)*.7,th=wr*S/max(r,1.6),y=(1-wr)*S,ct=cos(th),st=sin(th),x1=r*ct-y*st,y1=r*st+y*ct;let x=x1*ca-y1*sa,y2=x1*sa+y1*ca,z=zz[i0]+(zz[i0+1]-zz[i0])*f+cup*v*v*hw+q*sin(v*5.4+a*3);
+   if(M){const x3=M[0]*x+M[1]*y2+M[2]*z+O[0],y3=M[3]*x+M[4]*y2+M[5]*z+O[1];z=M[6]*x+M[7]*y2+M[8]*z+O[2];x=x3;y2=y3}view(x,y2,z);const o=nv++*8;Vt[o]=X;Vt[o+1]=Y;Vt[o+2]=Z;Vt[o+3]=u;Vt[o+4]=v;xa=min(xa,X);xb=max(xb,X);ya=min(ya,Y);yb=max(yb,Y)}}
+ for(const q of B){view(q[0],q[1],q[2]);ya=min(ya,Y-q[3]);yb=max(yb,Y+q[3]);xa=min(xa,X-q[3]);xb=max(xb,X+q[3]);Vt[nv*8]=X;Vt[nv++*8+1]=Y}
+ const nn=nv,mx=(xa+xb)/2,my=(ya+yb)/2;let rr=0;for(let i=0;i<nv;i++)rr=max(rr,Math.hypot(Vt[i*8]-mx,Vt[i*8+1]-my));s=22.4*fit/rr;for(let i=0;i<nv;i++){const o=i*8;Vt[o]=(Vt[o]-mx)*s*k+N/2;Vt[o+1]=(Vt[o+1]-my)*s*k+N/2;Vt[o+2]*=s}
+ for(let id=1;id<it.length;id++){const {t:t0,s:w,n:[nu,nw]}=it[id];
+  for(let i=0;i<=nu;i++)for(let j=0;j<=nw;j++){const a1=(t0+min(nu,i+1)*w+j)*8,a0=(t0+max(0,i-1)*w+j)*8,b1=(t0+i*w+min(nw,j+1))*8,b0=(t0+i*w+max(0,j-1))*8,ux=(Vt[a1]-Vt[a0])/k,uy=(Vt[a1+1]-Vt[a0+1])/k,uz=Vt[a1+2]-Vt[a0+2],vx=(Vt[b1]-Vt[b0])/k,vy=(Vt[b1+1]-Vt[b0+1])/k,vz=Vt[b1+2]-Vt[b0+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=sqrt(nx*nx+ny*ny+nz*nz)||1,o=(t0+i*w+j)*8;Vt[o+5]=nx/l;Vt[o+6]=ny/l;Vt[o+7]=nz/l}
+  for(let i=0;i<nu;i++)for(let j=0;j<nw;j++){const q=t0+i*w+j;tri(q,q+1,q+w,id,q*2);tri(q+1,q+w+1,q+w,id,q*2+1)}}
+ for(const [x,y,z,r,c1] of B){view(x,y,z);X=(X-mx)*s*k+N/2;Y=(Y-my)*s*k+N/2;Z*=s;const q=r*s*k,id=it.push({c:c1,ball:1})-1;for(let j=max(0,floor(Y-q));j<=min(N-1,Y+q);j++)for(let i=max(0,floor(X-q));i<=min(N-1,X+q);i++){const a=(i+.5-X)/q,b=(j+.5-Y)/q,d=a*a+b*b;if(d>1)continue;const z1=Z+sqrt(1-d)*r*s,o=j*N+i;if(z1<=Zb[o])continue;Zb[o]=z1;Id[o]=id;W1[o]=a;W2[o]=b}}
+ // 색칠: 빛(왼쪽 위) · 앞 꽃잎이 드리운 그늘 · 겹친 가장자리 선 · 도톰한 꽃잎 테
+ const o=mkc(N,N),g=o.getContext('2d'),I=g.createImageData(N,N),D=I.data,SH=[.8,1.9,3.4,5.3].map(d=>[-floor(.64*d*k+.5)-floor(.77*d*k+.5)*N,d]),Q=[0,0,0],ramp=(p,t)=>{t=cl(t,0,.999)*4;const i=t|0,a=p[i],b=p[i+1];t-=i;Q[0]=a[0]+(b[0]-a[0])*t;Q[1]=a[1]+(b[1]-a[1])*t;Q[2]=a[2]+(b[2]-a[2])*t},to=(q,t)=>{Q[0]+=(q[0]-Q[0])*t;Q[1]+=(q[1]-Q[1])*t;Q[2]+=(q[2]-Q[2])*t},WW=[255,255,255];
+ for(let i=0;i<n2;i++){const id=Id[i];if(!id)continue;const p=it[id],z=Zb[i];let u=1,v=0,nx,ny,nz,bk=0;
+  if(p.ball){nx=W1[i];ny=W2[i];nz=sqrt(max(0,1-nx*nx-ny*ny))}else{const q=Tb[i]>>1,h=Tb[i]&1,a=(q+h)*8,b=(h?q+p.s+1:q+1)*8,d=(q+p.s)*8,w1=W1[i],w2=W2[i],w0=1-w1-w2;u=w0*Vt[a+3]+w1*Vt[b+3]+w2*Vt[d+3];v=w0*Vt[a+4]+w1*Vt[b+4]+w2*Vt[d+4];nx=w0*Vt[a+5]+w1*Vt[b+5]+w2*Vt[d+5];ny=w0*Vt[a+6]+w1*Vt[b+6]+w2*Vt[d+6];nz=w0*Vt[a+7]+w1*Vt[b+7]+w2*Vt[d+7];bk=nz<0;const l=(bk?-1:1)/(sqrt(nx*nx+ny*ny+nz*nz)||1);nx*=l;ny*=l;nz*=l}
+  let sh=0;for(const [f,d] of SH){const q=Zb[i+f]-z;if(q>.5&&Id[i+f]!==id)sh=max(sh,sm(.4+d*.25,2+d*.6,q)*(1-d*.08))}
+  const e=Id[i-1]!==id&&Zb[i-1]-z>.35||Id[i+1]!==id&&Zb[i+1]-z>.35||Id[i-N]!==id&&Zb[i-N]-z>.35||Id[i+N]!==id&&Zb[i+N]-z>.35;
+  let t=(.5+.5*(nx*LX+ny*LY+nz*LZ))*1.06-.03-sh*.3;
+  if(p.ball)ramp(p.c,t+.06);else{const {g:gr=.3,L=20,c:c1,d,m,vn=.03}=p,av=abs(v);t-=gr*(1-u)*(1-u);t+=vn*sin(v*15+p.a)*(1-av)-.07*(1-sm(0,.16,av))*(1-u*.6);if(bk)t=t*.8+.08;ramp(c1,t);let q=0;if(d){q=m(u,v);const a=Q[0],b=Q[1],h=Q[2];ramp(d,t);Q[0]=a+(Q[0]-a)*q;Q[1]=b+(Q[1]-b)*q;Q[2]=h+(Q[2]-h)*q}
+   to((q>.5?d:c1)[4],(1-sm(.35,1.25,min((1-u)*L,(1-av)*p.w[u*32+.5|0])))*(.5-sh*.4))}
+  to(WW,sm(.93,1,nx*HX+ny*HY+nz*HZ)*(1-sh)*(p.sp||.16));const f=e?.42:1-sh*.16,j=i*4;D[j]=Q[0]*f+18*(1-f);D[j+1]=Q[1]*f;D[j+2]=Q[2]*f+30*(1-f);D[j+3]=255}
+ g.putImageData(I,0,0);
+ // 바깥 테: 어두운 잉크 + 밝은 선(반으로 줄여 가장자리를 부드럽게)
+ const n1=ceil(N/2),F=N/k,sil=f=>{const q=mkc(n1,n1),e=q.getContext('2d');e.drawImage(o,0,0,n1,n1);e.globalCompositeOperation='source-in';e.fillStyle=f;e.fillRect(0,0,n1,n1);return q},ring=(q,r)=>{for(let a=0;a<12;a++)c.drawImage(q,-28+cos(a/12*TAU)*r,-28+sin(a/12*TAU)*r,F,F)};
+ ring(sil('#ffd9e6'),2.3);ring(sil(INK),1.5);c.drawImage(o,-28,-28,F,F)};
+const FL=[
+ // 동백: 도톰한 붉은 꽃잎 일곱, 가운데 노란 꽃술 다발(속이 빈 붓 모양)
+ ()=>{const n=36,B=[];for(let i=0;i<n;i++){const q=.36+.64*sqrt((i+.5)/n),r=5.9*q,a=i*2.39996,x=cos(a)*r,y=sin(a)*r,z=8.6+q*2.4+rnd(i)*1.5;for(let j=0;j<7;j++){const h=j/7;B.push([x*(.5+.5*h),y*(.5+.5*h),1.5+(z-1.5)*h,.5,YEL])}B.push([x,y,z,.98,GLD])}
+  return{P:[...seq(7,i=>({a:[0,2,4,6,1,3,5][i]*51.4+rnd(i+3)*9,z0:i*.75,r0:2.5,L:22-i*.4,W:11.4-i*.2,e:[50,30,8,-14],wr:.4,cup:.1,nt:.07,b:.42,um:.6,k:2.1,c:RED,g:.38,sp:.34})),{a:152,r0:15,z0:-5,L:12.4,W:4.6,e:[8,-6],b:.4,um:.5,k:1.5,c:LEF,cup:-.1}],B,tx:-24,ty:-16,rz:10}},
+ // 튤립: 여섯 장이 감싼 잔. 끝이 벌어져 봉우리 셋 사이가 깊이 파이고, 밑에 짧은 줄기와 잎 한 장
+ ()=>({P:[...seq(6,i=>({a:(i<3?30:90)+i*120+(i<3?0:4),r0:i<3?.4:i>3?2.4:3.6,z0:i<3?1:0,L:i<3?i>1?31:25:32,W:i<3?9.4:13.4,e:i<3?[0,56,80,89,92,90]:[0,47,76,84,74,48],wr:.9,b:.4,um:.42,k:1.4,n:[11,8],c:FLM,d:YEL,m:(u,v)=>max(sm(.42,.95,abs(v)+u*.12),sm(.78,1,u)*.9,1-sm(.04,.2,u)),g:.2,sp:.3,vn:.05})),{a:8,r0:1,z0:-6.4,L:20.5,W:5.2,e:[0,30,58,72],wr:.3,cup:.1,b:.4,um:.45,k:1.8,c:STM,g:.2}],B:seq(9,i=>[0,0,-.8-i,2,STM]),tx:62,rz:-18,fit:1.1}),
+ // 장미: 안에서 바깥으로 도는 꽃잎 스물, 바깥 잎은 끝이 뒤로 말린다
+ ()=>({P:seq(23,(i,h,f=min(1,h*1.3))=>({a:i*137.5+(h>.8?i*9:0),r0:.5+f*3.4,z0:-f*3.2-h*1.6,L:8.5+f*13.4,W:4.6+f*8.4,e:[74-f*42,86-f*30,97-f*50,101-f*122],wr:1-f*.36,cup:.05,ruf:f*.3,b:.55,um:.56,k:2.1,c:PNK,g:.42,n:[8,7+(f*4|0)]})),tx:-28,ty:-12}),
+ // 데이지: 흰 꽃잎 스물한 장(바깥 13 + 안 8), 노란 알갱이 꽃판
+ ()=>({P:seq(21,i=>i<13?{a:i*27.69+rnd(i)*7,r0:4.6,L:17.4+rnd(i+9)*1.6,W:3.8,e:[20+rnd(i+5)*8,6,-12-rnd(i+2)*14],cup:-.12,b:.5,um:.66,k:2.1,nt:.04,c:WHT,g:.42,vn:.07,n:[7,5]}:{a:i*45+13+rnd(i+30)*8,r0:4.4,z0:1.3,L:15.4+rnd(i+20)*1.5,W:3.8,e:[34+rnd(i+7)*8,16,-6],cup:-.12,b:.5,um:.66,k:2.1,nt:.04,c:WHT,g:.42,vn:.07,n:[7,5]}),B:[[0,0,-1.6,6,GLD],...seq(90,i=>{const q=sqrt((i+.5)/90),a=i*2.39996;return[cos(a)*q*6.7,sin(a)*q*6.7,1.6+3.6*(1-q*q),1,GLD]})],tx:-20,ty:-18}),
+ // 작약: 넓은 겉잎 일곱 위에 물결치는 속잎이 겹겹이 부푼 공
+ ()=>({P:[...seq(7,i=>({a:[0,2,4,6,1,3,5][i]*51.4+rnd(i)*10,r0:3,z0:i*.75-7,L:21.6-i*.3,W:11.2,e:[42,20,4,-6],wr:.3,cup:.1,ruf:.5,nt:.05,b:.45,um:.6,c:BLS,g:.45})),...seq(9,i=>({a:i*40+22+rnd(i+8)*12,r0:3.4,z0:-2,L:17.4+rnd(i+1)*1.5,W:8.2,e:[64,52,50,52],wr:.5,cup:.1,ruf:.6,nt:.06,b:.45,um:.62,c:BLS,g:.6})),...seq(24,(i,f)=>({a:i*137.5+20,r0:.3+sqrt(f)*7.4,z0:0,L:13.4-f*2.4+rnd(i)*2,W:4+f*1.4+rnd(i+3)*1.2,e:[88-f*12,88-f*20,92-f*22+rnd(i+6)*16,104-f*30+rnd(i+5)*24],wr:.6,cup:.1,ruf:.6,nt:.08,b:.4,um:.6,c:DUS,d:BLS,m:u=>sm(.7,1,u)*.6,g:.5,n:[8,7]}))],tx:-24,ty:-14}),
+ // 수국: 네 잎짜리 작은 꽃이 공처럼 모인다(파랑에서 자줏빛으로). 작아져도 송이송이 보이게 크고 성기게, 이웃끼리는 높낮이를 달리해 뚫고 지나가지 않게
+ ()=>{const P=[],B=[[0,0,-4,14,VIO]],n=15;for(let i=0;i<n;i++){const y=1-(i+.5)/n*1.1,q=sqrt(max(0,1-y*y)),t=i*2.39996,N=[cos(t)*q,sin(t)*q,y],s=rnd(i+2)*90,U=nrm([-N[1]-N[2]*.3,N[0],N[0]*.3+1e-3]),d=U[0]*N[0]+U[1]*N[1]+U[2]*N[2],X=nrm(U.map((v,j)=>v-N[j]*d)),Y=[N[1]*X[2]-N[2]*X[1],N[2]*X[0]-N[0]*X[2],N[0]*X[1]-N[1]*X[0]],M=[X[0],Y[0],N[0],X[1],Y[1],N[1],X[2],Y[2],N[2]],h=13.8+i%7*.72,O=N.map((v,j)=>v*h+(j==2?-4:0)),c=[BLU,VIO,ORC][cl(floor(rnd(i+17)*1.4+(N[0]+N[1])*.55+.75),0,2)];for(let j=0;j<4;j++)P.push({a:s+j*90,r0:.4,z0:j%2*.4,L:7.2,W:4.9,e:[14,-12,-50],cup:.04,b:.35,um:.6,k:2.1,c,g:.4,M,O,vn:0,n:[6,5]});B.push([O[0]+N[0],O[1]+N[1],O[2]+N[2],1.4,WHT])}return{P,B,tx:-8,ty:-8}},
+];
+// 흩날리는 꽃잎 한 장: 끝이 살짝 팬 도톰한 꽃잎, 한쪽 볼은 그늘
+const PT=[['#fff0ea','#ff8d9b','#e02c5c'],['#ffffff','#ffd3de','#f48aac'],['#ffd9b0','#ff7d5c','#d3263e'],['#fff7c8','#ffc95a','#ef7f2a'],['#ffe3f2','#ff86bd','#cf2f86'],['#ffffff','#fff6f0','#f2c4c8']];
+const petal=(c,x,y,r,l,q,[a,b,d])=>{const p=()=>{c.beginPath();c.moveTo(0,l*.5);c.bezierCurveTo(-q*1.15,l*.2,-q,-l*.5,-q*.24,-l*.5);c.quadraticCurveTo(0,-l*.36,q*.24,-l*.5);c.bezierCurveTo(q,-l*.5,q*1.15,l*.2,0,l*.5);c.closePath()};c.save();c.translate(x,y);c.rotate(r);const g=c.createLinearGradient(-q*.5,-l*.5,q*.4,l*.5);g.addColorStop(0,a);g.addColorStop(.45,b);g.addColorStop(1,d);p();c.fillStyle=g;c.fill();p();c.clip();c.globalAlpha=.5;c.fillStyle=d;c.beginPath();c.moveTo(0,l*.5);c.quadraticCurveTo(q*.5,0,q*.1,-l*.5);c.lineTo(q*1.4,-l*.5);c.lineTo(q*1.4,l*.5);c.fill();c.globalAlpha=.9;c.strokeStyle=a;c.lineWidth=l*.07;c.beginPath();c.moveTo(-q*.08,l*.3);c.quadraticCurveTo(-q*.3,0,-q*.16,-l*.3);c.stroke();c.restore()};
+// 여섯 송이를 한꺼번에 구우면 판이 열릴 때 멈칫한다. 먼저 둥근 밑그림을 놓고(안 보이는 별똥별이 없게) 한 송이씩 나눠 굽는다
+const todo=[],next=()=>{const f=todo.shift();f&&f();todo.length&&setTimeout(next,12)},dot=(c,x,y,r,f)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=f;c.fill()},rough=(c,[a,b])=>{for(const [r,f] of [[2,INK],[0,a]])for(let i=0;i<6;i++)dot(c,cos(i*1.047)*12.5,sin(i*1.047)*12.5,8.6+r,f);dot(c,0,0,6,b)},HUE=[['#f6434b','#ffc638'],['#ff9348','#ffe473'],['#e93583','#a01460'],['#ffffff','#ffc638'],['#fff4ea','#ffae78'],['#9fb0fa','#a873ee']];
+return{up:1,tail:['#fff0d8','#ffb0a6','#ff5a86','rgba(200,40,140,0)'],glow:'#ff5c8a',ember:['#ffd9d0','#ff8a98','#ff5a74','#ffc65c'],
+ rock(c,v){rough(c,HUE[v]);todo.push(()=>{c.clearRect(-30,-30,60,60);bloom(c,FL[v]())});todo.length<2&&setTimeout(next,12)},
+ trail(c,v,{h,X0,yb,cone,strand}){const l=(s,e)=>{const g=c.createLinearGradient(0,yb+R,0,0);s.forEach(([a,b])=>g.addColorStop(a,b));return g};
+  cone(.92,l([[.09,'rgba(255,190,190,0)'],[.17,'rgba(255,160,176,.56)'],[.26,'rgba(255,116,150,.5)'],[.55,'rgba(240,68,132,.28)'],[1,'rgba(200,40,140,0)']]));c.globalAlpha=.3;for(const [o,p] of [[-.42,0],[.46,4]])strand(o,.24,5,p+v*2,3.4,'#ffc4cc',.14);c.globalAlpha=1;
+  // 큰 꽃잎은 꽃 바로 뒤에, 위로 갈수록 작게: 좌우로 하늘거리며 뒤처진다
+  for(let i=9;i>=0;i--){const q=.14+i/10*.8+rnd(i+v*13)*.03,l=12.6-q*6.6+rnd(i*3+v)*1.8,x=X0+(sin(i*2.1+v*1.9)*.62+(rnd(i*7+v)-.5)*.3)*R*(1-q*.45);c.globalAlpha=1-q*.62;petal(c,x,yb-q*(yb-6),i*2.4+v+sin(i*1.7)*.8,l,l*(.34+rnd(i+v*5)*.16),PT[(i*5+v*2+(i>>1))%6])}c.globalAlpha=1},
+ bit(c,i){petal(c,0,0,i*1.3+.5,8.6,3.7,PT[[1,0,2,3][i]])}}};

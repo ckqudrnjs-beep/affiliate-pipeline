@@ -6,9 +6,16 @@ const cab=document.getElementById('rx-cab'),c=document.getElementById('rx'),x=c.
 const FN='"Press Start 2P",monospace',FK='"Black Han Sans",system-ui,sans-serif';
 // 미니 상점 신호 모양(겉모습만): 기본 빨강→초록, 바다 보라→하늘, 사탕 분홍→노랑
 const PADC={'':['#ff3b4e','#2bff88','초록'],ocean:['#7b5cff','#22d3ee','하늘색'],candy:['#ff4fc3','#ffd23f','노란색'],sunset:['#5b2a86','#ff9a1f','주황색'],tiger:['#4650d2','#ffae1c','주황색','호랑이가 눈을 뜨면 누르기']};
-let tg=0,pid='';function look(){let id='';try{id=window.Bonus?Bonus.gitem('reaction','pad'):''}catch(e){}pc=PADC[id]||PADC[''];tg=id==='tiger';pid=id}
+let tg=0,pid='';function look(){let id='';try{id=window.Bonus?Bonus.gitem('reaction','pad'):''}catch(e){}part(id);pc=PADC[id]||PADC[''];tg=id==='tiger';pid=id;season()}
 let W=0,H=0,d=1,st='idle',t0=0,tm=0,goPend=false,rs=[],fx=[],shake=0,last=0,msg='',msgT=0,pc=PADC[''],best=0,flash=0,doneAt=0,newBest=false,foulAt=-9,kick=0;
 try{best=+localStorage.getItem('rx_best')||0}catch(e){}
+/* 계절 옷(방과 단추 둘레만, 저절로): Bonus.season 이 그 계절 이름을 주면('winter'…, 껐거나 받는 중이면 '') static/js/skin/reaction-s-<계절>.js 가 방 빛깔(rm)·바닥 장식(room)·떨어지는 것(live)·화환(wreath)을 그린다.
+   단추 안과 신호·재는 방법은 그대로. 바닥 격자는 멈춰 세우고(위에 눈·잎이 놓인다), 멈춰 있는 방은 한 장(BG)으로 떠 두고 장면마다 베낀다(기본 방을 새로 칠하는 것보다 가볍다). 떨어지는 것은 제 시계(sT)로만 움직이며 그 시계는 기다리는 동안과 불이 켜진 동안 멈춘다: 신호 말고는 아무것도 움직이지 않게 */
+const RM0=['#07031a','#1a0838','#ff3d9a','#22d3ee','#b06bff'];let SE=null,SQ=null,RM=RM0,sT=0,bud=0,miss=0,wm=0,late=0;const SES={},SPR={},nx=document.createElement('canvas').getContext('2d'),BG={k:'',x:document.createElement('canvas').getContext('2d')},RXS={get x(){return wm?nx:x},get W(){return W},get H(){return H},art(k,w,h,f){const K=[w,h,d].join();let s=SPR[k];if(!s||s.K!==K){if(wm?performance.now()>bud:s){miss=1;return{cv:s?s.cv:nx.canvas,w,h}}const cv=document.createElement('canvas');cv.width=Math.max(1,Math.ceil(w*d));cv.height=Math.max(1,Math.ceil(h*d));const g=cv.getContext('2d');g.scale(d,d);f(g);s=SPR[k]={K,cv,w:cv.width/d,h:cv.height/d}}return s}};
+function season(){if(st==='wait'||st==='go')return;const n=window.Bonus&&Bonus.season?Bonus.season('reaction'):'',F=n&&window.NRS&&NRS['reaction-s-'+n],e=F?SES[n]||(SES[n]=F(RXS)):null;SQ=null;if(e!==SE)e?SQ=e:wear(e)}
+function wear(e){SE=e;SQ=null;RM=e?e.rm:RM0;BG.k=''}
+/* 갈아입기 전에 그림을 한 장면에 8ms 어치씩만 굽는다(느린 폰에서 한 번에 멈추지 않게). 굽는 동안은 지금 모습 그대로이고, 빈 종이(nx)에 그려 본다. 입은 채 화면 크기가 바뀌면(돌리기·전체 화면) 먼저 전 크기 그림을 늘여 쓰고 같은 길로 다시 굽는다(기다리는 동안과 불이 켜진 동안은 쉰다) */
+function warm(R){const e=SQ||SE;miss=0;wm=1;bud=performance.now()+8;e.room();e.live(0);for(const k of [0,1])e.wreath(k,0,0,R,PADC['']);wm=0;if(!miss)wear(e)}
 function size(){d=Math.min(devicePixelRatio||1,2);W=cab.clientWidth;H=cab.clientHeight;c.width=W*d;c.height=H*d}
 /* 소리 */
 let A=null;function mkA(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}}function ac(){mkA();if(A&&A.state!=='running')A.resume()}
@@ -94,8 +101,11 @@ const PADP={
    C.fillStyle=m?lgS(C,0,hy,0,100,['#ffb43a','#e8541e','#8a1f14']):lgS(C,0,hy,0,100,['#8a3f80','#3c1c66','#150834']);C.fillRect(-104,hy,208,80);C.lineCap='round';for(let i=0;i<9;i++){const y=hy+4+i*7.4,w=(m?44:26)*(1-i*.055)*(i%2?.72:1);C.strokeStyle=m?'rgba(255,246,190,'+(.95-i*.08)+')':'rgba(255,180,160,'+(.6-i*.055)+')';C.lineWidth=2.6+i*.25;C.beginPath();C.moveTo(-w+(i*17%9),y);C.lineTo(w-(i*23%11),y);C.stroke()}
    /* 돛단배 */C.save();C.translate(m?56:-52,hy+16);fillP(C,m?'#6a1808':'#0e0526',()=>{C.moveTo(-15,2);C.lineTo(15,2);C.lineTo(9,9);C.lineTo(-10,9)});fillP(C,m?'#fff1cf':'#8a74c0',()=>{C.moveTo(1,-28);C.quadraticCurveTo(15,-10,13,0);C.lineTo(1,0)});fillP(C,m?'#ffcf8a':'#5a4690',()=>{C.moveTo(-1,-22);C.quadraticCurveTo(-11,-8,-11,0);C.lineTo(-1,0)});C.restore()},
   r(C){ringP(C,lgS(C,-110,-110,110,110,['#fff0e0','#f0a070','#8a3a4a','#ffc79a','#b85a50']));C.strokeStyle='#3a0c22';C.lineWidth=2;for(const q of [101,113.4]){C.beginPath();C.arc(0,0,q,0,7);C.stroke()}C.strokeStyle='rgba(255,255,255,.75)';C.lineWidth=2;C.beginPath();C.arc(0,0,109,3.5,5.1);C.stroke()}}};
+/* 꾸미기 하나에 파일 하나(static/js/skin/reaction-pad-*.js, 고른 사람만 받음: build.py 의 Bonus.part): 파일이 window.NRS 에 적어 둔 함수에 그리기 도구(RXA)를 건네고, 돌려받은 색·이름은 PADC, 그림은 PADP 에 끼운다. 겉모습만이고 불이 바뀌는 순간·재는 방법은 기본과 같음. 쓰는 법은 docs/SHOP_CALENDAR.md */
+const RXA={lgS,fillP,ringP};
+function part(id){if(!id||PADC[id])return;const F=window.NRS&&window.NRS['reaction-pad-'+id];if(!F)return;const q=F(RXA);PADC[id]=q.c;PADP[id]=q;try{document.fonts&&document.fonts.load('10px "Black Han Sans"',q.c[2]+(q.c[3]||''))}catch(e){}}
 const PPS={k:''};
-function padPics(id,R0){const k=id+Math.round(R0)+'_'+d;if(PPS.k===k)return PPS;const P=PADP[id];PPS.k=k;const mk=f=>{const q=R0*3,cv=document.createElement('canvas');cv.width=cv.height=Math.ceil(q*d);const C=cv.getContext('2d');C.scale(cv.width/q,cv.width/q);C.translate(q/2,q/2);C.scale(R0/100,R0/100);f(C);return cv};PPS.f=[0,1].map(m=>mk(C=>P.f(C,m)));PPS.o=P.o?[0,1].map(m=>mk(C=>P.o(C,m))):null;for(const j of ['r','s','p'])PPS[j]=P[j]?mk(C=>P[j](C)):null;PPS.spin=P.spin;PPS.ink=P.ink;return PPS}
+function padPics(id,R0){const k=id+Math.round(R0)+'_'+d;if(PPS.k===k)return PPS;const P=PADP[id];PPS.k=k;const mk=f=>{const q=R0*3,cv=document.createElement('canvas');cv.width=cv.height=Math.ceil(q*d);const C=cv.getContext('2d');C.scale(cv.width/q,cv.width/q);C.translate(q/2,q/2);C.scale(R0/100,R0/100);f(C);return cv};PPS.f=(P.foul?[0,1,2]:[0,1]).map(m=>mk(C=>P.f(C,m)));PPS.live=P.live;PPS.ly=P.ly||[0,0,0];PPS.o=P.o?[0,1].map(m=>mk(C=>P.o(C,m))):null;for(const j of ['r','s','p'])PPS[j]=P[j]?mk(C=>P[j](C)):null;PPS.spin=P.spin;PPS.ink=P.ink;return PPS}
 /* 신호 켜졌을 때 빛줄기: 끝으로 갈수록 스러지는 부드러운 빛(색·크기별 한 장) */
 const RAY={k:''};
 function rayPic(R,col){const k=Math.round(R)+col+d;if(RAY.k===k)return RAY;RAY.k=k;const q=R*5.2,cv=document.createElement('canvas');cv.width=cv.height=Math.ceil(q*d*.5);const C=cv.getContext('2d');C.scale(cv.width/q,cv.width/q);C.translate(q/2,q/2);C.globalCompositeOperation='lighter';for(let i=0;i<14;i++){C.save();C.rotate(i*.4488);const L=R*(i%2?2.05:2.5);for(const [w,a] of [[.17,.2],[.1,.34],[.045,.6]]){const g=C.createLinearGradient(R*1.08,0,L,0);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');C.globalAlpha=a;C.fillStyle=g;C.beginPath();C.moveTo(R*1.08,-R*w*.5);C.lineTo(L,-R*w*1.5);C.lineTo(L,R*w*1.5);C.lineTo(R*1.08,R*w*.5);C.fill()}C.restore()}C.globalAlpha=1;RAY.cv=cv;RAY.q=q;return RAY}
@@ -104,10 +114,12 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  if(goPend){t0=now;goPend=false} // 초록 불이 실제로 그려지는 프레임부터 잰다
  x.save();if(shake>0){x.translate((Math.random()-.5)*16*shake,(Math.random()-.5)*16*shake);shake=Math.max(0,shake-dt*1.5)}
  // 배경: 그라데이션 + 원근 격자 + 성운 빛
- const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#07031a');bg.addColorStop(1,'#1a0838');x.fillStyle=bg;x.fillRect(-20,-20,W+40,H+40);
- glowC(W*.15,H*.2,W*.5,'#ff3d9a',.12);glowC(W*.9,H*.3,W*.45,'#22d3ee',.1);
- x.strokeStyle='#b06bff';x.lineWidth=1;const hz=H*.78;x.globalAlpha=.22;x.beginPath();
- for(let i=-10;i<=10;i++){x.moveTo(W/2+i*W*.05,hz);x.lineTo(W/2+i*W*.25,H)}for(let k=0;k<6;k++){const yy=hz+(H-hz)*Math.pow(((k+T*.6)%6)/6,2);x.moveTo(0,yy);x.lineTo(W,yy)}x.stroke();x.globalAlpha=1;
+ const quiet=st==='wait'||st==='go',BK=SE&&!(shake>0)?[W,H,d].join():'';if(BK&&BG.k===BK){x.setTransform(1,0,0,1,0,0);x.drawImage(BG.x.canvas,0,0);x.setTransform(d,0,0,d,0,0)}else{
+ const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,RM[0]);bg.addColorStop(1,RM[1]);x.fillStyle=bg;x.fillRect(-20,-20,W+40,H+40);
+ glowC(W*.15,H*.2,W*.5,RM[2],.12);glowC(W*.9,H*.3,W*.45,RM[3],.1);
+ x.strokeStyle=RM[4];x.lineWidth=1;const hz=H*.78;x.globalAlpha=.22;x.beginPath();
+ for(let i=-10;i<=10;i++){x.moveTo(W/2+i*W*.05,hz);x.lineTo(W/2+i*W*.25,H)}for(let k=0;k<6;k++){const yy=hz+(H-hz)*Math.pow(((k+(SE?.6:T*.6))%6)/6,2);x.moveTo(0,yy);x.lineTo(W,yy)}x.stroke();x.globalAlpha=1;if(SE)SE.room();if(BK){BG.k=BK;BG.x.canvas.width=c.width;BG.x.canvas.height=c.height;BG.x.drawImage(c,0,0)}}
+ if(SE){if(!quiet)sT+=dt;SE.live(sT)}
  // 신호등 램프
  kick=Math.max(0,kick-dt*7);const R0=Math.min(W*.24,H*.31,(H*.47-26-Math.max(12,H*.035))/1.17),R=R0*(1-.07*kick),cx=W/2,cy=H*.43;const foul=st==='idle'&&msg==='foul'&&msgT<1.8;
  let col='#1d3a4a',on=0,label='',sub='';
@@ -116,20 +128,26 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  if(st==='wait'){col=pc[0];on=.75+.08*Math.sin(T*14)}
  if(st==='go'){col=pc[1];on=1}
  glowC(cx,cy,R*2.4,col,on*.55);
+ /* 빛줄기와 결과 고리: 산 신호판은 둘레 장식(꽃·리본·호랑이 귀)이 있어서 그 뒤에 깔고, 기본 신호는 예전처럼 등 위에 */
+ const ray=()=>{const q=rayPic(R0,col);x.save();x.translate(cx,cy);x.rotate(T*.5);x.globalCompositeOperation='lighter';x.drawImage(q.cv,-q.q/2,-q.q/2,q.q,q.q);x.restore()},okRing=()=>{const r=rate(+sh.dataset.r);x.strokeStyle=r[1];x.lineWidth=Math.max(3,R*.05);x.shadowColor=r[1];x.shadowBlur=24;x.globalAlpha=.75+.25*Math.sin(T*4);x.beginPath();x.arc(cx,cy,R*1.17,0,7);x.stroke();x.globalAlpha=1;x.shadowBlur=0};
  // 크롬 테두리
- const TP=tg?tigerPics(R0):null,face=st==='go'?1:0,tpic=(cv,k,dy)=>{const q=R*3*(k||1);x.drawImage(cv,cx-q/2,cy-q/2+(dy||0),q,q)};if(TP)tpic(TP.e[face],1,face?-R*.03:0);const PP=!TP&&PADP[pid]?padPics(pid,R0):null,pf=PP&&(st==='wait'||st==='go');if(PP&&PP.s&&H>=430)tpic(PP.s);
+ const WR=SE&&!tg&&!PADP[pid];/* 화환은 기본 단추에만: 산 신호판은 저마다 둘레 장식이 있다 */
+ if(tg||PADP[pid]){if(st==='go')ray();else if(st==='done')okRing()}
+ const TP=tg?tigerPics(R0):null,face=st==='go'?1:0,tpic=(cv,k,dy)=>{const q=R*3*(k||1);x.drawImage(cv,cx-q/2,cy-q/2+(dy||0),q,q)};if(TP)tpic(TP.e[face],1,face?-R*.03:0);const PP=!TP&&PADP[pid]?padPics(pid,R0):null,ff=PP&&foul&&PP.f[2],pf=PP&&(st==='wait'||st==='go'||ff);if(PP&&PP.s&&H>=430)tpic(PP.s);
+ // 기다리는 동안 도는 점(긴장감). 둘레에 장식이 있는 산 신호등은 점이 꽃과 잎 뒤로 지나가게 먼저 그림. 화환을 두른 기본 단추는 틈에서 깜빡이지 않게 단추 안쪽 검은 가장자리를 끊김 없이 돈다
+ const dots=(q=1.3,z=3)=>{for(let i=0;i<12;i++){const a=T*4+i*.5236;x.fillStyle=col;x.globalAlpha=i/12;x.beginPath();x.arc(cx+Math.cos(a)*R*q,cy+Math.sin(a)*R*q,z,0,7);x.fill()}x.globalAlpha=1};if(PP&&st==='wait')dots();
+ /* 화환: 단추가 눌려도 제자리, 기다릴 때와 켜졌을 때는 어둑하게 물러나 등불 빛을 받은 그림으로 바꾼다(깜빡이지 않게 한 값, 두 장 다 미리 굽는다) */const wr=k=>WR&&SE.wreath(k,cx,cy,R0,quiet&&PADC[''],st==='go');wr(0);if(WR&&st==='done')okRing();/* 잘한 날의 둥근 빛은 화환에 묻히지 않게 화환 위, 맨 앞 꽃 아래로 */
  const rg=x.createLinearGradient(cx-R,cy-R,cx+R,cy+R);rg.addColorStop(0,'#e9e4ff');rg.addColorStop(.5,'#5b4f8a');rg.addColorStop(1,'#cfc8ff');x.fillStyle=rg;x.beginPath();x.arc(cx,cy,R*1.12,0,7);x.fill();
  x.fillStyle='#0a0518';x.beginPath();x.arc(cx,cy,R*1.03,0,7);x.fill();if(PP)tpic(PP.r);
  const lg=x.createRadialGradient(cx-R*.3,cy-R*.35,R*.1,cx,cy,R);lg.addColorStop(0,on>.5?'#ffffff':col);lg.addColorStop(.35,col);lg.addColorStop(1,'#000');x.globalAlpha=.35+on*.65;x.fillStyle=lg;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();x.globalAlpha=1;
- const tf=TP&&(st==='wait'||st==='go'||foul);if(tf){/* 새근새근: 기다리는 동안 숨결만큼만(±1.2%) 커졌다 작아짐. 갑자기 바뀌는 것은 없음 */x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.globalAlpha=foul?.7+.3*(on>.5):1;tpic(TP.f[foul?2:face],st==='wait'?1.012+.012*Math.sin(T*2.1):1.02);x.globalAlpha=1;x.restore()}else if(TP||PP){/* 시작·결과 화면에도 산 그림이 보이게. 글자 자리는 어둡게 눌러 읽히게 함 */const dn=st==='done'||msg==='ms';x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.globalAlpha=foul?.45:pf?1:dn?.62:.88;const pg=TP?TP.f[0]:PP.f[face];if(PP&&PP.spin){x.translate(cx,cy);x.rotate(st==='go'?T*1.5:T*.12);x.translate(-cx,-cy);tpic(pg);x.setTransform(d,0,0,d,0,0);if(PP.o)tpic(PP.o[face])}else tpic(pg,pf&&st==='wait'?1.012+.012*Math.sin(T*2.1):1.01);x.globalAlpha=1;if(!pf){const vg=x.createRadialGradient(cx,cy,R*.1,cx,cy,R);vg.addColorStop(0,`rgba(8,4,26,${dn?.78:TP?.12:.42})`);vg.addColorStop(.62,`rgba(8,4,26,${dn?.62:TP?.1:.3})`);vg.addColorStop(1,'rgba(8,4,26,.12)');x.fillStyle=vg;x.fillRect(cx-R,cy-R,R*2,R*2)}x.restore()}
+ const tf=TP&&(st==='wait'||st==='go'||foul);if(tf){/* 새근새근: 기다리는 동안 숨결만큼만(±1.2%) 커졌다 작아짐. 갑자기 바뀌는 것은 없음 */x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.globalAlpha=foul?.7+.3*(on>.5):1;tpic(TP.f[foul?2:face],st==='wait'?1.012+.012*Math.sin(T*2.1):1.02);x.globalAlpha=1;x.restore()}else if(TP||PP){/* 시작·결과 화면에도 산 그림이 보이게. 글자 자리는 어둡게 눌러 읽히게 함 */const dn=st==='done'||msg==='ms';x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.globalAlpha=ff?.7+.3*(on>.5):foul?.45:pf?1:dn?.62:.88;const pg=TP?TP.f[0]:ff||PP.f[face];if(PP&&PP.spin){x.translate(cx,cy);x.rotate(st==='go'?T*1.5:T*.12);x.translate(-cx,-cy);tpic(pg);x.setTransform(d,0,0,d,0,0);if(PP.o)tpic(PP.o[face])}else tpic(pg,pf&&st==='wait'?1.012+.012*Math.sin(T*2.1):1.01);if(PP&&PP.live&&pf){/* 산 신호판의 살아 움직이는 자리(파리, 눈, 꼬마 불빛): 천천히만 움직여 신호로 잘못 읽히지 않게 */x.save();x.translate(cx,cy);x.scale(R/100,R/100);PP.live(x,T,ff?2:face);x.restore()}x.globalAlpha=1;if(!pf){const vg=x.createRadialGradient(cx,cy,R*.1,cx,cy,R);vg.addColorStop(0,`rgba(8,4,26,${dn?.78:TP?.12:.42})`);vg.addColorStop(.62,`rgba(8,4,26,${dn?.62:TP?.1:.3})`);vg.addColorStop(1,'rgba(8,4,26,.12)');x.fillStyle=vg;x.fillRect(cx-R,cy-R,R*2,R*2)}x.restore()}
  // 렌즈 무늬 + 반사광
  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.strokeStyle='#ffffff18';x.lineWidth=2;if(!tf&&!TP&&!PP)for(let i=-6;i<=6;i++){x.beginPath();x.moveTo(cx+i*R/5,cy-R);x.lineTo(cx+i*R/5,cy+R);x.stroke()}x.restore();
- x.fillStyle=st==='done'?'#ffffff1c':tf?'#ffffff2e':PP?'#ffffff30':'#ffffff55';x.beginPath();if(tf||PP)x.ellipse(cx-R*.62,cy-R*.62,R*.2,R*.08,-.8,0,7);else x.ellipse(cx-R*.35,cy-R*.45,R*.32,R*.14,-.6,0,7);x.fill();if(TP)tpic(TP.p[face]);if(PP&&PP.p)tpic(PP.p);
- // 기다리는 동안 도는 점(긴장감)
+ x.fillStyle=st==='done'?'#ffffff1c':tf?'#ffffff2e':PP?'#ffffff30':'#ffffff55';x.beginPath();if(tf||PP)x.ellipse(cx-R*.62,cy-R*.62,R*.2,R*.08,-.8,0,7);else x.ellipse(cx-R*.35,cy-R*.45,R*.32,R*.14,-.6,0,7);x.fill();wr(1);if(TP)tpic(TP.p[face]);if(PP&&PP.p)tpic(PP.p);
  if(st==='wait'&&TP){/* 잠꼬대 z 세 개가 천천히 떠오름 */x.textAlign='center';x.textBaseline='middle';for(let i=0;i<3;i++){const q=(T*.33+i/3)%1;x.globalAlpha=Math.sin(q*3.142)*.9;x.font=`${Math.round(R*(.13+.13*q))}px ${FN}`;x.fillStyle='#c6cdff';x.fillText('z',cx+R*(.98+.34*q+.05*Math.sin(q*9)),cy-R*(.72+.62*q))}x.globalAlpha=1}
- else if(st==='wait'){for(let i=0;i<12;i++){const a=T*4+i*.5236;x.fillStyle=col;x.globalAlpha=(i/12);x.beginPath();x.arc(cx+Math.cos(a)*R*1.3,cy+Math.sin(a)*R*1.3,3,0,7);x.fill()}x.globalAlpha=1}
+ else if(st==='wait'&&!PP)WR?dots(.955,Math.max(2.6,R*.028)):dots();
  // 초록 불 = 빛줄기
- if(st==='go'){const q=rayPic(R0,col);x.save();x.translate(cx,cy);x.rotate(T*.5);x.globalCompositeOperation='lighter';x.drawImage(q.cv,-q.q/2,-q.q/2,q.q,q.q);x.restore()}
+ if(st==='go'&&!TP&&!PP)ray();
  // 램프 안 글자
  x.textAlign='center';x.textBaseline='middle';
  if(st==='go'){label='지금!';sub=''}else if(st==='wait'){label='기다려…';sub=pc[3]||pc[2]+' 불에 누르기'}
@@ -138,22 +156,22 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  else if(msg==='ms'&&rs.length){label='';sub='눌러서 다음 ('+(rs.length+1)+'/5)'}
  else{label='시작';sub='눌러서 시작'}
  if(label&&(tf||(TP&&st==='idle'&&!foul&&msg!=='ms'))){/* 호랑이: 글자는 얼굴을 안 가리게 입 자리에 */const ly=cy+R*(st==='go'?.6:.66);x.font=`${Math.round(R*(st==='go'?.33:foul?.21:.23))}px ${FK}`;x.lineJoin='round';x.lineWidth=R*.07;x.strokeStyle=st==='go'?'#4a0615':'#0c0e3c';x.strokeText(label,cx,ly);x.fillStyle=st==='go'?'#ffffff':'#fff6c8';x.fillText(label,cx,ly)}
- else if(label){x.font=`${Math.round(R*(foul?.3:.34))}px ${FK}`;if(pf){x.lineJoin='round';x.lineWidth=R*.085;x.strokeStyle=PP.ink[face];x.strokeText(label,cx,cy)}x.fillStyle='#fff';x.shadowColor=col;x.shadowBlur=16;x.fillText(label,cx,cy);x.shadowBlur=0}
+ else if(label){const ly=cy+(pf?R*PP.ly[ff?2:face]:0);x.font=`${Math.round(R*(foul?.3:.34))}px ${FK}`;if(pf){x.lineJoin='round';x.lineWidth=R*.085;x.strokeStyle=PP.ink[face];x.strokeText(label,cx,ly)}x.fillStyle='#fff';x.shadowColor=col;x.shadowBlur=16;x.fillText(label,cx,ly);x.shadowBlur=0}
  if(st!=='done'&&msg==='ms'&&rs.length&&st==='idle'){const v=rs[rs.length-1],r=rate(v),sc=1+Math.max(0,.4-msgT)*1.2;x.font=`${Math.round(R*.38*sc)}px ${FN}`;x.fillStyle='#fff';x.shadowColor=r[1];x.shadowBlur=26;x.fillText(v,cx,cy-R*.12);x.fillText(v,cx,cy-R*.12);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.max(14,Math.round(R*.17))}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.45)}
- if(st==='done'){const avg=+sh.dataset.r,r=rate(avg),sc=1+Math.max(0,.4-msgT)*1.2;x.strokeStyle=r[1];x.lineWidth=Math.max(3,R*.05);x.shadowColor=r[1];x.shadowBlur=24;x.globalAlpha=.75+.25*Math.sin(T*4);x.beginPath();x.arc(cx,cy,R*1.17,0,7);x.stroke();x.globalAlpha=1;x.shadowBlur=0;x.font=`${Math.max(16,Math.round(R*.16))}px ${FK}`;x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText('5회 평균',cx,cy-R*.44);x.font=`${Math.round(R*.4*sc)}px ${FN}`;x.shadowColor=r[1];x.shadowBlur=34;x.fillText(avg,cx,cy-R*.08);x.fillText(avg,cx,cy-R*.08);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.max(12,Math.round(R*.2))}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.47);
-  if(newBest){const bs=1+.08*Math.sin(T*8);x.font=`${Math.max(14,Math.round(R*.2*bs))}px ${FN}`;x.fillStyle='#ffd23f';x.shadowColor='#ffd23f';x.shadowBlur=22;const nb=Math.round(R*.2*bs),ny=cy-R*1.3;if(ny-nb/2>=30)x.fillText('NEW BEST!',cx,ny);else{x.textAlign='left';x.font=`${Math.max(14,Math.round(R*.15))}px ${FN}`;x.fillText('NEW BEST!',10,20);x.textAlign='center'}x.shadowBlur=0}}
- if(sub){const fs=Math.max(12,Math.round(H*.035));const sy=Math.min(cy+R*(PP&&PP.s?1.62:1.45),H*.9-16-fs/2-8);x.font=`${fs}px ${FK}`;if(PP){/* 산 신호판의 막대·리본 위에서도 읽히게 */x.lineJoin='round';x.lineWidth=fs*.42;x.strokeStyle='#140a30';x.strokeText(sub,cx,sy)}x.fillStyle='#e9e4ff';x.fillText(sub,cx,sy)}
+ if(st==='done'){const avg=+sh.dataset.r,r=rate(avg),sc=1+Math.max(0,.4-msgT)*1.2;if(!TP&&!PP&&!WR)okRing();x.font=`${Math.max(16,Math.round(R*.16))}px ${FK}`;x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText('5회 평균',cx,cy-R*.44);x.font=`${Math.round(R*.4*sc)}px ${FN}`;x.shadowColor=r[1];x.shadowBlur=34;x.fillText(avg,cx,cy-R*.08);x.fillText(avg,cx,cy-R*.08);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.max(12,Math.round(R*.2))}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.47);
+  if(newBest){const bs=1+.08*Math.sin(T*8);x.font=`${Math.max(14,Math.round(R*.2*bs))}px ${FN}`;x.fillStyle='#ffd23f';x.shadowColor='#ffd23f';x.shadowBlur=22;const nb=Math.round(R*.2*bs),nt=(X,Y)=>{if(SE){/* 화환·별자리 위에서도 읽히게 */x.lineJoin='round';x.lineWidth=nb*.42;x.strokeStyle='#140a30';x.strokeText('NEW BEST!',X,Y);x.shadowBlur=0}x.fillText('NEW BEST!',X,Y)},ny=cy-R*(WR?Math.max(1.3,Math.min(1.56,(cy-30)/R-.11)):1.3);if(ny-nb/2>=30)nt(cx,ny);else{x.textAlign='left';x.font=`${Math.max(14,Math.round(R*.15))}px ${FN}`;nt(10,20);x.textAlign='center'}x.shadowBlur=0}}
+ if(sub){const fs=Math.max(12,Math.round(H*.035));const sy=Math.min(cy+R*(PP&&PP.s?1.62:1.45),H*.9-16-fs/2-8);x.font=`${fs}px ${FK}`;if(PP||SE){/* 산 신호판의 막대·리본, 계절 장식 위에서도 읽히게 */x.lineJoin='round';x.lineWidth=fs*.42;x.strokeStyle='#140a30';x.strokeText(sub,cx,sy)}x.fillStyle='#e9e4ff';x.fillText(sub,cx,sy)}
  // 5회 기록 칸
  const n=5,bw=Math.min(78,W*.17),gap=6,y0=H*.9,x0=cx-(n*bw+(n-1)*gap)/2;
- for(let i=0;i<n;i++){const v=rs[i],bx=x0+i*(bw+gap),r=v?rate(v):null;x.fillStyle=v?'#ffffff14':'#ffffff08';x.strokeStyle=v?r[1]:'#ffffff22';x.lineWidth=1.5;x.beginPath();x.roundRect?x.roundRect(bx,y0-16,bw,32,8):x.rect(bx,y0-16,bw,32);x.fill();x.stroke();
+ for(let i=0;i<n;i++){const v=rs[i],bx=x0+i*(bw+gap),r=v?rate(v):null;x.fillStyle=v?'#ffffff14':'#ffffff08';x.strokeStyle=v?r[1]:'#ffffff22';x.lineWidth=1.5;x.beginPath();x.roundRect?x.roundRect(bx,y0-16,bw,32,8):x.rect(bx,y0-16,bw,32);if(SE){const f=x.fillStyle;x.fillStyle='#0b0a2cec';x.fill();x.fillStyle=f}x.fill();x.stroke();
   x.font=`${Math.round(Math.max(12,Math.min(14,bw*.17)))}px ${FN}`;x.fillStyle=v?'#fff':'#ffffff44';x.fillText(v?v:(i+1)+'',bx+bw/2,y0+1)}
  if(best&&!(st==='done'&&newBest)){x.textAlign='left';x.font=`12px ${FN}`;x.fillStyle='#ffd23f';x.fillText('BEST '+best+'ms',10,16)}
  x.textAlign='right';x.font=`12px ${FN}`;x.fillStyle='#a99fd6';x.fillText('REACTION',W-10,16);
  // 입자·번쩍임
  x.globalCompositeOperation='lighter';for(const p of fx){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;const a=1-p.t/p.l;if(a>0){x.globalAlpha=a;x.fillStyle=p.col;x.fillRect(p.x-2,p.y-2,4,4)}}x.globalAlpha=1;x.globalCompositeOperation='source-over';fx=fx.filter(p=>p.t<p.l);
  if(flash>0){x.fillStyle=`rgba(255,255,255,${flash*.5})`;x.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*(st==='done'?6:3))}
- x.restore();msgT+=dt}
-size();look();addEventListener('load',look);addEventListener('bonus-look',()=>{if(st==='idle'||st==='done')look()});requestAnimationFrame(draw);try{cab.focus({preventScroll:true})}catch(e){}
+ x.restore();msgT+=dt;if(!quiet){const ok=!msg||msgT>.5;if(late&&ok){late=0;look()}if(SQ?ok:SE&&miss)warm(R0)}}
+size();look();addEventListener('load',look);addEventListener('bonus-look',()=>{if(st==='idle'||st==='done')look();else late=1/* 재는 동안에 온 옷: 결과가 뜨고 0.5초 뒤에 갈아입는다 */});requestAnimationFrame(draw);try{cab.focus({preventScroll:true})}catch(e){}
 try{document.fonts&&document.fonts.load('10px "Press Start 2P"');document.fonts&&document.fonts.load('10px "Black Han Sans"','시작기다려…지금!너무빨라요눌러서이회차다음시재기평균하늘노란주황초록색불에누르호랑가눈을뜨면번개손치타급고양사람느긋한거북')}catch(e){}
 // 첫 입력 멈칫 없애기: 소리 장치·입자 그리기를 미리 준비(첫 pointerdown 에서는 resume 만)
 setTimeout(()=>{mkA();if(A){const g=A.createGain();g.gain.value=0;g.connect(A.destination);const o=A.createOscillator();o.connect(g);o.start();o.stop(A.currentTime+.01)}burst('#000',8,.1);fx.forEach(p=>p.l=.02)},400);

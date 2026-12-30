@@ -307,7 +307,7 @@ let TH = THEME.base, THK = 'base', parts = [], STARS = null, VIG = null;
 /* ---------- 화면·DOM ---------- */
 let ov, cv, x, hudBtns, panel, opts, G = null, raf = 0, paused = false, last = 0, acc = 0;
 let lay = { s: 1, dpr: 1, cw: 0, ch: 0, vw: 0, vh: 0 };
-let SKC = ['#e9fdff', '#22d3ee', '#0e7490'], DES = 'base', TRL = '';
+let SKC = ['#e9fdff', '#22d3ee', '#0e7490'], DES = 'base', TRL = '', OWN = null;
 function css() {
   const st = document.createElement('style');
   st.textContent = '.sv-ov{position:fixed;inset:0;z-index:9999;background:#07031a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.sv-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'
@@ -361,16 +361,19 @@ function mkDom() {
   input();
 }
 // 보이는 넓이를 기기와 상관없이 거의 같게(세로폰·가로 PC 모두 약 700×700 넓이)
-function layout() {
-  const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight;
+function fit(cw, ch) {
   let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 3.6e6) dpr = Math.sqrt(3.6e6 / (cw * ch));
   let s = Math.sqrt(cw * ch / (700 * 700)); s = Math.min(s, Math.min(cw, ch) / 430); const s0 = s; // s0 = 옛 배율: 적 등장 거리는 이것으로(확대는 그림만, 밸런스 그대로)
   if (ch > cw) s = Math.max(s, cw / 410); // 세로폰: 루미·적이 너무 작지 않게(보이는 폭 약 410)
   else if (ch <= 500) s = Math.max(s, ch / 420); // 휴대폰 가로: 보이는 높이 약 420
   else s = Math.max(s, cw / 1300, ch / 470); // 넓은 PC: 보이는 폭 최대 1300(적 등장 거리는 ringPos 의 최소 560 그대로)
+  return { s, s0, dpr, r: clamp(Math.round(s * dpr * 1000) / 1000, 1, 3) }; // r: 그림을 굽는 배율(화면 배율 그대로 구워 1:1 로 찍는다. 그림만)
+}
+function layout() {
+  const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight, { s, s0, dpr, r } = fit(cw, ch);
   lay = { s, dpr, cw, ch, vw: cw / s, vh: ch / s, rR: Math.hypot(cw / s0, ch / s0) / 2 + 40 }; if (G) G.still = 0;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  const r = clamp(Math.round(s * dpr * 1000) / 1000, 1, 3); if (r !== RES || !SP) { RES = r; SP = buildSprites(); } // 화면 배율 그대로 구워 1:1 로 찍는다(그림만)
+  if (r !== RES || !SP) { RES = r; SP = buildSprites(); }
 }
 
 /* ---------- 입력: PC 방향키·WASD(또는 마우스 누른 채 끌기), 모바일 아무 곳이나 대고 끄는 조이스틱 ---------- */
@@ -669,7 +672,7 @@ function update(dt) {
   const [mx, my] = moveDir(), spd = 165 * (1 + .08 * stat('speed'));
   G.px += mx * spd * dt; G.py += my * spd * dt; if (mx || my) { const l = Math.hypot(mx, my); G.hx = mx / l; G.hy = my / l; }
   V.mv += ((mx || my ? Math.min(1, Math.hypot(mx, my)) : 0) - V.mv) * .16; V.ghT += dt; if (V.ghT > .04) { V.ghT = 0; if (mx || my) { V.gh.push([G.px, G.py]); if (V.gh.length > 6) V.gh.shift(); } else if (V.gh.length) V.gh.shift(); } // 그림만: 늘어남·잔상
-  if (TRL || DES === 'phoenix' || DES === 'dokkaebi') { G.trailT = (G.trailT || 0) + dt; if (G.trailT > .05) { G.trailT = 0; G.trail.push([G.px, G.py]); G.trail.c = (G.trail.c || 0) + 1; if (G.trail.length > 12) G.trail.shift(); } }
+  if (TRL || DES === 'phoenix' || DES === 'dokkaebi' || OWN && OWN.tail) { G.trailT = (G.trailT || 0) + dt; if (G.trailT > .05) { G.trailT = 0; G.trail.push([G.px, G.py]); G.trail.c = (G.trail.c || 0) + 1; if (G.trail.length > 12) G.trail.shift(); } }
   // 재생
   if (stat('regen')) { G.hp = Math.min(G.maxHp, G.hp + .5 * stat('regen') * dt); }
   spawner(dt); buildGrid();
@@ -910,8 +913,14 @@ function botDir() {
 /* ---------- 그리기 ---------- */
 function applySkin() {
   try { const B = opts.bonus; if (B) { SKC = B.skin().c; DES = B.design('survivor'); THK = B.theme('survivor'); TRL = B.trail(); CHIP = B.sound() === 'chip'; } } catch (e) {}
-  if (DES === 'phoenix') SKC = ['#fff4c2', '#ff8a3d', '#c2410c'];
+  skinPart('d', DES); skinPart('h', THK); OWN = HOWN[DES] || null; if (DES === 'phoenix') SKC = ['#fff4c2', '#ff8a3d', '#c2410c']; if (OWN && OWN.c) SKC = OWN.c;
   TH = THEME[THK] || THEME.base; ov.style.background = TH.bg; parts = [];
+}
+/* 꾸미기 하나에 파일 하나(static/js/skin/survivor-*.js, 고른 사람만 받음: build.py 의 Bonus.part): 파일이 window.NRS 에 적어 둔 함수에 그리기 도구(SVA)를 건네고, 돌려받은 주인공은 HERO·HOWN, 바닥은 THEME·FLOOR 에 끼운다. 겉모습만이고 맞는 범위·속도는 건드릴 수 없다. 쓰는 법은 docs/SHOP_CALENDAR.md */
+const HOWN = {};
+function skinPart(k, id) {
+  if (id === 'base' || (k === 'd' ? HERO : THEME)[id]) return; const n = 'survivor-' + k + '-' + id, F = window.NRS && window.NRS[n]; if (!F) { if (DEBUG && window.Bonus && Bonus.part) Bonus.part(n); return; }
+  const q = F(SVA); if (k === 'd') { HERO[id] = q.draw; HOWN[id] = q; } else { THEME[id] = { bg: q.bg, g1: q.g1, g2: q.g2, p: q.air ? id : null, fl: id, air: q.air, row: q.row }; FLOOR[id] = [q.floor, q.set]; }
 }
 const FLOOR_SH = false, CAM_K = .25; let ZM = 1, VZ_B = .78; /* 보스전 그림 배율: 폭 1400px 미만 화면만 0.78 */ // 적 아래 접지 그림자(흐린 타원 한 장): 어두운 바닥에서 눈에 안 띄고 보스전에서 +3ms 라 꺼 둠(4라운드 재측정) // 그림 확대(정예·보스 처치 순간만 잠깐)
 function VZ() { return V ? V.vz : 1; } // 지금 그림 배율(보스전 0.78). 그림에서만 씀
@@ -1310,7 +1319,7 @@ function drawBg(S) {
     const TP = Math.ceil(512 * lay.s * lay.dpr); if (!BGT.tile || BGT.tp !== TP || BGT.zb !== VZ_B) { BGT.zb = VZ_B; const TZ = Math.ceil(512 * lay.s * lay.dpr * VZ_B), FL = FLOOR[TH.fl], FT2 = FL ? FL[0] : floorTile, me = BGT; me.tile = [FT2(TP, 0), FT2(TP, 1)]; me.tp = TP; if (FL) me.ps = FL[1]();
       me.tz = TZ === TP ? me.tile : null; me.bz = () => { const z = me.tz || []; z.push(FT2(TZ, z.length)); me.tz = z; }; if (!me.tz) for (const w of [1200, 1700]) setTimeout(() => { if (BGT === me && me.tp === TP && (me.tz || []).length < 2) me.bz(); }, w); } /* 보스전 배율용 타일은 첫 화면이 뜬 뒤 한 장씩 구움(시작이 안 멈칫하게) */ if (ZM === VZ_B) while (!BGT.tz || BGT.tz.length < 2) BGT.bz(); const tls = ZM === VZ_B ? BGT.tz : BGT.tile, one = ZM === 1 || ZM === VZ_B;
     const hw = W / 2 / S, hh = H / 2 / S, z = Math.ceil(512 * S) + 1;
-    for (let i = Math.floor((G.cx - hw) / 512); i * 512 < G.cx + hw; i++) for (let j = Math.floor((G.cy - hh) / 512); j * 512 < G.cy + hh; j++) { const X = Math.round((i * 512 - G.cx) * S + W / 2), Y = Math.round((j * 512 - G.cy) * S + H / 2); const tl = tls[(TH.fl === 'palace' ? i : i + j) & 1]; if (one) x.drawImage(tl, X, Y); else x.drawImage(tl, X, Y, z, z); }
+    for (let i = Math.floor((G.cx - hw) / 512); i * 512 < G.cx + hw; i++) for (let j = Math.floor((G.cy - hh) / 512); j * 512 < G.cy + hh; j++) { const X = Math.round((i * 512 - G.cx) * S + W / 2), Y = Math.round((j * 512 - G.cy) * S + H / 2); const tl = tls[(TH.fl === 'palace' || TH.row ? i : i + j) & 1]; if (one) x.drawImage(tl, X, Y); else x.drawImage(tl, X, Y, z, z); }
   }
   const PX = V && V.rm ? 0 : .35; // 움직임 줄이기: 시차 층 고정
   // 먼 층: 별(0.35배) — 밝기 3단계·색 2가지로 묶어 경로 6번만 채움(별마다 스타일 바꾸면 느림)
@@ -1352,6 +1361,7 @@ function drawBg(S) {
     if (TH.fl === 'palace') { if (i & 1) { for (const a of [122, 390]) { spr(ps.mark[0], X + a, Y + 56, S); spr(ps.lan, X + a, Y + 172, S); spr(ps.mark[1], X + a, Y + 300, S); spr(ps.mark[2], X + a, Y + 428, S); } } else for (const q of bgCell(i, j).py) spr(((q[0] + q[1]) | 0) & 1 ? ps.lan : ps.cens, X + 60 + q[0] * .75, Y + q[1], S); continue; } // 어도 양옆 청사초롱·품계석, 옆 마당엔 향로
     for (const q of bgCell(i, j).dc) { if ((i + j) & 1 && Math.hypot(q[0] - 256, q[1] - 256) < 172) continue; const k = Math.floor(q[2] * 997) % ps.a.length, wx = X + q[0], wy = Y + q[1];
       if (k === ps.far) { const a = clamp((Math.hypot(wx - G.px, wy - G.py) - 90) / 150, 0, 1); if (a > .02) { x.globalAlpha = a * (.8 + .16 * Math.sin(TT * 2 + q[0])); spr(ps.a[k], wx, wy + Math.sin(TT * 2.6 + q[1]) * .8, S); x.globalAlpha = .94; } } // 신기루: 다가가면 사라짐
+      else if (ps.mv && ps.mv[k]) { const m = ps.mv[k](TT, q); x.globalAlpha = m[4] || .94; spr(ps.a[k], wx + m[0], wy + m[1], S, m[2] || 1, m[3] || 0); x.globalAlpha = .94; } // 꾸미기 파일이 정한 움직임 [가로, 세로, 크기, 기울기, 진하기]
       else if (k === ps.fly) spr(ps.a[k], wx + Math.sin(TT * .5 + q[0]) * 14, wy + Math.sin(TT * .9 + q[1]) * 12, S, 1 + Math.sin(TT * 2.2 + q[0]) * .05); // 떠다니는 해파리
       else if (ps.sway && k === 1) spr(ps.a[k], wx, wy, S, 1, Math.sin(TT * 1.1 + q[0]) * .08); // 흔들리는 미역
       else { if (ps.tall && ps.tall.includes(k)) x.globalAlpha = .94 * (.38 + .62 * clamp((Math.hypot(wx - G.px, wy - 26 - G.py) - 34) / 44, 0, 1)); spr(ps.a[k], wx, wy, S); x.globalAlpha = .94; } } } } // 벚나무 밑에 들어가면 나무가 비침(주인공이 나무 위에 올라선 것처럼 안 보이게)
@@ -1366,10 +1376,11 @@ function drawBg(S) {
     if (!parts.length) for (let i = 0; i < 46; i++) parts.push({ x: Math.random(), y: Math.random(), s: .5 + Math.random(), p: Math.random() * 6.28 });
     const T = performance.now() / 1000, W = cv.width, H = cv.height, kt = Math.min(3, Math.max(0, (T - (parts.T || T)) * 60)); parts.T = T; // 화면 빠르기와 무관하게 같은 속도
     for (const p of parts) {
-      if (TH.p === 'sand') { p.x += .0016 * p.s * kt; p.y += Math.sin(T + p.p) * .0003 * kt; const X = ((p.x % 1) + 1) % 1 * (W + 60 * S) - 40 * S, Y = p.y * H + Math.sin(X / S * .02 + p.p) * 6 * S, l = (12 + 16 * p.s) * S; x.fillStyle = '#ffdca6'; x.globalAlpha = .1 + .07 * p.s; x.fillRect(X, Y, l, .9 * S); x.globalAlpha = .34; x.fillRect(X + l * .6, Y, l * .4, 1.2 * S); } // 모래바람
+      if (TH.air) TH.air(p, T, W, H, S, kt);
+      else if (TH.p === 'sand') { p.x += .0016 * p.s * kt; p.y += Math.sin(T + p.p) * .0003 * kt; const X = ((p.x % 1) + 1) % 1 * (W + 60 * S) - 40 * S, Y = p.y * H + Math.sin(X / S * .02 + p.p) * 6 * S, l = (12 + 16 * p.s) * S; x.fillStyle = '#ffdca6'; x.globalAlpha = .1 + .07 * p.s; x.fillRect(X, Y, l, .9 * S); x.globalAlpha = .34; x.fillRect(X + l * .6, Y, l * .4, 1.2 * S); } // 모래바람
       else if (TH.p === 'ember') { p.y -= .0006 * p.s * kt; p.x += Math.sin(T * .9 + p.p) * .0004 * kt; if (p.y < -.03) p.y = 1.03; const X = ((p.x % 1) + 1) % 1 * W, Y = p.y * H, z = 1.5 * S * p.s; x.globalAlpha = .5 + .38 * Math.sin(T * 3 + p.p); x.drawImage(BGT.ps.emb.cv, X - z * 3, Y - z * 3, z * 6, z * 6); }
       else if (TH.p === 'bubble') { p.y -= .0008 * p.s * kt; if (p.y < -.05) p.y = 1.05; if (!BGT.bub) BGT.bub = bubblePic(); const z = 5 * S * p.s * p.s; x.globalAlpha = .62; x.drawImage(BGT.bub.cv, (p.x + Math.sin(T * .8 + p.p) * .012) * W - z, p.y * H - z, z * 2, z * 2); }
-      else { p.y += .0007 * p.s; p.x += Math.sin(T + p.p) * .0005; if (p.y > 1.05) p.y = -.05; if (!BGT.pet) BGT.pet = petalPic(); const z = 6.4 * S * p.s; x.globalAlpha = .8; x.save(); x.translate(((p.x % 1) + 1) % 1 * W, p.y * H); x.rotate(T * p.s * .8 + p.p); x.scale(1, .45 + .55 * Math.abs(Math.sin(T * 1.7 * p.s + p.p * 3))); x.drawImage(BGT.pet[p.s > 1 ? 0 : 1].cv, -z, -z, z * 2, z * 2); x.restore(); }
+      else { p.y += .0007 * p.s * kt; p.x += Math.sin(T + p.p) * .0005 * kt; if (p.y > 1.05) p.y = -.05; if (!BGT.pet) BGT.pet = petalPic(); const z = 6.4 * S * p.s; x.globalAlpha = .8; x.save(); x.translate(((p.x % 1) + 1) % 1 * W, p.y * H); x.rotate(T * p.s * .8 + p.p); x.scale(1, .45 + .55 * Math.abs(Math.sin(T * 1.7 * p.s + p.p * 3))); x.drawImage(BGT.pet[p.s > 1 ? 0 : 1].cv, -z, -z, z * 2, z * 2); x.restore(); }
     }
     x.globalAlpha = 1;
   }
@@ -1392,6 +1403,8 @@ function sprR(s, wx, wy, S, rot, n, per) {
 }
 // 주인공 '루미': 빛나는 구슬 + 디자인 스킨(겉모습만, 판정 동일)
 const HERO = { cat: drawCat, robot: drawRobot, ghost: drawGhost, dokkaebi: drawDok, phoenix: drawPhoenix };
+const SVA = { clamp, mkc, hexA, mixH, hrand, lineSprite, glow, blobSprite, hero, hput, hrim, hfill, rrp, inv, lgr, rgr, lumiEyes, hside, feet, wispSet, softTex, wput, tileC, S2, dune, pebbles, gshade, PETAL, spr, W2S, // 꾸미기 파일(static/js/skin/survivor-*.js)이 쓰는 그리기 도구
+  get x() { return x; }, get G() { return G; }, get V() { return V; }, get SP() { return SP; }, get SKC() { return SKC; }, get RES() { return RES; }, get BGT() { return BGT; }, get TH() { return TH; } };
 // 꼬리·잔상은 적보다 먼저 그려(ps 1) 가까운 적이 안 가려지게, 몸은 적 다음(ps 2). ps 0 = 한 번에(진화·죽는 순간)
 function drawHero(S, ps = 0) {
   const [X, Y] = W2S(G.px, G.py), r = 12 * S, T = performance.now() / 1000, c = SKC, D = HERO[DES];
@@ -1413,10 +1426,11 @@ function drawTail(S, r, T, c) {
   else for (let k = 0; k < G.trail.length; k++) {
     const p = G.trail[k], a = (k + 1) / G.trail.length, [tx, ty] = W2S(p[0], p[1]);
     if (DES === 'phoenix') { const W = fireSet(), q = G.trail[k + 1] || [G.px, G.py], [ux, uy] = W2S((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); for (const [X2, Y2, m, o] of [[tx, ty, 1, 0], [ux, uy, .72, 4]]) { const z = r * (1.3 + a * 2) * m, sd = Math.sin(k * 2.3 + o) * r * .5; x.globalAlpha = a * .85; x.drawImage(W[((T * 12 | 0) + k * 3 + o) & 7].cv, X2 - z / 2 + sd, Y2 - z * .62 + Math.sin(T * 6 + k + o) * r * .2, z, z); } x.globalAlpha = 1; } // 불길: 점 사이도 채워 이어지게
+    else if (OWN && OWN.tail) { x.save(); OWN.tail(tx, ty, a, G.trail.c - G.trail.length + k, r, T); x.restore(); }
     else if (DES === 'dokkaebi') { const z = r * (1 + a * 1.35); x.globalAlpha = a * .8; x.drawImage(dokFire()[((T * 10 | 0) + k * 3) & 7].cv, tx - z / 2, ty - z * .62 + Math.sin(T * 6 + k) * r * .16, z, z); x.globalAlpha = 1; }
   }
   // 잔상(기본 꼬리): 꾸미기 꼬리가 없을 때만
-  if (!TRL && DES !== 'phoenix' && DES !== 'dokkaebi' && G.mode === 'play') { x.fillStyle = c[1]; for (let k = 0; k < V.gh.length; k++) { const p = V.gh[k], a = (k + 1) / (V.gh.length + 1), [tx, ty] = W2S(p[0], p[1]); x.globalAlpha = a * .3; if (DES === 'ghost') { x.save(); x.translate(tx, ty); hput(ghoPic(k & 7), r * (.7 + a * .3)); x.restore(); } else { x.beginPath(); x.arc(tx, ty, r * (.45 + a * .45), 0, 7); x.fill(); } } x.globalAlpha = 1; }
+  if (!TRL && DES !== 'phoenix' && DES !== 'dokkaebi' && !(OWN && OWN.tail) && G.mode === 'play') { x.fillStyle = c[1]; for (let k = 0; k < V.gh.length; k++) { const p = V.gh[k], a = (k + 1) / (V.gh.length + 1), [tx, ty] = W2S(p[0], p[1]); x.globalAlpha = a * .3; if (DES === 'ghost') { x.save(); x.translate(tx, ty); hput(ghoPic(k & 7), r * (.7 + a * .3)); x.restore(); } else { x.beginPath(); x.arc(tx, ty, r * (.45 + a * .45), 0, 7); x.fill(); } } x.globalAlpha = 1; }
   if (DES === 'phoenix') phTail(r, T, S);
 }
 function ramA(e) { return e.st ? Math.atan2(e.dy, e.dx) : Math.atan2(G.py - e.y, G.px - e.x); } // 뿔소가 보는 쪽(그림): 조준·돌진·숨 고르기 중엔 달리는 길, 그 밖엔 루미 쪽
@@ -1698,7 +1712,7 @@ function loop(now) {
 function fs() {
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) return;
   const r = ov.requestFullscreen || ov.webkitRequestFullscreen; if (!r) return;
-  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => layout()).catch(() => {}); } catch (e) {}
+  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { if (lay.cw !== (ov.clientWidth || innerWidth) || lay.ch !== (ov.clientHeight || innerHeight)) layout(); }).catch(() => {}); /* 크기가 그대로면 다시 짜지 않는다: 판을 지워 한 장 까맣게 나오고 배경을 한 번 더 구웠다 */ } catch (e) {}
 }
 function open() {
   ov.hidden = false; document.documentElement.style.overflow = 'hidden';
@@ -1733,7 +1747,7 @@ function close(why) {
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} }
   const r = G && G.result; opts.onExit(r || null, why); G = null; paused = false;
 }
-function warm() { RES = 2; SP = buildSprites(); try { document.fonts && document.fonts.load('10px "Press Start 2P"'); document.fonts && document.fonts.load('16px "Black Han Sans"', '생존 새 적 뿔소 쌍둥이 방울 포격수 붉은 길이 보이면 옆으로 쓰러지면 둘로 갈라져요 원 밖으로 나가요 진화 유성 펄스 수호 고리 폭풍 사슬 맥동 코어 회오리 톱날 태양 광선'); } catch (e) {} }
+function warm() { RES = fit(innerWidth, innerHeight).r; SP = buildSprites(); /* 판과 같은 배율로 시작 화면에서 미리 굽는다: 시작을 누른 순간 통째로 다시 굽지 않는다 */ try { document.fonts && document.fonts.load('10px "Press Start 2P"'); document.fonts && document.fonts.load('16px "Black Han Sans"', '생존 새 적 뿔소 쌍둥이 방울 포격수 붉은 길이 보이면 옆으로 쓰러지면 둘로 갈라져요 원 밖으로 나가요 진화 유성 펄스 수호 고리 폭풍 사슬 맥동 코어 회오리 톱날 태양 광선'); } catch (e) {} }
 window.SurvivorGame = {
   boot(o) {
     opts = o; if (!ov) { mkDom(); warm(); }

@@ -132,7 +132,7 @@ const hl=(a,b,t)=>{const d=((b-a)%360+540)%360-180;return(((a+d*t)%360)+360)%360
 function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[f(0)*255,f(8)*255,f(4)*255]}
 const mixc=(a,b,t)=>`rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
 function glowSpr(col){return gc('spr|'+col,()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(0.4,col.replace(/[\d.]+\)$/,m=>(parseFloat(m)*0.35)+')'));r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c})}
-function hues(sec){let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;if(TH==='sunset'){hue=[345,10,330][sec%3];hue2=38}else if(TH==='jungle'){hue=[135,155,120][sec%3];hue2=[80,170,55][sec%3]}else if(TH==='snow'){hue=[220,232,208][sec%3];hue2=195}else if(TH==='hanok'){hue=[230,194,276][sec%3];hue2=[38,164,26][sec%3]}
+const HUE3={};function hues(sec){const h3=HUE3[TH];if(h3)return h3[sec%h3.length];let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;if(TH==='sunset'){hue=[345,10,330][sec%3];hue2=38}else if(TH==='jungle'){hue=[135,155,120][sec%3];hue2=[80,170,55][sec%3]}else if(TH==='snow'){hue=[220,232,208][sec%3];hue2=195}else if(TH==='hanok'){hue=[230,194,276][sec%3];hue2=[38,164,26][sec%3]}
  // 노랑·주황·연두 구간(20~115도)은 하늘·건물이 올리브·흙탕물로 보임 → 바탕은 차가운 남색·보라, 노랑은 강조(해·땅선·창·박자)에만(비평 r3 지적 3)
  else if(hue>=15&&hue<=115){hue2=hue;hue=hue<40?262:hue<80?244:222}return[hue,hue2]}
 // 한옥 달밤의 시간: 구간이 바뀔 때마다 달밤 → 새벽 → 노을(하늘 4색, 산에 끼는 안개색)
@@ -140,7 +140,7 @@ const HKTIME={230:{sky:['#080c26','#17225a','#4b5ea8','#6d7cc4'],fog:'92,110,206
 // ── 새해 세트(2026-12-27): 배경 '한옥 달밤' + 스킨 '구름 양'. 집·산·구름·털은 한 번만 그려 두고(캔버스 캐시) 매 프레임에는 붙이기만 한다. 겉모습만, 판정·속도 동일
 // 그림 창고: 배경과 스킨 조각을 지금 화면 크기로 한 번만 그려 둔다. 화면 크기가 바뀌면(시작, 전체 화면, 돌리기, 창 끌기) 모두 다시 그려야 하는데, 한꺼번에 하면 느린 휴대폰은 1초까지 멈춘다.
 // 그래서 판 화면이 떠 있는 동안에는 옛 그림을 새 크기에 맞춰 잠깐 쓰고(_t, 모양이 찌그러지지 않게 넓으면 되풀이하고 좁으면 가운데만 자른다), 크기가 0.15초 그대로면 한 장면에 한 장씩 제대로 다시 그린다. 한 번 그리고 마는 첫 화면은 그 자리에서 바로 그린다. 출발 전 '준비' 때는 늘려 쓴 그림(HP)이 없어질 때까지 기다렸다 달린다
-let HK={k:''},HO={},HT=0,HN=0,HD=0,HP=0;
+let HK={k:''},HO={},HT=0,HN=0,HD=0,HP=0,HL='';
 function hkc(id,w,h,f,src){const key=T+'|'+DPR+'|'+W+'|'+H,on=()=>cab.classList.contains('on');
  if(HK.k!==key){if(on()){for(const i in HK)if(i!=='k'&&(!HK[i]._t||!HO[i]))HO[i]=HK[i]}else HO={};HK={k:key};HT=performance.now()}
  const q=HK[id];if(q&&!q._t)return q;const o=HO[id],wait=!HD&&((src&&src._t)||((q||o)&&(HN<=0||performance.now()-HT<150)))&&on();if(wait){HP++;if(q)return q}
@@ -203,7 +203,7 @@ function hanokBg(x,gy,bq,pulse,now,sunX,sunY,sunR,tm){const cy=camY*T,rd=v=>Math
  const g0=gy+cy;if(cy>1){cx.fillStyle='#161d5a80';cx.fillRect(0,gy+cy*0.14+gy*0.01-1,W,cy*0.86+2)}// 화면이 위로 따라갈 때 산 밑이 잘려 하늘이 비치지 않게
  airPass(tm,gy,cy,0.42,0.34,0.5);
  // 먼 마을 → 가까운 마을. 자리마다 종류를 골라 놓고 4곳 중 1곳쯤은 비워 산이 보이게
- for(const [par,st,far,sd,gap] of [[0.3,4.1,1,5,0.16],[0.58,7.4,0,91,0.2]]){const off=x*par,i0=Math.floor((off-8)/st);for(let i=i0;i*st-off<W/T+1;i++){if(hash(i*13+sd)<gap)continue;const k=((i*2+Math.floor(hash(Math.floor(i/5)+sd)*5))%5+5)%5,c=far?hkFar(k):hkHouse(k),X=(i*st-off+hash(i*17+sd)*0.6)*T;if(X+c._w<0||X>W)continue;const Y=far?gy-c._h+2+cy*par:g0-c._h+2;put(c,X,Y);
+ for(const [par,st,far,sd,gap] of [[0.3,4.1,1,5,0.16],[0.58,7.4,0,91,0.2]]){const off=x*par,i0=Math.floor((off-8)/st);for(let i=i0;i*st-off<W/T+1;i++){if(hash(i*13+sd)<gap)continue;const k=pieceAt(i,5,sd),c=far?hkFar(k):hkHouse(k),X=(i*st-off+hash(i*17+sd)*0.6)*T;if(X+c._w<0||X>W)continue;const Y=far?gy-c._h+2+cy*par:g0-c._h+2;put(c,X,Y);
    if(!far)foot('h'+k,'rgba(255,170,80,0.8)',X+c._w/2,g0,c._w*0.62,0.42,0.62,0.16+bq*0.1+pulse*0.04)}
   if(far){bandS(band('hkf',T*1.6,(g,q)=>lgr(g,0,0,0,q,'rgba(70,80,170,0)','rgba(70,80,170,0.4)')),gy-T*1.6+cy*par);if(cy>1)for(const [h,al] of tm)if(al>0){const f=hkT(h).fog.split(',').map(Number);cx.globalAlpha=al;bandS(band('hkb'+h,T*3.5,(g,q)=>{const l=g.createLinearGradient(0,0,0,q);l.addColorStop(0,`rgba(${mixc([58,68,150],f,0.42).slice(4,-1)},0)`);l.addColorStop(0.15,mixc([58,68,150],f,0.42));l.addColorStop(0.5,mixc([34,42,104],f,0.2));l.addColorStop(1,'#141a4a');return l}),gy+cy*par-T*0.5,T*0.5+cy*(1-par)+2);cx.globalAlpha=1}}}
  // 흩날리는 매화 꽃잎
@@ -234,8 +234,11 @@ const wideW=()=>Math.max(900,Math.ceil(W*0.95));
 const NEARC={snow:'16,24,72',jungle:'2,18,22',sunset:'34,8,44'};
 const near=(id,q)=>hkc('n'+id,q[0]*T,q[1]*T,(g,w,h)=>{const t=NEARC[TH];GQ=[];q[2](g,w,h);const L=GQ;GQ=null;atop(g,()=>{g.fillStyle=lgr(g,0,0,0,h,`rgba(${t},0.02)`,`rgba(${t},0.1)`,`rgba(${t},0.4)`);g.fillRect(0,0,w,h)});for(const e of L)glo(g,...e)});
 const far=(id,q,k,tint,a)=>hkc('f'+id,q[0]*T*k,q[1]*T*k,(g,w,h)=>{const c=near(id,q);g.drawImage(c,0,0,w,h);atop(g,()=>{g.fillStyle=lgr(g,0,0,0,h,`rgba(${tint},${a*0.82})`,`rgba(${tint},${a})`,`rgba(${tint},${Math.min(1,a*1.25)})`);g.fillRect(0,0,w,h)})});
+// 자리 i 에 세울 조각 번호(n 가지). 묶음(n 칸)마다 차례를 섞되, 묶음이 바뀌는 곳에서 같은 집·나무가 바로 옆이나 한 칸 건너에 또 서지 않게 첫 번호를 민다
+const SEQ={};
+function pieceAt(i,n,sd){if(n<2)return 0;const st=n%2?2:n-1,L=SEQ[n+'|'+sd]||(SEQ[n+'|'+sd]=[]),b=Math.max(0,Math.floor(i/n)+4);for(let j=L.length;j<=b;j++){let s=Math.floor(hash(j-4+sd)*n);if(j)for(let q=0;q<n;q++,s++){const l1=(L[j-1]+st*(n-1))%n,l2=(L[j-1]+st*(n-2))%n;if(s%n!==l1&&(n<5||(s%n!==l2&&(s+st)%n!==l1)))break}L[j]=s%n}return(L[b]+st*(((i%n)+n)%n))%n}
 // 자리마다 조각을 골라 줄 세우기(같은 자리는 늘 같은 조각, gap 만큼은 비워 하늘이 보이게)
-function rowS(x,par,st,sd,gap,n,get,yOf,after){const off=x*par,i0=Math.floor((off-9)/st);for(let i=i0;i*st-off<W/T+1;i++){if(hash(i*13+sd)<gap)continue;const k=((i*2+Math.floor(hash(Math.floor(i/n)+sd)*n))%n+n)%n,c=get(k),X=(i*st-off+hash(i*17+sd)*0.6)*T;if(X+c._w<0||X>W)continue;const Y=yOf(c);putS(c,X,Y);if(after)after(c,X,k)}}
+function rowS(x,par,st,sd,gap,n,get,yOf,after){const off=x*par,i0=Math.floor((off-9)/st);for(let i=i0;i*st-off<W/T+1;i++){if(hash(i*13+sd)<gap)continue;const k=pieceAt(i,n,sd),c=get(k),X=(i*st-off+hash(i*17+sd)*0.6)*T;if(X+c._w<0||X>W)continue;const Y=yOf(c);putS(c,X,Y);if(after)after(c,X,k)}}
 // 지평선 안개(구간색) + 화면이 위로 따라갈 때 산 밑이 비지 않게 채우기
 function airPass(tm,gy,cy,y0,a1,a2,base,dy=0){if(cy>1&&base){cx.fillStyle=base;cx.fillRect(0,gy-1,W,cy+2)}for(const [h,al] of tm){if(al<=0)continue;const f=airT(h).fog,c=band(`air${h}|${y0}`,gy*(1-y0),(g,q)=>{const l=g.createLinearGradient(0,0,0,q);l.addColorStop(0,`rgba(${f},0)`);l.addColorStop(0.7,`rgba(${f},${a1})`);l.addColorStop(1,`rgba(${f},${a2})`);return l}),Y=rdp(gy*y0+dy)+c.height/DPR;cx.globalAlpha=al;bandS(c,gy*y0+dy);if(cy>1){cx.fillStyle=`rgba(${f},${a2})`;cx.fillRect(0,Y,W,gy+cy-Y)}cx.globalAlpha=1}}
 
@@ -587,12 +590,12 @@ function draw(){
  if(xf){const [a,b]=hues(sec-1);cx.drawImage(skyCv(a,b,gy,sunR0),0,0,W,H);cx.globalAlpha=tk/0.5;cx.drawImage(skyCv(...hues(sec),gy,sunR0),0,0,W,H);cx.globalAlpha=1}else cx.drawImage(skyCv(hue,hue2,gy,sunR0),0,0,W,H);
  if(bq>0){cx.fillStyle=`rgba(255,255,255,${0.08*bq})`;cx.fillRect(0,0,W,gy)}
  {// 별 2층: 먼 층(시차 0.02, 작고 흐림)·가까운 층(시차 0.05, 크고 십자 반짝)
-  const sa=Z?Z.st:1,ns=TH==='sunset'?78:PORT?270:210;cx.fillStyle='#fff';
+  const sa=Z?Z.st:1,sn=Z&&Z.stars||(TH==='sunset'?[78,0.4,24,0.35]:[PORT?270:210,0.78,PORT?66:54,0.62]),ns=sn[0];cx.fillStyle='#fff';
   // 별 3배(비평 r3 지적 2). 그중 10%는 2~3px로 반짝
-  for(let i=0;i<ns;i++){const s=((i*97.3-x*T*0.02)%W+W)%W,yy=hash(i*71+5)*gy*(TH==='sunset'?0.4:0.78),hb=hash(i*5);if(hash(i*19+2)<0.1){const tw=0.4+0.6*Math.abs(Math.sin(now*(0.8+hb*2)+i)),z=2+hb;cx.globalAlpha=sa*0.85*tw;cx.fillRect(s-z/2,yy-z/2,z,z)}else{cx.globalAlpha=sa*(0.15+0.32*hb);cx.fillRect(s,yy,1.2,1.2)}}
-  const nn=TH==='sunset'?24:PORT?66:54;for(let i=0;i<nn;i++){const s=((i*211.7-x*T*0.05)%(W+40)+W+40)%(W+40)-20,yy=hash(i*37+11)*gy*(TH==='sunset'?0.35:0.62),tw=0.35+0.65*Math.abs(Math.sin(now*(0.6+hash(i*3)*1.6)+i)),z=1.6+hash(i*9)*1.4;cx.globalAlpha=sa*0.75*tw;cx.fillRect(s-z/2,yy-z/2,z,z);if(hash(i*13)>0.55){const L=z*(2.5+tw*2.5);cx.globalAlpha=sa*0.35*tw;cx.fillRect(s-L,yy-0.5,L*2,1);cx.fillRect(s-0.5,yy-L,1,L*2)}}
-  // 먼 비행 빛줄: 몇 초마다 하늘 위쪽을 천천히 가로지르는 빛(시간 기준, 매 프레임 1~2개)
-  for(let k=0;k<2;k++){const per=7+k*4,ph=(now+k*3.3)/per,cyc=Math.floor(ph),q=ph-cyc;if(q>0.55)continue;const qq=q/0.55,y0=gy*(0.1+0.35*hash(cyc*7+k)),dir=hash(cyc*3+k)>0.5?1:-1,xx=dir>0?-80+qq*(W+160):W+80-qq*(W+160),yy=y0+qq*gy*0.06,L=Math.min(160,W*0.12);
+  for(let i=0;i<ns;i++){const s=((i*97.3-x*T*0.02)%W+W)%W,yy=hash(i*71+5)*gy*sn[1],hb=hash(i*5);if(hash(i*19+2)<0.1){const tw=0.4+0.6*Math.abs(Math.sin(now*(0.8+hb*2)+i)),z=2+hb;cx.globalAlpha=sa*0.85*tw;cx.fillRect(s-z/2,yy-z/2,z,z)}else{cx.globalAlpha=sa*(0.15+0.32*hb);cx.fillRect(s,yy,1.2,1.2)}}
+  const nn=sn[2];for(let i=0;i<nn;i++){const s=((i*211.7-x*T*0.05)%(W+40)+W+40)%(W+40)-20,yy=hash(i*37+11)*gy*sn[3],tw=0.35+0.65*Math.abs(Math.sin(now*(0.6+hash(i*3)*1.6)+i)),z=1.6+hash(i*9)*1.4;cx.globalAlpha=sa*0.75*tw;cx.fillRect(s-z/2,yy-z/2,z,z);if(hash(i*13)>0.55){const L=z*(2.5+tw*2.5);cx.globalAlpha=sa*0.35*tw;cx.fillRect(s-L,yy-0.5,L*2,1);cx.fillRect(s-0.5,yy-L,1,L*2)}}
+  // 먼 비행 빛줄: 몇 초마다 하늘 위쪽을 천천히 가로지르는 빛(시간 기준, 매 프레임 1~2개). 한낮이나 비 오는 하늘(별이 거의 없는 배경)에는 안 그린다
+  if(!Z||Z.st>=0.2)for(let k=0;k<2;k++){const per=7+k*4,ph=(now+k*3.3)/per,cyc=Math.floor(ph),q=ph-cyc;if(q>0.55)continue;const qq=q/0.55,y0=gy*(0.1+0.35*hash(cyc*7+k)),dir=hash(cyc*3+k)>0.5?1:-1,xx=dir>0?-80+qq*(W+160):W+80-qq*(W+160),yy=y0+qq*gy*0.06,L=Math.min(160,W*0.12);
    cx.globalAlpha=0.55*Math.sin(qq*Math.PI);cx.save();cx.translate(xx,yy);cx.rotate(dir>0?0.06:-0.06);cx.scale(dir,1);cx.fillStyle=gc(`strk|${hue2}|${L|0}`,()=>{const g=cx.createLinearGradient(-L,0,0,0);g.addColorStop(0,`hsla(${hue2},100%,80%,0)`);g.addColorStop(1,'rgba(255,255,255,0.9)');return g});cx.fillRect(-L,-1,L,2);cx.fillStyle='#fff';cx.fillRect(-2,-1.5,3,3);cx.restore()}
   cx.globalAlpha=1}
  if(Z)PAINT[TH](x,gy,bq,pulse,now,sunX,sunY,sunR,xf?[[hues(sec-1)[0],1-tk/0.5],[hues(sec)[0],tk/0.5]]:[[hues(sec)[0],1]]);
@@ -630,7 +633,7 @@ function draw(){
   cx.globalCompositeOperation='lighter';for(let k=0;k<5;k++){const q=((k/5+x*0.06)%1),qq=q*q,yy=qq*ch,w2=cw*(1.15-0.55*q);cx.globalAlpha=0.32*(1-q)*(0.8+pulse*0.4);cx.fillStyle=`rgb(${sc1})`;cx.fillRect(-w2,yy,w2*2,1.5+q*4)}
   cx.globalCompositeOperation='source-over';cx.restore();
   cx.save();cx.translate(0,g0);cx.globalAlpha=0.9;cx.fillStyle=gc(`hzb|${sc1}`,()=>{const g=cx.createLinearGradient(0,0,0,30);g.addColorStop(0,`rgba(${sc1},0.3)`);g.addColorStop(1,`rgba(${sc1},0)`);return g});cx.fillRect(0,0,W,30);cx.restore();cx.globalAlpha=1}
- if(TH!=='snow'){const sc0=Z?Z.rf:hsl2rgb(hue2,100,65).map(Math.round).join(',');for(let k=0;k<8;k++){const yy=g0+3+k*k*T*0.045+k*2;if(yy>H)break;const ww=sunR*(1.7-k*0.16),a=(0.26-k*0.028)*(0.85+pulse*0.3);if(a<=0)break;cx.fillStyle=`rgba(${sc0},${a})`;cx.fillRect(sunX-ww,yy,ww*2,1.5+k*0.6)}}
+ if(TH!=='snow'&&!(Z&&Z.glint===0)){const sc0=Z?Z.rf:hsl2rgb(hue2,100,65).map(Math.round).join(',');for(let k=0;k<8;k++){const yy=g0+3+k*k*T*0.045+k*2;if(yy>H)break;const ww=sunR*(1.7-k*0.16),a=(0.26-k*0.028)*(0.85+pulse*0.3);if(a<=0)break;cx.fillStyle=`rgba(${sc0},${a})`;cx.fillRect(sunX-ww,yy,ww*2,1.5+k*0.6)}}
  cx.strokeStyle=`hsla(${hue2},100%,62%,${Math.min(1,0.38+pulse*0.3+bq*0.3)})`;cx.lineWidth=1;cx.beginPath();
  for(let k=1;k<6;k++){const yy=g0+k*k*T*0.12;cx.moveTo(0,yy);cx.lineTo(W,yy)}
  for(let t=Math.floor(camX/2)*2-8;t<camX+W/T+8;t+=2){const a=sx(t);cx.moveTo(a,g0);cx.lineTo(W*0.28+(a-W*0.28)*2.2,H)}cx.stroke();
@@ -713,7 +716,7 @@ function draw(){
   const pr=(x%SEC)/SEC,bw=Math.min(W*0.5,360);cx.fillStyle='#ffffff22';cx.fillRect(W/2-bw/2,fs*2.2+hy,bw,4);cx.fillStyle=`hsl(${hue2},100%,65%)`;cx.fillRect(W/2-bw/2,fs*2.2+hy,bw*pr,4);cx.shadowBlur=0;
   if(H>W*1.1&&state==='ready'){cx.font=`700 ${Math.round(fs*0.6)}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.3)}
   if(state==='ready'){cx.font=`900 ${fs*1.6}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('준비!',W/2,H*0.45)}
-  if(x>2&&x<SEC*0.12&&attempts<=2&&state==='run'){cx.font=`700 ${Math.round(fs*0.7)}px sans-serif`;cx.fillStyle='#fff';cx.fillText(COARSE?'화면을 누르면 점프!':'스페이스바·클릭으로 점프!',W/2,PORT?Math.max(g0+fs*1.1,hy-fs*0.15):H*0.42)}
+  if(x>2&&x<SEC*0.12&&attempts<=2&&state==='run'){cx.font=`700 ${Math.round(fs*0.7)}px sans-serif`;const q=COARSE?'화면을 누르면 점프!':'스페이스바·클릭으로 점프!',yy=PORT?Math.max(g0+fs*1.1,hy-fs*0.15):H*0.42,w2=cx.measureText(q).width/2+fs*0.62,h2=fs*0.62;cx.save();cx.shadowBlur=0;cx.fillStyle='rgba(10,8,34,0.72)';cx.beginPath();cx.arc(W/2-w2+h2,yy-fs*0.25,h2,Math.PI/2,Math.PI*1.5);cx.arc(W/2+w2-h2,yy-fs*0.25,h2,-Math.PI/2,Math.PI/2);cx.fill();cx.restore();cx.fillStyle='#fff';cx.fillText(q,W/2,yy)}// 배경의 간판·꽃 위에서도 읽히게 어두운 알약 위에
   if(secT>0&&state==='run'){const k=1.6-secT,sc3=k<0.15?0.6+k/0.15*0.5:k<0.3?1.1-(k-0.15)/0.15*0.1:1;cx.save();cx.globalAlpha=Math.min(1,secT*2);cx.translate(W/2,H*0.36);cx.scale(sc3,sc3);cx.font=`900 ${Math.round(Math.min(fs*1.3,W/11))}px sans-serif`;cx.fillStyle=`hsl(${hue2},100%,72%)`;cx.shadowColor=`hsl(${hue2},100%,60%)`;cx.shadowBlur=20;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,0.75)';cx.strokeText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.fillText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.restore();if(k<0.2){cx.fillStyle=`hsla(${hue2},100%,70%,${(0.2-k)*0.9})`;cx.fillRect(0,0,W,H)}}
   if(msT>0&&state==='run'&&secT<=0){cx.save();cx.globalAlpha=Math.min(1,msT*2);cx.font=`900 ${Math.round(fs*0.8*(1+0.25*Math.max(0,msT-0.8)*5))}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText(msTxt,W/2,fs*3.2+hy);cx.restore()}}
  else if(state==='title'){const fs=Math.round(Math.max(18,Math.min(44,H*0.1)));cx.textAlign='center';cx.font=`900 ${fs}px sans-serif`;cx.fillStyle='#fff';cx.shadowColor='#22d3ee';cx.shadowBlur=18;cx.lineJoin='round';cx.strokeStyle='#0a0f2a';cx.lineWidth=Math.max(5,fs*0.17);cx.strokeText('통통 네온런',W/2,H*0.26);cx.fillText('통통 네온런',W/2,H*0.26);cx.shadowBlur=0;
@@ -744,8 +747,10 @@ function fxDraw(p,X,Y){const r=p.s*T/26;
  else if(p.sh==='ring'){const k=1+(1-p.l)*2.6;cx.strokeStyle=p.c;cx.lineWidth=2;cx.beginPath();cx.ellipse(X,Y,r*k,r*k*0.32,0,0,7);cx.stroke()}
  else if(p.sh==='puff'){const k=1+(1-p.l)*1.5;cx.beginPath();cx.arc(X,Y,r*k*0.5,0,7);cx.fill()}
  else if(p.sh==='star'){cx.save();cx.translate(X,Y);cx.rotate(p.l*6);cx.beginPath();for(let q=0;q<10;q++){const rr=(q%2?0.2:0.5)*r,aa=q*Math.PI/5;cx.lineTo(Math.cos(aa)*rr,Math.sin(aa)*rr)}cx.fill();cx.restore()}
+ else if(SHP[p.sh])SHP[p.sh](p,X,Y,r);
  else if(p.sh==='heart'){const h=r*0.5;cx.beginPath();cx.moveTo(X,Y+h);cx.bezierCurveTo(X-h*1.6,Y-h*0.2,X-h*0.6,Y-h*1.2,X,Y-h*0.4);cx.bezierCurveTo(X+h*0.6,Y-h*1.2,X+h*1.6,Y-h*0.2,X,Y+h);cx.fill()}}
 function skinFx(k){const x=px(),y=P.y,add=o=>parts.push(Object.assign({x,y,vx:0,vy:0,l:1,s:6,c:SKC[1],bk:1},o)),rnd=Math.random;
+ if(SFX[DES]){SFX[DES](k,add,x,y,rnd);return}
  if(DES==='cat'){if(k==='land'){add({sh:'paw',x:x-0.25,s:14,c:'#ff9ec4',g:0,l:0.9});add({sh:'paw',x:x+0.25,s:14,c:'#ff9ec4',g:0,l:0.9})}else for(let i=0;i<3;i++)add({sh:'heart',x:x-0.2+i*0.2,y:y+R,vx:-1+i,vy:4+rnd()*2,s:12,c:'#ff5fa2',g:0.3});return}
  if(DES==='frog'){if(k==='land'){add({sh:'ring',s:14,c:'#7fd4ff',g:0});add({sh:'ring',s:8,c:'#bff0ff',g:0,l:0.8})}for(let i=0;i<6;i++)add({x:x+(rnd()-0.5)*0.6,y:y+0.1,vx:(rnd()-0.5)*5,vy:3+rnd()*4,s:5,c:i%2?'#7fd4ff':'#3ddc84'});return}
  if(DES==='astro'){if(k==='jump'){for(let i=0;i<6;i++)add({sh:'puff',x:x-0.2+(rnd()-0.5)*0.4,y:y+0.15,vx:-2-rnd()*3,vy:(rnd()-0.3)*1.5,s:12,c:'rgba(230,240,255,0.75)',g:0});for(let i=0;i<8;i++)add({x:x-0.1,y:y+0.2,vx:-3-rnd()*4,vy:rnd()*2,s:6,c:i%2?'#ff8a3d':'#ffd23f',g:0.2})}else for(let i=0;i<4;i++)add({sh:'puff',x:x+(i-1.5)*0.3,vx:(i-1.5)*1.2,vy:0.5,s:10,c:'rgba(200,210,230,0.55)',g:0});return}
@@ -756,10 +761,17 @@ function skinFx(k){const x=px(),y=P.y,add=o=>parts.push(Object.assign({x,y,vx:0,
 let SKH=188,SKC=['#e9fdff','#22d3ee','#0e7490'],DES='base',TH='base',TRL='',CHIP=false;// 2단계: 배경 테마·꼬리 효과·8비트 사운드 팩(모두 겉모습·소리만)
 // 출석 보너스 '내 네온 색'·디자인 스킨(겉모습만, 판정 동일)
 const SKOF={whale:['#9fd8ff','#4b5dff','#6a2bd8'],cat:['#fff1df','#ff9a3c','#c2410c'],frog:['#eaffd8','#3ddc84','#15803d'],astro:['#ffffff','#dbe7ff','#6b7fae'],sheep:['#ffffff','#f2e6ff','#9d86cf']};
+// 꾸미기 하나에 파일 하나(static/js/skin/tongtong-*.js, 고른 사람만 받음: build.py 의 Bonus.part). 파일이 window.NRS 에 적어 둔 함수에 이 게임의 그리기 도구(SA)를 건네고, 돌려받은 그림을 위 목록에 끼운다. 겉모습만이고 판정·속도는 건드릴 수 없다. 쓰는 법은 docs/SHOP_CALENDAR.md
+const SHP={},SFX={},TLEN={};
+const SA={cx,R,hash,q2,mix,mixc,poly,lgr,rgr,dot,rim,uni,inR,legs4,eyes,spk,gc,hkc,glowSpr,softS,glo,atop,lite,rdp,putS,putC,tileS,fit,beat,band,bandS,foot,wideW,near,far,rowS,airPass,airT,hkMt,fir,get T(){return T},get W(){return W},get H(){return H},get DPR(){return DPR},get PORT(){return PORT},get P(){return P},get camY(){return camY},get state(){return state}};
+function part(k,id,on){if(id==='base'||on)return;const n='tongtong-'+k+'-'+id,F=window.NRS&&NRS[n];if(!F){if(DEBUG&&window.Bonus&&Bonus.part)Bonus.part(n);return}const q=F(SA);
+ if(k==='d'){CHR[id]=q;SKOF[id]=q.c;GLOW[id]=q.hit;BURST[id]=q.burst;if(q.tr)OWNTR[id]=q.tr;if(q.fx)SFX[id]=q.fx;if(q.tl)TLEN[id]=q.tl;Object.assign(SHP,q.sh)}
+ else{PAINT[id]=q.bg;SCN[id]=q.scn;AIR[id]=q.air;NEARC[id]=q.near;HUE3[id]=q.hues}}
 function look(){try{if(window.Bonus){SKC=Bonus.skin().c;DES=Bonus.design('tongtong');TH=Bonus.theme('tongtong');TRL=Bonus.trail();CHIP=Bonus.sound()==='chip'}}catch(e){}
- if(DEBUG){const q=new URLSearchParams(location.hash.replace(/^#ttdebug&?/,''));if(q.get('des'))DES=q.get('des');if(q.get('th'))TH=q.get('th')}SKC=SKOF[DES]||SKC;
+ if(DEBUG){const q=new URLSearchParams(location.hash.replace(/^#ttdebug&?/,''));if(q.get('des'))DES=q.get('des');if(q.get('th'))TH=q.get('th')}part('d',DES,CHR[DES]);part('h',TH,PAINT[TH]);SKC=SKOF[DES]||SKC;
+ if(HL!==DES+'|'+TH){HL=DES+'|'+TH;HK={k:''};HO={}}// 갈아끼우면 그림 창고를 비운다: 두 배경(스킨)이 같은 조각 이름을 써도 앞의 그림이 남지 않게
  const [r,g,b]=hsl2rgbHex(SKC[1]).map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;SKH=d<0.05?-999:mx===r?60*(((g-b)/d+6)%6):mx===g?60*((b-r)/d+2):60*((r-g)/d+4)}
-addEventListener('bonus-look',()=>{if(state==='title'||state==='over'){look();if(state==='title')draw()}});
+addEventListener('bonus-look',()=>{if(state==='title'||state==='over'||state==='ready'){look();if(state==='title')draw()}});
 function reset(){look();stopT=0;dsh=0;wfl=0;
  P={i:0,y:0,vy:0,g:true};SAFE=[];acc=0;lastSec=0;secT=0;msT=0;shake=0;hit=0;trail=[];squash=0;camY=0;lastN=-1;buf=0}
 function tick(){
@@ -767,7 +779,7 @@ function tick(){
  const ok=sim(P,jump,0);if(jump)sfx.jump();if(P.pad){P.pad=0;sfx.pad()}
  if(!wasG&&P.g){squash=1;skinFx('land');if(DES!=='sheep')for(let k=0;k<7;k++){const d=k<3?-1:1;parts.push({sh:'puff',bk:1,x:px()+d*(0.3+Math.random()*0.25),y:P.y+0.05,vx:d*(1.5+Math.random()*2.5),vy:0.4+Math.random()*0.9,g:0,l:0.45,s:6+Math.random()*4,c:'rgba(220,235,255,0.45)'})}const ph=(x0=>x0-Math.floor(x0))(px()/4);if(ph<0.12||ph>0.88){parts.push({sh:'boom',x:px(),y:P.y,vx:0,vy:0,g:0,l:1,s:0.45,c:'#ffd23f'},{sh:'txt',x:px(),y:P.y+1.6,vx:0,vy:1.5,g:0,l:0.7,s:1,c:'#ffd23f'})}}if(jump&&wasG){skinFx('jump');jst=1}
  if(!ok){die();return}
- const x=px();if(P.i%3===0){trail.push([x,P.y]);trail.c=(trail.c|0)+1;if(trail.length>(DES==='whale'?20:TRL?15:10))trail.shift()}
+ const x=px();if(P.i%3===0){trail.push([x,P.y]);trail.c=(trail.c|0)+1;if(trail.length>(DES==='whale'?20:TRL?15:TLEN[DES]||10))trail.shift()}
  if(P.g&&P.i%6===0){SAFE.push(clone(P));if(SAFE.length>80)SAFE.shift()}
  ensure(x+90);
  const sc2=Math.floor(x/SEC);if(sc2>lastSec){lastSec=sc2;secT=1.6;sfx.sec()}else if(Math.floor(x/100)>Math.floor((x-DX)/100)&&x>50){msT=1;msTxt=Math.floor(x/100)*100+'m!'}

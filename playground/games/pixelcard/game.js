@@ -67,6 +67,12 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
     { id: 'gold', name: '👑 황금 홀로그램', c1: '#ffd23f', c2: '#ff8a3d', bg1: '#2c1e08', bg2: '#120b04' },
     { id: 'nacre', name: '🐚 나전칠기', c1: '#a9f0e2', c2: '#f4bfe6', bg1: '#1a151f', bg2: '#08060b' }
   ];
+  /* 계절 테두리: 이름은 상점 표에서, 색과 그림은 고른 사람만 받는 파일(/js/skin/pixelcard-fr-<id>.js)에서. 쓰는 법은 docs/SHOP_CALENDAR.md */
+  (typeof GITEMS !== 'undefined' ? GITEMS : []).forEach(d => { if (d.g === G && d.js) FRAMES.push({ id: d.id, name: d.icon + ' ' + d.name, c1: d.c || '#b9a8ff', js: 1 }); });
+  function part(f) {
+    if (f.js && !f.art) { const F = window.NRS && window.NRS['pixelcard-fr-' + f.id]; if (F) Object.assign(f, F({ sr, grad, ring })); }
+    return !f.js || f.art ? f : null;
+  }
   const price = id => { const d = (typeof GITEMS !== 'undefined' ? GITEMS : []).find(x => x.g === G && x.k === 'fr' && x.id === id); return d ? d.p : 0; };
   const owns = id => { if (!id) return true; const f = FRAMES.find(x => x.id === id); if (f && f.free) return true; const s = B() ? B().state() : null; return !!(s && s.own && s.own['g:' + G + ':fr:' + id]); };
   let freePick = '';  /* 무료 테두리 선택(기기 안에서만) */
@@ -85,7 +91,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
 
   function pickFrame() {
     const paid = B() && B().gitem ? B().gitem(G, 'fr') : '';
-    curFrame = FRAMES.find(f => f.id === (paid || freePick)) || FRAMES[0];
+    curFrame = part(FRAMES.find(f => f.id === (paid || freePick)) || FRAMES[0]) || FRAMES[0];
   }
 
   /* 프로필(복구 코드로 만든 별명 "아바타 이름")이 있으면 그 아바타·이름으로 시작. 자동 별명은 쓰지 않는다. */
@@ -123,9 +129,10 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
   const frameGrid = document.getElementById('frameGrid');
   function renderFrameGrid() {
     pickFrame();
+    const want = (B() && B().gitem && B().gitem(G, 'fr', 1)) || freePick;  /* 그림을 받는 중이어도 고른 것은 고른 것으로 보이게 */
     /* 아직 여는 날이 안 된 테두리는 숨긴다(미리 받은 사람에게는 보임) */
     frameGrid.innerHTML = FRAMES.filter(f => !B() || !B().seeG || B().seeG(G, 'fr', f.id)).map(f => {
-      const ok = owns(f.id), sel = curFrame === f, p = price(f.id);
+      const ok = owns(f.id), sel = f.id === want, p = price(f.id);
       return `<button type="button" class="frame-btn ${sel ? 'sel' : ''}${ok ? '' : ' lock'}" data-fid="${f.id}">
         <span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${f.c1};margin-right:6px"></i>${f.name}</span>
         <span class="cost">${sel ? '사용 중' : ok ? '고르기' : '🪙 ' + p}</span></button>`;
@@ -143,6 +150,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
   }
   renderFrameGrid();
   addEventListener('bonus-save', () => { renderFrameGrid(); renderCard(); });  /* 미니 상점에서 사도 바로 반영 */
+  addEventListener('bonus-look', () => { const was = curFrame; pickFrame(); if (curFrame !== was) renderCard(); });  /* 계절 테두리 파일이 도착하면 다시 그림 */
 
   /* 저장·공유가 실제로 끝났을 때만: 첫 플레이 🪙1(한 번) + 오늘의 미션 '게임 2가지' */
   function made() { if (B() && B().played) B().played(G); }
@@ -217,8 +225,10 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
       tctx.drawImage(uploadedImg, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, g, g);
     } else {
       const grad = tctx.createRadialGradient(g / 2, g / 2, g * 0.08, g / 2, g / 2, g * 0.72);
-      grad.addColorStop(0, curFrame.c1 + 'aa');
-      grad.addColorStop(0.55, curFrame.c1 + '33');
+      /* 뒤 불빛은 눈구멍으로도 비친다. 분홍·주황이면 몸과 한 색이 되어 눈이 사라지므로, 두 색 가운데 밝은 쪽(초록 성분이 큰 색)을 쓴다 */
+      const back = [curFrame.c1, curFrame.c2].find(c => parseInt((c || '').slice(3, 5), 16) > 160) || curFrame.c1;
+      grad.addColorStop(0, back + 'aa');
+      grad.addColorStop(0.55, back + '33');
       grad.addColorStop(1, '#080417');
       tctx.fillStyle = '#080417'; tctx.fillRect(0, 0, g, g);
       tctx.fillStyle = grad; tctx.fillRect(0, 0, g, g);
@@ -320,9 +330,9 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
     if (!c) { c = document.createElement('canvas'); c.width = w * SC; c.height = h * SC; const g = c.getContext('2d'); g.scale(SC, SC); f(g, w, h); BGC[k] = c; }
     ctx.drawImage(c, 0, 0, w, h);
   }
-  const sr = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-  const grad = (g, a, b, c, d, s) => { const q = g.createLinearGradient(a, b, c, d); s.forEach((k, i) => q.addColorStop(i / (s.length - 1), k)); return q; };
-  const ring = (g, w, h, o, t) => { g.beginPath(); g.rect(o, o, w - o * 2, h - o * 2); g.rect(o + t, o + t, w - (o + t) * 2, h - (o + t) * 2); };
+  function sr(n) { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function grad(g, a, b, c, d, s) { const q = g.createLinearGradient(a, b, c, d); s.forEach((k, i) => q.addColorStop(i / (s.length - 1), k)); return q; }
+  function ring(g, w, h, o, t) { g.beginPath(); g.rect(o, o, w - o * 2, h - o * 2); g.rect(o + t, o + t, w - (o + t) * 2, h - (o + t) * 2); };
   /* 보는 각도마다 색이 도는 금박: 자리마다 색이 다르다 */
   const prism = (x, y, k, l, a) => `hsla(${((x * 0.55 + y * 0.8 + k * 47) % 360 + 360) % 360 | 0},95%,${l}%,${a})`;
   const METAL = ['#8a5a12', '#f7d768', '#fff7cf', '#d79a26', '#7c4a08', '#ffe58a', '#fffbe0', '#c98a1c', '#855108', '#ffdf74', '#fff3b4', '#a56a12'];
@@ -392,6 +402,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
   }
 
   function drawScanlinesAndStars(w, h) {
+    if (curFrame.art) { bgCache('fr-' + curFrame.id, w, h, curFrame.art); return; }
     if (curFrame.id === 'nacre') { nacreBg(w, h); return; }
     if (curFrame.id === 'gold') { bgCache('gold', w, h, goldArt); return; }
     if (curFrame.id === 'aurora') { bgCache('aurora', w, h, auroraArt); return; }
@@ -531,7 +542,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
     ctx.fillStyle = '#ffffff';
     ctx.font = '36px ' + HD;
     /* 왕관·매화 가지가 있는 테두리에서는 긴 별명을 그 앞까지만(글자를 눌러 찌그러뜨리지 않고 크기를 줄인다) */
-    const nw = curFrame.id === 'gold' || curFrame.id === 'nacre' ? 304 : 476, tw = ctx.measureText(nick).width;
+    const nw = curFrame.nw || (curFrame.id === 'gold' || curFrame.id === 'nacre' ? 304 : 476), tw = ctx.measureText(nick).width;
     if (tw > nw) ctx.font = Math.max(26, Math.floor(36 * nw / tw)) + 'px ' + HD;
     ctx.fillText(nick, rx, 170, nw);
 
@@ -713,6 +724,7 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
     for (let bx = w / 2 - 130; bx < w / 2 + 130; bx += (bx % 7 === 0 ? 8 : 5)) {
       ctx.fillRect(bx, ry + rh - 76, (bx % 3 === 0 ? 3 : 1.5), 26);
     }
+    ctx.textAlign = 'center';  /* 문구가 비면 위에서 가운데 맞춤을 정하지 않아 왼쪽으로 쏠렸다 */
     ctx.fillStyle = '#c9c0e6';
     ctx.font = '700 16px ' + KR;
     ctx.fillText('도전장 수락하기 ▶ 5RAKSIL.COM', w / 2, ry + rh - 22);
