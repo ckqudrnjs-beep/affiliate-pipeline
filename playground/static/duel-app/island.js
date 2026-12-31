@@ -513,12 +513,12 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261230_look36"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261230_look36"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20261230_look36"), ensureScript("island-tide2.js?v=20261230_look36"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20261230_look36"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20261230_look36"));   // 쓰러지는 몸 셈
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20261230_look36"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20270101_look37"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20270101_look37"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20270101_look37"), ensureScript("island-tide2.js?v=20270101_look37"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20270101_look37"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20270101_look37"));   // 쓰러지는 몸 셈
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20270101_look37"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -581,6 +581,7 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
         assetsReady = true;
         { const r = $("rot-load"); if (r) { r.textContent = "다 불러왔어요. 돌리면 바로 시작할 수 있어요"; r.className = "ok"; } }   // 12/24: 세로로 들어온 사람도 불러오는 중인지 알 수 있게
         setStartProg(100);
+        { const PG = window.ISLE_PROG, c = PG && PG.myCos(); if (charKey(c)) setTimeout(() => loadChar(c.char.id).then(() => { if (window.ISLE_PROG.myCos().char) fpDress(cosOf[ME]); }), 50); }   // 내가 고른 캐릭터만 미리 받음(고르지 않은 사람은 한 바이트도 안 받음)
         const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
         if (loadFail) { $("loading-go").classList.add("hidden"); $("start").classList.remove("hidden"); b.textContent = "새로 고침"; $("mode-desc").textContent = "게임 파일을 다 받지 못했어요. 새로 고침해 주세요."; return; }
         if (window.ISLE_DAILY) window.ISLE_DAILY.paint();
@@ -678,7 +679,7 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   const PRE_P = ["tex/leaf_1024.webp?v=20261223b", "models/island/jeep.glb?v=20261223v", "models/island/moto.glb?v=20261223v", "models/island/props_c_2048.webp?v=20261224_look9", "models/island/props_n_1024.webp?v=20261224_look9", "tex/gnd_dirt_c_512.jpg?v=20261222", "tex/gnd_dirt_n_512.jpg?v=20261222", "tex/gnd_grass_c_512.jpg?v=20261222", "tex/gnd_grass_n_512.jpg?v=20261222", "tex/gnd_rock_n_512.jpg?v=20261222", "tex/gnd_sand_c_512.jpg?v=20261222", "tex/gnd_sand_n_512.jpg?v=20261222", "tex/palm_1024.webp?v=20261223b", "tex/veh/jeep_c_1024.webp?v=20261223v", "tex/veh/jeep_n_1024.jpg?v=20261223v", "tex/veh/moto_c_1024.webp?v=20261223v", "tex/veh/moto_n_1024.jpg?v=20261223v"];
   // 12/25 첫 화면 빨리: 사이트 서버는 .glb 를 눌러 보내지 않음 → 미리 눌러 둔 짝(.glb.gz, tools/isle_gz_models.py)을 받아 브라우저가 품(모델 9개 합 2.3MB → 1.3MB).
   // 짝이 없거나 풀 수 없으면(옛 브라우저·중간에 끊김) 원래 .glb 를 그대로 받음. 서버가 스스로 풀어서 주는 경우도 앞 글자(glTF)로 알아봄
-  const GZ_MODELS = ["Mannequin.glb", "guns.glb", "acc.glb", "island/soldier-m.glb", "island/props.glb", "island/jeep.glb", "island/jeep_lite.glb", "island/moto.glb", "island/moto_lite.glb", "island/truck.glb", "island/truck_lite.glb"];
+  const GZ_MODELS = ["Mannequin.glb", "guns.glb", "acc.glb", "island/soldier-m.glb", "island/char-fisher.glb", "island/char-mechanic.glb", "island/props.glb", "island/jeep.glb", "island/jeep_lite.glb", "island/moto.glb", "island/moto_lite.glb", "island/truck.glb", "island/truck_lite.glb"];
   const gzOK = typeof DecompressionStream === "function" && QS.get("gz") !== "0";
   function gzUrl(u) { const q = u.indexOf("?"), a = q < 0 ? u : u.slice(0, q); return gzOK && a.startsWith("models/") && GZ_MODELS.includes(a.slice(7)) ? a + ".gz" + (q < 0 ? "" : u.slice(q)) : u; }
   async function gzRead(u) {
@@ -1713,6 +1714,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
         }
         return {};
       });
+      const mc = cosOf[ME], mk = charKey(mc); if (mk && !charGot[mk]) loadChar(mk).then(ok => { if (ok && cosOf[ME] === mc) fpDress(mc); });   // 지난번에 못 받았으면 판마다 한 번 더
     }
     xpLastHit = {}; xpAssists = 0; xpRevives = 0; xpGk = {};
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
@@ -1788,7 +1790,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     st: () => st, player: () => player, me: () => ME, gfx: () => ({ scene, camera, renderer, sun, hemi }), ready: () => assetsReady, mobile: MOBILE,
     dev: () => ({ mobile: MOBILE, light: LIGHT, lean: LEAN, soft: SOFT_GPU, crashed: BOOT.crashed, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
-    newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), setLoad: (k, w) => setLoad(k, w), gunSvg: w => GUN_SVG[w] || "", startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), charWait: (codes, ms) => { const PG = window.ISLE_PROG; return PG ? loadChars(codes.map(c => PG.parseCos(c)), ms) : Promise.resolve(); }, loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), setLoad: (k, w) => setLoad(k, w), gunSvg: w => GUN_SVG[w] || "", startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     rangeOpen: () => rangeOpen(),
     toStart: () => { try { pfLeave(); } catch (e) {} inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
@@ -3330,6 +3332,38 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       } catch (e) { res(null); }
     });
   }
+  // ───────── 새 캐릭터(12/31 어부·정비공) ─────────
+  // 병사와 같은 뼈 이름·같은 셰이더(uSbCh 숫자만 다름 → 셰이더를 새로 번역하지 않음)·같은 동작. 맞는 범위는 island-sim 의 공 그대로이고, 보이는 머리를 그 공에 맞춤(hd).
+  // 이 판에 나오는 캐릭터만 받음(내가 고른 것 + 같이 하기에서 다른 사람이 고른 것). 아직 못 받았거나 실패했거나 아주 약한 기기면 병사로 보임.
+  //  shape = 뼈마다 [옆, 길이, 앞뒤] 배율(SOLDIER_SHAPE 과 같은 뜻), hd = 머리 뼈 → 머리 가운데(m), vest = 방탄복 [가로, 깊이, 높이] 맞춤, arm = 내 팔 색
+  const CHARS = {
+    fisher: { url: "models/island/char-fisher.glb?v=20270101_1", fx: 2, shape: null, hd: null, vest: [1, 1, 0] },
+    mechanic: { url: "models/island/char-mechanic.glb?v=20270101_1", fx: 1, shape: null, hd: null, vest: [1, 1, 0] },
+  };
+  const charGot = {}, charWait = {}, charFail = {};   // id → 받은 모델 / 받는 중 / 못 받음
+  const charWeak = () => MOBILE && (navigator.deviceMemory || 8) <= 2 || BOOT.crashed;   // 메모리가 아주 적은 폰, 지난번에 준비하다 멈춘 기기 → 병사로
+  function charKey(cos) { const c = cos && cos.char; return c && CHARS[c.id] ? c.id : ""; }
+  function charOf(cos) { const k = charKey(cos); return k && SOLDIER_MIX && charGot[k] ? CHARS[k] : null; }
+  function loadChar(id) {   // 한 번만 받음. 실패해도 게임은 병사로 계속(다음 판에 다시 시도)
+    if (!CHARS[id] || charWeak() || !window.THREE_EXT || !window.THREE_EXT.GLTFLoader) return Promise.resolve(false);
+    if (charGot[id]) return Promise.resolve(true);
+    return charWait[id] || (charWait[id] = new Promise(res => {
+      let tries = 0; const L = new window.THREE_EXT.GLTFLoader(), end = ok => { charWait[id] = null; charFail[id] = !ok; res(ok); };
+      const go = () => L.load(CHARS[id].url, g => {
+        try {
+          let ref = null; g.scene.traverse(o => { if (o.isSkinnedMesh) ref = o; }); if (!ref || !mixBones(g.scene).Hips) return end(false);
+          if (renderer && renderer.initTexture && ref.material.map) renderer.initTexture(ref.material.map);   // 판 도중 첫 그리기에 그림을 올리느라 멈칫하지 않게
+          ref.geometry.userData.keepUV = 1; CHARS[id].g = charGot[id] = g; end(true);
+        } catch (e) { console.warn("char", e); end(false); }
+      }, undefined, () => { if (tries++ < 1) setTimeout(go, 1500); else end(false); });
+      go();
+    }));
+  }
+  // 이 판에 나오는 캐릭터를 받음. wait ms 까지만 기다리고, 늦게 오면 판 도중에 화면 밖일 때 갈아입힘(charTick)
+  function loadChars(list, wait) {
+    const ids = [...new Set(list.map(charKey))].filter(k => k && !charGot[k]); if (!ids.length || charWeak()) return Promise.resolve();
+    return Promise.race([Promise.all(ids.map(loadChar)), new Promise(r => setTimeout(r, wait))]);
+  }
   // 마네킹(DEF-*) → Mixamo 뼈 이름 짝. 부모가 먼저 오게 순서대로
   const MIX_PAIRS = [["Hips", "hips"], ["Spine", "spine001"], ["Spine1", "spine002"], ["Spine2", "spine003"], ["Neck", "neck"], ["Head", "head"]];
   for (const [S, s] of [["Left", "L"], ["Right", "R"]]) MIX_PAIRS.push([S + "Shoulder", "shoulder" + s], [S + "Arm", "upper_arm" + s], [S + "ForeArm", "forearm" + s], [S + "Hand", "hand" + s], [S + "UpLeg", "thigh" + s], [S + "Leg", "shin" + s], [S + "Foot", "foot" + s], [S + "ToeBase", "toe" + s]);
@@ -3350,12 +3384,15 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     _sq2.premultiply(_sq3.setFromUnitVectors(_sa, _sd));
     bone.quaternion.copy(_sq1.invert().multiply(_sq2)).normalize();   // 12/29: 앞 장의 값에 이어 돌리는 쓰러진 몸에서 오차가 쌓여 팔이 늘어나던 것
   }
-  function sitBones(G, T, mode) {   // mode: "seat"(손님) · "drive"(지프 운전) · "moto"(오토바이 운전)
+  function sitBones(G, T, mode, wh) {   // mode: "seat"(손님) · "drive"(지프 운전) · "moto"(오토바이 운전)
     for (const [sd, sx] of [["Left", 1], ["Right", -1]]) {
       pointBone(T[sd + "UpLeg"], G, 0.16 * sx, -0.1, 1);
       pointBone(T[sd + "Leg"], G, 0.03 * sx, -1, mode === "moto" ? -0.25 : 0.12);
       pointBone(T[sd + "Foot"], G, 0, -0.35, 1);
-      if (mode === "drive" || mode === "moto") {
+      if (mode === "drive" && wh) {   // 새 캐릭터: 팔 길이가 달라 손이 차체를 뚫던 것 → 운전대 테(가운데 아래 양옆)를 두 손으로 잡음
+        armReach(G, T[sd + "Arm"], T[sd + "ForeArm"], wh.L1, wh.L2, new THREE.Vector3(-0.11 + 0.19 * sx, wh.y + 0.325, wh.L1 + wh.L2 - 0.394), (wh.L1 > 0.27 ? 1.3 : 0.6) * sx, -1, wh.L1 > 0.27 ? 0.25 : -0.2);
+        wh.grip(sd, sx);
+      } else if (mode === "drive" || mode === "moto") {
         const w = mode === "moto" ? 0.42 : 0.22;
         pointBone(T[sd + "Arm"], G, w * sx, -0.5, 0.82);
         pointBone(T[sd + "ForeArm"], G, (mode === "moto" ? 0.08 : -0.12) * sx, -0.12, 1);
@@ -3503,6 +3540,11 @@ float skHem(vec3 p, out vec4 u) {   // 소매·바지 끝단에서 올라온 높
 #ifdef SK_FP
   float a = atan(p.y, p.x) * 0.15915494, b = fract(a); u = vec4(fwidth(a) <= fwidth(b) + 1e-5 ? a : b, 0.0, 1.0, 0.0); return 10.0 - vHem;
 #else
+  if (uSkMsk > 1.5) {   // 어부 우비: 품이 넓어 병사 자리로 가르면 옆구리에 소매 띠가 찍힘 → 소매와 몸통 사이 빈틈을 따라 가르고, 단 = 소매 끝과 우비 밑단
+    vec2 r = vec2(abs(p.x), p.y) - vec2(0.225, 0.470); float s = dot(r, vec2(0.62, -0.785)), a = step(0.24 + (0.25 - p.y) * 0.45, abs(p.x)) * step(0.02, s), sx = p.x < 0.0 ? -1.0 : 1.0;
+    vec2 m = abs(vec2(vSkN.z, mix(vSkN.x, vSkN.x * sx * 0.785 + vSkN.y * 0.62, a))); m *= m; m *= m; m /= m.x + m.y + 1e-5;
+    u = vec4(mix(p.x, dot(r, vec2(0.785, 0.62)), a), p.z, m); return a > 0.5 ? 0.495 - s : p.y + 0.200;
+  }
   vec2 q = vec2(abs(p.x), p.y) - vec2(0.225, 0.470); float s = dot(q, vec2(0.62, -0.785)), sx = p.x < 0.0 ? -1.0 : 1.0, arm = step(0.02, s) * step(-0.035, q.x) * step(0.12, p.y);
   vec2 m = abs(vec2(vSkN.z, mix(vSkN.x, vSkN.x * sx * 0.785 + vSkN.y * 0.62, arm))); m *= m; m *= m; m /= m.x + m.y + 1e-5;
   u = vec4(mix(p.x, dot(q, vec2(0.785, 0.62)), arm), p.z, m); return arm > 0.5 ? 0.236 - s : p.y < -0.02 ? p.y + 0.622 : 9.0;
@@ -3519,7 +3561,7 @@ vec3 skFx(vec3 p, float h, float k) {   // 한 벌 무늬: 바탕색을 돌려�
   const vec2 DK = vec2(2.0, 8.85), FK = vec2(2.0, 3.6), EK = vec2(1.0, 4.4), HK = vec2(9.0, 39.8), TK = vec2(7.0, 34.0); const float FH = 0.095, EH = 0.10, TP = 7.0, HP = 9.0, ET = 3.4, FO = 0.85;
 #else
   const vec2 DK = vec2(5.88), FK = vec2(3.1, 1.25), EK = vec2(2.6), HK = vec2(38.5), TK = vec2(29.4, 33.1); const float TP = 4096.0, HP = 4096.0, ET = 1.0, FO = 1.0;
-  float legs = step(p.y, -0.02) * step(hd, 5.0), FH = mix(0.20, 0.38, legs), EH = mix(0.13, 0.24, legs);
+  float legs = uSkMsk > 1.5 ? 0.0 : step(p.y, -0.02) * step(hd, 5.0), FH = mix(0.20, 0.38, legs), EH = mix(0.13, 0.24, legs);
 #endif
   if (uSkFx < 1.5) {   // 단청: 뇌록 비단 + 단에 머리초 띠 + 등에 연꽃
     o = ${LN3("#214238")} * (1.0 + 0.55 * skTriHex(p));
@@ -3532,7 +3574,7 @@ vec3 skFx(vec3 p, float h, float k) {   // 한 벌 무늬: 바탕색을 돌려�
   if (uSkFx < 2.5) {   // 도깨비불: 밤빛 천에 단에서 오르는 푸른 불길
     o = ${LN3("#10151f")} * (0.82 + 0.36 * nz.r); float f = fxFire(u.x * FK.x, hd, FK.y, FH, t) * u.z;
 #ifndef SK_FP
-    f += fxFire(u.y * FK.x + 0.37, hd, FK.y, FH, t) * u.w; float bk = smoothstep(-0.2, -0.45, vSkN.z) * step(-0.01, p.y) * step(abs(p.x), 0.21); f = mix(f, fxFire(p.x * FK.x + 0.6, p.y - 0.02, FK.y, 0.30, t) * 0.9, bk);
+    f += fxFire(u.y * FK.x + 0.37, hd, FK.y, FH, t) * u.w; float bk = smoothstep(-0.2, -0.45, vSkN.z) * step(-0.01, p.y) * step(abs(p.x), 0.21) * step(uSkMsk, 1.0); f = mix(f, fxFire(p.x * FK.x + 0.6, p.y - 0.02, FK.y, 0.30, t) * 0.9, bk);
 #endif
     fxFireCol(f, o, gSkE); gSkE *= (0.86 + 0.14 * sin(t * 3.0 + p.x * 9.0 + h * 6.0)); return o * k;
   }
@@ -3853,7 +3895,7 @@ vec3 hmFx(vec2 q) {
   let pvHold = false;
   window.__islePreview = (() => {
     const PV_ID = 98, P = { n: 0, ms: 0, cpu: 0, max: 0, thumbMs: 0, thumbN: 0, compileMs: 0 };
-    let W = null, cv = null, cx = null, raf = 0, last = 0, ang = 0.55, spin = 1, drag = null, cos = {}, thumbs = null, busy = null;
+    let W = null, cv = null, cx = null, rigs = {}, raf = 0, last = 0, ang = 0.55, spin = 1, drag = null, cos = {}, thumbs = null, busy = null;
     const _v4 = [], _sc = [];
     function ok() { return !!(renderer && SOLDIER && SOLDIER_MIX && assetsReady && window.THREE_EXT && window.THREE_EXT.SkeletonUtils && window.GAME_ASSETS && (!started || resultShown)); }
     function grad(top, bot) {   // 뒷배경: 첫 화면과 같은 어두운 회색(위) → 거의 검정(아래)
@@ -3868,6 +3910,23 @@ vec3 hmFx(vec2 q) {
       const m = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
       m.position.y = 0.005; return m;
     }
+    function rigFor(k, F) {   // 캐릭터마다 몸 하나(처음 고를 때 한 번 만들고 다음부터 그대로)
+      if (rigs[k]) return rigs[k];
+      const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot"); if (!rig) return null;
+      rig.group.traverse(o => { if (o.isMesh && o.geometry && /Ring|Sphere|Capsule/.test(o.geometry.type)) { o.visible = false; o.castShadow = false; } });
+      if (rig.iceCage) rig.iceCage.visible = false;
+      cosOf[PV_ID] = k ? { char: { id: k } } : {};
+      if (!dressSoldier(rig, 0, MATE_COL, F) || !rig.skU) return null;
+      if (rig.muzzleFlash) rig.muzzleFlash.visible = false;
+      if (rig.actions && rig.actions.idle) rig.actions.idle.play();
+      return (rigs[k] = rig);
+    }
+    function useRig(k) {   // 무대의 몸을 k 로(못 받았으면 false = 지금 몸 그대로)
+      if (W.rig.char === k) return true;
+      if (k && !charGot[k]) return false;
+      const r = rigFor(k, W.F); if (!r) return false;
+      r.group.visible = W.rig.group.visible; W.sc.remove(W.rig.group); W.sc.add(r.group); W.rig = r; W.gunId = undefined; ang = 0.3; return true;
+    }
     function build() {
       if (W) return W;
       if (!FAR_U.value) FAR_U.value = new THREE.Vector3(0, 0.027, 1); if (!FAR_R.value) FAR_R.value = new THREE.Vector3(16, 42, 1.6); if (!RIM_C.value) RIM_C.value = new THREE.Vector3(0.5, 0.6, 0.65);   // 판을 만들기 전(가벼운 시작)에 꾸미기를 열면 이 두 값이 비어 그림이 하나도 안 나왔음
@@ -3879,14 +3938,8 @@ vec3 hmFx(vec2 q) {
       const rim2 = new THREE.DirectionalLight("#ffd7a8", 1.4); rim2.position.set(2.8, 1.6, -2.4); sc.add(rim2);
       const fill = new THREE.DirectionalLight("#b9d2ff", 0.6); fill.position.set(-3, 1.2, 2); sc.add(fill);
       const floor = new THREE.Group(); floor.add(disc()); const cs = contactShadow(); cs.scale.setScalar(0.85); floor.add(cs); sc.add(floor);
-      const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot"); if (!rig) return null;
-      rig.group.traverse(o => { if (o.isMesh && o.geometry && /Ring|Sphere|Capsule/.test(o.geometry.type)) { o.visible = false; o.castShadow = false; } });
-      if (rig.iceCage) rig.iceCage.visible = false;
-      cosOf[PV_ID] = cos;
       const F = { id: PV_ID, ai: { state: "fight" } };   // 총을 앞으로 든 자세(쉬는 자세는 개머리판이 어깨 뒤로 튀어나옴)
-      if (!dressSoldier(rig, 0, MATE_COL, F) || !rig.skU) return null;
-      if (rig.muzzleFlash) rig.muzzleFlash.visible = false;
-      if (rig.actions && rig.actions.idle) rig.actions.idle.play();
+      const rig = rigFor("", F); if (!rig) return null;
       sc.add(rig.group);
       const gunPiv = new THREE.Group(); gunPiv.position.set(0, 1.1, 0); sc.add(gunPiv); gunPiv.visible = false;
       const gunG = new THREE.Group(); gunPiv.add(gunG);
@@ -3914,8 +3967,9 @@ vec3 hmFx(vec2 q) {
       P.position.set(0, 1.1, 0); W.gunPiv.rotation.set(0, -Math.PI / 2 + 0.36, 0.05);
     }
     function dress(c) {   // c = { suit, helmet, gun } (ISLE_PROG 항목)
+      const ck = charKey(c); if (!useRig(ck)) loadChar(ck).then(ok => { if (ok && W && cos === c) dress(cos); dispatchEvent(new Event("islechar")); });   // 받는 동안은 지금 모습
       setSkin(W.rig.skU, c);
-      setHelm(W.rig, c.helmet);
+      setHelm(W.rig, W.rig.char ? null : c.helmet);
       const wid = c.wpn || "", gid = (c.gun ? c.gun.id : "") + (wid ? "@" + wid : "");
       if (focus === "nade") { nadeInto(c.nade); W.gunPiv.position.set(0, 1.1, 0); } else gunShow();
       if (W.gunId !== gid) { W.gunId = gid; W.wid = wid; gunInto(W.rig.weaponAnchor, c.gun, true, wid); gunInto(W.gunG, c.gun, false, wid); fitGun(); }
@@ -4024,6 +4078,8 @@ vec3 hmFx(vec2 q) {
       for (let i0 = 0; i0 < list.length; i0 += per) {
         const batch = list.slice(i0, i0 + per);
         batch.forEach(({ slot, it }, j) => {
+          useRig(slot === "char" && it ? it.id : "");
+          if (slot === "char" && it) { gunInto(W.rig.weaponAnchor, null, true, ""); W.rig.weaponAnchor.visible = true; for (let q = 0; q < 24; q++) pose(0.05); }   // 갓 만든 몸은 총 든 자세가 잡힐 때까지 몇 번 돌림
           setSkin(W.rig.skU, { suit: slot === "suit" ? it : null, helmet: slot === "helmet" ? it : null });
           setHelm(W.rig, slot === "helmet" ? it : null);
           if (slot === "nade") { W.rig.group.visible = false; W.floor.visible = false; W.gunPiv.visible = true; W.gunPiv.position.set(0, 1.1, 0); W.gunPiv.rotation.set(0, 0, 0); nadeInto(it); frame("gun"); }
@@ -4056,13 +4112,15 @@ vec3 hmFx(vec2 q) {
         if (busy) return busy.then(go);
         if (thumbs && !(items || []).some(e => !thumbs[e.key])) return Promise.resolve(go());
         const t0 = performance.now(); frame("full");
+        const chs = Promise.all((items || []).filter(e => e.slot === "char" && e.it).map(e => Promise.race([loadChar(e.it.id), new Promise(r => setTimeout(r, 4000))])));
         const pats = Promise.race([Promise.all((items || []).map(e => e.it && (e.it.tex || ((window.ISLE_HELM && ISLE_HELM.SPEC[e.it.id]) || {}).tex)).filter(Boolean).map(n => patTex(n).userData.ready)), new Promise(r => setTimeout(r, 2500))]);   // 칸 그림을 찍기 전에 무늬 그림을 기다림(느리면 2.5초까지만)
-        busy = Promise.all([renderer.compileAsync ? renderer.compileAsync(W.sc, W.cam).catch(() => {}) : 0, pats]).then(() => { P.compileMs = performance.now() - t0; }).then(prime).then(() => { busy = null; }, e => { busy = null; throw e; });
+        busy = Promise.all([renderer.compileAsync ? renderer.compileAsync(W.sc, W.cam).catch(() => {}) : 0, pats, chs]).then(() => { P.compileMs = performance.now() - t0; }).then(prime).then(() => { busy = null; }, e => { busy = null; throw e; });
         return busy.then(go);
       },
       set(c, canvas, foc) { cos = c || {}; if (foc) focus = FOC[foc] ? foc : "full"; if (W) dress(cos); if (canvas && canvas !== cv) { cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas); if (!raf && !busy) { last = 0; raf = requestAnimationFrame(tick); } } },
       now() { if (!raf || !cv || !W) return; cancelAnimationFrame(raf); last = 0; tick(performance.now()); },   // 캔버스 크기를 바꾼(= 지운) 바로 그 자리에서 한 장 그림(빈 무대 깜빡임 없음)
       spin(on) { spin = on ? 1 : 0; },
+      charState(id) { return !CHARS[id] || charGot[id] ? "" : charWeak() ? "weak" : charFail[id] && !charWait[id] ? "fail" : "wait"; },   // 고른 캐릭터가 아직 병사로 보이는 까닭
       debug(o) { if (o.ang != null) ang = o.ang; if (o.state && W) W.F.ai.state = o.state; return { ang, focus }; },   // 시험용
       close() { stop(); cv = null; cx = null; fz = null; },
     };
@@ -4294,9 +4352,10 @@ float clRough(float r0) {
     m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); sh.uniforms.uGnF = GN_FLASH; sh.fragmentShader = "uniform float uGnF;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", ARM_CAP(c)); };
     m.customProgramCacheKey = () => key; m.needsUpdate = true;
   }
+  const GLOVE_U = {};   // 장갑 색 칸(캐릭터를 바꾸면 fpDress 가 새 색을 넣음)
   const GLOVE_C = { knit: "#47483c", leather: "#443e31", strap: "#23241f", thread: "#8a7a58" };   // 가죽 = 올리브빛 갈색(12/27: 붉은 갈색은 작은 화면에서 맨손처럼 읽혔음)
   function gloveFx(m) {
-    const T = clothTex(), C = k => ({ value: new THREE.Color(GLOVE_C[k]) }), U = { uHK: { value: knitTex() }, uHL: T.leather, uHcK: C("knit"), uHcL: C("leather"), uHcS: C("strap"), uHcT: C("thread"), uHOn: CL_ON, uGnF: GN_FLASH };
+    const T = clothTex(), C = k => ({ value: new THREE.Color(GLOVE_C[k]) }), U = { uHK: { value: knitTex() }, uHL: T.leather, uHcK: C("knit"), uHcL: C("leather"), uHcS: C("strap"), uHcT: C("thread"), uHOn: CL_ON, uGnF: GN_FLASH }; Object.assign(GLOVE_U, { knit: U.uHcK, leather: U.uHcL, strap: U.uHcS, thread: U.uHcT }); fpDress(cosOf[ME]);
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = "attribute vec3 aHR; attribute vec3 aHN; attribute vec4 aHZ; varying vec3 vHR; varying vec3 vHN; varying vec4 vHZ;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvHR = aHR; vHN = aHN; vHZ = aHZ;");
@@ -4376,12 +4435,12 @@ float fz = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); diffuse
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(M); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
     return (g.userData.sbBox = { y0, y1 });
   }
-  function soldierShape(body, T, G) {
+  function soldierShape(body, T, G, SH = SOLDIER_SHAPE) {
     const hip = T.Hips; if (!T.Head || !hip || !hip.parent) return;
     let ref = null; body.traverse(o => { if (!ref && o.isSkinnedMesh) ref = o; }); if (!ref) return;
     const g = ref.geometry, B = soldierRestBox(body, ref, T, G), sk = ref.skeleton, arm = hip.parent;
     if (!(B.y1 > 1.5 && Math.abs(B.y0) < 0.08)) return;   // 예상과 다른 모델이면 그대로 둠
-    const of = b => SOLDIER_SHAPE[mixName(b.name).replace(/^(Left|Right)/, "")];
+    const of = b => SH[mixName(b.name).replace(/^(Left|Right)/, "")];
     for (const b of sk.bones) { const p = b !== hip && of(b.parent); if (p) b.position.set(b.position.x * p[0], b.position.y * p[1], b.position.z * p[2]); }
     let C = g.userData.sbShape;   // 역행렬·키 맞춤은 기하에 한 번만 셈(병사마다 다시 안 함)
     if (!C) C = g.userData.sbShape = { inv: sk.boneInverses.map((m, i) => { const k = of(sk.bones[i]); return k ? new THREE.Matrix4().makeScale(k[0], k[1], k[2]).multiply(m) : m; }), k: 0, y: 0 };
@@ -4398,13 +4457,13 @@ float fz = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); diffuse
   //  장화 = 무광 갈색 가죽 + 아래쪽 흙먼지 + 검은 고무 밑창·테두리 선 + 앞코 덧댐 + 목 패딩, 장갑 = 손등 천(회갈색)·손바닥/손끝 어두운 덧댐·너클 보호대·손목 띠,
   //  살 = 채도·광택 낮춤 + 턱 그늘, 헬멧 = 아래 테두리 그늘·고무 띠·덮개 이음선, 무릎 = 군복색을 어둡게 누른 보호대(가운데 밝고 가장자리 그늘) + 뒤 끈. 볼록한 모서리는 닳아 밝게, 오목한 곳은 때(aClC).
   //  전부 색 계산뿐(삼각형·그리기 호출·무늬 읽기 +0), 거리와 무관(12~30m 에서도 남음). sbR = 거칠기 덮어쓰기(장화·장갑 번들거림 없앰).
-  const SB_GLSL = `uniform vec4 uSbL; uniform vec3 uBdA[2], uBdB[2], uBdC; varying vec3 vSbN;
+  const SB_GLSL = `uniform float uSbCh; uniform vec4 uSbL; uniform vec3 uBdA[2], uBdB[2], uBdC; varying vec3 vSbN;
 float sbR = -1.0;
 // 완장(12/25): 떠 있는 고리 대신 소매 천에 바로 칠함 — 쉬는 자세에서 윗팔 길이의 30% 자리, 폭 4.6cm. 가장자리 박음·구김 그늘
 vec3 sbBand(vec3 c, vec3 lit) {
   for (int i = 0; i < 2; i++) {
-    vec3 ab = uBdB[i] - uBdA[i], q = vSkP - uBdA[i]; float L = length(ab) * uSkS, t = dot(q, ab) / dot(ab, ab), d = (t - 0.34) * L, r = length(q - ab * t) * uSkS;
-    if (abs(d) < 0.0235 && r < 0.112 && abs(dot(vSkP, uSbL.xyz) - uSbL.w) * uSkBox.y > 0.114) {   // 뒤 조건: 몸통(어깨끈·겨드랑이)엔 안 번짐
+    vec3 ab = uBdB[i] - uBdA[i], q = vSkP - uBdA[i]; float L = length(ab) * uSkS, t = dot(q, ab) / dot(ab, ab), d = (t - 0.34) * L * (abs(uSbCh - 1.0) < 0.5 ? 0.78 : 1.0), r = length(q - ab * t) * uSkS;   // 정비공은 팔이 가늘어 띠를 넓힘
+    if (abs(d) < 0.0235 && r < (uSbCh > 0.5 ? 0.15 : 0.112) && abs(dot(vSkP, uSbL.xyz) - uSbL.w) * uSkBox.y > (uSbCh > 0.5 ? abs(dot(uBdA[i] + ab * 0.34, uSbL.xyz) - uSbL.w) * uSkBox.y - 0.026 : 0.114)) {   // 뒤 조건: 몸통(어깨끈·겨드랑이)엔 안 번짐
       float e = abs(d), w = 0.80 + 0.13 * sin(dot(vSkP, vec3(61.0, 47.0, 53.0)) * uSkS) + 0.10 * sin(d * 1300.0);
       float l = clamp(dot(lit, vec3(0.2126, 0.7152, 0.0722)) / 0.10, 0.55, 1.35);
       c = uBdC * w * l * mix(1.0, 0.45, smoothstep(0.0175, 0.0190, e) * (1.0 - smoothstep(0.0195, 0.0205, e))) * mix(1.0, 0.6, smoothstep(0.021, 0.0235, e)); sbR = 0.92;
@@ -4448,6 +4507,18 @@ vec3 sbFace(vec3 o, float al, float h) {
   o *= 1.0 - 0.62 * (1.0 - smoothstep(0.0003, 0.0009 + w, abs(my))) * (1.0 - smoothstep(0.0135, 0.0165, al)) * fa;
   o *= 1.0 - 0.20 * (1.0 - smoothstep(0.0, 0.0020, abs(h - 0.8565))) * (1.0 - smoothstep(0.004, 0.010, al));
   return o;
+}
+// 새 캐릭터(uSbCh 1 정비공 · 2 어부): 부위 색은 그림에 있으므로 몸 그늘과 거칠기만. 고무 우비는 살짝 젖은 듯 매끈하게, 작업복은 무광
+vec3 sbChar(vec3 c) {
+  float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y; vec3 n = normalize(vSbN);
+  float ny = dot(n, uSkUp), nl = dot(n, uSbL.xyz), dl = (dot(vSkP, uSbL.xyz) - uSbL.w) * uSkBox.y, inw = -sign(dl) * nl;
+  float ao = 1.0 - 0.22 * clamp(-ny, 0.0, 1.0) - 0.32 * (1.0 - smoothstep(0.40, 0.48, h)) * smoothstep(0.05, 0.75, inw) * smoothstep(0.03, 0.10, h);
+  ao *= 0.84 + 0.16 * smoothstep(0.0, 0.40, h);
+  float dust = (1.0 - smoothstep(0.012, 0.085, h)) * (0.34 + 0.16 * skG(vSkP * uSkS * 24.0));
+  c = mix(c, vec3(0.150, 0.122, 0.086), clamp(dust, 0.0, 0.6));
+  c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 0.76) * 0.86;   // 섬 빛에 맞춰 채도·밝기를 눌러, 고른 사람이 멀리서 더 눈에 띄지 않게
+  sbR = uSbCh > 1.5 ? mix(0.90, 0.56, gSkW) : 0.90;
+  return c * clamp(ao, 0.35, 1.0);
 }
 vec3 sbForm(vec3 c, vec3 c0) {
   float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
@@ -4584,7 +4655,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     sh.fragmentShader = sh.fragmentShader
       .replace("void main() {", SB_GLSL + "void main() {")
       .replace("float skMetM = 0.0;", "vec3 sbC0 = diffuseColor.rgb; float skMetM = 0.0;")
-      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0); if (uSkOn < 0.5) { float gl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(gl), diffuseColor.rgb, 0.80) * vec3(0.93, 0.97, 1.10), 1.0 - smoothstep(1.32, 1.48, sbC0.r / max(sbC0.g, 0.002))); } diffuseColor.rgb = sbBand(diffuseColor.rgb, diffuseColor.rgb);")
+      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " if (uSbCh > 0.5) diffuseColor.rgb = sbChar(diffuseColor.rgb); else diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0); if (uSkOn < 0.5 && uSbCh < 0.5) { float gl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(gl), diffuseColor.rgb, 0.80) * vec3(0.93, 0.97, 1.10), 1.0 - smoothstep(1.32, 1.48, sbC0.r / max(sbC0.g, 0.002))); } diffuseColor.rgb = sbBand(diffuseColor.rgb, diffuseColor.rgb);")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nif (sbR >= 0.0) roughnessFactor = sbR;");
   }
   const SKIN_SPH = new WeakMap();
@@ -4592,10 +4663,11 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const model = rig.group.children[0], G = rig.group;
     const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
     if (!src["DEF-hips"] || !src["DEF-handR"]) return false;
-    const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
-    const T = mixBones(body);
+    const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.glint), ch = charOf(fCos);   // ch = 새 캐릭터(없으면 병사)
+    const body = window.THREE_EXT.SkeletonUtils.clone((ch ? ch.g : SOLDIER).scene);
+    const T = mixBones(body); rig.char = ch ? charKey(fCos) : "";
     G.add(body); G.updateMatrixWorld(true);
-    try { soldierShape(body, T, G); } catch (e) { console.warn("soldier shape", e); }   // 12/22 어른 비율로(키 1.8m 그대로)
+    try { soldierShape(body, T, G, ch && ch.shape || undefined); } catch (e) { console.warn("soldier shape", e); }   // 12/22 어른 비율로(키 1.8m 그대로)
     // 쉬는 자세에서 짝마다 off = Ws0⁻¹·A·Wt0 (A: 새 뼈의 길이 방향 +Y 를 마네킹 뼈 방향으로 돌림 → A자세·T자세 차이를 없앰)
     const P = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ya = new THREE.Vector3(), yb = new THREE.Vector3();
     for (const [tn, sn] of MIX_PAIRS) {
@@ -4631,16 +4703,15 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (solT.length === 4 && solS.length === 4) { _hp.y += Math.max(-0.12, Math.min(0.16, lowSole(solS) - lowSole(solT))); setHip(); }
     };
     const mats = [], rimU = { value: 1 };
-    const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.glint);
-    let ref = null; body.traverse(o => { if (o.isSkinnedMesh) ref = o; }); const bdU = ref ? soldierBandUni(ref, T, bandHex) : null, skU = skinUniforms(body, 0.09, fCos), sbU = soldierFormUni(body); skU.uSkMsk.value = SOLDIER_MIX ? 1 : 0;   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
+    let ref = null; body.traverse(o => { if (o.isSkinnedMesh) ref = o; }); const bdU = ref ? soldierBandUni(ref, T, bandHex) : null, skU = skinUniforms(body, 0.09, fCos), sbU = soldierFormUni(body); skU.uSkMsk.value = SOLDIER_MIX ? (ch ? (ch.fx === 2 ? 2 : 1.25) : 1) : 0; const chU = { value: ch ? ch.fx : 0 }; if (ch) skU.uSkHel.value = 9;   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.82; m.metalness = 0;
       if (!m.normalMap) { m.normalMap = soldierClothNorm(); m.normalScale = new THREE.Vector2(0.55, 0.55); }   // 12/19 군복 천 주름·봉제선 법선맵(삼각형 +0)
       if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
-      m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); if (sbU) Object.assign(sh.uniforms, bdU); sh.uniforms.uRim = rimU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", RIM_GLSL); };
-      m.customProgramCacheKey = () => "soldierRimMskV7" + (sbU ? "|form3" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
+      m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); if (sbU) Object.assign(sh.uniforms, bdU); sh.uniforms.uSbCh = chU; sh.uniforms.uRim = rimU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", RIM_GLSL); };
+      m.customProgramCacheKey = () => "soldierRimMskV8" + (sbU ? "|form3" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -4648,11 +4719,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
     try { clothFx3p(mats, body); } catch (e) { console.warn("cloth", e); }   // 12/22 옷·헬멧·장화·피부 실사 무늬(같은 셰이더에 덧붙임)
     model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
     rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
-    rig.gear = addMeshyBand(body, ref, T, bandHex);
-    rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine, -0.125);   // 12/22: 이 뼈대는 뼈 크기가 0.01 이라 조끼가 100분의 1 크기로 몸속에 숨어 있었음(뼈대를 1.03배 하며 드러남) → 가슴 높이로 내림
-    if (rig.vest) { rig.vest.scale.x *= 0.92; rig.vest.scale.z *= 0.97; }   // 좁아진 몸통에 맞춤
-    { const pk = addSoldierPack(T.Spine2 || T.Spine1 || T.Spine); if (pk) { rig.pack = pk; (rig.gear || (rig.gear = [])).push(pk); } }
-    rig.helmBone = T.Head; rig.helmMats = mats; rig.helmRim = rimU; setHelm(rig, fCos && fCos.helmet);
+    rig.gear = ch ? [] : addMeshyBand(body, ref, T, bandHex);
+    rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine, -0.125, ch ? charKey(fCos) : "");   // 12/22: 이 뼈대는 뼈 크기가 0.01 이라 조끼가 100분의 1 크기로 몸속에 숨어 있었음(뼈대를 1.03배 하며 드러남) → 가슴 높이로 내림
+    if (rig.vest) { const k = ch ? ch.vest : [0.92, 0.97, 0]; rig.vest.scale.x *= k[0]; rig.vest.scale.z *= k[1]; if (k[2]) rig.vest.position.y += k[2] * rig.vest.scale.y; }   // 좁아진 몸통에 맞춤
+    if (ch && rig.vest) try { skinVest(rig, body, ref, T, G, charKey(fCos)); } catch (e) { console.warn("char vest", e); }
+    if (!ch) { const pk = addSoldierPack(T.Spine2 || T.Spine1 || T.Spine); if (pk) { rig.pack = pk; (rig.gear || (rig.gear = [])).push(pk); } }
+    rig.helmBone = T.Head; rig.helmMats = mats; rig.helmRim = rimU; setHelm(rig, !ch && fCos && fCos.helmet);   // 새 캐릭터는 제 모자를 씀(산 헬멧은 병사에게만)
     rig.skins = [ref];
     // 12/25 three 는 병사가 처음 보이는 장에 꼭짓점 수천 개를 뼈대로 다 움직여 둘레 공을 잼(병사마다 따로 = 첫 적마다 멈칫). 같은 모양이므로 한 번만 재서 나눠 씀(이 공은 그리는 순서에만 쓰임)
     { let sp = SKIN_SPH.get(ref.geometry); if (!sp) { ref.skeleton.update(); ref.computeBoundingSphere(); SKIN_SPH.set(ref.geometry, sp = ref.boundingSphere); } ref.boundingSphere = sp.clone(); }
@@ -4671,7 +4743,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         for (let i = 0; i < g.position.count; i++) if (g.skinIndex.getX(i) === hi && g.skinWeight.getX(i) > 0.6) { ref.applyBoneTransform(i, _c.fromBufferAttribute(g.position, i)); _c.applyMatrix4(ref.matrixWorld).applyMatrix4(M); lo.min(_c); up.max(_c); }
         gg.sbHead = lo.add(up).multiplyScalar(0.5).sub(upP(T.Head, G, _c));
       }
-      hdC.copy(gg.sbHead).applyQuaternion(upQ(T.Head, G, new THREE.Quaternion()).invert()); }
+      hdC.copy(ch && ch.hd ? _c.fromArray(ch.hd) : gg.sbHead).applyQuaternion(upQ(T.Head, G, new THREE.Quaternion()).invert()); }
     const headAt = out => { upP(T.Head, G, out); return out.add(_k.copy(hdC).applyQuaternion(upQ(T.Head, G, _q))); };
     const LG = ["Left", "Right"].map(sd => ({ u: T[sd + "UpLeg"], l: T[sd + "Leg"], f: T[sd + "Foot"], a: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() }));
     const G1 = upP(LG[0].u, G, new THREE.Vector3()).distanceTo(upP(LG[0].l, G, _c)), G2 = upP(LG[0].l, G, new THREE.Vector3()).distanceTo(upP(LG[0].f, G, _c)), clp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -4775,9 +4847,11 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const gp = (l, u, fw, out) => out.set(-l, u, -fw).applyQuaternion(_aq);   // 총 기준 (왼쪽, 위, 앞) → G 방향
     const setHand = (sd, l, u, fw, tl, tu, tf) => { const h = T[sd + "Hand"]; gp(l, u, fw, _y); gp(tl, tu, tf, _t); handBasis(_y, _t, _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq)); };
     const twist = (b, a) => { if (b) { upQ(b.parent, G, _q); _gq.copy(_q).invert(); b.quaternion.premultiply(_q).premultiply(_hq.setFromAxisAngle(_y.set(0, 1, 0), a)).premultiply(_gq); } };
+    // 새 캐릭터: 뛰는 동작이 가슴을 좌우 60도까지 비트는데 두 손은 총에 붙어 있어 왼 윗팔이 옷 속으로 묻혔음 → 가슴이 겨누는 쪽을 보게 하고 흔들림은 1/5만 남김
+    const coat = ch && ch.fx === 2, chestHold = c => { upP(armL, G, _w).sub(upP(armR, G, _v)); const q = Math.atan2(-_w.z, _w.x), k = c + (q - 0.2) * 0.2 - q; twist(T.Spine, k / 3); twist(T.Spine1, k / 3); twist(T.Spine2, k / 3); twist(T.Neck, -k); };
     const holdGun = (H, kick, rl, rlP) => {
       const rd = H.rx ? 0 : ready, A = rig.weaponAnchor;   // 노는 쉴 때도 같은 자세(내리면 왼손이 자루에 안 닿음)
-      if (!H.one) { twist(T.Spine1, -0.18); twist(T.Spine2, -0.18); twist(T.Neck, 0.34); }   // 머리는 앞을 그대로 봄
+      if (ch) chestHold(H.one ? 0 : -0.3); else if (!H.one) { twist(T.Spine1, -0.18); twist(T.Spine2, -0.18); twist(T.Neck, 0.34); }   // 머리는 앞을 그대로 봄
       upP(armR, G, _v);
       A.rotation.set(-kick * 0.3 + 0.5 * rd + rl * 0.18 - mo.p * 0.5, Math.PI - 0.38 * rd + rl * 0.2 + mo.sw * 0.9 * rd + mo.y * 0.45, rl * (0.35 + rlP * 0.06)); _aq.setFromEuler(A.rotation);
       if (H.rx) { A.rotation.x += H.rx; const t = f && f.fireCd > 0 ? 60 / S.WEAPONS.oar.rpm - f.fireCd : 9; if (t < 0.7) { const q = trk(t, [[0, [0, 0]], [0.16, [-0.3, -0.36]], [0.32, [1.0, 1.2]], [0.42, [1.0, 1.2]], [0.7, [0, 0]]]); A.rotation.x += q[0]; A.rotation.y += q[1]; } _aq.setFromEuler(A.rotation); }
@@ -4790,7 +4864,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       // 왼손: 앞손잡이를 아래에서 받침. 장전 중에는 탄창을 뺐다 끼움
       const k = rl * (0.5 + 0.5 * rlP), lf = H.l[0] + (H.m[0] - H.l[0]) * rl, lu = H.l[1] + (H.m[1] - H.l[1]) * rl - 0.13 * k;
       if (H.one && !H.u && !rl) { _w.copy(gp(0.040, lu + 0.035, lf - 0.075, _y)).add(A.position); armReach(G, armL, T.LeftForeArm, L1, L2, _w, 0.55, -1, -0.15); setHand("Left", -0.3, -0.25, 1, -0.1, 1, 0.2); }
-      else { _w.copy(gp(0.050, lu - 0.028, lf - 0.07, _y)).add(A.position); armReach(G, armL, T.LeftForeArm, L1, L2, _w, 0.5, -1, 0); setHand("Left", -0.55, 0.3, 0.8, 1, 0.35, 0.45); }
+      else { _w.copy(gp(0.050, lu - 0.028, lf - 0.07, _y)).add(A.position); armReach(G, armL, T.LeftForeArm, L1, L2, _w, coat ? 1.5 : 0.5, coat ? -0.85 : -1, 0); setHand("Left", -0.55, 0.3, 0.8, 1, 0.35, 0.45); }
     };
     rig.postAnimate = (dt, gunVisible, kick) => {
       post(dt, gunVisible, kick); sync();
@@ -4844,7 +4918,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (rig.strap) rig.strap.visible = !!rig.sling && !rig.lodFar;
       if (rig.pack) { if (rig.sit) rig.pack.visible = false; else if (!rig.pack.visible && !rig.lodFar) rig.pack.visible = true; }   // 12/22 2차: 차에 앉으면 등짐이 등받이·뒷사람을 뚫어 숨김(내리면 다시)
       if (rig.hang > 0 && !rig.sit) hangBones(G, T, rig.hang, rig.hangT || 0, L1, L2, (sd, sx) => { const h = T[sd + "Hand"]; if (!h || !restH[sd]) return; handBasis(_y.set(-0.5 * sx, 0.35, -0.8), _t.set(0, 1, 0.45), _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq)); });
-      if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
+      if (rig.sit) sitBones(G, T, rig.sit, rig.char ? { L1, L2, y: rig.hipRestY, grip: (sd, sx) => { const h = T[sd + "Hand"]; if (!h || !restH[sd]) return; handBasis(_y.set(-0.35 * sx, 0.3, 0.9), _t.set(-0.35 * sx, 1, 0), _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq)); } } : null);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.045; for (const m of mats) { m.emissive.setHex(0xffd8c8); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
     sync();
@@ -5083,9 +5157,34 @@ vec3 sbForm(vec3 c, vec3 c0) {
     bone.add(m);
     return m;
   }
-  function addArmorVest(body, bone, yOff = 0.04) {
+  // 새 캐릭터의 방탄복: 같은 판을 몸에 맞게 옮긴 기하(처음 입을 때 한 번 만듦). 배율만으로는 등판과 어깨끈이 몸에서 떴음
+  //  어부 = 우비 안에 받쳐 입어 앞판만 보임, 정비공 = 가는 허리에 맞춰 좁히고 등판을 등에 붙임
+  const _vestOf = {};
+  function vestFor(id) {
+    if (_vestOf[id]) return _vestOf[id];
+    const src = getArmorVestParts().geo, g = src.clone(), P = g.attributes.position, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    if (id === "fisher") {
+      const ix = g.index, n = ix ? ix.count : P.count, keep = [];
+      for (let t = 0; t < n; t += 3) { const q = [0, 1, 2].map(k => ix ? ix.getX(t + k) : t + k); if (q.every(i => P.getZ(i) > 0.05 && Math.abs(P.getX(i)) < 0.1415)) keep.push(...q); }
+      g.setIndex(keep);
+    }
+    // 정비공 어깨끈: 병사 어깨에 맞춘 곡선 → 이 몸의 어깨 곡선(재 본 값 + 끈 두께)으로 옮김
+    const cv = a => new THREE.CatmullRomCurve3(a.map(e => new THREE.Vector3(0, e[0], e[1]))).getPoints(64);
+    const A0 = cv([[0.138, 0.158], [0.182, 0.146], [0.226, 0.098], [0.252, 0.030], [0.252, -0.042], [0.222, -0.112], [0.176, -0.152], [0.132, -0.166]]);
+    const B0 = cv([[0.138, 0.146], [0.176, 0.100], [0.208, 0.058], [0.246, 0.004], [0.250, -0.034], [0.220, -0.074], [0.176, -0.088], [0.132, -0.096]]);
+    const SH = [[-0.12, 0.115], [0, 0.118], [0.1, 0.068], [0.15, 0.062], [0.2, 0.045], [0.25, 0.018], [0.3, 0.01]];   // 정비공: 높이마다 등판을 앞으로 당기는 거리
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      if (id === "fisher") P.setXYZ(i, x * 0.76, y, z + 0.05 * (1 - ss(0, 0.14, y)));
+      else { let k = 0; while (k < SH.length - 2 && y > SH[k + 1][0]) k++; const a = SH[k], b = SH[k + 1], t = Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0]))); P.setXYZ(i, x * 0.74, y + 0.012 * ss(0.17, 0.25, y), z + (a[1] + (b[1] - a[1]) * t) * ss(0.03, -0.13, z) - 0.012 * ss(0.04, 0.12, y) * ss(0.02, 0.1, z));
+        if (y > 0.13 && Math.abs(x) > 0.05) { let n = 0, m = 9; for (let q = 0; q < 65; q++) { const d = (A0[q].y - y) ** 2 + (A0[q].z - z) ** 2; if (d < m) { m = d; n = q; } } const w = ss(0.13, 0.172, y); P.setXYZ(i, x * 0.74, P.getY(i) + (B0[n].y + y - A0[n].y - P.getY(i)) * w, P.getZ(i) + (B0[n].z + z - A0[n].z - P.getZ(i)) * w); } }
+    }
+    P.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox();
+    return (_vestOf[id] = g);
+  }
+  function addArmorVest(body, bone, yOff = 0.04, who = "") {
     if (!bone) return null;
-    const { geo, mat } = getArmorVestParts();
+    const { geo: g0, mat } = getArmorVestParts(), geo = who ? vestFor(who) : g0;
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = false; m.receiveShadow = false; m.visible = false;
     const ws = new THREE.Vector3(); bone.getWorldScale(ws);
@@ -5094,6 +5193,34 @@ vec3 sbForm(vec3 c, vec3 c0) {
     m.position.set(0, yOff * s, 0);
     bone.add(m);
     return m;
+  }
+  // 새 캐릭터의 방탄복은 몸과 같은 뼈로 휘어짐: 가슴 뼈 하나에 붙이면 총 들고 뛸 때 비틀린 몸에서 벌어지고 우비를 뚫었음. 점마다 높이로 허리·가슴 뼈 둘을 섞음
+  let _kitSkinMat = null;   // kitMat 과 같은 그림을 나눠 씀(뼈로 휘는 것만 다름)
+  const _vestSk = {};
+  function skinVest(rig, body, ref, T, G, id) {
+    const m = rig.vest, B = [T.Spine, T.Spine1, T.Spine2], sk = ref.skeleton, bi = B.map(b => sk.bones.indexOf(b)); if (!m || bi.some(i => i < 0)) return;
+    let g = _vestSk[id];
+    if (!g) {
+      G.updateMatrixWorld(true);
+      const src = m.geometry, n = src.attributes.position.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+      const inv = G.matrixWorld.clone().invert(), M = B.map((b, i) => b.matrixWorld.clone().multiply(sk.boneInverses[bi[i]])), y = [...B, T.Neck].map(b => upP(b, G, new THREE.Vector3()).y);
+      const c = [0, 1, 2].map(i => (y[i] + y[i + 1]) / 2), v = new THREE.Vector3(), q = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld), X = new THREE.Matrix4(), X3 = new THREE.Matrix3();
+      for (let i = 0; i < n; i++) {
+        v.fromBufferAttribute(src.attributes.position, i).applyMatrix4(m.matrixWorld); q.copy(v).applyMatrix4(inv);
+        const k = q.y < c[1] ? 0 : 1, t = Math.min(1, Math.max(0, (q.y - c[k]) / (c[k + 1] - c[k])));
+        for (let e = 0; e < 16; e++) X.elements[e] = M[k].elements[e] * (1 - t) + M[k + 1].elements[e] * t;
+        X.invert(); v.applyMatrix4(X); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
+        v.fromBufferAttribute(src.attributes.normal, i).applyMatrix3(nm).applyMatrix3(X3.setFromMatrix4(X)).normalize(); N[i * 3] = v.x; N[i * 3 + 1] = v.y; N[i * 3 + 2] = v.z;
+        SI[i * 4] = bi[k]; SI[i * 4 + 1] = bi[k + 1]; SW[i * 4] = 1 - t; SW[i * 4 + 1] = t;
+      }
+      g = _vestSk[id] = new THREE.BufferGeometry(); g.setIndex(src.index); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+      for (const a of ["uv", "color"]) if (src.attributes[a]) g.setAttribute(a, src.attributes[a]);
+      g.setAttribute("skinIndex", new THREE.BufferAttribute(SI, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(SW, 4));
+    }
+    const s = new THREE.SkinnedMesh(g, _kitSkinMat || (_kitSkinMat = kitMat().clone())); s.bind(sk, new THREE.Matrix4());
+    s.castShadow = s.receiveShadow = s.frustumCulled = s.visible = false; s.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+    m.parent.remove(m); body.add(s); rig.vest = s;
+    if (!_kitSkinMat._warm && renderer && camera) { _kitSkinMat._warm = true; try { renderer.compile(s, camera, scene); } catch (e) {} }   // 판 중에 처음 입을 때 멈칫하지 않게 미리 번역
   }
   // 가상의 평범한 전투복: 옷 그림은 회색 주름뿐이고 색은 여기서 조각마다 입힘(상의·바지·전투화·탄띠 톤을 나눠 멀리서도 사람 모양이 읽히게). [상의, 바지]
   // 12/13 포스터 병사: 올리브 전투복(상의가 바지보다 한 톤 밝고 따뜻하게 → 풀밭의 노란 초록과 갈림). 사람별 색은 완장 작은 띠로만
@@ -5999,6 +6126,17 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 총 그룹 안의 표식을 따르므로 반동·조준·장전·달리기 흔들림을 그대로 탐. ?arms=code 면 예전 코드 팔.
   const ARMS = QS.get("arms") === "code" ? "code" : "rig";
   let fpRig = null, fpSkinU = null;
+  // 내 팔을 캐릭터에 맞춤(색·거칠기만 바꿈 → 셰이더·그리기 그대로). 어부 = 고무 우비 소매 + 목장갑, 정비공 = 면 셔츠 + 가죽 장갑. 산 군복은 어부의 우비에는 입혀지고, 정비공은 멜빵바지에만 입혀져 소매는 셔츠 그대로
+  const FP_CHAR = {
+    fisher: { sleeve: "#a5811c", cuff: "#8d6d17", rough: 0.62, knit: "#b9b29c", leather: "#7e3a26", strap: "#8f8976", thread: "#d8d2bd" },
+    mechanic: { sleeve: "#a39a80", cuff: "#8f866d", rough: 0.94, knit: "#6b4526", leather: "#4f3220", strap: "#2f2016", thread: "#a5835a", plain: 1 },
+  };
+  function fpDress(c) {
+    const D = charOf(c) ? FP_CHAR[charKey(c)] : null, wear = c && c.suit && !(D && D.plain);
+    if (fpSkinU) { setSkin(fpSkinU, D && D.plain ? { ...c, suit: null } : c); fpSkinU.uHelOn.value = 0; }
+    if (armMat) { const K = D && !wear ? D : null; armMat.sleeve.color.set(K ? K.sleeve : "#4d4d3b"); armMat.cuff.color.set(K ? K.cuff : "#58594a"); armMat.sleeve.roughness = K ? K.rough : 0.94; armMat.cuff.roughness = K ? K.rough : 0.95; }
+    for (const k in GLOVE_U) GLOVE_U[k].value.set((D || GLOVE_C)[k]);
+  }
   const FP_S = 1.0;   // 팔 크기(사람 1.0 기준)
   function getFpRig() {
     if (fpRig !== null) return fpRig || null;
@@ -6173,7 +6311,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
     root.userData.fp = true; root.visible = false;
     camera.add(root);
-    const r = fpRig = { root, R, L, meshes };
+    const r = fpRig = { root, R, L, meshes }; fpDress(cosOf[ME]);
     try { clothFxArms(M, meshes); } catch (e) { console.warn("cloth arms", e); }   // 12/22 소매 직조·접힌 단 그늘 + 가죽 장갑
     placeFpRig();
     return r;
@@ -9703,6 +9841,16 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
       if (a !== b && b !== c && a !== c) out.push(a, b, c);
     }
     lg = new THREE.BufferGeometry();
+    if (g.userData.keepUV) {   // 새 캐릭터: 그림 조각이 잘게 나뉘어 있어, 묶은 점의 그림 자리를 쓰면 줄무늬로 깨짐 → 모양·뼈는 묶은 점, 그림 자리는 원래 꼭짓점 것
+      const idx = [], uvs = []; for (let t = 0; t < nt; t++) { const i = src ? src[t] : t; idx.push(rep[i]); uvs.push(i); }
+      const keep = []; for (let t = 0; t < nt; t += 3) if (idx[t] !== idx[t + 1] && idx[t + 1] !== idx[t + 2] && idx[t] !== idx[t + 2]) keep.push(t, t + 1, t + 2);
+      for (const k in g.attributes) {
+        const a = g.attributes[k], z = a.itemSize, A = a.data ? a.data.array : a.array, st = a.data ? a.data.stride : z, of = a.offset || 0, from = k === "uv" ? uvs : idx, O = new A.constructor(keep.length * z);
+        keep.forEach((t, j) => { for (let c = 0; c < z; c++) O[j * z + c] = A[from[t] * st + of + c]; });
+        lg.setAttribute(k, new THREE.BufferAttribute(O, z, a.normalized));
+      }
+      lg.boundingBox = g.boundingBox; lg.boundingSphere = g.boundingSphere; _lowGeo.set(g, lg); return lg;
+    }
     for (const k in g.attributes) lg.setAttribute(k, g.attributes[k]);
     lg.setIndex(out); lg.boundingBox = g.boundingBox; lg.boundingSphere = g.boundingSphere;
     _lowGeo.set(g, lg); return lg;
@@ -9836,7 +9984,19 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   }
   function dropChute(id, h) { scene.remove(h.g); h.m.dispose(); h.l.dispose(); chutes.delete(id); }
   function dropChutes() { for (const [id, h] of [...chutes]) dropChute(id, h); }
+  let charT = 0;
+  const inFront = f => { const e = camera.matrixWorld.elements, x = f.x - e[12], z = f.z - e[14]; return -(e[8] * x + e[10] * z) > 0.35 * Math.hypot(x, z); };
+  function charTick(dt) {   // 판이 시작된 뒤에 캐릭터 모델이 도착했으면, 안 보이는 사람부터 갈아입힘(한 번에 한 사람). 옛 몸은 다음 판에 지움
+    if ((charT -= dt) > 0) return; charT = 0.5;
+    for (const fv of fighterVis) {
+      if (!fv || !fv.rig || !fv.rig.soldier || !fv.f.alive || fv.f.downed || fv.f.veh >= 0) continue;
+      const k = charKey(cosOf[fv.f.id]); if (!k || !charGot[k] || fv.rig.char === k || (fv.visible && inFront(fv.f))) continue;   // visible = 벽에 안 가림(등 뒤여도 참)이라 화면 앞인지도 같이 봄
+      scene.remove(fv.rig.group); rigBin.push(fv.rig.group); if (fv.glint) scene.remove(fv.glint); fv.tag && fv.tag.remove();
+      addFighterVis(fv.f); return;
+    }
+  }
   function updateFighters(dt) {
+    charTick(dt);
     updateChutes(dt);
     if (vis && vis.range) vis.range.update(dt, st, camera);   // 사격장: 허수아비·장독·쇠판·징
     // r3: 가림 확인 0.2 → 0.1초(벽 뒤로 숨은 적의 이름표·점이 늦게 사라지지 않게). 12/25: 모두를 같은 장면에 몰아서 하던 것 → 사람마다 0.1초씩, 시작만 엇갈리게
@@ -11424,7 +11584,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
 
   // ───────── 비평가·시험용 훅 ─────────
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(c => {   // 꾸미기를 바꾸면 내 1인칭 팔·총에 바로
-    cosOf[ME] = c; if (fpSkinU) setSkin(fpSkinU, c), fpSkinU.uHelOn.value = 0;
+    cosOf[ME] = c; fpDress(c); if (c && c.char) loadChar(c.char.id).then(() => { if (cosOf[ME] === c) fpDress(c); });
     if (fpRig && fpRig.meshes) { const fm = !!(c && c.suit && c.suit.glint); for (const o of fpRig.meshes) if (o.material && o.material.envMap) o.material.envMapIntensity = fm ? 1.15 : 0.22; }
     if (vm && vmId !== "fist") { const id = vmId; vmId = null; setViewModel(id); }
   });
@@ -11432,7 +11592,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
     prog() { const PG = window.ISLE_PROG; if (!PG) return null; const p = PG.get(); return { ...JSON.parse(JSON.stringify(p)), ...PG.lvInfo(p.xp), last: st && st._xpRes || null, end: lastEnd, cos: Object.fromEntries(Object.entries(cosOf[ME] || {}).map(([k, v]) => [k, v.id])) }; },
     addXp(n) { return window.ISLE_PROG ? window.ISLE_PROG.addXp(n) : null; },
     equip(slot, id) { return window.ISLE_PROG ? window.ISLE_PROG.equip(slot, id) : false; },
-    cosMe(id) { const it = ISLE_PROG.ITEMS.find(i => i.id === id); cosOf[ME] = { ...cosOf[ME], [it.slot]: it }; if (fpSkinU) setSkin(fpSkinU, cosOf[ME]), fpSkinU.uHelOn.value = 0; },
+    cosMe(id) { const it = ISLE_PROG.ITEMS.find(i => i.id === id); cosOf[ME] = { ...cosOf[ME], [it.slot]: it }; fpDress(cosOf[ME]); if (it.slot === "char") return loadChar(id).then(() => fpDress(cosOf[ME])); },
     setCos(i, code) { cosOf[i] = window.ISLE_PROG.parseCos(code); const fv = fighterVis[i]; if (fv && fv.rig) { scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); addFighterVis(st.fighters[i]); } return Object.keys(cosOf[i]); },
     setMode(m) { if (S.MODES[m]) soloMode = m; return soloMode; },
     variant() { return vis && vis.variant; },

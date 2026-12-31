@@ -11,6 +11,9 @@ const PORT = process.env.PORT || 8991, OUT = path.join(__dirname, "../playground
   await p.goto(`http://localhost:${PORT}/duel-app/island.html?q=high`, { timeout: 180000 });
   await p.waitForFunction(() => window.__islePreview && window.__islePreview.ok(), null, { timeout: 180000 });
   await p.waitForTimeout(3000);   // 천 무늬 그림이 다 올 때까지
+  // 새 캐릭터 모델을 다 받은 뒤에 찍음(1/1: 덜 받은 채 찍어 두 칸이 병사로 나왔음). 못 받으면 그림을 덮지 않고 끝냄
+  const miss = await p.evaluate(async () => { const id = window.ISLE_PROG.thumbList().filter(e => e.slot === "char" && e.it && e.it.id).map(e => e.it.id); await window.__isleCore.charWait(id.map(k => "....." + k), 60000); return id.filter(k => window.__islePreview.charState(k) !== ""); });
+  if (miss.length) throw new Error("캐릭터 모델을 못 받음: " + miss.join());
   const r = await p.evaluate(async ([PX, COLS]) => {
     const list = window.ISLE_PROG.thumbList(), cv = document.createElement("canvas"); cv.width = cv.height = 64; document.body.appendChild(cv);
     const th = await window.__islePreview.open(cv, {}, list, PX * 2);   // 두 배로 찍어 줄임(가장자리 매끈)

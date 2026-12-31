@@ -314,7 +314,7 @@
       case "bk": if (NET.role === "guest" && o.f === simHost) bkRecv(o); break;
       case "hm": if (NET.role === "guest" && o.f === simHost && !o.ok) endByLeave("방장이 나가서 판이 끝났어요"); break;
       case "lo": if (typeof o.c === "string" && o.c.length <= 24) loMap[o.f] = o.c; break;
-      case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag.nade'
+      case "cos": if (typeof o.c === "string" && o.c.length <= 80) { cosMap[o.f] = o.c; const c = core(); if (c && c.charWait) c.charWait([o.c], 0); } break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag.nade.char'. 새 캐릭터면 대기실에서 미리 받아 둠
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: nm(p.name) })); lbOrder = null; lbWait = false; lobbyView(); break;
       case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: nm(o.name) }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
       case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; if (TMAPS.includes(o.tm)) tmap = o.tm; lbWait = !!o.w; if (Array.isArray(o.L)) { lobbyView(lbOrder = o.L); if (quickIn && myId) { const sv = quickIn; quickIn = 0; if (roster().findIndex(p => p.id === myId) >= capOf(mode)) { connect(newCode(sv), true); return; } } } } break;   // 12/21 QA: 빠른 입장 서버는 방 모드를 몰라 꽉 찬 결투 방(2·4명)에 넣을 수 있음 → 바로 새 방
@@ -355,7 +355,7 @@
     begin(seed, H, mode, v, useR, sh, D, useMp, T, useDm);
   }
   // 12/19 10차 뒤: 소금장터·결투장 그림 파일은 늦게 받으므로, 같이 하기 판도 먼저 받은 뒤 시작(안 받으면 섬으로 잘못 그려짐)
-  function begin(...a) { const c = core(), w = ws; if (c && c.prepMap) c.prepMap(a[2], a[7] || "", a[9] || "square").then(() => { if (ws === w && w) begin0(...a); }); else begin0(...a); }   // 12/21 QA: 받는 사이 방을 나갔으면 시작하지 않음
+  function begin(...a) { const c = core(), w = ws; if (c && c.prepMap) Promise.all([c.prepMap(a[2], a[7] || "", a[9] || "square"), c.charWait ? c.charWait(Object.values(cosMap), 1500) : 0]).then(() => { if (ws === w && w) begin0(...a); }); else begin0(...a); }   // 12/21 QA: 받는 사이 방을 나갔으면 시작하지 않음
   function begin0(sd, list, m, v, r, sh, D, p, T, dm) {
     rule = RULES.includes(r) ? r : "";
     mp = MAPS.includes(p || "") ? p || "" : "";

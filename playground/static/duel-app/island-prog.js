@@ -36,7 +36,7 @@
 
   // ───────── 꾸미기(겉모습만) ─────────
   // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 모든 총 공통 스킨(uSkPat 무늬 셰이더), tag: 같이 하기 이름표 앞 칭호
-  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 무늬"], ["tag", "칭호"], ["nade", "투척물"]];   // 새 칸은 맨 뒤에만(cosCode 순서가 옛 판과 맞아야 함)
+  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 무늬"], ["tag", "칭호"], ["nade", "투척물"], ["char", "캐릭터"]];   // 새 칸은 맨 뒤에만(cosCode 순서가 옛 판과 맞아야 함)
   const ITEMS = [
     { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", tex: "sand", tile: 0.6 },
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
@@ -97,6 +97,9 @@
     { id: "goldnade", slot: "nade", lv: 28, name: "금넝쿨 투척물", a: "#593f1a", b: "#2a1c08", c: "#e0b84e", col: "#c99a2f", star: 1, tex: "gold", fin: "gold" },
     { id: "pearlnade", slot: "nade", lv: 1, coin: 20, name: "자개 투척물", a: "#121316", b: "#1d2228", c: "#6ae6d2", col: "#6ae6d2", star: 1, tex: "engrave", fin: "jagae" },
     { id: "embernade", slot: "nade", lv: 1, coin: 20, name: "불씨 투척물", a: "#1c1a19", b: "#0f0e0d", c: "#ff6a1a", col: "#ff6a1a", star: 1, tex: "ember", fin: "ember" },
+    // 캐릭터(12/31 BK '캐릭터 2개'): 레벨·코인 없이 누구나. from(ms)을 적으면 그때 저절로 열림. 둘 다 바로 엶(1/1 BK '정비공도 올려 바로')
+    { id: "fisher", slot: "char", lv: 1, name: "어부", col: "#a5811c", desc: "노란 우비와 고무장화" },
+    { id: "mechanic", slot: "char", lv: 1, name: "정비공", col: "#8a4a2a", desc: "멜빵바지와 고글 털모자" },
     { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
   ];
   const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
@@ -113,7 +116,7 @@
   const coins = () => { const o = bag(); return o ? num(+o.coins, 0, COIN_MAX) : 0; };
   const owns = k => { const o = bag(); return !!(o && o.own && o.own[OWN + k]); };
   const ownsGun = w => !GUN_COIN[w] || owns("gun:" + w);
-  const isOpen = (it, xp) => owns("skin:" + it.id) || (!it.coin && it.lv <= levelOf(xp == null ? get().xp : xp));   // 산 것·관리자가 준 것(12/27 BK '테스터에게 줄 수 있게') 또는 레벨로 열린 것
+  const isOpen = (it, xp) => owns("skin:" + it.id) || (!it.coin && !(it.from > nowMs()) && it.lv <= levelOf(xp == null ? get().xp : xp));   // 산 것·관리자가 준 것(12/27 BK '테스터에게 줄 수 있게') 또는 레벨로 열린 것
   function buy(kind, id) {   // 값 빼기와 산 표시를 한 번에 적음(하나만 남는 일이 없게). 돌려줌: "ok" · "have" · "poor" · "err"
     const p = kind === "gun" ? GUN_COIN[id] : (BY_ID[id] || {}).coin; if (!p) return "err";
     try {
@@ -235,7 +238,7 @@
     { const o = rd(BL_BAK); if (o && typeof o === "object" && (!o.pc || o.pc === pc)) P.bl = blMax(P.bl, o.bl); }   // 단계 기록을 모르는 옛 탭이 위 세 곳을 덮어써도 남는 따로 둔 사본
     // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
     const m0 = main && typeof main === "object" ? sane(main) : null;
-    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w || (P.ft && !m0.ft))) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w || (P.ft && !m0.ft))) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && !(i.from > nowMs()) && i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
     return P;
   }
   function save(snap) {
@@ -243,7 +246,7 @@
     // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
     const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.ft) P.ft = 1; P.gk = m.gk; P.cl = m.cl; P.bl = m.bl; if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
     const lv = levelOf(P.xp);
-    try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && i.lv <= lv).map(i => i.id) })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => !i.coin && !(i.from > nowMs()) && i.lv <= lv).map(i => i.id) })); } catch (e) {}
     if (blAny(P.bl)) try { const o = rd(BL_BAK), mine = o && typeof o === "object" && (!o.pc || o.pc === myPc()); if (mine) P.bl = blMax(P.bl, o.bl); localStorage.setItem(BL_BAK, JSON.stringify({ pc: myPc(), bl: P.bl })); } catch (e) {}
     // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
     try { const raw = localStorage.getItem(NR); let o = raw ? JSON.parse(raw) : {}; if (o && typeof o === "object" && !Array.isArray(o)) { o.isle = toIsle(P); localStorage.setItem(NR, JSON.stringify(o)); } } catch (e) {}
@@ -345,7 +348,7 @@
     return [["한 방", c1(W.dmg * pel / 110)], ["빠르기", c1(rpm / 900)], ["거리", c1(((W.fall && W.fall[0]) || W.range || 30) / 90)], mv];
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
-  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음", nade: "기본" };
+  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음", nade: "기본", char: "병사" };
   const TEX_NAME = { palm: "야자잎 그림자", reed: "마른 갈대", net: "그물 물결", rock: "젖은 바위", citrus: "귤나무 잎", sand: "바람이 그린 모래결", snow: "서리 앉은 가지", silver: "은실로 짠 학과 구름", gold: "금실로 짠 넝쿨과 모란", engrave: "손으로 새긴 넝쿨", tiger: "호랑이 털", sunset: "해 질 녘 구름", scale: "금빛 테 용비늘", wave: "겹겹 물결", dan: "단청 연꽃", ember: "숯 속 불씨", mud: "갯골 물길" };
   const FX_NAME = { dan: "단에 두른 머리초와 등의 연꽃", flame: "단에서 오르는 푸른 불길", holo: "빛 따라 색이 도는 천과 얼음 박", jagae: "검은 비단에 나전 넝쿨", ember: "단부터 타들어 가는 숯" };   // 한 벌 무늬 군복
   const HELM_NAME = { sandhelm: "가죽끈 방풍 고글", deserthelm: "마른 풀을 꽂은 천", frondhelm: "야자잎을 꽂은 천", navyhelm: "뱃밧줄 두 줄", nightseahelm: "그물 물결과 물안경", mudflathelm: "갯골 천과 갈대", whitehelm: "남색 줄무늬", snowhelm: "서리 천과 방풍 고글", tigerhelm: "호랑이 털과 놋쇠 징", goldrimhelm: "옻칠에 금넝쿨 띠", dragonhelm: "용비늘과 등지느러미", danhelm: "머리초 띠와 정수리 연꽃", flamehelm: "테에서 오르는 푸른 불길", holohelm: "깨진 얼음 박", jagaehelm: "옻칠에 귀갑 자개 띠", emberhelm: "타들어 가는 숯과 불씨" };
@@ -370,11 +373,12 @@
     g.save(); g.translate(cx + 18, 118); g.rotate(-0.25); g.fillStyle = gun; g.fillRect(-10, -6, 70, 12); g.fillStyle = "#1d2127"; g.fillRect(56, -3, 22, 6); g.fillRect(4, 4, 9, 16); g.restore();
   }
   // 미리보기에 보일 것 = 입은 것 + (잠긴 칸을 눌러 보는 중이면) 그 하나
-  function viewCos() { const c = { ...myCos() }, pk = eqPeek && BY_ID[eqPeek]; if (pk) c[pk.slot] = pk; if (eqSlot === "wpn" && eqWpn) c.wpn = eqWpn; return c; }
+  function viewCos() { const c = { ...myCos() }, pk = eqPeek && BY_ID[eqPeek]; if (pk) c[pk.slot] = pk; if (eqSlot === "helmet") delete c.char;   // 헬멧은 병사가 씀(캐릭터는 제 모자) → 헬멧 칸에서는 병사로 보여 줌
+    if (eqSlot === "wpn" && eqWpn) c.wpn = eqWpn; return c; }
   function thumbList() { const out = []; for (const w of wpns()) out.push({ key: "wpn:" + w, slot: "wpn", it: { id: w } }); for (const [s] of SLOTS) { if (s === "tag") continue; out.push({ key: s + ":", slot: s, it: null }); for (const it of ITEMS) if (it.slot === s) out.push({ key: s + ":" + it.id, slot: s, it }); } return out; }
   // 칸 그림(12/25 BK '꾸미기에 들어가면 군복·헬멧·총·칭호가 한동안 안 뜬다'): 열 때마다 36장을 그 자리에서 그리느라 화면 전체가 멈췄음(칭호 칸도 못 눌림).
   // 미리 찍어 둔 한 장(tex/ui/eqthumbs.webp, tools/isle_eq_thumbs.js 로 다시 만듦)에서 잘라 씀. 여기 없는 새 물건이나 그림을 못 읽은 때만 예전처럼 그 자리에서 그림.
-  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20261228_1", keys: "wpn:smg wpn:rifle wpn:carbine wpn:shotgun wpn:battle wpn:sniper wpn:marksman wpn:lmg wpn:bow wpn:pistol wpn:revolver wpn:autopistol wpn:twin wpn:oar suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:dansuit suit:flamesuit suit:holosuit suit:snow suit:silver suit:tiger suit:jagaesuit suit:gold suit:sunset suit:dragon suit:embersuit helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:flamehelm helmet:holohelm helmet:whitehelm helmet:snowhelm helmet:danhelm helmet:jagaehelm helmet:tigerhelm helmet:goldrimhelm helmet:emberhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:boltgun gun:dragongun gun:hologun gun:flamegun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun nade: nade:sandnade nade:palmnade nade:wavenade nade:dannade nade:tigernade nade:goldnade nade:pearlnade nade:embernade".split(" ") };
+  const EQT = { px: 240, cols: 6, src: "tex/ui/eqthumbs.webp?v=20270101_1", keys: "wpn:smg wpn:rifle wpn:carbine wpn:shotgun wpn:battle wpn:sniper wpn:marksman wpn:lmg wpn:bow wpn:pistol wpn:revolver wpn:autopistol wpn:twin wpn:oar suit: suit:desert suit:forest suit:reed suit:nightsea suit:searock suit:mudflat suit:citrus suit:dansuit suit:flamesuit suit:holosuit suit:snow suit:silver suit:tiger suit:jagaesuit suit:gold suit:sunset suit:dragon suit:embersuit helmet: helmet:sandhelm helmet:deserthelm helmet:frondhelm helmet:navyhelm helmet:nightseahelm helmet:mudflathelm helmet:flamehelm helmet:holohelm helmet:whitehelm helmet:snowhelm helmet:danhelm helmet:jagaehelm helmet:tigerhelm helmet:goldrimhelm helmet:emberhelm helmet:dragonhelm gun: gun:sandgun gun:forestgun gun:tidegun gun:silvergun gun:boltgun gun:dragongun gun:hologun gun:flamegun gun:dancheonggun gun:goldgun gun:jagaegun gun:tigergun gun:embergun nade: nade:sandnade nade:palmnade nade:wavenade nade:dannade nade:tigernade nade:goldnade nade:pearlnade nade:embernade char: char:fisher char:mechanic".split(" ") };
   let eqtImg = null, eqtSt = 0;   // 0 아직 · 1 읽는 중 · 2 됨 · 3 못 읽음
   function loadEqt() {
     if (eqtSt) return; eqtSt = 1;
@@ -428,6 +432,7 @@
       clearInterval(eqWait); if (try3d()) paintEquip();
     }, 120);
   }
+  addEventListener("islechar", () => { const ov = $("equip"); if (ov && !ov.classList.contains("hidden")) paintEquip(); });
   let eqWait = 0, eqWarm = false, eqLive = false, eqSeq = 0;   // eqLive = 3D 병사가 실제로 무대에 나옴(그 전까지는 미리 찍은 그림을 그대로 둠)
   function try3d() {
     const ov = $("equip"), PV = window.__islePreview, cv = $("eq-prev");
@@ -467,6 +472,7 @@
     if (s === "wpn" || s === "gun" || s === "nade") for (const v of [0, 1]) { const q = g.createLinearGradient(0, 0, v ? 0 : P, v ? P : 0); q.addColorStop(0, "transparent"); q.addColorStop(0.1, "#000"); q.addColorStop(0.9, "#000"); q.addColorStop(1, "transparent"); g.globalCompositeOperation = "destination-in"; g.fillStyle = q; g.fillRect(0, 0, P, P); g.globalCompositeOperation = "source-over"; }   // 네모난 그림 가장자리가 무대 바탕에 드러나지 않게
   }
   function plate(t) { return t ? `<span class="tp${t.star ? " star" : ""}" style="--tc:${t.col}"><i></i><em>${esc(t.name)}</em><i></i></span>` : `<span class="tp none"><em>칭호 없음</em></span>`; }
+  const kst = ms => new Date(ms + 9 * 36e5), openAt = it => it.from > nowMs() ? `${kst(it.from).getUTCMonth() + 1}월 ${kst(it.from).getUTCDate()}일에 열림` : `Lv ${it.lv}에 열림`;
   const buyBtn = (k, id, p, have) => (have >= p ? `<button data-buy="${k}:${id}" class="eqbuy">${COIN_SVG}코인 ${p}개로 사기</button>` : `<button class="eqbuy no" disabled>${COIN_SVG}코인 ${p - have}개 더 모으면 살 수 있어요</button>`);
   function paintEquip() {
     const ov = $("equip"), p = get(), I = lvInfo(p.xp), lv = I.lv, side = ov.querySelector(".eqside");
@@ -475,7 +481,7 @@
       : eq3d || eqtAt(eqSlot + ":" + (it ? it.id : "")) >= 0 ? `<canvas class="th" data-k="${eqSlot}:${it ? it.id : ""}" width="8" height="8"></canvas>` : `<i class="th sw" style="${swatch(it)}"></i>`;
     const card = (it) => {
       const id = it ? it.id : "", lock = !!it && !isOpen(it), on = (cur || "") === id, peek = !!it && eqPeek === id;
-      const st = lock ? (it.coin ? `${COIN_SVG}코인 ${it.coin}` : `${LOCK_SVG}Lv ${it.lv}에 열림`) : on ? "입는 중" : it ? (it.coin || it.lv > lv ? "내 것" : `Lv ${it.lv}`) : "기본";
+      const st = lock ? (it.coin ? `${COIN_SVG}코인 ${it.coin}` : `${LOCK_SVG}${openAt(it).replace("일에 ", "일 ")}`) : on ? "입는 중" : it ? (it.coin || it.lv > lv ? "내 것" : it.slot === "char" ? "누구나" : `Lv ${it.lv}`) : "기본";
       return `<button data-i="${id}" class="${on ? "on" : ""}${lock ? " lock" : ""}${peek ? " peek" : ""}${it && it.star ? " star" : ""}" aria-pressed="${on}">${thumb(it, lock)}${lock && !it.coin ? `<span class="lk">${LOCK_SVG}</span>` : ""}${on ? '<span class="ck">✓</span>' : ""}<span class="nm">${esc(it ? it.name : DEF_NAME[eqSlot])}</span><small>${st}</small></button>`;
     };
     const have = coins(), stars = starsOf(p.xp), ld = loadNow(), WPN = eqSlot === "wpn", S = SIM();
@@ -485,16 +491,20 @@
     };
     const grid = WPN ? `<h4>주무기</h4>${S.LOAD_P.map(wcard).join("")}<h4>보조무기</h4>${S.LOAD_S.map(wcard).join("")}` : card(null) + list.map(card).join("");
     side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : stars ? `별 ${stars}개` : "최고 레벨"}</small></span><span class="eqcoin" title="코인: 5락실 출석·미션과 레벨 보상으로 모아요">${COIN_SVG}${have}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
-      <div class="eqt" role="tablist">${S && S.LOAD_P ? `<button data-s="wpn" role="tab" aria-selected="${WPN}" class="${WPN ? "on" : ""}"><b>무기</b><small>${esc(S.WEAPONS[ld[0]].name)}</small></button>` : ""}${SLOTS.map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
+      <div class="eqt" role="tablist">${S && S.LOAD_P ? `<button data-s="wpn" role="tab" aria-selected="${WPN}" class="${WPN ? "on" : ""}"><b>무기</b><small>${esc(S.WEAPONS[ld[0]].name)}</small></button>` : ""}${[...SLOTS].sort((a, b) => (b[0] === "char") - (a[0] === "char")).map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
       <div class="eqg${WPN ? " wg" : ""}">${grid}</div>
       <div class="eqn">${WPN ? "고른 무기로 팀전과 결투를 시작해요 · 섬에서는 누구나 주워서 쓰고, 사격장에서 먼저 쏴 볼 수 있어요 · 코인은 출석·미션·레벨 보상으로만 모아요" : "겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요"}</div>`;
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
-    const desc = !show ? DEF_NAME[eqSlot] : `${show.name}<small>${HELM_NAME[show.id] || FX_NAME[show.fx] || TEX_NAME[show.fin === "jagae" ? "" : show.tex] || PAT_NAME[show.pat] || (show.fin === "jagae" ? "옻칠에 박은 자개 넝쿨" : show.slot === "tag" ? "칭호" : "무늬")}</small>`;
-    ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
+    const own = eqSlot === "helmet" && myCos().char, desc = own ? `${show ? show.name : DEF_NAME.helmet}<small>병사로 바꾸면 써요 · ${esc(own.name)} 모자는 그대로</small>` : !show ? DEF_NAME[eqSlot] : `${show.name}<small>${show.desc || HELM_NAME[show.id] || FX_NAME[show.fx] || TEX_NAME[show.fin === "jagae" ? "" : show.tex] || PAT_NAME[show.pat] || (show.fin === "jagae" ? "옻칠에 박은 자개 넝쿨" : show.slot === "tag" ? "칭호" : "무늬")}</small>`;
+    ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · ${openAt(pk)}</span>` : ""}<b>${desc}</b>`;
     if (pk && pk.coin) ov.querySelector(".eqcap").innerHTML = `<b>${desc}</b>${buyBtn("skin", pk.id, pk.coin, have)}`;
     else if (eqMsg && !WPN) ov.querySelector(".eqcap").innerHTML = `<span class="pv">${esc(eqMsg)}</span><b>${desc}</b>`;
+    if (eqSlot === "char" && show && !pk) {   // 골랐는데 무대에 병사가 서 있는 까닭
+      const why = { weak: "이 기기에서는 가벼운 병사로 보여요", fail: "못 받았어요 · 다음 판에 다시 받아요", wait: "받는 중이에요" }[eq3d && window.__islePreview.charState ? window.__islePreview.charState(show.id) : ""];
+      if (why) ov.querySelector(".eqcap").innerHTML = `<span class="pv">${why}</span><b>${desc}</b>`;
+    }
     if (WPN) {
       const w = eqWpn, W = S.WEAPONS[w], own = ownsGun(w), n = p.gk[w] | 0, r = gkRank(n), nx = GK[r], use = ld.includes(w);
       ov.querySelector(".eqplate").innerHTML = "";
