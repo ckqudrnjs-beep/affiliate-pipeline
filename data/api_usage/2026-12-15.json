@@ -7727,5 +7727,15 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0043
+ },
+ {
+  "date": "2026-12-31",
+  "job": "check",
+  "model": "claude-haiku-5-5",
+  "in": 8591,
+  "out": 1684,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0017
  }
 ]
