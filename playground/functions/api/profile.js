@@ -39,7 +39,7 @@ function newCode() {
   return [...r].map((x) => ABC[x & 31]).join("");
 }
 // 에잇섬 경험치·꾸미기(2026-12-15 BK '데이터가 날아가면 게임과 사이트는 망하는겁니다'). 기준 docs/EIGHTSOME_PROGRESS.md 7장
-// {v, xp, lv, st 연승, t3 윗자리 연속, w 1위 수, m 판 수, eq{suit,helmet,gun,tag,nade}, d 날짜 yyyymmdd, dw 오늘 첫 1위 받음, t 마지막 저장 ms, ft 첫 물때 배지(있을 때만 1)}
+// {v, xp, lv, st 연승, t3 윗자리 연속, w 1위 수, m 판 수, eq{suit,helmet,gun,tag,nade,char}, d 날짜 yyyymmdd, dw 오늘 첫 1위 받음, t 마지막 저장 ms, ft 첫 물때 배지(있을 때만 1)}
 // ft(2026-12-21): 공개 첫 2주(12/24 18시~1/7 KST)에 한 판이라도 끝낸 사람의 영구 표시. 한 번 붙으면 어느 쪽 기록과 합쳐도 안 떨어진다(없는 사람 기록에는 칸 자체가 없음)
 const ISLE_MAX_XP = 5000000;
 const int = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
@@ -49,7 +49,7 @@ const maxBl = (a, b) => { if (!a) return b; if (!b) return a; const r = {}; for 
 export function cleanIsle(i) {
   if (!i || typeof i !== "object" || Array.isArray(i)) return undefined;
   const eq = {};
-  if (i.eq && typeof i.eq === "object") for (const k of ["suit", "helmet", "gun", "tag", "nade"]) if (typeof i.eq[k] === "string" && /^[a-z0-9]{1,12}$/.test(i.eq[k])) eq[k] = i.eq[k];
+  if (i.eq && typeof i.eq === "object") for (const k of ["suit", "helmet", "gun", "tag", "nade", "char"]) if (typeof i.eq[k] === "string" && /^[a-z0-9]{1,12}$/.test(i.eq[k])) eq[k] = i.eq[k];
   // gk 총별 처치 수(12/26 숙련도), cl 레벨 보상 코인을 어디까지 줬는지(31부터는 별). 있을 때만 칸이 생김
   const gk = {}; if (i.gk && typeof i.gk === "object" && !Array.isArray(i.gk)) for (const k of Object.keys(i.gk).slice(0, 40)) if (/^[a-z]{2,12}$/.test(k)) { const n = int(i.gk[k], 0, 1e6); if (n) gk[k] = n; }
   const cl = int(i.cl, 0, 9999), bl = cleanBl(i.bl);

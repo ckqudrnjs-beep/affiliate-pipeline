@@ -46,10 +46,10 @@ class Skins(unittest.TestCase):
             if h["tex"]:
                 self.assertTrue((APP / "tex" / "pat" / f"{h['tex']}_512.jpg").exists(), k)
 
-    def test_nade_slot_last_and_code_fits(self):
-        self.assertEqual(self.d["slots"], ["suit", "helmet", "gun", "tag", "nade"])   # 새 칸은 맨 뒤(옛 판의 코드와 순서가 같음)
+    def test_new_slots_last_and_code_fits(self):
+        self.assertEqual(self.d["slots"], ["suit", "helmet", "gun", "tag", "nade", "char"])   # 새 칸은 맨 뒤(옛 판의 코드와 순서가 같음)
         self.assertLessEqual(self.d["code"], 80)
-        self.assertEqual(self.d["back"], ["suit", "helmet", "gun", "tag", "nade"])
+        self.assertEqual(self.d["back"], ["suit", "helmet", "gun", "tag", "nade", "char"])
         self.assertEqual(self.d["old"], ["suit", "helmet", "gun", "tag"])
         for i in self.d["items"]:
             self.assertRegex(i["id"], r"^[a-z0-9]{1,12}$")
@@ -67,7 +67,7 @@ class Skins(unittest.TestCase):
         self.assertIn("0, g.by]", net)
         self.assertEqual(len(re.findall(r"by: g\[5\]", net)), 2)
         for f in ("admin.js", "profile.js"):
-            self.assertIn('["suit", "helmet", "gun", "tag", "nade"]', (API / f).read_text(encoding="utf-8"), f)
+            self.assertIn('["suit", "helmet", "gun", "tag", "nade", "char"]', (API / f).read_text(encoding="utf-8"), f)
 
     def test_long_guns_use_one_shape_everywhere(self):   # 12/27: 꾸미기·병사 손의 총에 탄창·조준경이 따로 떠 있던 것
         js = (APP / "island.js").read_text(encoding="utf-8")

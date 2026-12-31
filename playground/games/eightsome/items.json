@@ -510,6 +510,22 @@
    "id": "embernade",
    "name": "불씨 투척물 (코인 20)",
    "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "캐릭터",
+   "slot": "char",
+   "id": "fisher",
+   "name": "어부 (Lv 1)",
+   "icon": ""
+  },
+  {
+   "k": "skin",
+   "kn": "캐릭터",
+   "slot": "char",
+   "id": "mechanic",
+   "name": "정비공 (Lv 1)",
+   "icon": ""
   }
  ]
 }

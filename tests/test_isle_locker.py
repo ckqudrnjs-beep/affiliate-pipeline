@@ -37,11 +37,11 @@ class LockerStatic(unittest.TestCase):
         js = (APP / "island-prog.js").read_text(encoding="utf-8")
         eqt = re.search(r'const EQT = \{ px: (\d+), cols: (\d+), src: "([^"?]+)\?v=[^"]+", keys: "([^"]+)"', js)
         keys = eqt.group(4).split(" ")
-        items = re.findall(r'\{ id: "(\w+)", slot: "(suit|helmet|gun|nade)"', js)
+        items = re.findall(r'\{ id: "(\w+)", slot: "(suit|helmet|gun|nade|char)"', js)
         sim = (APP / "island-sim.js").read_text(encoding="utf-8")
         L = {k: re.findall(r'"(\w+)"', re.search(k + r"_IDS = \[([^\]]*)\]", sim).group(1)) for k in ("PRIMARY", "SECONDARY")}
         want = [f"wpn:{w}" for w in L["PRIMARY"] + ["bow"] + L["SECONDARY"] + ["oar"]]
-        want += [f"{s}:{i}" for s in ("suit", "helmet", "gun", "nade") for i in [""] + [a for a, b in items if b == s]]
+        want += [f"{s}:{i}" for s in ("suit", "helmet", "gun", "nade", "char") for i in [""] + [a for a, b in items if b == s]]
         self.assertEqual(keys, want, "물건이 바뀌면 tools/isle_eq_thumbs.js 로 그림을 다시 찍기")
         sheet = APP / eqt.group(3)
         self.assertTrue(sheet.exists())

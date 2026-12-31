@@ -671,10 +671,10 @@ body.mob #armor-badge svg { width: 11px; height: 11px; }
 #equip .lvb .pb i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--hot); }
 #equip .lvb small { font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #equip .eqx { min-height: 44px; min-width: 72px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .07); font-size: 15px; font-weight: 700; }
-#equip .eqt { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 12px; }
-#equip .eqt button { min-height: 52px; padding: 5px 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); text-align: center; line-height: 1.2; min-width: 0; }
+#equip .eqt { display: flex; gap: 6px; margin-bottom: 12px; }
+#equip .eqt button { flex: 1 1 auto; min-height: 52px; padding: 5px 6px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .04); text-align: center; line-height: 1.2; min-width: 0; }
 #equip .eqt button b { display: block; font-size: 15px; }
-#equip .eqt button small { display: block; font-size: 12px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#equip .eqt button small { width: 0; min-width: 100%; display: block; font-size: 12px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #equip .eqt button.on { background: linear-gradient(180deg, rgba(63, 224, 197, .28), rgba(63, 224, 197, .1)); border-color: #3fe0c5; box-shadow: inset 0 -3px 0 #3fe0c5; }
 #equip .eqt button.on small { opacity: .9; }
 #equip .eqg { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: max-content; gap: 10px; padding: 2px 4px 2px 2px; align-content: start; }
@@ -1432,7 +1432,7 @@ svg.coin { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 4px;
 #equip .eqg .wc .th { filter: brightness(1.3); }
 #equip .eqg button.wc.lock .th { filter: brightness(1.18) saturate(.75); }
 #equip .eqcap:has(.eqbuy) + .eqhint { display: none; }
-#equip .eqcap .pv, #equip .eqn { word-break: keep-all; text-wrap: balance; }
+#equip .eqcap .pv, #equip .eqcap b, #equip .eqn { word-break: keep-all; text-wrap: balance; }
 @media (min-width: 1100px) and (min-height: 501px) { #equip .eqg.wg { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 #equip .eqg button.wc.on.peek { border-color: var(--hot); box-shadow: 0 0 0 2px var(--hot) inset; }
 #equip .gkr { position: absolute; left: 10px; top: 10px; padding: 1px 7px; font-size: 12px; font-weight: 700; background: rgba(8, 12, 14, .78); border-left: 3px solid var(--gk, #b9a27a); color: #f1ecdf; }
@@ -1575,3 +1575,4 @@ body:has(#death-recap:not(.hidden)) #status, body:has(#death-recap:not(.hidden))
 @media (max-height: 345px) { body.mob.duelm:not(.deadview) #banner { top: 88px; left: 294px; transform: none; padding: 0 12px; height: 24px; font-size: 14px; animation-name: bannerFade; } }
 @keyframes bannerFade { from { opacity: 0; } }
 #keep .k-tag > b, #keep .k-tag p { word-break: keep-all; overflow-wrap: anywhere; }
+html[lang="en"] #equip .eqt button b { font-size: clamp(11.5px, 1.75vw, 15px); }
