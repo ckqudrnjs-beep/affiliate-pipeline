@@ -335,12 +335,12 @@
     if (!b) {
       b = document.createElement("button"); b.id = "prog-badge"; b.type = "button";
       ($("s-prof") || st).appendChild(b);
-      b.addEventListener("click", e => { e.stopPropagation(); openEquip(); });
+      b.addEventListener("click", e => { e.stopPropagation(); e.target.closest(".eqw") ? openEquip("wpn") : openEquip(); });
       setTimeout(loadEqt, 1500);   // 꾸미기를 누르기 전에 칸 그림을 미리 받아 둠
     }
     keepBtn(b);
     const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
-    b.innerHTML = `${rankImg(I.lv)}<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? (starsOf(p.xp) ? `★ ${starsOf(p.xp)}` : "최고 레벨") : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
+    b.innerHTML = `${rankImg(I.lv)}<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? (starsOf(p.xp) ? `★ ${starsOf(p.xp)}` : "최고 레벨") : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb eqw">무기</span><span class="eqb">꾸미기</span>`;
   }
 
   // ───────── 화면: 병사 등록·기록 지키기(화면은 island-id.js. 저장하는 곳은 5락실 프로필 = 별명 + 복구 코드) ─────────
@@ -364,7 +364,7 @@
   const COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500" fill="#e8b64a" stroke="#8a5f16" stroke-width="1.800"/><rect x="9" y="9" width="6" height="6" fill="none" stroke="#8a5f16" stroke-width="1.800"/></svg>';
   const SIM = () => window.ISLE_SIM, core = () => window.__isleCore, wpns = () => { const S = SIM(); return S && S.LOAD_P ? [...S.LOAD_P, ...S.LOAD_S] : []; };
   const loadNow = () => { const c = core(); return (c && c.loadCode ? c.loadCode() : "rifle.pistol").split("."); };
-  let eqWpn = null, eqMsg = "", eqScroll = false;
+  let eqWpn = null, eqMsg = "", eqScroll = false, eqSec = false;   // eqSec = 무기 창에서 보조무기 칸(1/1 BK '무기 설정을 꾸미기에서 하는 이유가 뭔지? … 보조무기 설정이 안되는것 같아': 무기 창을 꾸미기에서 떼고, 주무기·보조무기 칸을 나누고, 한 번 누르면 정해짐)
   // 막대 네 개(0~1). 값은 판 계산 표(island-sim.js WEAPONS)에서 바로 읽어 늘 게임과 같음. 12/27 이동 = 총 무게가 걸음 빠르기에 거는 값(heft), 장탄수는 이름 옆 글자로
   function gunBars(w) {
     const W = SIM().WEAPONS[w], pel = W.pellets || 1, rpm = W.mag <= 2 ? W.mag * 60 / ((W.mag - 1) * 60 / W.rpm + W.reload) : W.rpm, c1 = v => Math.max(0.05, Math.min(1, v)), mv = ["이동", c1((SIM().heft(W) - 0.8) / 0.3)];
@@ -414,7 +414,7 @@
   const eqtAt = k => eqtSt === 3 ? -1 : EQT.keys.indexOf(k);
   function openEquip(slot, w) {
     loadEqt(); eqMsg = "";
-    if (slot === "wpn" || eqSlot === "wpn") { eqSlot = slot === "wpn" ? "wpn" : "suit"; eqWpn = w || loadNow()[0]; eqScroll = true; }
+    if (slot === "wpn" || eqSlot === "wpn") { eqSlot = slot === "wpn" ? "wpn" : "suit"; eqWpn = w || loadNow()[0]; eqSec = SIM().LOAD_S.includes(eqWpn); eqScroll = true; }
     let ov = $("equip");
     if (!ov) {
       ov = document.createElement("div"); ov.id = "equip"; document.body.appendChild(ov);
@@ -424,9 +424,9 @@
         const b = e.target.closest("button"); if (!b) { if (e.target === ov) closeEquip(); return; }
         if (b.dataset.x) return closeEquip();
         eqMsg = "";
-        if (b.dataset.s) { eqSlot = b.dataset.s; eqPeek = null; if (eqSlot === "wpn" && !eqWpn) eqWpn = loadNow()[0]; return paintEquip(); }
-        if (b.dataset.w) { eqWpn = b.dataset.w; return paintEquip(); }
-        if (b.dataset.use) { const c = core(), k = SIM().LOAD_S.includes(b.dataset.use) ? "s" : "p"; if (c && c.setLoad) c.setLoad(k, b.dataset.use); return paintEquip(); }
+        if (b.dataset.s) { eqSlot = b.dataset.s; eqPeek = null; return paintEquip(); }
+        if (b.dataset.k2) { eqSec = b.dataset.k2 === "s"; eqWpn = loadNow()[eqSec ? 1 : 0]; eqScroll = true; return paintEquip(); }
+        if (b.dataset.w) { eqWpn = b.dataset.w; const c = core(); if (ownsGun(eqWpn) && c && c.setLoad) c.setLoad(eqSec ? "s" : "p", eqWpn); return paintEquip(); }   // 쓸 수 있는 총은 한 번 눌러 바로 정함, 안 산 총은 보기만
         if (b.dataset.buy) {
           const [k, id] = b.dataset.buy.split(":"), r = buy(k, id);
           if (r === "ok" || r === "have") { if (k === "gun") { const c = core(); if (c && c.setLoad) c.setLoad(SIM().LOAD_S.includes(id) ? "s" : "p", id); eqMsg = "샀어요. 이제 팀전과 결투를 이 무기로 시작해요"; } else { eqPeek = null; const sl = (BY_ID[id] || {}).slot || "gun"; equip(sl, id); eqMsg = sl === "gun" ? "샀어요. 모든 총에 입혔어요" : "샀어요. 바로 입었어요"; } }
@@ -513,11 +513,12 @@
       const W = S.WEAPONS[w], own = ownsGun(w), use = ld.includes(w), r = gkRank(p.gk[w] | 0);
       return `<button data-w="${w}" class="wc${use ? " on" : ""}${own ? "" : " lock"}${eqWpn === w ? " peek" : ""}" aria-pressed="${use}"><canvas class="th" data-k="wpn:${w}" width="8" height="8"></canvas>${use ? '<span class="ck">✓</span>' : ""}${r ? `<span class="gkr r${r}" title="숙련 ${GK[r - 1][1]}">${GK[r - 1][1]}</span>` : ""}<span class="nm">${esc(W.name)}</span><small>${own ? esc(W.kind) : `${COIN_SVG}코인 ${GUN_COIN[w]}`}</small></button>`;
     };
-    const grid = WPN ? `<h4>주무기</h4>${S.LOAD_P.map(wcard).join("")}<h4>보조무기</h4>${S.LOAD_S.map(wcard).join("")}` : card(null) + list.map(card).join("");
-    side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : stars ? `별 ${stars}개` : "최고 레벨"}</small></span><span class="eqcoin" title="코인: 5락실 출석·미션과 레벨 보상으로 모아요">${COIN_SVG}${free() ? "제약 없음" : have}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
-      <div class="eqt" role="tablist">${S && S.LOAD_P ? `<button data-s="wpn" role="tab" aria-selected="${WPN}" class="${WPN ? "on" : ""}"><b>무기</b><small>${esc(S.WEAPONS[ld[0]].name)}</small></button>` : ""}${[...SLOTS].sort((a, b) => (b[0] === "char") - (a[0] === "char")).map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
-      <div class="eqg${WPN ? " wg" : ""}">${grid}</div>
-      <div class="eqn">${WPN ? "고른 무기로 팀전과 결투를 시작해요 · 섬에서는 누구나 주워서 쓰고, 사격장에서 먼저 쏴 볼 수 있어요 · 코인은 출석·미션·레벨 보상으로만 모아요" : "겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요"}</div>`;
+    const grid = WPN ? `<h4>팀전과 결투를 시작할 때 드는 무기</h4>${(eqSec ? S.LOAD_S : S.LOAD_P).map(wcard).join("")}` : card(null) + list.map(card).join("");
+    const g0 = side.querySelector(".eqg"), at = (WPN ? "w" + eqSec : eqSlot), top = g0 && g0.dataset.at === at ? g0.scrollTop : 0;   // 하나 누를 때마다 목록이 맨 위로 튀지 않게
+    side.innerHTML = `<div class="eqh"><b>${WPN ? "무기" : "꾸미기"}</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : stars ? `별 ${stars}개` : "최고 레벨"}</small></span><span class="eqcoin" title="코인: 5락실 출석·미션과 레벨 보상으로 모아요">${COIN_SVG}${free() ? "제약 없음" : have}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
+      <div class="eqt" role="tablist">${WPN ? [["p", "주무기", 0], ["s", "보조무기", 1]].map(([k, t, n]) => `<button data-k2="${k}" role="tab" aria-selected="${eqSec === !!n}" class="${eqSec === !!n ? "on" : ""}"><b>${t}</b><small>${esc(S.WEAPONS[ld[n]].name)}</small></button>`).join("") : [...SLOTS].sort((a, b) => (b[0] === "char") - (a[0] === "char")).map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
+      <div class="eqg${WPN ? eqSec ? " wg w5" : " wg" : ""}" data-at="${at}">${grid}</div>
+      <div class="eqn">${WPN ? "섬에서는 누구나 주워서 쓰고, 사격장에서 먼저 쏴 볼 수 있어요 · 코인은 출석·미션·레벨 보상으로만 모아요" : "겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요"}</div>`;
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
@@ -534,8 +535,9 @@
       ov.querySelector(".eqplate").innerHTML = "";
       ov.querySelector(".eqcap").innerHTML = `<div class="wi"><b>${esc(W.name)}<small>${esc(W.kind)}</small>${W.mag > 1 ? `<small>${W.mag}발</small>` : ""}<small>${W.kg}kg</small></b><div class="wb">${gunBars(w).map(([t, k]) => `<span>${t}</span><i><u style="width:${(k * 100).toFixed(0)}%"></u></i>`).join("")}</div>
         <div class="wk"><span>숙련 <em>${r ? GK[r - 1][1] : "처음"}</em></span><i><u style="width:${(nx ? Math.min(1, (n - (r ? GK[r - 1][0] : 0)) / (nx[0] - (r ? GK[r - 1][0] : 0))) * 100 : 100).toFixed(0)}%"></u></i><span>${nx ? `${n}/${nx[0]} 처치` : `${n} 처치`}</span></div></div>
-        ${eqMsg ? `<span class="pv">${esc(eqMsg)}</span>` : ""}${!own ? buyBtn("gun", w, GUN_COIN[w], have) : use ? eqMsg ? "" : '<span class="wuse">시작 무기로 골랐어요</span>' : `<button data-use="${w}" class="eqbuy">시작 무기로 고르기</button>`}`;
+        ${eqMsg ? `<span class="pv">${esc(eqMsg)}</span>` : ""}${!own ? buyBtn("gun", w, GUN_COIN[w], have) : use && !eqMsg ? '<span class="wuse">시작 무기로 골랐어요</span>' : ""}`;
     }
+    { const g = side.querySelector(".eqg"); if (top) g.scrollTop = top; }
     if (WPN && eqScroll) { eqScroll = false; const c = side.querySelector("[data-w].peek"); if (c) c.scrollIntoView({ block: "nearest" }); }
     { gunPrevH(); ov.querySelector(".eqstage").classList.toggle("wm", !!WPN && eqLive); }   // 설명 칸이 총 그림을 덮지 않게 그림은 그 위까지만
     if (eq3d) { window.__islePreview.set(vc, null, WPN ? "gun" : eqSlot === "helmet" || eqSlot === "gun" || eqSlot === "nade" ? eqSlot : "full"); }

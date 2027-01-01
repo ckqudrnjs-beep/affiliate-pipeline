@@ -109,13 +109,16 @@ class LockerBrowser(unittest.TestCase):
     def test_first_open_on_weak_device(self):   # 12/23: 약한 기기(lean)는 첫 화면 3D 가 없어 보관함이 비어 있던 것
         self._open("&lean=1")
 
-    def _open(self, q):
+    def test_weapon_window(self):   # 1/1 BK '보조무기 설정이 안되는것 같아'
+        self._open("", "isle_weapon_check.js")
+
+    def _open(self, q, tool="isle_locker_check.js"):
         h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(APP))
         h.log_message = lambda *a, **k: None
         with socketserver.TCPServer(("127.0.0.1", 0), h) as srv:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             try:
-                r = subprocess.run(["node", str(ROOT / "tools" / "isle_locker_check.js")], env={**os.environ, "PORT": str(srv.server_address[1]), "Q": q},
+                r = subprocess.run(["node", str(ROOT / "tools" / tool)], env={**os.environ, "PORT": str(srv.server_address[1]), "Q": q},
                                    capture_output=True, text=True, timeout=600)
             finally:
                 srv.shutdown()
