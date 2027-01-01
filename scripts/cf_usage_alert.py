@@ -1,11 +1,11 @@
 """5락실 Cloudflare 사용량 알림 (2026-11-14 BK: 트래픽 폭주 대비, 대시보드 대신 알림).
 
-2026-12-24 BK 가 Workers Paid(월 $5)로 바꿈 → 12/26 부터 기준은 '한 달 포함량 ÷ 30'(하루 몫). 넘어도 멈추지 않고 추가 요금이 조금 붙을 수 있다.
+2027-01-01 BK 가 Workers Paid(월 $5, 12/24~)를 해지하기로 함 → 기준은 무료 요금제의 하루 한도. 넘으면 한국 오전 9시까지 그 기능이 멈춘다(요금은 안 붙음).
 
 3시간마다 GitHub Actions(.github/workflows/cf-usage.yml)가 실행한다.
 - 오늘(UTC 0시 = 한국 오전 9시 기준) 사용량을 Cloudflare GraphQL 분석 API로 읽는다:
   Functions 요청, D1 읽기·쓰기, 방 서버 요청·시간. 어느 사이트(스크립트)의 요청인지도 기록에 남긴다.
-- 하루 몫의 70%, 90%를 처음 넘을 때 텔레그램 봇이 BK 개인 대화로 알린다(같은 날 같은 단계는 한 번만).
+- 하루 한도의 70%, 90%를 처음 넘을 때 텔레그램 봇이 BK 개인 대화로 알린다(같은 날 같은 단계는 한 번만).
 - 5락실 API(/api/vote)가 응답하지 않아도 알린다.
 - 텔레그램 설정이 아직 없으면 작업을 '실패'로 끝내서 GitHub가 BK에게 메일을 보내게 한다.
 
@@ -28,22 +28,22 @@ import sys
 import urllib.error
 import urllib.request
 
-# Workers Paid 한 달 포함량(계정 전체, developers.cloudflare.com/workers/platform/pricing 12/26 확인) ÷ 30
+# 무료 요금제 하루 한도(계정 전체, developers.cloudflare.com 의 workers·d1·durable-objects 쪽 2027-01-01 확인)
 LIMITS = {
-    "req": ("Functions 요청", 10_000_000 // 30),
-    "read": ("D1 읽기(행)", 25_000_000_000 // 30),
-    "write": ("D1 쓰기(행)", 50_000_000 // 30),
+    "req": ("Functions 요청", 100_000),
+    "read": ("D1 읽기(행)", 5_000_000),
+    "write": ("D1 쓰기(행)", 100_000),
     # 같이 하기 방 서버(Durable Objects, raid-coop). 웹소켓으로 받은 메시지 20개 = 요청 1회(Cloudflare 요금 규칙).
     # 지표는 실제 개수라 20으로 나눈 값으로 본다.
-    "do_req": ("방 서버 요청(메시지÷20)", 1_000_000 // 30),
-    "do_gbs": ("방 서버 시간(GB-초)", 400_000 // 30),
+    "do_req": ("방 서버 요청(메시지÷20)", 100_000),
+    "do_gbs": ("방 서버 시간(GB-초)", 13_000),
 }
 LEVELS = (90, 70)
 SITE = "https://5raksil.com"
 STATE = pathlib.Path(os.environ.get("CF_USAGE_STATE", ".cfusage/sent.json"))
 NOTE = (
-    "월 $5 요금제에 든 양을 30일로 나눈 '하루 몫'과 비교한 값이에요. 넘어도 사이트는 멈추지 않고, "
-    "이런 날이 한 달 내내 이어질 때만 추가 요금이 조금 붙어요. 하루 이틀이면 하실 일은 없어요."
+    "무료 요금제의 하루 한도와 비교한 값이에요. 100%를 넘으면 오전 9시까지 5락실 기록 저장과 같이 하기가 멈출 수 있어요(요금은 안 붙어요). "
+    "90% 알림이 오면 클로드에게 알려 주세요."
 )
 
 

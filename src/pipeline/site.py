@@ -70,7 +70,7 @@ CFG = json.loads(_cfg_path.read_text(encoding="utf-8")) if _cfg_path.exists() el
 # 애드센스 심사: 제휴 링크 위주의 짧은 상품 페이지는 검색 색인·사이트맵에서 빼고 광고도 넣지 않는다 (config 로 끌 수 있음)
 PRODUCT_NOINDEX = bool(CFG.get("productNoindex", True))
 # 2026-12-16 BK(카드 '410(삭제)으로 바꾸기'): 제휴를 접어(12/14) 쓸모없는 상품 페이지 p/·가격알림 소식·상품 모음은 만들지 않고
-# _worker.js 가 410(영구 삭제)으로 응답한다. 구글이 빨리 잊고 심사관이 얇은 쪽을 못 보게(GSC 색인 13/391 진단).
+# 404.html 로 응답한다(2027-01-01 에 410 → 404, 까닭은 write_gone). 심사관이 얇은 쪽을 못 보게(GSC 색인 13/391 진단).
 PRODUCTS_GONE = bool(CFG.get("productsGone", True))
 BASE = CFG.get("baseUrl", "https://don3chon.com").rstrip("/")  # 판단 글이 이보다 짧으면 페이지를 만들지 않는다
 
@@ -992,20 +992,12 @@ GONE_PAGE = ("<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><me
 
 
 def write_gone(o: pathlib.Path, gone_news: list[str], hubs: bool) -> None:
-    """410 응답(_worker.js, /p/*·/news* 에만 _routes.json 으로 실행) + 404.html + 남은 페이지의 죽은 링크 풀기."""
+    """정리한 주소는 파일이 없으니 404.html(404)이 나간다 + 남은 페이지의 죽은 링크 풀기.
+
+    2027-01-01 BK: Cloudflare 유료(월 5달러) 해지 준비. 410 을 답하던 _worker.js 에 검색 로봇이 하루 4만~8만 번 와서
+    계정 전체 무료 한도(하루 10만)를 거의 다 썼다 → 서버 없이 답한다(정적 파일 요청은 무료·무제한)."""
     import re
-    paths = ["/p/*", "/items", "/items.html"] + (["/news", "/news.html"] if hubs else []) + (["/news/*"] if gone_news else [])
-    (o / "_routes.json").write_text(json.dumps({"version": 1, "include": paths, "exclude": []}), encoding="utf-8")
-    gone = GONE_PAGE.format(h="이 페이지는 없어졌어요", p="상품 소개와 가격 알림은 2026년 12월에 정리했어요. 아래에서 계산 글과 계산기를 보세요.")
-    (o / "_worker.js").write_text(
-        "// 2026-12-16 BK: 정리한 상품·가격알림 페이지는 410(영구 삭제). 만드는 곳: src/pipeline/site.py write_gone\n"
-        f"const NEWS = new Set({json.dumps(gone_news)});\nconst HUBS = {json.dumps(hubs)};\nconst BODY = {json.dumps(gone, ensure_ascii=False)};\n"
-        "export default { async fetch(req, env) {\n"
-        "  const p = new URL(req.url).pathname.replace(/\\.html$/, '').replace(/\\/$/, '');\n"
-        "  const g = p.startsWith('/p/') || p === '/items' || (HUBS && p === '/news') || (p.startsWith('/news/') && NEWS.has(p.slice(6)));\n"
-        "  if (g) return new Response(BODY, { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });\n"
-        "  return env.ASSETS.fetch(req);\n} };\n", encoding="utf-8")
-    (o / "404.html").write_text(GONE_PAGE.format(h="페이지를 찾을 수 없어요", p="주소가 바뀌었거나 없는 페이지예요."), encoding="utf-8")
+    (o / "404.html").write_text(GONE_PAGE.format(h="페이지를 찾을 수 없어요", p="주소가 바뀌었거나 없는 페이지예요. 상품 소개와 가격 알림은 2026년 12월에 정리했어요. 아래에서 계산 글과 계산기를 보세요."), encoding="utf-8")
     dead = re.compile(r'<a\b[^>]*href="(?:\.\./|/|https://don3chon\.com/)?(?:p/[^"]*|items(?:\.html)?' + (r'|news(?:\.html)?' if hubs else '')
                       + (r'|news/(?:' + "|".join(map(re.escape, gone_news)) + r')(?:\.html)?' if gone_news else '') + r')"[^>]*>(.*?)</a>', re.S)
     hub = r'(?:\.\./|/)?(?:items' + (r'|news' if hubs else '') + r')(?:\.html)?'
