@@ -513,12 +513,12 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20270101_look37"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20270101_look37"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20270101_look37"), ensureScript("island-tide2.js?v=20270101_look37"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20270101_look37"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20270101_look37"));   // 쓰러지는 몸 셈
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20270101_look37"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20270101_look38"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20270101_look38"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20270101_look38"), ensureScript("island-tide2.js?v=20270101_look38"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20270101_look38"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20270101_look38"));   // 쓰러지는 몸 셈
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20270101_look38"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -8356,7 +8356,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   const AF_SWAP = 45;   // 총을 바꾼 뒤 첫 당김까지: 꺼내는 시간 + 이만큼(ms)
   // 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?': 닿는 순간(0초) 나가던 첫 발을 사람이 보고 누르는 만큼 늦춤. 스치기만 해서는 안 나가고, 한 번 나가기 시작하면 그대로 이어 쏨.
   //   같은 적이 AF_KEEP 안에 다시 닿으면 다시 기다리지 않음(반동·흔들림으로 몸 밖을 잠깐 스친 것). 쏘기 단추를 직접 누르면 늦춤 없음. 활은 시위를 당기는 시간이 있어 뺌. 산탄총은 제 거리(5m)에서 적이 빨리 지나가 0.1초
-  const AF_WAIT = 150, AF_WAIT_SC = 250, AF_WAIT_SG = 100, AF_KEEP = 350, AF_SLIP = 100;
+  const AF_WAIT = 150, AF_WAIT_SC = 150, AF_WAIT_SG = 100, AF_KEEP = 350, AF_SLIP = 100;
   const afWait = W => !W || W.arrow ? 0 : W.scope ? AF_WAIT_SC : W.pellets ? AF_WAIT_SG : AF_WAIT;
   let afId = -1, afDwId = -1, afDw0 = 0, afDw1 = -1e9, afGo = false, afOut = true;
   function afReady(on, now, wait) {   // 조준점이 몸에 머문 시간이 wait 를 넘었나
@@ -11116,7 +11116,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
   }
   // 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게': 휴대폰과 컴퓨터의 처치 수를 견주려고 판마다 처치 수와 살아서 싸운 분만 셈(사람을 알아볼 값 없음).
   // lv 상대(p 사람과 같이 · 0~2 봇 단계 · e 첫 판들의 쉬운 봇 · x 모름), af 자동 사격(1 켬 · 0 끔 · n 컴퓨터), n 처치 0~30, t 분 0~30, v 자동 사격 숫자를 바꾼 차례(AF_VER: 바꿀 때마다 1 올려야 앞뒤 판이 안 섞임). 판 도중에 나가도 셈
-  const AF_VER = 1;
+  const AF_VER = 2;
   function pfKills(kills, secs) {
     if (!st || st._kl || st.range) return; st._kl = 1;
     if (navigator.webdriver || location.hostname !== "5raksil.com") return;
@@ -11584,6 +11584,7 @@ if (u < 0.3) { const t = Math.max(0, u - 0.08) * dur; if (t < 0.045) mag.positio
 
   // ───────── 비평가·시험용 훅 ─────────
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(c => {   // 꾸미기를 바꾸면 내 1인칭 팔·총에 바로
+    const od = document.getElementById("opt-desc"), ot = od && od.textContent; for (const f of loadDraws) f(); if (od) od.textContent = ot;   // (설명 줄은 그대로 두고) 코인 없이 쓰는 자격이 뒤늦게 확인되면 시작 무기 글자도
     cosOf[ME] = c; fpDress(c); if (c && c.char) loadChar(c.char.id).then(() => { if (cosOf[ME] === c) fpDress(c); });
     if (fpRig && fpRig.meshes) { const fm = !!(c && c.suit && c.suit.glint); for (const o of fpRig.meshes) if (o.material && o.material.envMap) o.material.envMapIntensity = fm ? 1.15 : 0.22; }
     if (vm && vmId !== "fist") { const id = vmId; vmId = null; setViewModel(id); }

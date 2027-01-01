@@ -47,7 +47,7 @@ class AutoFireStatic(unittest.TestCase):
         self.assertIn("now >= afHold", fn("autoFireNow"))
 
     @unittest.skipUnless(shutil.which("node"), "node 없음")
-    def test_first_shot_waits_like_a_person(self):   # 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?': 스치면 안 나가고, 머물면 0.15초(저격총 0.25초) 뒤, 이어 쏘는 중에는 안 기다림
+    def test_first_shot_waits_like_a_person(self):   # 12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?': 스치면 안 나가고, 머물면 0.15초(저격총도 같음, 1/1 BK '폰 저격총 반응을 좀 더 빠르게') 뒤, 이어 쏘는 중에는 안 기다림
         a = ISL.index("  const AF_WAIT = "); b = ISL.index("  const AF_NOSCOPE")
         js = ISL[a:b] + """
 let t = 1000; const out = {};
@@ -67,7 +67,7 @@ console.log(JSON.stringify(out));"""
         self.assertEqual(o["back"], 0)
         self.assertTrue(150 <= o["other"] <= 170, o)   # 다른 적이면 다시 기다림
         self.assertIsNone(o["two"])   # 두 적을 짧게 이어 스쳐도 안 나감
-        self.assertTrue(250 <= o["scope"] <= 270, o)
+        self.assertTrue(150 <= o["scope"] <= 170, o)
         self.assertEqual(o["slow"], 250)   # 초당 8장인 폰에서도 나감
         self.assertIn("afReady(on, performance.now(), bow ? 0 :", fn("autoFireNow"))
         self.assertIn("return tfAuto ? af : true;", fn("holdFire"))   # 직접 누른 첫 발은 안 기다림

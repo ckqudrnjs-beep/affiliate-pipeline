@@ -6,7 +6,7 @@
 //   5) 저격총은 조준경을 켰을 때만 저절로 쏘는지(10m 밖)
 //   6) 투척물을 쥔 동안 총이 안 나가고 조준이 안 끌려가는지 · 적을 겨눈 채 저격총으로 바꾸면 곧 첫 발 · 쏘기 단추를 누르고 있어도 단발 총이 이어 쏘는지(12/28 시험관)
 //   4) 옆으로 걷는 상대를 조준이 따라가는지(따라가기 보정을 끄면 안 따라감)
-//   7) 조준점이 몸을 0.1초 스치면 안 나가고, 머물면 0.15초(저격총 0.25초) 뒤에 첫 발(12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?')
+//   7) 조준점이 몸을 0.1초 스치면 안 나가고, 머물면 0.15초(저격총도, 1/1) 뒤에 첫 발(12/29 BK '폰에서 자동조준이 너무 게임을 쉽게 하는것 아닐까?')
 // 쓰는 법: playground/static/duel-app 에서 python3 -m http.server 8991 → PORT=8991 node tools/isle_autofire_check.js
 const { chromium } = require(process.env.PW || "/opt/node-tools/node_modules/playwright");
 const PORT = process.env.PORT || 8991;
@@ -82,7 +82,7 @@ const PORT = process.env.PORT || 8991;
   if (!(r.rifle[0] >= 6)) bad.push(`연발 총 자동 사격 1.2초에 ${r.rifle[0]}발`);
   if (r.skim !== 0) bad.push(`0.1초 스쳤는데 ${r.skim}발`);
   if (!(r.firstRifle >= 150 && r.firstRifle < 420)) bad.push(`머문 뒤 첫 발 ${r.firstRifle}ms`);
-  if (!(r.firstSniper >= 250 && r.firstSniper < 520)) bad.push(`저격총 첫 발 ${r.firstSniper}ms`);
+  if (!(r.firstSniper >= 150 && r.firstSniper < 420)) bad.push(`저격총 첫 발 ${r.firstSniper}ms`);
   if (r.sniperHip[0] !== 0) bad.push(`조준경을 안 켠 저격총이 11m 에서 저절로 ${r.sniperHip[0]}발`);
   if (!(r.sniperScope[0] >= 2)) bad.push(`조준경을 켠 저격총 자동 사격 3.6초에 ${r.sniperScope[0]}발`);
   if (r.nadeShots !== 0 || Math.abs(r.nadeDrift) > 0.005) bad.push(`투척물을 쥔 동안 ${r.nadeShots}발, 조준 ${r.nadeDrift} rad`);

@@ -115,13 +115,37 @@
   const putBag = o => { localStorage.setItem(NR, JSON.stringify(o)); try { if (parent !== window) { parent.dispatchEvent(new Event("bonus-save")); if (parent.Bonus && parent.Bonus.render) parent.Bonus.render(); } } catch (e) {} };
   const coins = () => { const o = bag(); return o ? num(+o.coins, 0, COIN_MAX) : 0; };
   const owns = k => { const o = bag(); return !!(o && o.own && o.own[OWN + k]); };
-  const ownsGun = w => !GUN_COIN[w] || owns("gun:" + w);
-  const isOpen = (it, xp) => owns("skin:" + it.id) || (!it.coin && !(it.from > nowMs()) && it.lv <= levelOf(xp == null ? get().xp : xp));   // 산 것·관리자가 준 것(12/27 BK '테스터에게 줄 수 있게') 또는 레벨로 열린 것
+  // 개발자·테스터는 코인 없이(1/1 BK '개발자는 코인 제약없이 사용 테스터도 코인제약없이'): 확인은 사이트 공용 /js/tester.js 가 서버에 물음(테스터로 지정한 프로필 · 관리자 로그인한 기기).
+  //   확인된 것을 기기에 적어 둠: 켤 때마다 답이 오기 전에 입던 옷이 벗겨지지 않게. 프로필이나 개발자 표가 바뀌면 안 믿고, 서버가 '아님'이라고 하면 지움(못 물어본 것은 그대로). 지갑과 산 표시는 안 건드림
+  const PASS = "isle_free", ls = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  const passId = () => { const c = ls("nr_pcode"), d = ls("nr_dev"); if (!c && !d) return ""; let h = 2166136261; for (const x of c + "|" + d) h = Math.imul(h ^ x.charCodeAt(0), 16777619); return (h >>> 0).toString(36); };   // 복구 코드를 또 적지 않게 해시만
+  const free = () => { const v = ls(PASS); return !!v && v === passId(); };
+  const bagEq = () => { const i = (bag() || {}).isle, e = i && i.eq; return e && typeof e === "object" ? { ...e } : {}; };
+  let wasFree = null;   // 마지막으로 화면에 알린 자격
+  function settle(eq0) {   // 처음 확인됨: 다른 기기에서 입던 코인 꾸미기를 프로필(eq0)에서 되살림 · 아님: 못 쓰게 된 것만 벗음. 바뀐 것은 바로 적음(안 적으면 다음 load 때 빈 것이 이김)
+    const now = free(), p = get(); let ch = 0;
+    for (const [s] of SLOTS) { const it = BY_ID[now && !p.eq[s] && eq0 ? eq0[s] : p.eq[s]]; if (!it || it.slot !== s) continue; const ok = isOpen(it, p.xp); if (now ? ok && !p.eq[s] : !ok) { p.eq[s] = now ? it.id : null; ch = 1; } }
+    if (ch) save();
+    if (ch || now !== wasFree) { wasFree = now; fire(); const ov = $("equip"); if (ov && !ov.classList.contains("hidden")) paintEquip(); }
+    return now;
+  }
+  async function checkPass(again) {
+    const id = passId(), had = free(), eq0 = bagEq(); if (wasFree == null) wasFree = had;
+    if (!id) { if (ls(PASS)) try { localStorage.removeItem(PASS); } catch (e) {} return settle(); }
+    let ok = false;
+    try { if (!window.nrTester) await new Promise((y, n) => { const s = document.createElement("script"); s.src = "/js/tester.js"; s.onload = y; s.onerror = n; document.head.appendChild(s); }); ok = !!(await window.nrTester()); } catch (e) { return settle(); }
+    const c = ls("nr_tester").split("|"), mine = c[1] === ls("nr_pcode");   // 묻는 사이 프로필이 바뀌면 앞사람 답이 올 수 있음 → 한 번 더 물음
+    if (id !== passId() || (c[0] && !mine)) { if (!again) return checkPass(1); if (id !== passId() || ok) return settle(); }
+    try { if (ok) localStorage.setItem(PASS, id); else if (mine && c[3] === "0") localStorage.removeItem(PASS); } catch (e) {}
+    return settle(had ? null : eq0);
+  }
+  const ownsGun = w => !GUN_COIN[w] || free() || owns("gun:" + w);
+  const isOpen = (it, xp) => owns("skin:" + it.id) || (it.coin ? free() : !(it.from > nowMs()) && it.lv <= levelOf(xp == null ? get().xp : xp));   // 산 것·관리자가 준 것(12/27 BK '테스터에게 줄 수 있게') 또는 레벨로 열린 것
   function buy(kind, id) {   // 값 빼기와 산 표시를 한 번에 적음(하나만 남는 일이 없게). 돌려줌: "ok" · "have" · "poor" · "err"
     const p = kind === "gun" ? GUN_COIN[id] : (BY_ID[id] || {}).coin; if (!p) return "err";
     try {
       const o = bag(); if (!o) return "err"; const k = OWN + kind + ":" + id, own = o.own && typeof o.own === "object" ? o.own : {}, c = num(+o.coins, 0, COIN_MAX);
-      if (own[k]) return "have"; if (c < p) return "poor";
+      if (own[k] || free()) return "have"; if (c < p) return "poor";
       o.own = { ...own, [k]: 1 }; o.coins = c - p; putBag(o); return "ok";
     } catch (e) { return "err"; }
   }
@@ -490,7 +514,7 @@
       return `<button data-w="${w}" class="wc${use ? " on" : ""}${own ? "" : " lock"}${eqWpn === w ? " peek" : ""}" aria-pressed="${use}"><canvas class="th" data-k="wpn:${w}" width="8" height="8"></canvas>${use ? '<span class="ck">✓</span>' : ""}${r ? `<span class="gkr r${r}" title="숙련 ${GK[r - 1][1]}">${GK[r - 1][1]}</span>` : ""}<span class="nm">${esc(W.name)}</span><small>${own ? esc(W.kind) : `${COIN_SVG}코인 ${GUN_COIN[w]}`}</small></button>`;
     };
     const grid = WPN ? `<h4>주무기</h4>${S.LOAD_P.map(wcard).join("")}<h4>보조무기</h4>${S.LOAD_S.map(wcard).join("")}` : card(null) + list.map(card).join("");
-    side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : stars ? `별 ${stars}개` : "최고 레벨"}</small></span><span class="eqcoin" title="코인: 5락실 출석·미션과 레벨 보상으로 모아요">${COIN_SVG}${have}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
+    side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : stars ? `별 ${stars}개` : "최고 레벨"}</small></span><span class="eqcoin" title="코인: 5락실 출석·미션과 레벨 보상으로 모아요">${COIN_SVG}${free() ? "제약 없음" : have}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
       <div class="eqt" role="tablist">${S && S.LOAD_P ? `<button data-s="wpn" role="tab" aria-selected="${WPN}" class="${WPN ? "on" : ""}"><b>무기</b><small>${esc(S.WEAPONS[ld[0]].name)}</small></button>` : ""}${[...SLOTS].sort((a, b) => (b[0] === "char") - (a[0] === "char")).map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
       <div class="eqg${WPN ? " wg" : ""}">${grid}</div>
       <div class="eqn">${WPN ? "고른 무기로 팀전과 결투를 시작해요 · 섬에서는 누구나 주워서 쓰고, 사격장에서 먼저 쏴 볼 수 있어요 · 코인은 출석·미션·레벨 보상으로만 모아요" : "겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요"}</div>`;
@@ -571,8 +595,9 @@
   }
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
-  addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, GUN_COIN, BOT, BOT_DESC, BOT_G, BOT_GN, botOpen, botPick, botGrade, botMedal, onBadge: f => badgeCbs.push(f), GK, gkRank, LV_COIN, STAR_XP, starsOf, coins, ownsGun, isOpen, buy, payLevels, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } if (e.key === "nr_pcode" || e.key === "nr_dev") checkPass(); });
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, GUN_COIN, BOT, BOT_DESC, BOT_G, BOT_GN, botOpen, botPick, botGrade, botMedal, onBadge: f => badgeCbs.push(f), GK, gkRank, LV_COIN, STAR_XP, starsOf, coins, free, checkPass, ownsGun, isOpen, buy, payLevels, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, thumbList, eqtKeys: EQT.keys, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  checkPass();   // 아래 줄들이 꾸러미를 다시 적기 전에 먼저(입던 옷을 기억해 둠)
   load(); if (P.xp > 0) payLevels();   // 이 기능이 생기기 전에 올린 레벨 몫은 처음 한 번 한꺼번에
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();
