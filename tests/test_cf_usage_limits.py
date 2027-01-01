@@ -1,4 +1,4 @@
-"""사용량 알림 기준 = Workers Paid 한 달 포함량 ÷ 30 (BK 12/24 유료 전환, 12/26 잘못 온 알림)."""
+"""사용량 알림 기준 = 무료 요금제 하루 한도 (BK 2027-01-01 Workers Paid 해지)."""
 import datetime as dt
 import importlib.util
 import pathlib
@@ -12,13 +12,13 @@ spec.loader.exec_module(cf)
 
 
 class CfUsageTest(unittest.TestCase):
-    def test_no_alarm_at_70k(self):
-        self.assertLess(70_239 * 100 / cf.LIMITS["req"][1], 70)
-        self.assertGreater(cf.LIMITS["do_req"][1], 30_000)
+    def test_free_daily_limits(self):
+        self.assertEqual({k: v[1] for k, v in cf.LIMITS.items()},
+                         {"req": 100_000, "read": 5_000_000, "write": 100_000, "do_req": 100_000, "do_gbs": 13_000})
 
     def test_note_has_no_upgrade_ask(self):
         self.assertNotIn("Plans", cf.NOTE)
-        self.assertNotIn("무료 한도", cf.NOTE)
+        self.assertIn("오전 9시", cf.NOTE)
 
     def test_usage_sums_and_survives_missing_breakdown(self):
         def gql(token, q, v):
