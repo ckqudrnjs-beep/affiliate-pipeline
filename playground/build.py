@@ -844,6 +844,11 @@ DESIGNS = [
     {"g": "dollshop", "id": "pack", "name": "꼬마 배낭", "icon": "🎒", "p": 8},
     {"g": "dollshop", "id": "muffler", "name": "사탕 줄무늬 목도리", "icon": "🧣", "p": 11},
     {"g": "dollshop", "id": "cape", "name": "별빛 망토", "icon": "🌟", "p": 50, "leg": 1, "say": "밤하늘을 담은 벨벳 망토예요. 금빛 별이 은은하게 빛나고, 걸으면 뒤로 펄럭여요."},
+    # 큐브 맞짱(1/2): 총 마감. 1인칭 손에 든 총의 색만 바뀐다(cubeduel-app/main.js FINISH)
+    {"g": "cubeduel", "id": "mint", "name": "박하 마감", "icon": "🟩", "p": 5},
+    {"g": "cubeduel", "id": "sunset", "name": "노을 마감", "icon": "🟧", "p": 8},
+    {"g": "cubeduel", "id": "brick", "name": "벽돌 마감", "icon": "🟥", "p": 11},
+    {"g": "cubeduel", "id": "galaxy", "name": "은하 마감", "icon": "🌌", "p": 50, "leg": 1, "say": "남색 몸통에 금빛 손잡이를 단 총 마감이에요. 어떤 무기를 들어도 같은 색으로 맞춰져요."},
     # 빙글 탑(12/29): 층 옆벽·바닥·테두리·난간·꿀단지를 한 벌로 갈아입는다. 겉모습만(binggeul-app/skins.js)
     {"g": "binggeul", "id": "jang", "name": "장독대 탑", "icon": "🏺", "p": 5},
     {"g": "binggeul", "id": "book", "name": "헌책 탑", "icon": "📚", "p": 8},
@@ -851,7 +856,7 @@ DESIGNS = [
     {"g": "binggeul", "id": "jagae", "name": "자개 탑", "icon": "🐚", "p": 50, "leg": 1, "say": "층을 돌릴 때마다 자개 빛깔이 달라져요."},
 ]
 # 게임 이름, 기본 모습 이름, 그림이 없을 때 이모지, 상점에서 부르는 종류 이름
-DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸", "차림"], "binggeul": ["빙글 탑", "돌 탑", "🍯", "탑 옷"]}
+DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️", "내 비행기"], "tongtong": ["통통 네온런", "통통이 기본", "🔵", "캐릭터"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢", "탑 모양"], "survivor": ["네온 생존자", "루미 기본", "🧿", "캐릭터"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬", "별사탕 모양"], "dollshop": ["얼음! 인형가게", "기본 목도리", "🧸", "차림"], "binggeul": ["빙글 탑", "돌 탑", "🍯", "탑 옷"], "cubeduel": ["큐브 맞짱", "기본 마감", "🔫", "총 마감"]}
 # 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
 ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
@@ -2626,7 +2631,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     (out / "duel-app" / "index.html").write_text('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex"><title>네온 듀얼 서비스 종료 안내</title><script>top.location.replace("/games/duel")</script><p>네온 듀얼은 서비스를 종료했어요. <a href="/games/eightsome" target="_top">에잇섬 하러 가기</a></p></html>', encoding="utf-8")
     for f in ("look.html", "look.js"):  # 빙글 탑 그림 확인용 개발 화면은 사이트에 안 올린다
         (out / "binggeul-app" / f).unlink(missing_ok=True)
-    for app in ("jaengban-app", "equity-app", "binggeul-app", "dollshop-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
+    for app in ("jaengban-app", "equity-app", "binggeul-app", "dollshop-app", "cubeduel-app"):  # baram-app 은 한 파일이라 해당 없음, duel-app 은 손으로 ?v= 를 올림
         if (out / app).is_dir():
             stamp_app(out / app)
     # 끊어진 하늘 영어판(레딧 베타, BK 11/15): games/sky/en.html → /en/sky (번역 결과물 static/js/sky-en.js 는 src3d/sky/i18n/build-en.mjs 로 만들어 커밋)
