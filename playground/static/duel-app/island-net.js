@@ -13,7 +13,7 @@
   const angWrap = a => { if (a <= Math.PI && a >= -Math.PI) return a; a = (a + Math.PI) % (Math.PI * 2); return a !== a ? 0 : a < 0 ? a + Math.PI : a - Math.PI; };
   const angIn = v => { v = +v; return v > -1e4 && v < 1e4 ? v : 0; };
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter, leave: () => leaveRoom() };
-  NET.loadChanged = () => { if (ws && !NET.active) sendCos(); };   // 팀전 시작 무기를 바꾸면 방 사람들에게 다시 알림
+  NET.loadChanged = () => { if (ws && !NET.active) { sendCos(); if (myId && lbShown()) lobbyView(lbOrder); } };   // 팀전 시작 무기를 바꾸면 방 사람들에게 다시 알림
   NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0, openSent = false, lbWait = false;
   // 팀전(12/13): 방장이 방식(혼자/듀오/4대4/결투 1대1·2대2)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
@@ -272,7 +272,7 @@
       if ($("lb-rule")) $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
     }
-    for (const k of ["p", "s"]) { const b = $("lb-l" + k); if (b) b.onclick = () => { const c = core(); if (c && c.cycleLoad) { c.cycleLoad(k); sendCos(); lobbyView(lbOrder); } }; }
+    for (const k of ["p", "s"]) { const b = $("lb-l" + k); if (b) b.onclick = () => { const c = core(), P = window.ISLE_PROG; if (c && P && P.openEquip) P.openEquip("wpn", c.loadCode().split(".")[k === "s" ? 1 : 0]); }; }   // 첫 화면과 같은 무기 창
     $("lb-link").onclick = shareLink;
     $("lb-leave").onclick = () => { const sv = serverOf(code); leaveRoom(); if (sv) { view = sv; drawServer(sv); refresh(); startPoll(); } else hideLobby(); };
   }

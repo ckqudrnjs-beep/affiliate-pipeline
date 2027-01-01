@@ -45,12 +45,6 @@
   const loadCode = () => (gunOpen(loadP) ? loadP : "rifle") + "." + (gunOpen(loadS) ? loadS : "pistol");
   function setLoad(k, w) { if (!(k === "s" ? S.LOAD_S : S.LOAD_P).includes(w) || !gunOpen(w)) return false; if (k === "s") loadS = w; else loadP = w; try { localStorage.setItem("isleLoad", loadCode()); } catch (e) {} for (const f of loadDraws) f(); if (window.ISLE_NET && window.ISLE_NET.loadChanged) window.ISLE_NET.loadChanged(); return true; }
   const loadDraws = [];
-  function cycleLoad(k) {   // 방 대기 화면에서 누를 때마다 다음 종류
-    const L = (k === "s" ? S.LOAD_S : S.LOAD_P).filter(gunOpen), cur = loadCode().split(".")[k === "s" ? 1 : 0], nx = L[(L.indexOf(cur) + 1) % L.length];
-    if (k === "s") loadS = nx; else loadP = nx;
-    try { localStorage.setItem("isleLoad", loadCode()); } catch (e) {}
-    return loadCode();
-  }
   // 12/16 BK 새 지도: 섬 / 소금장터(평지 마을). 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 mp 로 보냄
   const MAP_NAME = { "": "섬", town: "소금장터" }, MAP_DESC = { "": "열대 섬 · 언덕·숲·바닷가", town: "평지 바닷가 마을 · 골목·장터·2층 집·옥상" };
   let soloMap = (() => { let m = QV("map"); try { if (m == null) m = localStorage.getItem("isleMap"); } catch (e) {} return MAP_NAME[m] ? m : ""; })();
@@ -513,12 +507,12 @@ setInterval(()=>{const n=performance.now();if(n-tick>2500){tick=n;at=n;return}ti
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20270101_look38"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20270101_look38"));
-    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20270101_look38"), ensureScript("island-tide2.js?v=20270101_look38"));   // 밀물전 맵 셋
-    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20270101_look38"));   // 사격장 그림(판을 열 때만 받음)
-    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20270101_look38"));   // 쓰러지는 몸 셈
-    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20270101_look38"));   // 여닫고 부서지는 문
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20270102_look39"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20270102_look39"));
+    if (mode === "tide4" && !(window.ISLE_TIDE && window.ISLE_TIDE2)) jobs.push(ensureScript("island-tide.js?v=20270102_look39"), ensureScript("island-tide2.js?v=20270102_look39"));   // 밀물전 맵 셋
+    if (mode === "range" && !window.ISLE_RANGE) jobs.push(ensureScript("island-range.js?v=20270102_look39"));   // 사격장 그림(판을 열 때만 받음)
+    if (!window.ISLE_FALL) jobs.push(ensureScript("island-fall.js?v=20270102_look39"));   // 쓰러지는 몸 셈
+    if (!window.ISLE_DOOR) jobs.push(ensureScript("island-door.js?v=20270102_look39"));   // 여닫고 부서지는 문
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1201,7 +1195,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     varDraw = opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} }); varDraw();
     // 팀전 무기 고르기(혼자 모드에선 숨김: 서바이벌은 섬에서 주움)
     const descOf = ids => Object.fromEntries(ids.map(w => [w, `팀전 시작 무기 · ${S.WEAPONS[w].kind} ${S.WEAPONS[w].name}`]));
-    // 12/26 총이 많아져 한 칸씩 넘기는 대신 꾸미기 창의 '무기' 칸이 열림(그림·성능·값을 보고 고름)
+    // 12/26 총이 많아져 한 칸씩 넘기는 대신 무기 창이 열림(그림·성능·값을 보고 고름)
     for (const [id, label, L, i] of [["loadp-btn", "주무기", S.LOAD_P, 0], ["loads-btn", "보조무기", S.LOAD_S, 1]]) {
       const open = () => { if (window.ISLE_PROG && window.ISLE_PROG.openEquip) window.ISLE_PROG.openEquip("wpn", loadCode().split(".")[i]); };
       const d = opt(id, label, L, Object.fromEntries(L.map(w => [w, S.WEAPONS[w].name])), descOf(L), () => loadCode().split(".")[i], open); d(); loadDraws.push(d);
@@ -1588,7 +1582,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     document.body.classList.remove("result");
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
-    if (pvHold) { try { window.__islePreview.close(); } catch (e) {} pvHold = false; const eq = $("equip"); if (eq) eq.classList.add("hidden"); }   // 꾸미기 창을 연 채 판이 시작되면 섬이 안 그려지던 것
+    if (pvHold) { try { window.__islePreview.close(); } catch (e) {} pvHold = false; }   // 꾸미기 창을 연 채 판이 시작되면 섬이 안 그려지던 것
+    { const eq = $("equip"); if (eq && !eq.classList.contains("hidden") && window.ISLE_PROG) window.ISLE_PROG.closeEquip(); }   // 방에서 무기를 고르는 사이 방장이 시작해도 창이 판을 가리지 않게
     started = true; inMatch = true; resultShown = false; clearKeys(); grabFocus(); showCanvas(); RZ.n++; if (!(st && st.range)) RZ.v = (RZ.v || 0) + 1; RZ.end = RZ.pz = 0; RZ.stl = 0; try { sessionStorage.setItem("isleNo", matchNo() + 1); } catch (e) {}
     if (!LEAN && warmHold) warmHold = Math.min(warmHold, performance.now() + 10000);   // 25초를 기다리고도 안 끝난 준비 때문에 첫 장면이 더 오래 서 있지 않게
     wSwapT = 0; coachStart(); ownerSign();
@@ -1790,7 +1785,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     st: () => st, player: () => player, me: () => ME, gfx: () => ({ scene, camera, renderer, sun, hemi }), ready: () => assetsReady, mobile: MOBILE,
     dev: () => ({ mobile: MOBILE, light: LIGHT, lean: LEAN, soft: SOFT_GPU, crashed: BOOT.crashed, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
-    newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), charWait: (codes, ms) => { const PG = window.ISLE_PROG; return PG ? loadChars(codes.map(c => PG.parseCos(c)), ms) : Promise.resolve(); }, loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), setLoad: (k, w) => setLoad(k, w), gunSvg: w => GUN_SVG[w] || "", startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), charWait: (codes, ms) => { const PG = window.ISLE_PROG; return PG ? loadChars(codes.map(c => PG.parseCos(c)), ms) : Promise.resolve(); }, loadCode: () => loadCode(), setLoad: (k, w) => setLoad(k, w), gunSvg: w => GUN_SVG[w] || "", startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     rangeOpen: () => rangeOpen(),
     toStart: () => { try { pfLeave(); } catch (e) {} inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
