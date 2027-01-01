@@ -44,10 +44,10 @@ jobs:
       group: credit-burn-${{ matrix.task }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: 준비
@@ -91,7 +91,7 @@ jobs:
           esac
       - name: 2장 초안 남기기(PR 이 안 열려도 돈 낸 결과는 남게)
         if: always() && matrix.task == 'b60cards' && inputs.only == 'b60cards'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: b60cards-drafts
           path: drafts/bottom60/ch2
@@ -99,7 +99,7 @@ jobs:
           retention-days: 30
       - name: 잠근 버그 보고서 남기기(공개 저장소라 평문은 안 올림)
         if: always() && matrix.task == 'bughunt' && inputs.only == 'bughunt'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bughunt-sealed
           path: /tmp/bughunt/*.cms
